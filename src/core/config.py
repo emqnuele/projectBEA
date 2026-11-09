@@ -323,6 +323,9 @@ class BrainConfig:
         # the batch closes when the senses go quiet for this long, not this
         # long after the first thing arrived
         "window": 0.3,             # quiet gap for a live sense (voice, game)
+        # the same for a line heard in a voice call. Zero, because the call says when
+        # somebody is still talking and the batch is held for them; 0.3 is what it was
+        "call_window": 0.0,
         "text_window": 1.2,        # quiet gap for written text: a person is still typing
         "max_window": 8.0,         # ceiling on one batch, so a busy chat cannot hold the turn
         "burst_steps": 6,          # max reasoning steps per perception batch

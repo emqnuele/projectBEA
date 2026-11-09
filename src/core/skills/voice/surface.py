@@ -82,6 +82,20 @@ class VoiceSurface(PlatformSkill):
         if self.bus is not None and self.holds not in self.bus.holds:
             self.bus.holds.append(self.holds)
 
+    @property
+    def call_window(self) -> float:
+        """How long a line heard in the call waits for another before she thinks.
+
+        Zero by default: the bot says the moment anybody starts talking, and a
+        batch from the call is held while they do (`holds`), so there is
+        nothing left for a blind wait to catch.
+        """
+        cc = getattr(self.config, "consciousness", None) or {}
+        try:
+            return max(0.0, float(cc.get("call_window", 0.0)))
+        except (TypeError, ValueError):
+            return 0.0
+
     def holds(self, items) -> bool:
         """Whether this batch from the call has more of it on its way."""
         return self.channel.busy() and any(p.surface == self.name for p in items)
@@ -325,7 +339,7 @@ class VoiceSurface(PlatformSkill):
             # just not loudly enough to pull her out of what she is doing
             salience=0.85 * (1.0 if whitelisted else STRANGER_DAMPING),
             meta={**(meta or {}), "user": user, "user_id": user_id,
-                  "whitelisted": whitelisted, **extra},
+                  "whitelisted": whitelisted, "window": self.call_window, **extra},
             author=self._author(user, user_id),
         )
         self.floor.heard()

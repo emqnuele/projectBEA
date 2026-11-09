@@ -474,6 +474,12 @@ CONSCIOUSNESS = Section(
                 "the one a voice call waits: a second of dead air is a second "
                 "she took to answer.",
                 0.3, minimum=0.0, maximum=5.0),
+        Setting("call_window", "Quiet gap, voice call", "float",
+                "How long a line heard in a call waits for another before she "
+                "thinks. Zero is right: the call tells her when somebody is still "
+                "talking, and she waits for them without it. Every tenth of a "
+                "second here is a tenth she takes longer to answer.",
+                0.0, minimum=0.0, maximum=5.0, advanced=True),
         Setting("text_window", "Quiet gap, typing", "float",
                 "The same for written messages. Longer, because a pause between "
                 "two typed lines is somebody still typing — at 0 she answers "

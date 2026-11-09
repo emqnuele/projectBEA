@@ -188,6 +188,7 @@
     "consciousness": {
         "idle_after": 240.0,
         "window": 0.3,
+        "call_window": 0.0,
         "text_window": 1.2,
         "max_window": 8.0,
         "burst_steps": 6,
