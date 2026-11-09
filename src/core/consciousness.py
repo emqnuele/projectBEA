@@ -22,7 +22,7 @@ from src.core.mind.token_budget import budget_from_config
 from src.core.mind.tools import MindTools
 from src.core.mind.turnlog import TurnLog, turn_record
 from src.core.perception.types import Perception, PerceptionKind
-from src.core.skills.voice.latency import MIND, TTS
+from src.core.skills.voice.latency import CONTEXT, GATHER
 from src.utils import aio
 from src.utils.logger import get_logger
 from src.utils.prompts import compose
@@ -511,6 +511,12 @@ class Consciousness:
         if self.expression.is_speaking and any(p.kind == PerceptionKind.VOICE for p in batch):
             barge = asyncio.create_task(self.expression.interrupt())
 
+        # the stopwatch of the turn somebody in the call is waiting on, if this is it
+        latency = self._voice_latency if self._from_the_call(batch) else None
+        clocked = latency.turn if latency else None
+        if latency:
+            latency.mark(GATHER)
+
         try:
             annotated = self._annotate(batch)
             t_ctx = time.perf_counter()
@@ -523,6 +529,8 @@ class Consciousness:
         finally:
             if barge is not None:
                 await barge
+        if latency:
+            latency.mark(CONTEXT)
         context: List[Dict[str, Any]] = [system, *window_msgs]
         if briefing:
             context.append(briefing)
@@ -607,9 +615,19 @@ class Consciousness:
             self._write_down(context, self._batch, steps, spent, elapsed_ms,
                              rescued=self._rescued)
             self._profile_background(self._batch)
+        # she said nothing out loud: there is no first sound to wait for. Only
+        # this turn's own stopwatch, never one a later turn has since started
+        if latency and self._said is None and latency.turn is clocked:
+            latency.abandon()
         self._record_window(frames)
         self._schedule_persist()
         self._schedule_handoff()
+
+    @staticmethod
+    def _from_the_call(batch: List[Perception]) -> bool:
+        """Whether somebody in the voice call is waiting on this turn."""
+        return any(p.kind == PerceptionKind.VOICE and p.surface == "voice:discord"
+                   for p in batch)
 
     async def _step(self, context: List[Dict[str, Any]], label: str = "") -> AssistantMessage:
         """One model call, and every tool it asked for. `label` names it in the log."""
@@ -1318,29 +1336,20 @@ class Consciousness:
         self._said = {"mood": mood, "message": message}
         self._owed.discard(STAGE)
 
-        latency = self._voice_latency
         # how she felt when she decided on this line, before it moves her
         feeling = self.affect.current if self.affect else None
 
         if line is not None:
             # she is already saying it: all that is left is the end of the line
-            if latency:
-                latency.mark(MIND)
             if line.route == "call":
                 await line.close()
-                if latency:
-                    latency.mark(TTS)
             else:
                 # fire-and-forget so reasoning keeps going
                 self._in_background(self._finish_line(line))
         elif self.expression.call_is_live:
             # every sentence of a turn goes to the room, not just the first: the
             # call is a sink she pushes into, not one reply she hands back
-            if latency:
-                latency.mark(MIND)
             await self.expression.speak(mood, message, route="call", feeling=feeling)
-            if latency:
-                latency.mark(TTS)
         else:
             # fire-and-forget so reasoning keeps going
             self._in_background(self._speak_local_safe(mood, message, feeling))

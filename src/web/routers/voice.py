@@ -143,6 +143,7 @@ async def discord_audio_interaction(
     user_id: Optional[str] = Form(default=None),
     whitelisted: bool = Form(default=True),
     listeners: Optional[int] = Form(default=None),
+    ended_ms_ago: Optional[float] = Form(default=None),
     brain: AIVtuberBrain = Depends(get_brain),
 ):
     """Speech from the call: transcribe it and hand it to the mind.
@@ -155,6 +156,7 @@ async def discord_audio_interaction(
             transcript = await brain.process_discord_interaction(
                 str(path), username, user_id=user_id,
                 whitelisted=whitelisted, listeners=listeners,
+                ended_ms_ago=ended_ms_ago,
             )
         return {"status": "perceived", "transcript": transcript}
     except Exception as e:

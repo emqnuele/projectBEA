@@ -323,6 +323,19 @@ test('a sentence with a breath in it arrives as one turn, not two', () => {
     assert.ok(said.ms > 1100, `both halves should be here, got ${said.ms}ms`);
 });
 
+test('a turn says when its last voice was, so the wait for her is counted from there', () => {
+    const clock = { at: 10000 };
+    const buf = turn();
+
+    say(pcm(600, speech()), buf, clock);
+    const stopped = clock.at;
+    quiet(HANGOVER_MS + 200, buf, clock);
+
+    const said = buf.take();
+    assert.ok(stopped - said.lastVoiceAt <= 40, `last voice at ${said.lastVoiceAt}, they stopped at ${stopped}`);
+    assert.ok(clock.at - said.lastVoiceAt >= HANGOVER_MS, 'the silence waited out was not counted');
+});
+
 test('a click is thrown away rather than transcribed', () => {
     const clock = { at: 0 };
     const buf = turn();

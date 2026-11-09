@@ -16,6 +16,7 @@ from src.core.expression.pcm import ENVELOPE_FPS, CallResampler, duration_ms, en
 from src.core.expression.player import DEFAULT_BUFFER_MS, DEFAULT_IDLE_CLOSE_S, LocalPlayer, selector_of
 from src.core.expression.prosody import for_mood
 from src.core.mind.moods import DEFAULT_MOOD, normalize_mood
+from src.core.skills.voice.latency import FLOOR, MIND, TTS
 from src.interfaces.base_interfaces import AvatarInterface, CaptionInterface, TTSInterface
 from src.utils import aio
 from src.utils.logger import get_logger
@@ -98,6 +99,8 @@ class Expression:
 
         # the live call, when there is one; the voice skill hands it over
         self.call = None
+        # the stopwatch of the voice turn in flight; the voice skill hands it over
+        self.latency = None
         # how she has been feeling; the brain hands it over, None means neutral
         self.affect = None
         # the last utterance a barge-in cut short, for the mind to be told about
@@ -364,7 +367,10 @@ class Expression:
             return None
 
         parts: List[Tuple[Any, int]] = into.parts if into is not None else []
+        # the first piece of the line is where the mind's share of the wait ends
+        self._clock(MIND)
         async for audio, rate in self.tts.generate_stream(text, prosody):
+            self._clock(TTS)
             # against what has actually been pushed, never against what is only
             # rendered: nothing is playing yet while the first piece is made
             if self._call_moved_on(state["id"], state["seq"]):
@@ -374,6 +380,16 @@ class Expression:
             else:
                 parts.append((audio, rate))
         return parts
+
+    def _clock(self, stage: str) -> None:
+        """Marks a stage of the voice turn somebody is waiting on. Never raises."""
+        latency = self.latency
+        if latency is None:
+            return
+        try:
+            latency.mark(stage)
+        except Exception as e:
+            logger.debug(f"marking the voice latency failed: {e}")
 
     def plays_as_made(self, line: LiveLine) -> bool:
         """Whether a piece can be heard while it is still being made.
@@ -467,6 +483,9 @@ class Expression:
         if not pcm:
             return
         state = line.state
+        if state["seq"] == 0:
+            # whatever she waited for the floor past having a sound to make
+            self._clock(FLOOR)
         await call.play(pcm, utterance_id=state["id"], text=line.caption or line.written,
                         seq=state["seq"], last=False)
         state["spoken_ms"] += duration_ms(pcm)

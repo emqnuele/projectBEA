@@ -484,6 +484,8 @@ class VoiceManager {
 
         try {
             const form = this.speechForm(wav, guildId, userId, username);
+            // how long ago they stopped: the brain's stopwatch starts there, not at the upload
+            if (turn.lastVoiceAt) form.append('ended_ms_ago', String(Math.max(0, Date.now() - turn.lastVoiceAt)));
             await axios.post(`${this.apiBaseUrl}${route}`, form, { headers: form.getHeaders() });
         } catch (error) {
             console.error(`[VoiceManager] ${route} failed:`, error.message);

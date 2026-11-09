@@ -568,16 +568,19 @@ class AIVtuberBrain:
     async def process_discord_interaction(self, audio_path: str, username: str,
                                           user_id: Optional[str] = None,
                                           whitelisted: bool = True,
-                                          listeners: Optional[int] = None) -> str:
+                                          listeners: Optional[int] = None,
+                                          ended_ms_ago: Optional[float] = None) -> str:
         """Discord voice: transcribe and hand the mind a perception; returns the transcript.
 
         Nothing is awaited: her voice reaches the call over the push channel, when
         she decides to open her mouth rather than only when she is asked something.
+        `ended_ms_ago` is how long ago the bot heard them stop, which is where the
+        stopwatch of the turn starts.
         """
         voice = self._surface("voice:discord")
         latency = getattr(voice, "latency", None)
         if latency is not None:
-            latency.open(username)
+            latency.open(username, ended_ms_ago)
 
         transcript = ""
         try:

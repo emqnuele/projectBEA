@@ -109,6 +109,8 @@ function createSpeechBuffer(options = {}) {
     let lastAt = null;
     // how much of the silence since the last packet the detector already has
     let counted = 0;
+    // when a frame of theirs last held a voice: where the wait for her starts
+    let lastVoiceAt = null;
 
     function clearTurn() {
         chunks = [];
@@ -222,6 +224,7 @@ function createSpeechBuffer(options = {}) {
             }
 
             voicedMs += frame.voicedMs;
+            if (frame.voicedMs > 0) lastVoiceAt = now;
             return act(frame, beaSpeaking);
         },
 
@@ -249,7 +252,8 @@ function createSpeechBuffer(options = {}) {
          */
         take() {
             const turn = voicedMs >= minSpeechMs
-                ? { pcm: Buffer.concat(chunks), ms: Math.round(heldMs), voicedMs, overheard, interrupted }
+                ? { pcm: Buffer.concat(chunks), ms: Math.round(heldMs), voicedMs, overheard, interrupted,
+                    lastVoiceAt }
                 : null;
             clearTurn();
             // they may still be mid-sentence: this turn was cut for length, and
@@ -266,6 +270,7 @@ function createSpeechBuffer(options = {}) {
             activity.reset();
             lastAt = null;
             counted = 0;
+            lastVoiceAt = null;
         },
     };
 }
