@@ -4,14 +4,13 @@ import { AlertTriangle, RotateCcw, Save } from 'lucide-react';
 import { api } from '../../api';
 import { Glass } from '../../components/glass/Glass';
 import { Button, Switch } from '../../components/ui/controls';
-import { CheckRow, Field, SecretInput, Select, Slider, TextInput } from '../../components/ui/fields';
+import { CheckRow, Field, Select, Slider, StoredSecret, TextInput } from '../../components/ui/fields';
 import { Skeleton } from '../../components/ui/feedback';
 import { shapeWarning, windowShape } from '../../lib/budget';
+import { MASK } from '../../lib/access';
 import { compact } from '../../lib/format';
 import { useToast } from '../../state/ToastProvider';
 import { Group } from './parts';
-
-const MASK = '********';
 
 /**
  * A settings screen the engine describes, rather than one written by hand.
@@ -35,7 +34,7 @@ function asList(value) {
     return Array.isArray(value) ? value.join(', ') : (value ?? '');
 }
 
-function Control({ setting, value, onChange, error }) {
+function Control({ setting, value, saved, fallback, onChange, error }) {
     const common = { id: setting.key, 'aria-invalid': error ? true : undefined };
 
     switch (setting.type) {
@@ -50,11 +49,12 @@ function Control({ setting, value, onChange, error }) {
             );
         case 'secret':
             return (
-                <SecretInput
+                <StoredSecret
                     {...common}
-                    value={value === MASK ? '' : (value ?? '')}
-                    placeholder={value === MASK ? 'A token is stored' : 'Not set'}
-                    onChange={(e) => onChange(e.target.value)}
+                    value={value}
+                    stored={saved === MASK}
+                    placeholder="Not set"
+                    onChange={(next) => onChange(next ?? saved ?? '')}
                 />
             );
         case 'select':
@@ -108,7 +108,7 @@ function Control({ setting, value, onChange, error }) {
                 <TextInput
                     {...common}
                     value={asList(value)}
-                    placeholder="comma separated"
+                    placeholder={fallback ? `Empty: uses ${fallback}` : 'comma separated'}
                     onChange={(e) => onChange(e.target.value)}
                 />
             );
@@ -235,6 +235,7 @@ export function createSchemaSection(sectionKey) {
             );
         }
 
+        const savedValues = JSON.parse(saved);
         const toggle = schema.toggleable ? schema.settings.find((s) => s.key === 'enabled') : null;
         const fields = schema.settings.filter((s) => s !== toggle);
         const plain = fields.filter((s) => !s.advanced);
@@ -254,6 +255,8 @@ export function createSchemaSection(sectionKey) {
                     <Control
                         setting={setting}
                         value={values[setting.key]}
+                        saved={savedValues[setting.key]}
+                        fallback={schema.fallbacks?.[setting.key]}
                         onChange={(v) => set(setting.key, v)}
                         error={errors[setting.key]}
                     />
@@ -281,6 +284,8 @@ export function createSchemaSection(sectionKey) {
                     <Control
                         setting={setting}
                         value={values[setting.key]}
+                        saved={savedValues[setting.key]}
+                        fallback={schema.fallbacks?.[setting.key]}
                         onChange={(v) => set(setting.key, v)}
                         error={errors[setting.key]}
                     />
@@ -299,7 +304,7 @@ export function createSchemaSection(sectionKey) {
                     />
                 )}
 
-                <Group title="Settings" description={schema.blurb}>
+                <Group description={schema.blurb}>
                     {plain.map(renderField)}
                 </Group>
 

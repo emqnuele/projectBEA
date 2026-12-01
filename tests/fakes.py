@@ -108,7 +108,9 @@ def thinks(content: str) -> AssistantMessage:
 class FakeLine:
     """A line she is saying while it is written, recorded rather than heard."""
 
-    def __init__(self, mood: str, route: str, feeling=None):
+    def __init__(self, mood: str, route: str, feeling=None, line_id: str = "line-1"):
+        self.line_id = line_id
+        self.cut_reported = False
         self.mood = mood
         self.route = route
         self.feeling = feeling
@@ -148,6 +150,7 @@ class FakeExpression:
         self.spoken: List[tuple] = []
         # how she felt when each line was decided, for the prosody tests
         self.felt: List[Any] = []
+        self.line_ids: List[Optional[str]] = []
         self.is_speaking = False
         self.interrupts = 0
         self.state: Optional[tuple] = None
@@ -177,7 +180,7 @@ class FakeExpression:
     def open_line(self, mood, *, route="local", feeling=None, caption=None):
         if not self.opens_lines:
             return None
-        line = FakeLine(mood, route, feeling)
+        line = FakeLine(mood, route, feeling, line_id=f"line-{len(self.lines) + 1}")
         line.spoiled = self.spoils_lines
         self.lines.append(line)
         return line
@@ -192,9 +195,10 @@ class FakeExpression:
             return True
         return await wait(30.0)
 
-    async def speak(self, mood, message, *, route="local", feeling=None):
+    async def speak(self, mood, message, *, route="local", feeling=None, line_id=None):
         self.spoken.append((mood, message, route))
         self.felt.append(feeling)
+        self.line_ids.append(line_id)
         return None
 
     async def interrupt(self, ramp_ms: int = 200):
@@ -277,9 +281,13 @@ class FakeHistory:
 class RecordingEvents:
     def __init__(self):
         self.events: List[tuple] = []
+        self.live: List[tuple] = []
 
     def publish(self, category, source, message, metadata=None):
         self.events.append((category, source, message, metadata or {}))
+
+    def publish_live(self, name, data):
+        self.live.append((name, data))
 
     def of_category(self, category) -> List[tuple]:
         return [e for e in self.events if e[0] == category]

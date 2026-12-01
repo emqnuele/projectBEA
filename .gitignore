@@ -57,6 +57,8 @@ src/core/skills/voice/bot/whitelist.json
 data/vtube_studio_token.json
 data/embeddings_cache/
 data/turns/
+# the dashboard account, its sessions and the stage key
+data/auth/
 
 # the updater: what it puts aside, what it is tracking, and the new version of
 # a prompt it could not merge into yours
@@ -97,3 +99,7 @@ bench.json
 data/vad_bench
 data/minecraft/places.json
 data/minecraft/places.json.*.tmp
+
+# docker: settings, keys and the owner password
+/state/
+/secrets/

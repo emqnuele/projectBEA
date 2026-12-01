@@ -27,6 +27,7 @@ from rich.prompt import IntPrompt, Prompt
 from rich.table import Table
 
 from src.core import language as language_module
+from src.core import paths
 
 # which transcribers need no account, asked of the one place that builds them
 from src.modules.STT.factory import LOCAL as STT_LOCAL
@@ -44,12 +45,12 @@ from src.setup.config_plan import (
     apply_answers,
     env_updates,
 )
-from src.setup.env_file import update_env
+from src.setup.env_file import UnwritableValue, update_env
 from src.setup.prefetch import Job, plan
 from src.utils.huggingface import download_hint
 
-ENV_FILE = Path(".env")
-CONFIG_FILE = Path("config.json")
+ENV_FILE = Path(paths.ENV_FILE)
+CONFIG_FILE = Path(paths.CONFIG_FILE)
 
 PROFILES: List[Tuple[str, str, str]] = [
     ("solo", "Solo chat", "Dashboard and voice only. No OBS, Discord, Twitch or Minecraft."),
@@ -460,8 +461,12 @@ def _ask_hf_token(console: Console) -> None:
 
     # in this process too, not only in .env: the downloads below are about to
     # read it, and nothing reloads the file between here and there
+    try:
+        update_env(ENV_FILE, {"HF_TOKEN": token})
+    except UnwritableValue as e:
+        console.print(f"  [red]✗[/red] Not saved: {e}.\n")
+        return
     os.environ["HF_TOKEN"] = token
-    update_env(ENV_FILE, {"HF_TOKEN": token})
     console.print("  [green]✓[/green] Saved to .env, and used for the downloads below.\n")
 
 
@@ -616,7 +621,11 @@ def _write(console: Console, answers: Dict[str, Any]) -> None:
 
     secrets = env_updates(answers)
     if secrets:
-        update_env(ENV_FILE, secrets)
+        try:
+            update_env(ENV_FILE, secrets)
+        except UnwritableValue as e:
+            console.print(f"  [red]✗[/red] No key was saved: {e}. Run the wizard again.")
+            secrets = {}
 
     # BrainConfig loads config.json in __post_init__, so anything the wizard does
     # not ask about survives a re-run untouched

@@ -479,10 +479,9 @@ async def test_vtube_studio_not_running_is_reported_and_not_raised(tmp_path, mon
 
 @pytest.fixture
 def client(monkeypatch, tmp_path):
-    from fastapi.testclient import TestClient
-
     from src.web import app as web
     from src.web import deps
+    from tests.web import local_client
 
     class BrainStub:
         def __init__(self):
@@ -492,7 +491,7 @@ def client(monkeypatch, tmp_path):
     previous = deps.brain_instance
     deps.brain_instance = stub
     try:
-        yield TestClient(web.app), stub
+        yield local_client(web.app), stub
     finally:
         deps.brain_instance = previous
 

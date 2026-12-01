@@ -1,0 +1,93 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { api } from '../api';
+import { useBrain } from '../state/BrainProvider';
+import { useToast } from '../state/ToastProvider';
+import { Glass } from '../components/glass/Glass';
+import { Button } from '../components/ui/controls';
+import { EmptyState } from '../components/ui/feedback';
+import Transcript from '../companion/Transcript';
+import { savedItems } from '../companion/saved';
+
+// the engine sends at most this many lines of one conversation
+const MOST_LINES = 500;
+
+function useSaved(sessionId) {
+    const [answer, setAnswer] = useState({ id: null });
+    useEffect(() => {
+        let current = true;
+        Promise.all([api.sessionMessages(sessionId), api.sessions()])
+            .then(([rows, sessions]) => {
+                if (!current) return;
+                const session = sessions.find((s) => s.id === sessionId);
+                setAnswer({ id: sessionId, items: savedItems(rows), session });
+            })
+            .catch((e) => { if (current) setAnswer({ id: sessionId, error: e.message }); });
+        return () => { current = false; };
+    }, [sessionId]);
+    // an answer for the conversation just left is not an answer for this one
+    return answer.id === sessionId ? answer : null;
+}
+
+export default function ConversationPage() {
+    const { sessionId } = useParams();
+    const { name, status, refreshStatus, refreshOverview } = useBrain();
+    const toast = useToast();
+    const navigate = useNavigate();
+    const saved = useSaved(sessionId);
+    const open = status?.session_id === sessionId;
+
+    const carryOn = useCallback(async () => {
+        try {
+            await api.activateSession(sessionId);
+            await Promise.all([refreshStatus(), refreshOverview()]);
+            navigate('/dashboard/companion');
+        } catch (e) {
+            toast.error('Could not open that conversation', e.message);
+        }
+    }, [sessionId, refreshStatus, refreshOverview, navigate, toast]);
+
+    const title = saved?.session?.title?.trim() || saved?.session?.preview || 'Conversation';
+
+    return (
+        <Glass quiet className="mx-auto flex h-full w-full max-w-3xl flex-col overflow-hidden rounded-b4">
+            <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2.5">
+                <Link to="/dashboard/companion" aria-label="Back to the companion" className="text-dim hover:text-text">
+                    <ArrowLeft size={17} />
+                </Link>
+                <div className="min-w-0 flex-1">
+                    <h1 className="truncate text-[13px] font-semibold">{title}</h1>
+                    <p className="text-[11px] text-faint">
+                        {open ? 'This is the open conversation.' : `Reading only. ${name} is not in this conversation now.`}
+                    </p>
+                </div>
+                {!open && saved && !saved.error && (
+                    <Button size="sm" variant="outline" onClick={carryOn}>Continue this conversation</Button>
+                )}
+            </header>
+
+            {saved?.error ? (
+                <EmptyState title="Could not read it">{saved.error}</EmptyState>
+            ) : (
+                <>
+                    {saved?.items.length >= MOST_LINES && (
+                        <p className="border-b border-line px-4 py-1.5 text-[11px] text-faint">
+                            Showing the last {MOST_LINES} lines.
+                        </p>
+                    )}
+                    <Transcript
+                        items={saved?.items || []}
+                        loaded={Boolean(saved)}
+                        name={name}
+                        empty={(
+                            <EmptyState title="Nothing to read">
+                                Neither of you said anything on this screen in that conversation.
+                            </EmptyState>
+                        )}
+                    />
+                </>
+            )}
+        </Glass>
+    );
+}

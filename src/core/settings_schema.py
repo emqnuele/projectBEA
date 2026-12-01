@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
 
 from src.core.config import MASK
+from src.core.config_policy import as_current, check_values
 from src.core.mind.token_budget import (
     HOT_RATIO,
     TRIGGER_RATIO,
@@ -147,6 +148,7 @@ def _bounded(setting: Setting, value):
 # --- the schema -------------------------------------------------------------
 
 _REASONING = ("off", "low", "medium", "high", "auto")
+_OPENROUTER_SORT = ("latency", "throughput", "price", "default")
 
 TELEGRAM = Section(
     key="telegram", label="Telegram", scope="skills", toggleable=True,
@@ -202,6 +204,11 @@ DISCORD = Section(
         Setting("interrupt_threshold_ms", "Interrupt after", "int",
                 "How long someone must keep talking before she stops to listen.",
                 4000, minimum=200, maximum=10000),
+        Setting("early_stt_ms", "Start listening early", "int",
+                "How far into a pause what someone said starts being transcribed, "
+                "while the bot still waits to be sure they are done. 0 waits first; "
+                "-1 picks what measured best for your transcriber.",
+                -1, minimum=-1, maximum=500, restart=True),
         Setting("fill_silences", "Break silences", "bool",
                 "Whether she may speak into a quiet call without being asked. "
                 "She still decides there is something worth saying.",
@@ -449,6 +456,10 @@ MODELS = Section(
                 "Off is what makes her quick enough for a voice call. Auto leaves each "
                 "model's default alone.",
                 "off", options=_REASONING, restart=True),
+        Setting("openrouter_sort", "OpenRouter host", "select",
+                "Which host OpenRouter picks for a model. Latency keeps her slowest "
+                "answers short; default is OpenRouter's own choice, by price.",
+                "latency", options=_OPENROUTER_SORT, restart=True),
     ],
 )
 
@@ -474,6 +485,12 @@ CONSCIOUSNESS = Section(
                 "the one a voice call waits: a second of dead air is a second "
                 "she took to answer.",
                 0.3, minimum=0.0, maximum=5.0),
+        Setting("call_window", "Quiet gap, voice call", "float",
+                "How long a line heard in a call waits for another before she "
+                "thinks. Zero is right: the call tells her when somebody is still "
+                "talking, and she waits for them without it. Every tenth of a "
+                "second here is a tenth she takes longer to answer.",
+                0.0, minimum=0.0, maximum=5.0, advanced=True),
         Setting("text_window", "Quiet gap, typing", "float",
                 "The same for written messages. Longer, because a pause between "
                 "two typed lines is somebody still typing — at 0 she answers "
@@ -570,6 +587,8 @@ def plan_section(config, key: str, payload: Dict[str, Any]) -> Dict[str, Any]:
     errors: Dict[str, str] = {}
     staged: Dict[str, Any] = {}
 
+    stored = _block(config, sec)
+
     for field_key, raw in payload.items():
         setting = sec.get(field_key)
         if setting is None:
@@ -580,10 +599,11 @@ def plan_section(config, key: str, payload: Dict[str, Any]) -> Dict[str, Any]:
         if setting.secret and raw == MASK:
             continue
         try:
-            staged[field_key] = coerce(setting, raw)
+            staged[field_key] = coerce(setting, as_current(raw, stored.get(field_key)))
         except ValueError as e:
             errors[field_key] = str(e)
 
+    check_values(staged, stored, errors)
     errors.update(_window_shape_errors(config, sec, staged, payload))
 
     if errors:

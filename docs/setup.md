@@ -130,7 +130,7 @@ TELEGRAM_TOKEN=...
 # Twitch — only needed to WRITE in chat; reading works anonymously
 TWITCH_OAUTH_TOKEN=oauth:...
 
-# Donations — shared secret checked on the webhook. Set this before exposing the server
+# Donations — shared secret checked on the webhook. Required once sign-in is on
 DONATION_SECRET=...
 
 # Hugging Face — optional, and no account is needed to run anything here. The
@@ -290,7 +290,7 @@ The engine automatically downloads the model files on first launch if they are m
 - `kokoro-v0_19.onnx` (~95 MB)
 - `voices.json` (~30 MB)
 
-No manual steps needed. Just set `tts_provider` to `kokoro` in `config.json` and start the engine. The download happens once and is cached in the project root.
+No manual steps needed. Just set `tts_provider` to `kokoro` in `config.json` and start the engine. The download happens once and is kept in `data/models/`.
 
 To use a different path, update `kokoro_model` and `kokoro_voices_file` in `config.json`.
 
@@ -431,10 +431,12 @@ uv run bea --web    # or: make web  (also builds the javascript)
 Opens the FastAPI server at `http://localhost:8000`. The React frontend (built
 in step 8) is served from the same port at `/`.
 
-> The API has **no authentication**, so the server binds to `127.0.0.1` by
-> default. Exposing it on the network is an explicit opt-in:
-> `uv run bea --web --host 0.0.0.0`. Do that only behind something that
-> authenticates, and set `DONATION_SECRET` first.
+> The first visit asks you to create an account, a username and a password of at
+> least 12 characters; after that you sign in with them. `uv run bea
+> --reset-password` forgets the account. The server binds to `127.0.0.1` by
+> default. Binding anything else, or setting a public URL, also asks for a setup
+> code from the console, and refuses to send a password over plain http unless you
+> say so. To use her from elsewhere, follow [putting her online](security/online.md).
 
 ### CLI argument overrides
 
@@ -535,7 +537,7 @@ costs a handful of provider requests and never runs on its own.
 | Problem | Solution |
 |---|---|
 | `OBS not connected` warning on start | OBS is not running or WebSocket creds are wrong — the engine continues without it |
-| `no usable audio output device found` | No output is visible to PortAudio. Plug one in, check `uv run bea --doctor`, and on Linux that PulseAudio or PipeWire is running |
+| `no usable audio output device found` | No output is visible to PortAudio. Plug one in, check `uv run bea --doctor`, and on Linux that PulseAudio or PipeWire is running. On a machine with no speakers at all (a server, a container) open the dashboard's Companion screen and press **Hear her here** |
 | Her voice comes out of the wrong device | Pick it by name in Settings → Voice; the doctor warns when it is still picked by position |
 | Local Whisper: `Could not load local whisper` | `stt_model` is not a size it knows or a Hugging Face repo that exists, or `faster_whisper_download_root` is not writable. She keeps running; only voice input is lost |
 | Local Whisper: the first voice line takes minutes | The weights are being downloaded, once. Watch `data/models/whisper` grow |

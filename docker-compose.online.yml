@@ -1,0 +1,86 @@
+# Her on the internet: Caddy terminates https, and nothing else is published.
+#
+#   BEA_DOMAIN=bea.example.com docker compose -f docker-compose.online.yml up -d
+#
+# Read docs/security/online.md first.
+
+name: bea-online
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      BEA_DOMAIN: "${BEA_DOMAIN:?set BEA_DOMAIN to the name that points at this server}"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # the certificates: losing them on every restart runs into the issuer's limits
+      - caddy_data:/data
+      - caddy_config:/config
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      bea:
+        condition: service_healthy
+    networks:
+      public:
+      proxy:
+        # the one address whose X-Forwarded-For she believes
+        ipv4_address: 172.31.250.2
+
+  bea:
+    build: .
+    image: projectbea:latest
+    restart: unless-stopped
+    user: "${BEA_UID:-1000}:${BEA_GID:-1000}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp
+      - /app/temp:mode=1777
+      - /app/temp_discord:mode=1777
+    volumes:
+      - ./data:/app/data
+      - ./state:/app/state
+    expose:
+      - "8000"
+    environment:
+      BEA_AUTH: "on"
+      BEA_PUBLIC_URL: "https://${BEA_DOMAIN:?set BEA_DOMAIN to the name that points at this server}"
+      BEA_TRUSTED_PROXIES: "172.31.250.2"
+      BEA_OWNER_USERNAME: "${BEA_OWNER_USERNAME:-owner}"
+      BEA_OWNER_PASSWORD_FILE: /run/secrets/owner_password
+    secrets:
+      - owner_password
+    networks:
+      # `proxy` reaches nothing but caddy; `egress` is how she calls the model providers
+      proxy:
+        # fixed as well, or starting first she is handed caddy's address
+        ipv4_address: 172.31.250.3
+      egress:
+
+networks:
+  public:
+  egress:
+  proxy:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.31.250.0/29
+
+secrets:
+  owner_password:
+    file: ./secrets/owner_password
+
+volumes:
+  caddy_data:
+  caddy_config:

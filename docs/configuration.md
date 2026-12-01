@@ -161,6 +161,7 @@ This is `config.example.json` verbatim; it matches the dataclass defaults in
             "admin_id": "",
             "duck_threshold_ms": 400,
             "interrupt_threshold_ms": 4000,
+            "early_stt_ms": -1,
             "fill_silences": true,
             "silence_seconds": 6.0,
             "silence_jitter_seconds": 2.0,
@@ -297,6 +298,11 @@ rate limits and fall back down the list on failure.
 | `mind` | the consciousness | **must support tool calling** |
 | `background` | diary, dreamer, profiler | anything |
 
+| Key | Default | What it does |
+|---|---|---|
+| `reasoning` | `"off"` | How much the model thinks before it answers: `off`, `low`, `medium`, `high`, or `auto` for each model's own default. Off is what keeps a voice reply quick |
+| `openrouter_sort` | `"latency"` | Which host OpenRouter routes a request to when several serve the same model: `latency`, `throughput`, `price`, or `default` for OpenRouter's default balancing (by price). Measured on `deepseek/deepseek-v4-flash`: the median first token is the same, the slowest tenth roughly halves with `latency` (`tools/llm_ttft.py`). A faster host can cost a little more per token |
+
 An empty pool falls back to `llm_provider` + `<provider>_model`, so a
 pre-pool config keeps working. If a role ends up with no usable client the
 engine refuses to start and says which key is missing.
@@ -385,7 +391,7 @@ soul's job, and the soul is a file you write.
 | Key | Default | Description |
 |---|---|---|
 | `obs_host` / `obs_port` | `localhost` / `4455` | obs-websocket 5.x |
-| `obs_password` | `""` | Empty if authentication is disabled |
+| `obs_password` | `""` | Empty if authentication is disabled. Read from `OBS_PASSWORD`; saved to `.env`, never to `config.json` |
 | `obs_timeout` | `2.0` | Seconds one request may take. Past it the socket is closed and reopened, so an OBS that hangs is never waited on for longer. |
 | `obs_avatar_source` | `"BeaPNG"` | Source name for the avatar |
 | `obs_source_type` | `"image"` | `image` for PNG, `media` for MP4/GIF/WebM |
@@ -410,7 +416,7 @@ continues. [OBS module →](modules/obs.md)
 | `orpheus_voice` | `"zoe"` | Orpheus. Key and endpoint come from the environment |
 | `tts_compat_base_url` | `""` | Any server speaking OpenAI's `/audio/speech`, up to and including `/v1`. Its key is `TTS_COMPAT_API_KEY`, its own and not the mind's |
 | `tts_compat_model` / `tts_compat_voice` / `tts_compat_speed` | `tts-1`, `alloy`, `1.0` | Whatever that server calls them. Every language is allowed: the voices are the server's |
-| `kokoro_model` / `kokoro_voices_file` | `kokoro-v0_19.onnx`, `voices.json` | Downloaded on first run if missing, each from the release asset of the same basename. The voice pack must be the `.json` form; a path ending in `voices.bin` is read as `voices.json` |
+| `kokoro_model` / `kokoro_voices_file` | `kokoro-v0_19.onnx`, `voices.json` | Downloaded on first run if missing, each from the release asset of the same basename. A bare name is kept in `data/models/`, unless the file is already in the working directory. The voice pack must be the `.json` form; a path ending in `voices.bin` is read as `voices.json` |
 | `kokoro_voice` / `kokoro_speed` | `af_bella`, `1.0` | Kokoro |
 | `kokoro_lang` | `en-us` | Derived from the chosen voice, then from `language`. Only read as a last fallback — see [Languages](languages.md) |
 
@@ -433,7 +439,7 @@ knobs are only read when it is the chosen provider:
 | Key | Default | Description |
 |---|---|---|
 | `faster_whisper_device` | `"auto"` | `auto`, `cpu` or `cuda` |
-| `faster_whisper_compute_type` | `"auto"` | Auto is `int8` on a CPU, `float16` on a GPU |
+| `faster_whisper_compute_type` | `"auto"` | Auto is `float16` on a GPU, `float32` on an Apple Silicon Mac, `int8` on other CPUs. Set `int8` on a Mac to save about 500 MB |
 | `faster_whisper_download_root` | `"data/models/whisper"` | Where the weights are cached. Gitignored |
 | `faster_whisper_vad` | `true` | Drops silence, which Whisper otherwise invents words for |
 
@@ -538,7 +544,7 @@ the single source of truth** — Bea can never arm a capability herself.
 | `dream` | `hour` | [dream](skills/dream.md) |
 | `monologue` | `prompt_path` — the timer is `consciousness.idle_after` | [monologue](skills/monologue.md) |
 | `minecraft` | `server_url`, `idle_nudge_seconds`, `commentary_seconds`, `build_scripts`, `system_prompt_path` | [minecraft](skills/minecraft.md) |
-| `discord` | `api_port`, `brain_api_url`, `admin_id`, `duck_threshold_ms`, `interrupt_threshold_ms`, `fill_silences`, `silence_seconds`, `silence_jitter_seconds`, `silence_min_gap_seconds`, `unprompted_per_minute`, `token` | [discord](skills/discord.md) |
+| `discord` | `api_port`, `brain_api_url`, `admin_id`, `duck_threshold_ms`, `interrupt_threshold_ms`, `early_stt_ms`, `fill_silences`, `silence_seconds`, `silence_jitter_seconds`, `silence_min_gap_seconds`, `unprompted_per_minute`, `token` | [discord](skills/discord.md) |
 | `telegram` | `owner_id`, `allowed_chats`, `group_salience`, `token` | [telegram](skills/telegram.md) |
 | `twitch` | `channel`, `nick`, `oauth_token` | [twitch](skills/twitch.md) |
 | `donations` | `secret` | [donations](skills/donations.md) |
@@ -564,7 +570,12 @@ everywhere.
 | `DISCORD_ADMIN_ID` | Fallback for `skills.discord.admin_id` |
 | `TELEGRAM_TOKEN` | The Telegram bot |
 | `TWITCH_OAUTH_TOKEN` | Writing in Twitch chat. Reading needs nothing |
-| `DONATION_SECRET` | Shared secret on the donation webhook |
+| `DONATION_SECRET` | Shared secret on the donation webhook. Required once she is exposed |
+| `OBS_PASSWORD` | obs-websocket password |
+| `BEA_AUTH`, `BEA_PUBLIC_URL`, `BEA_TRUSTED_PROXIES`, `BEA_ALLOWED_HOSTS` | Who may reach the dashboard, over the `server` block. [Web API](web/api.md#who-may-call) |
+| `BEA_OWNER_USERNAME`, `BEA_OWNER_PASSWORD_FILE`, `BEA_OWNER_PASSWORD` | The dashboard account, when it comes from the environment |
+| `BEA_ALLOW_PLAIN_HTTP`, `BEA_ALLOW_REMOTE_UPDATE` | Explicit opt-ins, `1`. [What they cost](security/online.md#the-switches) |
+| `BEA_CONFIG_FILE`, `BEA_ENV_FILE` | Where `config.json` and `.env` live, when not in the working directory. Set in the container |
 | `BRAVE_API_KEY` | Optional. Brave Search, tried before the free search |
 | `TAVILY_API_KEY` | Optional. Tavily, tried before the free search |
 | `HF_TOKEN` | Optional, and no account is needed to run anything here — the whisper and embedding models are public. It buys a higher Hugging Face rate limit, which is what makes the first download crawl, or get refused, on a shared IP |
@@ -627,9 +638,18 @@ connects again on the next launch.
 `obs_avatar_source` silently. Delete the old key from your `config.json` to
 avoid ambiguity.
 
-**Network exposure.** The API has no authentication, so the server binds to
-`127.0.0.1` unless `--host` says otherwise. Binding to `0.0.0.0` hands anyone on
-the network the ability to read the config, drive the brain and post donations.
-Put it behind something that authenticates, and set `DONATION_SECRET`.
+## Server
+
+Who may reach the web server, read once at start and never writable from the
+dashboard.
+
+```json
+"server": { "auth": "auto", "public_url": "", "trusted_proxies": [], "allowed_hosts": [] }
+```
+
+The server binds `127.0.0.1` unless `--host` says otherwise, and asks for no
+password there. Binding anything else, or setting `public_url`, turns sign-in
+on. See [Web API](web/api.md#who-may-call) and
+[putting her online](security/online.md).
 
 [Web API →](web/api.md)

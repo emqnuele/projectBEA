@@ -6,41 +6,35 @@ dashboard is served from, and the catch-all that hands everything else to the
 single-page app.
 """
 
-import os
-
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from src.utils.logger import get_logger
 from src.web import routers
 from src.web.deps import frontend_path
+from src.web.security.middleware import Enforcement, PolicyCORS
+from src.web.security.outbound import Outbound
 
 logger = get_logger("bea.web")
 
-app = FastAPI(title="ProjectBEA Brain API")
+# no generated docs: they describe the whole api to whoever asks, and load scripts from a cdn
+app = FastAPI(title="ProjectBEA Brain API", docs_url=None, redoc_url=None, openapi_url=None)
 
-# the dashboard is served from this same origin; a wildcard would let any page
-# the browser has open read the brain's state and drive it
-DEFAULT_ORIGINS = [
-    "http://localhost:8000", "http://127.0.0.1:8000",
-    "http://localhost:5173", "http://127.0.0.1:5173",  # vite dev server
-]
-
-
-def _allowed_origins() -> list:
-    extra = os.getenv("BEA_ALLOWED_ORIGINS", "")
-    return DEFAULT_ORIGINS + [o.strip() for o in extra.split(",") if o.strip()]
+# the last one added is the outermost: every answer leaves through Outbound, CORS
+# answers preflights and puts its headers on refusals, and one point enforces
+app.add_middleware(Enforcement, router=app.router)
+app.add_middleware(PolicyCORS)
+app.add_middleware(Outbound)
 
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=_allowed_origins(),
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_request: Request, error: RequestValidationError) -> JSONResponse:
+    # without the input: a refused sign-in must not send the password back
+    detail = [{key: value for key, value in problem.items() if key in ("type", "loc", "msg")}
+              for problem in error.errors()]
+    return JSONResponse({"detail": detail}, status_code=422)
 
 # before the SPA catch-all below, which answers every GET registered after it
 for router in routers.ALL:

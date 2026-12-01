@@ -505,3 +505,13 @@ async def test_a_proper_cache_is_not_reported_as_a_dead_copy(tmp_path, monkeypat
                                        faster_whisper_download_root=str(root)))
 
     assert "layout" not in found.detail
+
+
+async def test_the_dashboard_asking_about_itself_does_not_call_its_port_taken(monkeypatch, tmp_path):
+    page = tmp_path / "index.html"
+    page.write_text("built")
+    monkeypatch.setattr(doctor, "DASHBOARD", page)
+    monkeypatch.setattr(doctor, "_reachable", lambda *a, **k: True)
+
+    assert (await check_dashboard(config(), serving=True)).ok
+    assert not (await check_dashboard(config())).ok

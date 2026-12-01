@@ -10,7 +10,8 @@ import pytest
 
 from src.core.agent.types import AssistantMessage
 from src.modules.llm.base import AsyncLLMClient
-from src.modules.llm.reasoning import ReasoningStyle, style_for
+from src.modules.llm.factory import build_client
+from src.modules.llm.reasoning import ReasoningStyle, routed, style_for
 
 # --- the translation, per provider -------------------------------------------
 
@@ -388,3 +389,37 @@ def test_the_thinking_adds_up_across_the_steps_of_a_turn():
     turn = Usage(10, 20, 0, 15) + Usage(10, 30, 0, 25)
     assert turn.reasoning_tokens == 40
     assert turn.spoken_tokens == 10
+
+
+# --- which openrouter host ----------------------------------------------------
+
+
+def test_openrouter_is_asked_for_its_quickest_host():
+    style = routed(style_for("openrouter", "off"), "openrouter", "latency")
+    assert style.extra_body == {"reasoning": {"enabled": False}, "provider": {"sort": "latency"}}
+
+
+def test_the_host_preference_is_dropped_when_a_model_refuses_it():
+    style = routed(style_for("openrouter", "off"), "openrouter", "latency")
+    assert "provider" in style.optional_keys
+    assert "provider" not in style.without_optional()
+
+
+def test_default_leaves_openrouter_to_choose_its_host():
+    style = routed(style_for("openrouter", "off"), "openrouter", "default")
+    assert "provider" not in style.extra_body
+
+
+def test_no_other_provider_is_sent_an_openrouter_field():
+    style = routed(style_for("groq", "off"), "groq", "latency")
+    assert "provider" not in style.extra_body
+
+
+def test_the_configured_host_preference_reaches_the_request():
+    class Config:
+        openrouter_key = "k"
+        openrouter_model = "m"
+        models = {"reasoning": "off", "openrouter_sort": "throughput"}
+
+    client = build_client("openrouter", "m", Config())
+    assert client.reasoning.extra_body["provider"] == {"sort": "throughput"}

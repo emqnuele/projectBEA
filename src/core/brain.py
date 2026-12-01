@@ -30,6 +30,7 @@ from src.core.skills.presence.surface import PresenceSkill
 from src.core.skills.social.social import SocialMemory
 from src.core.skills.telegram.surface import TelegramSkill
 from src.core.skills.twitch.surface import TwitchSkill
+from src.core.skills.voice.echo import is_echo
 from src.core.skills.voice.latency import STT
 from src.core.skills.voice.surface import VoiceSurface
 from src.core.skills.web.surface import WebSkill
@@ -63,6 +64,14 @@ SKILL_CLASSES = (
     IdleSurface, MinecraftSurface, MemorySkill, SocialMemory, DreamSkill,
     StreamPlanSkill, PresenceSkill, ClockSkill, WebSkill,
 )
+
+
+def _from_page(correlation_id: str, client_id: Optional[str]) -> Dict[str, Any]:
+    """What a dashboard line carries: who waits for the answer, and which bubble it already is."""
+    meta: Dict[str, Any] = {"correlation_id": correlation_id}
+    if client_id:
+        meta["client_id"] = client_id
+    return meta
 
 
 class AIVtuberBrain:
@@ -524,14 +533,15 @@ class AIVtuberBrain:
         """
         return self.skill_registry.get(name) if self.skill_registry else None
 
-    async def generate_response(self, user_text: str, system_prompt: Optional[str] = None) -> Tuple[str, str]:
+    async def generate_response(self, user_text: str, system_prompt: Optional[str] = None,
+                                client_id: Optional[str] = None) -> Tuple[str, str]:
         """Deposits a chat perception and waits for Bea to decide to reply."""
         chat = self._surface("chat:ui")
         if not chat or not self.consciousness:
             logger.warning("generate_response called before initialize().")
             return DEFAULT_MOOD, ""
         payload = await self._perceive_and_wait(
-            lambda cid: chat.perceive(user_text, meta={"correlation_id": cid}),
+            lambda cid: chat.perceive(user_text, meta=_from_page(cid, client_id)),
             route="local",
         )
         if not payload:
@@ -544,12 +554,16 @@ class AIVtuberBrain:
         if warm is not None:
             warm()
 
-    async def generate_audio_response(self, audio_path: str) -> Tuple[str, str, str]:
-        """Transcribes audio, deposits a voice perception, waits for the reply."""
+    async def generate_audio_response(self, audio_path: str,
+                                      client_id: Optional[str] = None) -> Tuple[str, str, str]:
+        """Transcribes audio, deposits a voice perception, waits for the reply.
+
+        A take with no words in it, or with only her own in it, is nobody talking
+        to her: it is not perceived, and the reply is empty.
+        """
         # off the loop: whisper is hundreds of milliseconds, and holding the
         # loop through it freezes playback and barge-in mid-sentence
         transcript = await asyncio.to_thread(self.stt.transcribe, audio_path) if self.stt else ""
-        text = transcript or "[Audio Message]"
         # the dashboard's own microphone, not discord's: handing it to the
         # discord surface made the owner arrive as a stranger in a call she was
         # not in, which the attention gate was free to ignore — and did
@@ -557,8 +571,13 @@ class AIVtuberBrain:
         if not chat or not self.consciousness:
             logger.warning("generate_audio_response called before initialize().")
             return DEFAULT_MOOD, "", transcript
+        if not transcript.strip():
+            return DEFAULT_MOOD, "", ""
+        if is_echo(transcript, self.expression.recent_texts()):
+            logger.info(f"Ignored her own voice coming back: '{transcript}'")
+            return DEFAULT_MOOD, "", ""
         payload = await self._perceive_and_wait(
-            lambda cid: chat.perceive_voice(text, meta={"correlation_id": cid}),
+            lambda cid: chat.perceive_voice(transcript, meta=_from_page(cid, client_id)),
             route="local",
         )
         if not payload:
@@ -568,29 +587,55 @@ class AIVtuberBrain:
     async def process_discord_interaction(self, audio_path: str, username: str,
                                           user_id: Optional[str] = None,
                                           whitelisted: bool = True,
-                                          listeners: Optional[int] = None) -> str:
+                                          listeners: Optional[int] = None,
+                                          ended_ms_ago: Optional[float] = None,
+                                          early_id: Optional[str] = None,
+                                          follows: Optional[str] = None) -> str:
         """Discord voice: transcribe and hand the mind a perception; returns the transcript.
 
         Nothing is awaited: her voice reaches the call over the push channel, when
         she decides to open her mouth rather than only when she is asked something.
+        `ended_ms_ago` is how long ago the bot heard them stop, which is where the
+        stopwatch of the turn starts. `early_id` marks a piece of a turn sent
+        before the turn was over, and `follows` the piece before this one: each
+        is transcribed at once, and the mind hears the joined line when the bot
+        says the turn ended (see `src/core/skills/voice/early.py`).
         """
         voice = self._surface("voice:discord")
         latency = getattr(voice, "latency", None)
-        if latency is not None:
-            latency.open(username)
+        clock = latency.open(username, ended_ms_ago) if latency is not None else None
+        pieces = getattr(voice, "pieces", None) if (early_id or follows) else None
+        piece = early_id or f"{follows}+rest"
+        if pieces is not None:
+            pieces.begin(piece, follows)
 
         transcript = ""
         try:
-            if self.stt:
-                # blocking HTTP: on the loop it froze the whole brain for the length
-                # of every transcription, and worst exactly when several people talk
-                transcript = await asyncio.to_thread(self.stt.transcribe, audio_path)
-                logger.info(f"Transcript from {username}: '{transcript}'")
-            if latency is not None:
+            try:
+                if self.stt:
+                    # blocking HTTP: on the loop it froze the whole brain for the length
+                    # of every transcription, and worst exactly when several people talk
+                    transcript = await asyncio.to_thread(self.stt.transcribe, audio_path)
+                    logger.info(f"Transcript from {username}: '{transcript}'")
+            finally:
+                # at once, failed or not: the piece after this one may be waiting on it
+                if pieces is not None:
+                    pieces.heard(piece, transcript)
+            # only on its own clock: a piece may have been overtaken by the next
+            if latency is not None and latency.turn is clock:
                 latency.mark(STT)
 
             if not voice or not self.consciousness:
                 return transcript
+            if pieces is not None:
+                whole = await pieces.finish(piece, wait=bool(early_id))
+                if whole is None:
+                    # not the end of the turn: the clock running may be the next piece's
+                    if latency is not None and latency.turn is clock:
+                        latency.abandon()
+                    return ""
+                transcript = whole
+
             voice.perceive(transcript or "[Unintelligible]", username, user_id=user_id,
                            whitelisted=whitelisted, listeners=listeners)
             return transcript

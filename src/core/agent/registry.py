@@ -165,14 +165,19 @@ class ModelRegistry:
             return [s for s in specs if s]
         return self._legacy_specs(role)
 
-    def _legacy_specs(self, role: str) -> List[str]:
-        """Falls back to the pre-pool `llm_provider` + `<provider>_model` fields."""
+    def fallback(self) -> str:
+        """What a role with no pool of its own thinks with, or nothing."""
         provider = getattr(self.config, "llm_provider", "openrouter")
         model = getattr(self.config, f"{provider}_model", "")
-        if not model:
+        return f"{provider}:{model}" if model else ""
+
+    def _legacy_specs(self, role: str) -> List[str]:
+        """Falls back to the pre-pool `llm_provider` + `<provider>_model` fields."""
+        spec = self.fallback()
+        if not spec:
             return []
-        logger.info(f"Role '{role}': no pool configured, using {provider}:{model}")
-        return [f"{provider}:{model}"]
+        logger.info(f"Role '{role}': no pool configured, using {spec}")
+        return [spec]
 
     def _build(self, spec: str) -> Optional[LLMClient]:
         provider, sep, model = spec.partition(":")

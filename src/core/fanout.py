@@ -63,22 +63,25 @@ class Fanout:
     def __len__(self) -> int:
         return len(self._subscribers)
 
-    def publish(self, payload: Any) -> None:
+    def publish(self, payload: Any, *, droppable: bool = False) -> None:
+        """`droppable` is for what the next message replaces: a full queue skips it."""
         current = _running_loop()
         with self._lock:
             subscribers = list(self._subscribers.items())
         for queue, loop in subscribers:
             if loop is None or loop is current:
-                self._put(queue, payload)
+                self._put(queue, payload, droppable)
             elif not loop.is_closed():
-                loop.call_soon_threadsafe(self._put, queue, payload)
+                loop.call_soon_threadsafe(self._put, queue, payload, droppable)
 
-    def _put(self, queue, payload: Any) -> None:
+    def _put(self, queue, payload: Any, droppable: bool = False) -> None:
         if queue not in self._subscribers:
             return
         try:
             queue.put_nowait(payload)
         except asyncio.QueueFull:
+            if droppable:
+                return
             # a reader that stopped reading must not slow down the publisher
             logger.debug(f"Dropping a stalled {self._what} subscriber.")
             self.unsubscribe(queue)

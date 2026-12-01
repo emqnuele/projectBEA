@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Copy, X } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, X } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Glass } from '../../components/glass/Glass';
 import { Button } from '../../components/ui/controls';
@@ -11,9 +11,9 @@ import { useToast } from '../../state/ToastProvider';
 export function Group({ title, description, children, className }) {
     return (
         <Glass quiet className={cn('mb-2.5 rounded-b3 p-4 sm:p-5', className)}>
-            {title && (
+            {(title || description) && (
                 <div className="mb-4">
-                    <h2 className="font-display text-[13px] font-semibold text-text">{title}</h2>
+                    {title && <h2 className="font-display text-[13px] font-semibold text-text">{title}</h2>}
                     {description && <p className="mt-1 text-[11px] leading-snug text-faint">{description}</p>}
                 </div>
             )}
@@ -116,21 +116,33 @@ export function TestButton({ label, run }) {
 }
 
 /** A value you are meant to paste somewhere else, with one click to take it. */
-export function CopyField({ value, help }) {
+export function CopyField({ value, masked, help }) {
     const toast = useToast();
+    const [revealed, setRevealed] = useState(false);
+    const shown = masked && !revealed ? masked : value;
     const copy = async () => {
         try {
             await navigator.clipboard.writeText(value);
             toast.success('Copied');
         } catch {
             // a browser that refuses the clipboard still lets you select the text
-            toast.error('Could not copy — select it and copy by hand');
+            // selecting by hand needs the real thing on screen
+            setRevealed(true);
+            toast.error('Could not copy', 'Select the address and copy it by hand.');
         }
     };
     return (
         <div>
             <div className="flex items-center gap-2 rounded-b2 border border-line bg-fill px-3 py-2">
-                <code className="flex-1 truncate font-mono text-[12px] text-text">{value}</code>
+                <code className="flex-1 truncate font-mono text-[12px] text-text">{shown}</code>
+                {masked && (
+                    <Button
+                        variant="ghost" size="sm" onClick={() => setRevealed((v) => !v)}
+                        aria-label={revealed ? 'Hide' : 'Show'}
+                    >
+                        {revealed ? <EyeOff size={13} /> : <Eye size={13} />}
+                    </Button>
+                )}
                 <Button variant="ghost" size="sm" onClick={copy} aria-label="Copy">
                     <Copy size={13} />
                 </Button>

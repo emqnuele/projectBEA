@@ -28,9 +28,51 @@ Design decisions worth knowing before changing anything:
   category missing from either is invisible rather than obvious, so
   `test/flux.test.js` checks both against the list in `src/core/events.py`.
 - **One connection.** `BrainProvider` opens a single `EventSource` and polls the
-  two snapshot endpoints in one place. Pages never fetch status themselves.
+  two snapshot endpoints in one place. Pages never fetch status themselves. Live
+  `talk` messages from the same stream reach the companion through
+  `subscribeTalk`.
 - **Nothing fails quietly.** Every request goes through `api.js`, which turns a
   failure into an `ApiError` that reaches a toast or an inline error.
+- **A model failure is said in plain words.** `lib/modelError.js` turns the
+  provider's status and body into what happened, what to do and where to do it.
+  The companion, the overview, the activity log and the checklist read from it,
+  and the provider's own words stay one click away. The abilities page lists only
+  what the abilities did, so a failed turn does not show up there.
+
+---
+
+## Sign-in
+
+`AuthProvider` sits above every provider that talks to the brain. It asks
+`/auth/session` once and draws the app, the sign-in screen (username and
+password) or the first-run screen, which creates the account and asks for the
+setup code only when the server is exposed. A `401` from any request, other than a
+refused sign-in, sends it back to ask again; the app below is unmounted, which
+closes the event stream and stops every timer. A `403` never signs anybody out:
+it is how a wrong password is answered where the session is still good.
+
+With sign-in on, Settings › Access changes the password and signs out. The rest
+applies only to an exposed server:
+
+- Settings › Access shows the OBS link with its key. The link is copied without
+  being shown, because the dashboard may be on stream.
+- Installing an update or settling a prompt asks for the password, and is not
+  offered at all unless the machine allows remote updates.
+- The Minecraft console is hidden. It dials the mod from the browser, which only
+  works beside her, and the content security policy blocks it elsewhere.
+
+Secret fields are write-only (`StoredSecret`): an untouched box leaves the
+stored key alone, typing replaces it, and forgetting one takes its own button.
+
+The stage page reads `#key=` from its address, trades it for a cookie at
+`POST /stage/session`, and does so again whenever its stream is refused.
+
+## What the content security policy asks of the build
+
+Scripts and fonts come from her own origin only. So there is no inline script
+(the pre-paint theme is `public/theme.js`), the three typefaces are npm packages
+bundled by vite, and `inlining.js` keeps the build from folding a font into the
+stylesheet as a `data:` address. `test/page.test.js` holds all of it.
 
 ---
 
@@ -38,25 +80,32 @@ Design decisions worth knowing before changing anything:
 
 ```
 src/web/frontend/
-├── index.html                  fonts, theme colour, pre-paint theme restore
+├── index.html                  theme colour, the pre-paint theme script
+├── public/                     served as they are: icon, theme.js
 ├── vite.config.js
+├── inlining.js                 what the build may inline
 ├── postcss.config.js           Tailwind v4 runs through @tailwindcss/postcss
 ├── eslint.config.js
 └── src/
     ├── main.jsx                providers, glass filters, backdrop, router
     ├── App.jsx                 routes
     ├── api.js                  fetch wrapper + every endpoint, one place
+    ├── stage/                  the OBS browser source, its own entry point
     ├── index.css               tokens, themes, the liquid-glass material
     ├── lib/
+    │   ├── access.js           what the sign-in answers mean
     │   ├── cn.js               class joiner + the event-colour map (FLUX)
     │   ├── format.js           relative time, compact numbers, durations
-    │   └── nav.js              navigation and settings sections
+    │   ├── modelError.js       what a model failure means, and where to fix it
+    │   └── nav.js              navigation and the grouped settings sections
     ├── state/
+    │   ├── AuthProvider.jsx    the gate: signed in, signing in, first run
     │   ├── BrainProvider.jsx   the single SSE + status/overview + controls
     │   ├── AppearanceProvider  theme and the liquid-glass parameters
     │   ├── ToastProvider.jsx   non-blocking feedback
     │   ├── DialogProvider.jsx  confirmations only
-    │   └── UpdateProvider.jsx  is there a new version, and the run installing it
+    │   ├── UpdateProvider.jsx  is there a new version, and the run installing it
+    │   └── VoiceProvider.jsx   whether this window is where she is heard
     ├── layouts/
     │   └── AppShell.jsx        sidebar + status bar + outlet + ⌘K
     ├── components/
@@ -70,10 +119,13 @@ src/web/frontend/
     │   ├── Sidebar.jsx
     │   ├── TopBar.jsx          presence + global controls, on every page
     │   └── CommandPalette.jsx
+    ├── companion/              the companion screen: pure logic beside its parts
     ├── pages/
+    │   ├── SignInPage.jsx      password, or the first one
     │   ├── BootPage.jsx        the way in: health check, then it opens itself
     │   ├── HomePage.jsx        the bento overview
-    │   ├── ChatPage.jsx
+    │   ├── CompanionPage.jsx   her, and your private line to her
+    │   ├── ConversationPage.jsx a saved conversation, read-only
     │   ├── PlanPage.jsx
     │   ├── ActivityPage.jsx
     │   ├── MemoryPage.jsx
@@ -82,7 +134,8 @@ src/web/frontend/
     │   ├── SettingsPage.jsx
     │   └── settings/           one component per settings section
     └── hooks/
-        └── useVAD.js           voice activity detection
+        ├── useVAD.js           voice activity detection
+        └── micSession.js       which opening of the microphone is the current one
 ```
 
 ---
@@ -93,16 +146,57 @@ src/web/frontend/
 |---|---|
 | `/` | Boot screen — probes the brain, then enters on its own |
 | `/dashboard` | Overview (bento) |
-| `/dashboard/chat` | The live room stream — the stage, not one saved transcript |
+| `/dashboard/companion` | Her and your private line to her; `/dashboard/chat` redirects here |
+| `/dashboard/conversations/:sessionId` | A saved conversation, read-only, with a button to continue it |
 | `/dashboard/plan` | Today's orders and objectives |
 | `/dashboard/activity` | Attention gate and the event stream |
 | `/dashboard/memory` | People, roster, diary, recall, her self-lore |
 | `/dashboard/skills` | Abilities on and off |
 | `/dashboard/maintenance` | The updater, and the `--doctor` checks |
-| `/dashboard/settings/:section` | `personality · mind · consciousness · memory · dream · affect · engine · models · attention · rhythm · discord · telegram · twitch · voice · hearing · stream · world · donations · web · appearance` |
+| `/dashboard/settings/:section` | `personality · mind · consciousness · memory · dream · affect · engine · models · attention · rhythm · discord · telegram · twitch · voice · hearing · stream · world · donations · web · access · appearance` |
 
 Every screen is a real URL: refreshing keeps you where you were, and the back
 button works.
+
+Settings sections are listed in `lib/nav.js` under five groups: who she is, how
+she thinks, voice and stage, where she goes, and this dashboard. A wide window
+shows them as a side list, a narrow one as a single menu. In Models, an empty
+pool names the model it falls back to.
+
+---
+
+## The companion screen
+
+Her stage on one side, the conversation on the other; on a phone, stage above and
+conversation below, and the stage shrinks to a strip while you type. A button
+hides the conversation altogether.
+
+- **Her body** is `/stage?view=companion` in a frame. With nothing to draw, the
+  frame is replaced by a picker that can download the sample model and put it on
+  stage ([what counts as a body](../modules/avatar.md)). In a frame narrower than
+  it is tall the camera steps back instead of cropping her (`stage/framing.js`);
+  the stream view is not affected. The frame keeps the stage page's colour scheme,
+  or the browser paints an opaque white backdrop behind her.
+- **Text** appears while she writes it. A line that was interrupted shows what was
+  heard and fades the rest; a line that produced no sound says so. Tools she ran
+  and messages she sent elsewhere while answering appear as small collapsed notes.
+- **Her voice** stays on the engine's speakers until you press *Hear her here*. It
+  then plays in this window, on every page, until you hand it back. A browser only
+  starts audio after a click, which is why it is never automatic. A short chime
+  confirms the window has taken it. The control sits under her, never over her.
+- **Talking** is either holding the microphone button (or Space when nothing else
+  has focus), or hands-free. Talking over her to stop her is a separate switch,
+  off by default, because without headphones the microphone hears the speakers.
+- **The checklist** says what she needs to think, speak, hear and be seen. The
+  model and the voice are only marked ready after a test you run. In an empty
+  conversation it sits below the suggested openers, each of which sends on click.
+
+A browser gives a page the microphone only on `localhost` or over https; opened by
+address over the LAN, the screen says so and typing still works.
+
+The logic that can be wrong without a browser lives in plain modules
+(`companion/talk.js`, `voiceQueue.js`, `voicePlayer.js`, `pushToTalk.js`,
+`readiness.js`, `work.js` and friends) and is tested with `node --test`.
 
 ---
 
@@ -150,6 +244,7 @@ animating through it.
 cd src/web/frontend
 npm install
 npm run dev      # vite on :5173, talking to the brain on :8000
+npm test         # no dependencies needed: only plain modules are under test
 npm run build    # emits dist/, which the FastAPI app serves
 npm run lint
 ```

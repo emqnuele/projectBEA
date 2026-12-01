@@ -10,4 +10,6 @@ module.exports = {
     ACCESS_MODE: process.env.ACCESS_MODE || 'strict',
     DUCK_THRESHOLD_MS: parseInt(process.env.DUCK_THRESHOLD_MS || '400', 10),
     INTERRUPT_THRESHOLD_MS: parseInt(process.env.INTERRUPT_THRESHOLD_MS || '4000', 10),
+    // how far into a silence a turn is sent to be transcribed early; 0 is off
+    EARLY_STT_MS: parseInt(process.env.EARLY_STT_MS || '0', 10),
 };

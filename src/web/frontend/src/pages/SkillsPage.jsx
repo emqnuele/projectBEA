@@ -13,6 +13,7 @@ import MinecraftConsole from '../components/console/MinecraftConsole';
 import { Glass } from '../components/glass/Glass';
 import { Button, Switch } from '../components/ui/controls';
 import { Badge, Skeleton } from '../components/ui/feedback';
+import { useAuth } from '../state/AuthProvider';
 
 // what each ability actually does, in the operator's words
 const CATALOGUE = {
@@ -68,10 +69,18 @@ const CATALOGUE = {
     },
 };
 
+// the voice call reports itself under the platform's name
+const SOURCES = new Set([...Object.keys(CATALOGUE), 'discord']);
+
+const fromAbility = (event) => event.category === 'skill'
+    || (event.category === 'error' && SOURCES.has(event.source));
+
 export default function SkillsPage() {
     const [skills, setSkills] = useState(null);
     const [config, setConfig] = useState(null);
     const [consoleOpen, setConsoleOpen] = useState(false);
+    // the console dials the mod from this browser, which only works beside it
+    const { exposed } = useAuth();
     const [busy, setBusy] = useState(null);
 
     const { events, refreshOverview } = useBrain();
@@ -110,10 +119,7 @@ export default function SkillsPage() {
         }
     };
 
-    const recent = useMemo(
-        () => events.filter((e) => ['skill', 'error'].includes(e.category)).slice(0, 12),
-        [events],
-    );
+    const recent = useMemo(() => events.filter(fromAbility).slice(0, 12), [events]);
 
     if (skills === null) {
         return (
@@ -127,7 +133,7 @@ export default function SkillsPage() {
 
     return (
         <div className="flex h-full flex-col gap-2.5 overflow-y-auto pr-0.5">
-            {consoleOpen && (
+            {consoleOpen && !exposed && (
                 <MinecraftConsole
                     serverUrl={config?.skills?.minecraft?.server_url || 'ws://127.0.0.1:8080'}
                     onClose={() => setConsoleOpen(false)}
@@ -198,7 +204,7 @@ export default function SkillsPage() {
                                             <Settings2 size={13} /> Configure
                                         </Link>
                                     )}
-                                    {name === 'minecraft' && (
+                                    {name === 'minecraft' && !exposed && (
                                         <Button size="sm" variant="outline" onClick={() => setConsoleOpen(true)}>
                                             <Terminal size={13} /> Console
                                         </Button>

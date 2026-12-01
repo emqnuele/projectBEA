@@ -15,10 +15,12 @@ from src.utils import aio
 from src.web.deps import current_brain, get_brain
 from src.web.routers.memory import counts as memory_counts
 from src.web.routers.plan import summary as plan_summary
+from src.web.security.middleware import still_authorized
 
 router = APIRouter(tags=["status"])
 
 STARTED_AT = time.time()
+KEEPALIVE_S = 15.0
 
 
 def _engine_summary(brain: AIVtuberBrain) -> Dict[str, Any]:
@@ -53,6 +55,7 @@ def _status(brain: AIVtuberBrain) -> Dict[str, Any]:
         "active_skills": active_skills,
         "session_id": brain.history_manager.session_id,
         "uptime": time.time() - STARTED_AT,
+        "voice": {"output": getattr(getattr(brain, "expression", None), "output_name", "device")},
         "version": current_version(),
     }
 
@@ -128,16 +131,21 @@ async def stream_events(
     async def pump():
         try:
             while True:
-                if await request.is_disconnected():
+                if await request.is_disconnected() or not still_authorized(request):
                     break
                 try:
-                    event = await aio.wait_for(queue.get(), timeout=15.0)
+                    event = await aio.wait_for(queue.get(), timeout=KEEPALIVE_S)
                 except asyncio.TimeoutError:
                     # a comment keeps proxies from closing an idle connection
                     yield ": keep-alive\n\n"
                     continue
-                if event.get("shutdown"):
+                # checked again: the sign-out may have happened while it waited
+                if event.get("shutdown") or not still_authorized(request):
                     break
+                # a named message passes by whoever only reads the unnamed ones
+                if "live" in event:
+                    yield f"event: {event['live']}\ndata: {json.dumps(event['data'])}\n\n"
+                    continue
                 yield f"data: {json.dumps(event)}\n\n"
         finally:
             brain.event_manager.unsubscribe(queue)

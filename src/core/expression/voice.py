@@ -2,20 +2,25 @@ import asyncio
 import contextlib
 import threading
 import time
-import uuid
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from dataclasses import dataclass, field
 from typing import Any, List, Optional, Tuple
 
 import numpy as np
 
+from src.core import talk
 from src.core.config import BrainConfig
 from src.core.events import EventCategory, EventManager
+from src.core.expression import tags
+from src.core.expression.browser import BrowserVoice
+from src.core.expression.chunking import spoken_prefix
 from src.core.expression.live import LiveLine, Rendered
 from src.core.expression.pcm import ENVELOPE_FPS, CallResampler, duration_ms, envelope
 from src.core.expression.player import DEFAULT_BUFFER_MS, DEFAULT_IDLE_CLOSE_S, LocalPlayer, selector_of
 from src.core.expression.prosody import for_mood
+from src.core.expression.wire import RECENT_SECONDS
 from src.core.mind.moods import DEFAULT_MOOD, normalize_mood
+from src.core.skills.voice.latency import FLOOR, MIND, TTS
 from src.interfaces.base_interfaces import AvatarInterface, CaptionInterface, TTSInterface
 from src.utils import aio
 from src.utils.logger import get_logger
@@ -34,6 +39,8 @@ CALL_VISUALS_KEPT = 4
 # without one. the real bot's first report lands 17-19 ms after a short line closes
 # (tests/test_voice_call_e2e.py), because the whole line was pushed before it came back
 REPORT_WAIT_S = 0.25
+# longer than any held button
+LISTENING_HOLD_S = 60.0
 
 
 @dataclass
@@ -62,7 +69,8 @@ class Expression:
     is a line of config, not a branch in here.
 
     Routes:
-    - "local"  -> generate audio and play it on the configured device (stream/OBS).
+    - "local"  -> generate audio and play it here: on the configured device (stream/OBS),
+                  or in the dashboard page that asked for her voice, chosen per line.
     - "call"   -> generate audio, drive only the visuals, and push the samples
                   into the live voice call through the push channel.
 
@@ -87,6 +95,8 @@ class Expression:
         # she is still listening after a line in a call and still asleep after
         # one she talked in her sleep: snapping back to idle would throw that away
         self._resting = "idle"
+        self._listening = False
+        self._listening_timer: Optional[asyncio.TimerHandle] = None
 
         self._is_speaking = False
         self.current_typing_task: Optional[asyncio.Task] = None
@@ -95,15 +105,21 @@ class Expression:
 
         # the sound card: one stream kept open, fed off the loop, timed by what reaches the speaker
         self.player = LocalPlayer(**self._player_settings(config))
+        # the same calls, answered by a dashboard page that asked to be where she is heard
+        self.browser = BrowserVoice(event_manager)
 
         # the live call, when there is one; the voice skill hands it over
         self.call = None
+        # the stopwatch of the voice turn in flight; the voice skill hands it over
+        self.latency = None
         # how she has been feeling; the brain hands it over, None means neutral
         self.affect = None
         # the last utterance a barge-in cut short, for the mind to be told about
         self.interrupted = None
         # the line being said right now, when there is one
         self._line: Optional[LiveLine] = None
+        # lines heard outside the call, with when each was last in the air
+        self._recent_lines: "deque[list]" = deque(maxlen=8)
         # how a word she wrote inline becomes something she actually has. The
         # brain swaps these for ones that match by meaning; on their own they
         # only recognise what is already spelled correctly.
@@ -140,11 +156,38 @@ class Expression:
         """
         if self.is_speaking or self._line is not None or self._resting == "sleeping":
             return
+        self._listening = False
         try:
             self.avatar.show(self._mood, "thinking" if active else self._resting)
         except Exception as e:
             # a face that fails must never cost her the turn
             logger.debug(f"showing the thinking face failed: {e}")
+
+    def show_listening(self, active: bool) -> None:
+        """Her face while the owner holds the button, and back when they let go.
+
+        A passing face like thinking: it never moves where she rests, and
+        letting go only undoes what holding down did.
+        """
+        if self._listening_timer is not None:
+            self._listening_timer.cancel()
+            self._listening_timer = None
+        was, self._listening = self._listening, False
+        if self.is_speaking or self._line is not None or self._resting == "sleeping":
+            return
+        if not active and not was:
+            return
+        try:
+            self.avatar.show(self._mood, "listening" if active else self._resting)
+        except Exception as e:
+            logger.debug(f"showing the listening face failed: {e}")
+            return
+        if active:
+            self._listening = True
+            # a page closed mid-hold never says it let go
+            self._listening_timer = asyncio.get_running_loop().call_later(
+                LISTENING_HOLD_S, self.show_listening, False
+            )
 
     def set_ports(self, avatar: AvatarInterface, caption: CaptionInterface) -> None:
         """Swaps the backends under her, mid-run, without dropping the mood."""
@@ -230,7 +273,7 @@ class Expression:
         warm = getattr(self.tts, "warm", None)
         if warm is not None:
             threading.Thread(target=warm, daemon=True, name="tts-warm").start()
-        if self.call_is_live:
+        if self.call_is_live or self.browser.listening:
             return
         try:
             self.player.prepare()
@@ -248,6 +291,20 @@ class Expression:
         """Whether sound she makes right now would be heard in a room."""
         return bool(self.call is not None and self.call.live)
 
+    @property
+    def output_name(self) -> str:
+        """Where a line started now would be heard: `call`, `browser` or `device`."""
+        if self.call_is_live:
+            return "call"
+        return "browser" if self.browser.listening else "device"
+
+    def recent_texts(self, within: float = RECENT_SECONDS) -> List[str]:
+        """What she said outside the call in the last few seconds, for the echo guard."""
+        now = time.monotonic()
+        here = [tags.strip(line.caption or line.written)
+                for line, at in reversed(self._recent_lines) if now - at <= within]
+        return [text for text in here if text]
+
     async def wait_for_floor(self) -> bool:
         """Waits while somebody in the call is talking. False if they never stopped.
 
@@ -259,16 +316,17 @@ class Expression:
             return True
         return await call.until_quiet(FLOOR_HOLD_MAX_S)
 
-    async def speak(self, mood: str, message: str, *, route: str = "local", feeling=None):
+    async def speak(self, mood: str, message: str, *, route: str = "local", feeling=None,
+                    line_id: Optional[str] = None):
         """Renders a spoken turn. Returns the Utterance when route='call'."""
-        line = self.open_line(mood, route=route, feeling=feeling, caption=message)
+        line = self.open_line(mood, route=route, feeling=feeling, caption=message, line_id=line_id)
         if line is None:
             return None
         line.say(message)
         return await line.close()
 
     def open_line(self, mood: str, *, route: str = "local", feeling=None,
-                  caption: Optional[str] = None) -> Optional[LiveLine]:
+                  caption: Optional[str] = None, line_id: Optional[str] = None) -> Optional[LiveLine]:
         """A line she can start saying before it has finished being written.
 
         `caption` is the whole line when the caller already has it: knowing it up
@@ -279,12 +337,12 @@ class Expression:
         """
         if route == "call" and self.call is None:
             return None
-        line = LiveLine(self, mood, route=route, feeling=feeling)
+        line = LiveLine(self, mood, route=route, feeling=feeling, line_id=line_id)
         line.caption = caption
         return line
 
-    async def _play_audio(self, audio_data, sample_rate, device_id=None, on_heard=None):
-        """One piece out of the local sound card; returns once the next can follow it seamlessly.
+    async def _play_audio(self, audio_data, sample_rate, device_id=None, on_heard=None, output=None):
+        """One piece out of the line's local output; returns once the next can follow it seamlessly.
 
         `device_id` is kept for callers and tests that pass it; the player
         already knows which output the config means. `on_heard` runs when the
@@ -294,7 +352,16 @@ class Expression:
         # an empty array, and on a headless box importing it raises
         if len(audio_data) == 0:
             return
-        await self.player.play(audio_data, sample_rate, on_heard=on_heard)
+        await (output or self.player).play(audio_data, sample_rate, on_heard=on_heard)
+
+    def _output_of(self, line: LiveLine):
+        """Where a local line is heard: settled when it opened, so it never moves halfway."""
+        return line.state.get("output") or self.player
+
+    def _tell_page(self, line: LiveLine) -> None:
+        """A page is told which line the next pieces belong to, and what it says so far."""
+        if self._output_of(line) is self.browser:
+            self.browser.begin(line.line_id, line.caption or line.written)
 
     # --- the sink one live line drives --------------------------------------
     #
@@ -303,17 +370,20 @@ class Expression:
     # a sound card and the rendering without a queue.
 
     def playback_lock(self, line: LiveLine):
-        """Only one line at a time may hold the local sound card."""
+        """Only one line at a time may hold the local output."""
         return self.audio_lock if line.route != "call" else contextlib.nullcontext()
 
     def line_opened(self, line: LiveLine) -> None:
         """She has started saying something: dress the stage for it."""
         self._line = line
         self._mood = line.mood
-        preview = (line.caption or "")[:50]
+        if line.route != "call":
+            self._recent_lines.append([line, time.monotonic()])
+        words = tags.strip(line.caption or "")
+        preview = words[:50]
 
         if line.route == "call":
-            line.state = {"id": uuid.uuid4().hex, "seq": 0, "spoken_ms": 0, "frames": []}
+            line.state = {"id": line.line_id, "seq": 0, "spoken_ms": 0, "frames": []}
             self._call_visuals[line.state["id"]] = CallVisual(line.mood)
             while len(self._call_visuals) > CALL_VISUALS_KEPT:
                 self._call_visuals.popitem(last=False)
@@ -333,16 +403,18 @@ class Expression:
             logger.info("Interrupting previous speech task...")
             self.current_speech_task.cancel()
 
+        output = self.browser if self.browser.listening else self.player
+        line.state["output"] = output
         # opened while the first piece is still being made, so it never waits on the device
-        self.player.prepare()
+        output.prepare()
         self.caption.clear()
         self.avatar.show(line.mood, "talking")
         self.event_manager.publish(
             EventCategory.OUTPUT, "tts", f"Speaking: {preview}...",
-            metadata={"device": self.player.device_name or selector_of(self.config)},
+            metadata={"device": output.device_name or selector_of(self.config)},
         )
-        if line.caption:
-            self.current_typing_task = asyncio.create_task(self.caption.say(line.caption))
+        if words:
+            self.current_typing_task = asyncio.create_task(self.caption.say(words))
 
     async def render(self, line: LiveLine, text: str, prosody,
                      into: Optional[Rendered] = None) -> Optional[List[Tuple[Any, int]]]:
@@ -364,7 +436,10 @@ class Expression:
             return None
 
         parts: List[Tuple[Any, int]] = into.parts if into is not None else []
+        # the first piece of the line is where the mind's share of the wait ends
+        self._clock(MIND)
         async for audio, rate in self.tts.generate_stream(text, prosody):
+            self._clock(TTS)
             # against what has actually been pushed, never against what is only
             # rendered: nothing is playing yet while the first piece is made
             if self._call_moved_on(state["id"], state["seq"]):
@@ -374,6 +449,16 @@ class Expression:
             else:
                 parts.append((audio, rate))
         return parts
+
+    def _clock(self, stage: str) -> None:
+        """Marks a stage of the voice turn somebody is waiting on. Never raises."""
+        latency = self.latency
+        if latency is None:
+            return
+        try:
+            latency.mark(stage)
+        except Exception as e:
+            logger.debug(f"marking the voice latency failed: {e}")
 
     def plays_as_made(self, line: LiveLine) -> bool:
         """Whether a piece can be heard while it is still being made.
@@ -389,10 +474,13 @@ class Expression:
             await self._push(line, item)
             return
 
+        output = self._output_of(line)
+        self._tell_page(line)
         typed = line.caption is not None
         for audio, rate in item.parts:
             if not len(audio):
                 continue
+            line.voiced = True
             frames = self._mouth_frames(audio, rate)
 
             def heard(frames=frames, typed=typed, text=item.beat.value) -> None:
@@ -404,7 +492,7 @@ class Expression:
                     self._type_sentence(text)
 
             self.current_speech_task = asyncio.create_task(
-                self._play_audio(audio, rate, on_heard=heard)
+                self._play_audio(audio, rate, on_heard=heard, output=output)
             )
             await self.current_speech_task
             typed = True
@@ -467,6 +555,10 @@ class Expression:
         if not pcm:
             return
         state = line.state
+        if state["seq"] == 0:
+            # whatever she waited for the floor past having a sound to make
+            self._clock(FLOOR)
+        line.voiced = True
         await call.play(pcm, utterance_id=state["id"], text=line.caption or line.written,
                         seq=state["seq"], last=False)
         state["spoken_ms"] += duration_ms(pcm)
@@ -499,7 +591,8 @@ class Expression:
             act()
             return
         try:
-            self.player.mark(act)
+            self._tell_page(line)
+            self._output_of(line).mark(act)
         except RuntimeError:
             act()
 
@@ -510,6 +603,12 @@ class Expression:
         mine = self._line is line
         if mine:
             self._line = None
+        for recent in self._recent_lines:
+            if recent[0] is line:
+                # a long line is still coming back at the mic when it ends, not when it starts
+                recent[1] = time.monotonic()
+        if not (line.cancelled or line.abandoned):
+            talk.publish_talk(self.event_manager, "voiced", line_id=line.line_id, voiced=line.voiced)
 
         if line.route == "call":
             state = line.state
@@ -528,8 +627,12 @@ class Expression:
             return self.call.utterances.get(state["id"])
 
         if not line.cancelled:
+            output = self._output_of(line)
+            if output is self.browser:
+                self._tell_page(line)
+                self.browser.end(line.line_id)
             # the last piece handed over before it finished: the line ends when the room hears it end
-            await self.player.drained()
+            await output.drained()
 
         if self.current_typing_task and not self.current_typing_task.done():
             try:
@@ -544,11 +647,13 @@ class Expression:
         return None
 
     async def line_cancelled(self, line: LiveLine) -> None:
-        """A call line dropped halfway still has to be ended in the room.
+        """A line dropped halfway still has to be ended where it was being heard.
 
         Without its last frame the bot holds the utterance open, waiting for
         more of a line that is never coming.
         """
+        if line.route != "call" and self._output_of(line) is self.browser:
+            self.browser.end(line.line_id)
         call = self.call
         # by id, not seq: the channel tracks it before the socket has taken the first frame
         if line.route != "call" or call is None or not line.state.get("id"):
@@ -658,7 +763,7 @@ class Expression:
         try:
             # held where barge-in can reach it: the caption for a line the room
             # hears is typed here, and an interruption has to stop it mid-word
-            self.current_typing_task = asyncio.create_task(self.caption.say(message))
+            self.current_typing_task = asyncio.create_task(self.caption.say(tags.strip(message)))
 
             if visual is not None and not visual.started:
                 with contextlib.suppress(asyncio.TimeoutError):
@@ -703,7 +808,7 @@ class Expression:
     # --- barge-in -----------------------------------------------------------
 
     async def interrupt(self, ramp_ms: int = 200) -> str:
-        """Stops current speech/typing, in the call and on the local device alike.
+        """Stops current speech/typing, in the call, in a page and on the local device alike.
 
         The call answers with how far it actually got — that answer is what stops
         her believing she said a whole sentence the room only half heard.
@@ -713,15 +818,21 @@ class Expression:
         # stop making the rest of the line before stopping the sound: whatever
         # is still being synthesised is already words nobody will hear
         line, self._line = self._line, None
+        # a page is asked before the line is cancelled: cancelling it drops what is being asked about
+        if line is not None and line.route != "call":
+            self._tell_page(line)
+        in_page = self.browser.begin_stop(ramp_ms)
         if line is not None:
             await line.cancel(end=False)
 
-        call = self.call
-        if call is not None and call.live:
-            self.interrupted = await call.stop(ramp_ms=ramp_ms)
-
         # never blocks: the chunk being written fades out and the rest is dropped
         self.player.flush()
+        self.browser.flush()
+
+        in_call = None
+        call = self.call
+        if call is not None and call.live:
+            in_call = self.interrupted = await call.stop(ramp_ms=ramp_ms)
 
         if self.current_speech_task and not self.current_speech_task.done():
             self.current_speech_task.cancel()
@@ -733,6 +844,18 @@ class Expression:
         self.avatar.show(self._mood, self._resting)
 
         self.is_speaking = False
+
+        # last, so a slow page never keeps her face talking; the call, where others listen, comes first
+        in_page = await self.browser.settle(in_page)
+        if in_page is not None and in_call is None:
+            self.interrupted = in_page
+        for cut in (in_call, in_page):
+            if cut is None or cut.complete:
+                continue
+            if line is not None and line.line_id == cut.id:
+                line.cut_reported = True
+            talk.publish_talk(self.event_manager, "cut", line_id=cut.id,
+                              heard=spoken_prefix(cut.text, cut.played_ms, cut.sent_ms))
         return "Interrupted"
 
     # --- shutdown -----------------------------------------------------------
@@ -760,6 +883,10 @@ class Expression:
             self.player.close()
         except Exception as e:
             logger.debug(f"Letting go of the sound card failed: {e}")
+        try:
+            self.browser.close()
+        except Exception as e:
+            logger.debug(f"Stopping her voice in the page failed: {e}")
         try:
             self.caption.clear()
         except Exception as e:

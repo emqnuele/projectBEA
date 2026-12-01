@@ -144,5 +144,9 @@ class MindTools:
         """What she can call right now, for the check that the prompt agrees."""
         return [t.name for t in self.registry().tools()]
 
+    def argument_names(self) -> List[str]:
+        return [name for t in self.registry().tools()
+                for name in t.parameters.get("properties", {})]
+
     def schemas(self) -> Optional[List[dict]]:
         return self.registry().schemas() or None

@@ -7,7 +7,9 @@
  */
 
 import './stage.css';
+import { signInStage } from './access.js';
 import { createCaption } from './caption.js';
+import { bodyFor, needsReload } from './choice.js';
 import { connect, stageConfig } from './connection.js';
 
 const root = document.getElementById('stage');
@@ -19,9 +21,16 @@ const quiet = params.get('hud') === '0';
 const debug = params.get('debug') === '1';
 // ?preview=<model id> draws a model from the library for the dashboard to try on, and never goes live
 const preview = params.get('preview');
+// ?view=companion is the dashboard's own window on her, which writes her words itself
+const view = params.get('view');
 
+const signIn = () => signInStage(window.location.hash);
+await signIn();
 const config = await stageConfig();
-const caption = createCaption(root, config);
+const caption = view === 'companion'
+    ? { say() {}, restore() {}, update() {} }
+    : createCaption(root, config);
+const body = bodyFor(config, view);
 
 let offline = null;
 function warn(message) {
@@ -55,13 +64,15 @@ if (preview) {
         console.error('[stage] the preview did not start', error);
         warn(`Preview: ${error.message}`);
     }
-} else if (config.avatar_backend === 'png' && config.png_render === 'stage') {
+} else if (body === 'png') {
     const { createPngTuber } = await import('./pngtuber.js');
     avatar = createPngTuber(root, config);
-} else if (config.avatar_backend === 'model' && config.has_model) {
+} else if (body === 'model') {
     try {
         const { createAvatar } = await import('./avatar.js');
-        avatar = await createAvatar(root, { ...config, model_url: modelUrl(config.model_id) });
+        avatar = await createAvatar(root, {
+            ...config, model_url: modelUrl(config.model_id), fit_width: view === 'companion',
+        });
     } catch (error) {
         console.error('[stage] the 3D renderer did not start', error);
         warn(`3D renderer: ${error.message}`);
@@ -75,18 +86,15 @@ function applyConfig(next) {
     const before = current;
     current = next;
 
-    // a different backend changes what the page *is* rather than how it draws
-    if (next.avatar_backend !== before.avatar_backend
-        || next.png_render !== before.png_render
-        || next.has_model !== before.has_model
-        || (next.model_id !== before.model_id && !avatar?.swapModel)) {
+    // a different body changes what the page *is* rather than how it draws
+    if (needsReload(before, next, view, Boolean(avatar?.swapModel))) {
         window.location.reload();
         return;
     }
 
     caption.update(next);
     avatar?.setLook(next);
-    if (next.model_id !== before.model_id) {
+    if (next.model_id !== before.model_id && avatar?.swapModel) {
         // the old model stays on stage until the new one is ready to be drawn
         avatar.swapModel(modelUrl(next.model_id)).then(clearWarning).catch((error) => {
             console.error('[stage] the new model did not load; keeping the old one', error);
@@ -95,7 +103,11 @@ function applyConfig(next) {
     }
 }
 
-if (preview) {
+if (config.refused) {
+    // nothing to draw without her settings: try again from the top, key and all
+    warn('This stage link no longer works: copy it again from the dashboard');
+    setTimeout(() => window.location.reload(), 60000);
+} else if (preview) {
     // only the dashboard that opened this page may drive it
     window.addEventListener('message', (event) => {
         if (event.origin !== window.location.origin || event.data?.type !== 'bea-preview') return;
@@ -120,5 +132,5 @@ if (preview) {
             if ('caption' in patch) caption.say(patch.caption, patch.caption_id);
             avatar?.apply(patch, { animate: true });
         },
-    });
+    }, { resume: signIn });
 }

@@ -81,3 +81,22 @@ def test_every_skill_section_agrees_with_the_toolbox_it_is_shipped_with():
 
     promised = "\n".join(registry.context_sections())
     assert unarmed(promised, box.names()) == []
+
+
+
+def test_an_argument_named_in_prose_is_not_a_missing_tool():
+    from src.core.agent.tools import Tool
+    from src.core.mind.tools import MindTools
+    from src.core.skills.base import SkillRegistry
+
+    class Skills(SkillRegistry):
+        def tools(self):
+            return [Tool("web_fetch", "reads a page",
+                         {"type": "object", "properties": {"looking_for": {"type": "string"}}},
+                         lambda: "")]
+
+    box = MindTools(Skills(), speak=lambda **k: "", stay_silent=lambda **k: "")
+    prose = "call `web_fetch` and say what in `looking_for`"
+
+    assert unarmed(prose, box.names()) == ["looking_for"]
+    assert unarmed(prose, [*box.names(), *box.argument_names()]) == []

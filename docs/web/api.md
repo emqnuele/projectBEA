@@ -12,10 +12,123 @@ both the REST API and the compiled React frontend from the same origin.
 
 Base URL: `http://localhost:8000`
 
-**There is no authentication.** The server binds to `127.0.0.1` by default;
-`--host 0.0.0.0` is an explicit opt-in. CORS carries an allowlist (localhost on
-8000 and 5173, plus anything in `BEA_ALLOWED_ORIGINS`) rather than a wildcard,
-and `GET /config` drops or masks every secret.
+Every request passes one layer (`src/web/security/`) that refuses by default.
+
+---
+
+## Who may call
+
+Sign-in is decided once, at start, from the bind address and the configuration,
+never from where a request comes from. `auto` (the default) asks for it when the
+server binds anything but loopback, or a public URL is set. The settings live in
+the `server` block of `config.json` or the environment, which wins, and no route
+can write them.
+
+| Setting | Environment | Meaning |
+|---|---|---|
+| `server.auth` | `BEA_AUTH` | `auto`, `on` or `off`. `auto` asks for sign-in; `on` also treats a loopback bind as exposed; `off` only with a loopback bind and no public URL |
+| `server.public_url` | `BEA_PUBLIC_URL` | the address a reverse proxy publishes her on, `https://host` |
+| `server.trusted_proxies` | `BEA_TRUSTED_PROXIES` | networks whose `X-Forwarded-For` is believed |
+| `server.allowed_hosts` | `BEA_ALLOWED_HOSTS` | extra names she answers to |
+| | `BEA_ALLOW_PLAIN_HTTP=1` | accept sign-in over plain http beyond loopback. Without it the start is refused |
+| | `BEA_OWNER_USERNAME` | the owner's name when the password comes from the environment, `owner` by default |
+| | `BEA_OWNER_PASSWORD_FILE`, `BEA_OWNER_PASSWORD` | the owner's password; the file wins |
+| | `BEA_ALLOWED_ORIGINS` | extra CORS origins; must be `https` while exposed, ignored with a public URL |
+
+A server is **exposed** when it binds beyond loopback, has a public URL, has
+`auth: on`, or cannot read its config. Without a password in the environment the
+account is created from the dashboard on the first visit; an exposed server
+prints a one-time setup code to the console and `POST /auth/setup` needs it.
+`bea --reset-password` forgets the account, every session and the stage key.
+
+### Principals
+
+| Caller | Proof | May call |
+|---|---|---|
+| Owner | the session cookie | everything not listed below as bot only or public |
+| Discord bot | `Authorization: Bearer <per-process token>` | `POST /discord/chat`, `/discord/audio`, `/voice/transcript`, `/voice/early`, `/interrupt`, `WS /voice/ws` |
+| OBS stage | the cookie `POST /stage/session` gives for the stage key | `GET /stage/config`, `/stage/model`, `/stage/clips`, `/stage/clips/{name}`, `/stage/stream`, `/stage/preview` |
+| Donation provider | the donation secret | `POST /webhook/donation` |
+| Anyone | nothing | `GET /health`, `/auth/session`, `/stage`, `/assets/*`, the dashboard shell; `POST /auth/login`, `/auth/setup`, `/stage/session` |
+
+With sign-in off, the owner rows are open to local callers. A server that is not
+exposed also serves the OBS stage rows without a key. Bot routes ask for the
+bot's token in every mode. A route that is not in the table is owner only.
+
+### What every request must carry
+
+- A `Host` the server answers to: `localhost`, `127.0.0.1`, `::1`, the public
+  URL's host, `allowed_hosts`, and any IP address when the bind is not
+  loopback. Anything else is `400`.
+- On `POST`, `PUT`, `PATCH` and `DELETE`: the header `X-Bea-Request: 1`, and an
+  `Origin`, if the browser sends one, that is on the list. Otherwise `403`. This
+  holds with sign-in off too. A script calling a local engine adds it, and signs
+in first unless sign-in is off:
+
+```bash
+curl -X POST -H 'X-Bea-Request: 1' http://127.0.0.1:8000/interrupt
+```
+
+- On a server that is not exposed, a request carrying `Forwarded` or
+  `X-Forwarded-*` is `403`: something is publishing a local bind.
+
+Refusals are `401` (nobody), `403` (the wrong somebody) and `429` with
+`Retry-After` (too many failed attempts). A websocket is closed with `1008`, also
+when its session ends while it is open; event streams end the same way.
+
+### What never leaves
+
+No answer carries a secret. The settings views drop or mask them, a saved token
+is echoed back masked, and every text answer, event stream and socket message is
+scanned for the value of every key, token and password the process knows, for
+credentials inside an address and for strings shaped like a provider key. Secret
+fields are write only: `GET /secrets` says which are set.
+
+### What a save may not do
+
+`POST /config` and `POST /settings/{key}` refuse, with `422`:
+
+- the `server` and `updates` blocks, the memory database, the turn log, the
+  embedding and whisper caches and the Kokoro files: edit `config.json` on the
+  machine;
+- a path outside its folder: prompts are `.md` files in `data/prompts/`, avatar
+  pictures live in `data/pngs/`, the stage model is a `.vrm` in `data/models/`,
+  the library folders stay under `data/models/` and `data/clips/`;
+- an address with a user or a password in it.
+
+A value left as it is always passes. Changing an endpoint (`*_base_url`,
+`orpheus_endpoint`, `obs_host`) forgets the key stored for it unless the same
+save brings one, and is refused when that key comes from the environment.
+
+### Headers, errors and sizes
+
+Every answer carries a Content-Security-Policy (own scripts only, framed only by
+itself), `nosniff`, `Referrer-Policy: no-referrer`, a Permissions-Policy that
+allows the microphone to this origin alone, and HSTS when the public URL is
+`https`. API answers are `Cache-Control: no-store`. An unexpected failure is
+`500` with `{"detail": "Internal error", "id": "..."}`; the id is in the log.
+There are no generated API docs (`/docs`, `/redoc`, `/openapi.json`).
+
+A body may be 1 MiB, 25 MiB for audio and 200 MiB for a library upload, counted
+as it arrives (`413`), and only after the caller has been allowed. One library
+upload runs at a time (`409`).
+
+### Sign-in routes
+
+| Route | Body | Does |
+|---|---|---|
+| `GET /auth/session` | | `{auth_required, exposed, session: {idle_s, lifetime_s}, authenticated, setup_required, setup_code_required, username, managed_by_environment}`; the last two only to a signed-in caller |
+| `POST /auth/setup` | `{username, password, code?}` | creates the account, then signs in; `code` only when exposed |
+| `POST /auth/login` | `{username, password}` | sets the session cookie |
+| `POST /auth/logout` | | revokes it |
+| `POST /auth/password` | `{current, new}` | ends every session and replaces the stage key; `409` when the environment owns the password |
+| `GET /auth/stage-key` | | `{key, url}`, the address for an OBS browser source |
+| `POST /auth/stage-key` | | rotates it and ends every stage cookie |
+| `POST /stage/session` | `{key}` | trades the key for a cookie scoped to `/stage` |
+
+A session lasts 12 hours idle and 7 days at most when the server is exposed, and
+30 days when only this machine can reach it. Five failed attempts from one
+address lock it for a minute, doubling up to an hour.
 
 ---
 
@@ -34,9 +147,14 @@ Returns the current brain state.
   "active_skills": ["memory", "discord"],
   "session_id": "session_1750000000",
   "uptime": 1832.4,
-  "version": "2.6.0"
+  "voice": { "output": "device" },
+  "version": "2.10.0"
 }
 ```
+
+`voice.output` is where her **next** line would be heard: `call` (a live voice
+call, which always wins), `browser` (a dashboard page claimed her voice) or
+`device` (the sound card of the machine the engine runs on).
 
 `uptime` is seconds since the web process started, not since she was created.
 `version` comes from `src/core/update/version.py` — the installed package
@@ -49,10 +167,10 @@ only version string in the system; the dashboard renders what it is told.
 Returns the full current config as a JSON object (all `BrainConfig` fields).
 
 > **Secrets:** the response is `BrainConfig.public_dict()`. Top-level secret
-> fields (`openrouter_key`, `openai_key`, `groq_key`, `orpheus_key`,
-> `orpheus_endpoint`) are removed outright, and nested skill secrets
-> (`discord.token`, `telegram.token`, `twitch.oauth_token`) come back masked as
-> `********` so the UI can show that one is stored. Use `GET /secrets` to learn
+> fields (the provider keys, `orpheus_endpoint`, `obs_password`) are removed
+> outright, and nested skill secrets (`discord.token`, `telegram.token`,
+> `twitch.oauth_token`, the web search keys, `donations.secret`) come back masked
+> as `********` so the UI can show that one is stored. Use `GET /secrets` to learn
 > *which* are set. Posting a masked value back is ignored rather than applied.
 
 ---
@@ -95,7 +213,8 @@ its own.
 Secrets are written to `.env`, never to config.json, and
 `secrets_written_to_env` names the variables that were written. Posting the
 mask the UI reads them back as leaves the stored value alone; posting an empty
-string clears it.
+string clears it. A secret must be one line of printable characters without
+`${`, or the whole save answers 422.
 
 ---
 
@@ -162,8 +281,12 @@ a no-op while the brain is alive.
 
 **Request:**
 ```json
-{ "message": "Hello Bea!" }
+{ "message": "Hello Bea!", "client_id": "m2x9-1-ab12cd" }
 ```
+
+`client_id` is optional, at most 64 characters, and comes back on the `heard`
+message of the event stream, so a page can tell its own bubble apart from a new
+line.
 
 > **Validation:** `message` must be between 1 and 4000 characters and must not be empty or whitespace-only. Leading/trailing whitespace is stripped automatically. A malformed request returns `422 Unprocessable Entity` with field-level error details.
 
@@ -179,12 +302,21 @@ a no-op while the brain is alive.
 }
 ```
 
+`content` never carries `<mood:…>` or `<do:…>` direction.
+
 ---
 
 #### `POST /audio`
-Sends an audio file (WAV) for STT transcription and response.
+Sends a recording for transcription and response. The dashboard sends whatever
+`MediaRecorder` produced (WebM, Ogg or MP4); the speech-to-text provider has to
+accept it.
 
-**Request:** `multipart/form-data`, field `file` = WAV file
+**Request:** `multipart/form-data`, field `file` = the recording, optional field
+`client_id` as for `/chat`.
+
+A take with no words in it, or one that is only her own recent speech coming back
+through the microphone, is not perceived: `content` is empty, and so is
+`user_transcript`.
 
 **Response:**
 ```json
@@ -208,6 +340,51 @@ Immediately stops current speech and typing.
 ```json
 { "status": "success", "message": "Interrupted" }
 ```
+
+---
+
+#### `POST /companion/listening`
+**Body:** `{ "active": true }`. Shows her listening face while the owner talks
+into the dashboard, and puts back her resting face on `false`. It does nothing
+while she is speaking or asleep, and lets go by itself after 60 seconds, so a
+closed tab does not leave her listening.
+
+---
+
+#### `WS /companion/voice`
+Her voice in a dashboard page, for the owner only. The handshake follows the
+[web security rules](#who-may-call-what): the `Host` must be one the server
+answers to, a foreign `Origin` is refused, and with sign-in on the page must be
+signed in. A refusal closes with code `1008`.
+
+Connecting changes nothing. A page takes her voice by sending `claim`, which the
+dashboard does only from a click, once its audio context is running. The newest
+claim wins and the previous page is told `released`. The output is chosen once
+per line: a line never moves between sinks halfway, and a live call always wins.
+
+**Brain → page.** Audio is the same framing as `/voice/ws`,
+`[uint32 big-endian header length][header json][pcm]`, with mono signed-16
+little-endian samples. The header is
+`{ "type": "audio", "utterance_id", "seq", "sample_rate" }`. Control messages are
+JSON text:
+
+| type | payload | meaning |
+|---|---|---|
+| `claimed` | | this page now holds her voice |
+| `released` | | it no longer does |
+| `end` | `utterance_id` | the last piece of that line has been sent |
+| `stop` | `utterance_id, ramp_ms` | fade out and stop; report `played_ms` |
+
+**Page → brain**, JSON text:
+
+| type | payload |
+|---|---|
+| `claim` / `release` | |
+| `playback` | `utterance_id, played_ms, state` where state is `playing`, `done` or `stopped` |
+
+Her mouth, captions and in-line direction follow these reports. If audio is
+outstanding for 2 seconds with no progress, the page loses her voice and the line
+finishes silently against the clock; it is not replayed on the speakers.
 
 ---
 
@@ -320,25 +497,24 @@ reacting to — she may answer a moment later on her own, or ignore it.
 ### Sessions & History
 
 #### `GET /history`
-The live room stream: the last 50 spoken lines on the stage — user rows from
-the dashboard and her own stage replies, oldest first. It is not one saved
-session: switching sessions never changes what this returns. Saved
-transcripts live under `/sessions`.
+The dashboard's side of the live room: the last 50 lines typed or spoken on the
+dashboard and her stage replies, oldest first. It is not one saved session:
+switching sessions never changes what this returns.
 
-**Response:** Array of message objects:
+**Response:**
 ```json
 [
-  { "role": "user", "content": "hi", "timestamp": "..." },
-  { "role": "assistant", "content": "...", "mood": "neutral", "timestamp": "..." }
+  { "id": 41, "session_id": "session_1700000000", "role": "user", "content": "[user] hi", "timestamp": "..." },
+  { "id": 42, "session_id": "session_1700000000", "role": "assistant", "content": "oh, hi", "timestamp": "..." }
 ]
 ```
 
-Returned: incoming lines that arrived on the `chat:ui` surface, and every
-line she spoke. The filter is by surface as well as by conversation key,
-because a voice call, a player talking in the game and a donation also route
-to `stage` — they belong to the stream, not to the owner's chat. World rows
-stay stored without taking a speaker seat, and other conversations never
-appear.
+Her lines are returned without direction tags. The filter is by surface as well
+as by conversation key, because a voice call, a player talking in the game and a
+donation also route to `stage` — they belong to the stream, not to the owner's
+chat. World rows stay stored without taking a speaker seat, and other
+conversations never appear. If the database cannot be read, the open session file
+is returned instead, without `id` and `session_id`.
 
 ---
 
@@ -381,6 +557,12 @@ what she already remembers from it is untouched either way.
 #### `POST /sessions/{session_id}/activate`
 Loads a past session, restoring its history as the current context.
 
+#### `GET /sessions/{session_id}/messages`
+One conversation to read, without switching to it: the same rows as `/history`,
+at most the last 500. A session with no rows in the database is read from its
+file, and those rows have no `id`. `404` if there is no such session, `400` for
+an id that is not a plain file name.
+
 ---
 
 ### Memory
@@ -412,6 +594,26 @@ Returns the last N events from the `EventManager` buffer.
 ```
 
 Event categories: `system`, `input`, `output`, `thought`, `skill`, `tool`, `error`.
+
+Tool events, and the error for a turn nobody heard, carry `metadata.page`: `true`
+when the turn was answering something said on the dashboard.
+
+#### `GET /events/stream`
+The same events as server-sent events, `?backlog=50` first.
+
+It also carries named `talk` messages (`event: talk`): her conversation while it
+happens. They are sent to whoever is connected and kept nowhere, so they are
+absent from `/events`, never replayed, and may be dropped for a client that falls
+behind. Each has a `phase`:
+
+| phase | payload | meaning |
+|---|---|---|
+| `heard` | `id, text, spoken, ts, client_id?` | the owner said something |
+| `writing` | `line_id, text, mood` | her line so far, without direction tags |
+| `said` | `line_id, id, text, mood, route, ts` | the line she settled on; `id` is its history row |
+| `voiced` | `line_id, voiced` | whether any sound came of it |
+| `cut` | `line_id, heard` | interrupted: the part that reached the room |
+| `dropped` | `line_id` | a line she never said |
 
 ---
 
@@ -681,9 +883,11 @@ Starts the run on a worker thread and returns the initial step list. `409` while
 one is in flight, `403` when `updates.allow_web_apply` is false.
 
 > This endpoint runs `git pull`, `uv sync` and `npm install`, which is to say it
-> executes code. It is loopback-only like the rest of the API, the run refuses
-> to touch any tracked file modified outside `data/prompts/`, and the config
-> flag closes it entirely.
+> executes code. With sign-in on it answers `403` unless the machine's
+> environment has `BEA_ALLOW_REMOTE_UPDATE=1`, and then wants
+> `{"password": "..."}` in the body; `GET /update` reports `needs_password`.
+> `POST /update/reviews/{name}` follows the same rule. It is owner only, the run refuses to touch any tracked file
+> modified outside `data/prompts/`, and the config flag closes it entirely.
 
 #### `GET /update/run`
 Progress while it runs, the finished report afterwards.
@@ -765,11 +969,13 @@ Filters the event buffer and returns only events in the `skill`, `thought`, and 
 ### The stage
 
 What the OBS browser source reads, and what the dashboard asks about the avatar.
-None of it is authenticated, so none of it ever carries a secret.
+The reads below take the owner's session or the stage cookie, and none of them
+ever carries a secret.
 
 #### `GET /stage`
 The page to point an OBS **Browser Source** at. `404` with "run `uv run bea --install-node`"
-when the frontend has not been built.
+when the frontend has not been built. `?view=companion` is the dashboard's frame:
+it draws the body named by `companion_body` and no caption.
 
 #### `GET /stage/stream`
 Server-sent events for the browser source. **One snapshot first**, then patches:
@@ -785,11 +991,12 @@ the stream again.
 
 #### `GET /stage/config`
 What the page needs to draw her: the two backends, the shot, the lip sync rate
-and the caption's typography. Never a key, a token or a password.
+and the caption's typography. `companion_body` is `model`, `png` or `none`: what
+the companion screen can draw. Never a key, a token or a password.
 
 #### `GET /stage/model`
-The configured `.vrm`. `404` when none is set, or when it is set and missing —
-the message names the path.
+The configured `.vrm`. `404` when none is set, or when what it names is not a
+`.vrm` on disk. `GET /stage/preview` likewise serves only real images and clips.
 
 #### `GET /stage/clips` · `GET /stage/clips/{name}`
 The clips installed, as `[{"name": "idle_loop", "role": "base"}, {"name": "wave", "role": "gesture"}]`,

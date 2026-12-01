@@ -14,6 +14,9 @@ from src.utils.warm import Warmer
 
 logger = get_logger("bea.tts.orpheus")
 
+# the one writable scratch folder, beside the uploads
+TEMP_DIR = "temp"
+
 # held so an abandoned download is not garbage collected mid-way
 _abandoned: set = set()
 
@@ -191,7 +194,8 @@ class OrpheusTTSWrapper(TTSInterface):
              return np.zeros(0, dtype=np.float32), 24000
 
         import uuid
-        unique_filename = f"temp_orpheus_tts_{uuid.uuid4().hex}.wav"
+        os.makedirs(TEMP_DIR, exist_ok=True)
+        unique_filename = os.path.join(TEMP_DIR, f"orpheus_{uuid.uuid4().hex}.wav")
 
         try:
             logger.info(f"downloading audio for: {text[:30]}...")

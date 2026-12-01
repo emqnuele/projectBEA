@@ -5,9 +5,11 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { useUpdate } from '../../state/UpdateProvider';
+import { useAuth } from '../../state/AuthProvider';
 import { useToast } from '../../state/ToastProvider';
 import { Glass } from '../glass/Glass';
 import { Button } from '../ui/controls';
+import { SecretInput } from '../ui/fields';
 import { Badge, Spinner } from '../ui/feedback';
 import { PromptReview, ReviewList } from './PromptReview';
 
@@ -41,11 +43,20 @@ export function UpdatePanel() {
     const toast = useToast();
     const [reviewing, setReviewing] = useState(null);
 
-    const finished = run?.state === 'done' && report;
+    const { exposed } = useAuth();
+    const [password, setPassword] = useState('');
 
-    const install = async () => {
+    const finished = run?.state === 'done' && report;
+    const needsPassword = Boolean(status?.needs_password);
+    // exposed to the network without the machine allowing it, nothing here may change code
+    const locked = exposed && !needsPassword;
+    const offering = available && !running && !finished;
+
+    const install = async (event) => {
+        event?.preventDefault();
         try {
-            await start();
+            await start(password);
+            setPassword('');
         } catch (e) {
             toast.error('The update could not start', e.message);
         }
@@ -70,7 +81,7 @@ export function UpdatePanel() {
                             <RefreshCw size={13} /> Check again
                         </Button>
                     )}
-                    {available && !running && !finished && (
+                    {offering && status.can_apply && !needsPassword && (
                         <Button variant="primary" size="sm" onClick={install}>
                             <ArrowDownToLine size={13} /> Install update
                         </Button>
@@ -92,6 +103,27 @@ export function UpdatePanel() {
                 </AnimatePresence>
             </div>
 
+            {offering && !status.can_apply && (
+                <p className="mt-4 text-[12px] leading-relaxed text-dim">
+                    Updating from the dashboard is switched off here. Run{' '}
+                    <code className="font-mono text-text">uv run bea --update</code> on her machine.
+                </p>
+            )}
+            {offering && status.can_apply && needsPassword && (
+                <form onSubmit={install} className="mt-4 flex flex-wrap items-center gap-2">
+                    <div className="min-w-0 flex-1 sm:max-w-xs">
+                        <SecretInput
+                            aria-label="Your password" placeholder="Your password, to install it"
+                            autoComplete="current-password"
+                            value={password} onChange={(e) => setPassword(e.target.value)}
+                        />
+                    </div>
+                    <Button type="submit" variant="primary" size="sm" disabled={!password}>
+                        <ArrowDownToLine size={13} /> Install update
+                    </Button>
+                </form>
+            )}
+
             {reviews.length > 0 && (
                 <section className="mt-6 border-t border-line pt-5">
                     <h3 className="font-display text-[13px] font-semibold text-text">
@@ -109,8 +141,10 @@ export function UpdatePanel() {
                 name={reviewing}
                 open={Boolean(reviewing)}
                 onClose={() => setReviewing(null)}
-                onResolve={async (name, choice) => {
-                    await resolve(name, choice);
+                needsPassword={needsPassword}
+                locked={locked}
+                onResolve={async (name, choice, confirmation) => {
+                    await resolve(name, choice, confirmation);
                     toast.success(
                         choice === 'mine' ? 'Your version stays' : 'The new version is in place',
                         name,

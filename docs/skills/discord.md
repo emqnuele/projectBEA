@@ -212,9 +212,12 @@ speakers far above it.
 | `MIN_SPEECH_MS` | `250` | minimum voiced audio, else `take()` returns `null` |
 | `MAX_TURN_MS` | `30000` | turn cut and sent as-is |
 | `duckMs` / `interruptMs` | from `duck_threshold_ms` / `interrupt_threshold_ms` | barge-in thresholds (overlap, see below) |
+| `earlyMs` | from `early_stt_ms` | how far into a silence `early()` hands over the next piece |
 
 Turns are emitted after `HANGOVER_MS` of silence regardless of socket
-boundaries. `take()` returns `{pcm, ms, voicedMs, overheard, interrupted}`.
+boundaries. `take()` returns `{pcm, ms, voicedMs, overheard, interrupted,
+lastVoiceAt}`, and for a turn that went out in pieces also `pieces: true`,
+`covered` (nothing worth sending after the last piece) and otherwise `rest`.
 
 A sweep looks at every speaker once a frame (`TICK_MS = 20`), so the end of a
 turn is noticed within twenty milliseconds of the hangover. Packets arrive a
@@ -280,6 +283,39 @@ Three things read it:
 When nobody talks, none of this waits. It covers a pause up to the hangover
 plus the transcription plus her own thinking time. Anyone who starts again
 after that finds her already talking.
+
+#### Early transcription, in pieces
+
+The hangover is the only way to tell a breath from the end of a turn, and the
+transcriber used to be asked only once it had run out: half a second of every
+turn spent before any work started. The decision does not have to move for the
+work to start sooner. `early_stt_ms` into every silence
+(`SpeechBuffer.early()`), what was said since the last one goes out as a piece
+of the turn, with an `early_id` and the id of the piece it `follows`, and a
+`sent` goes out with it. The brain transcribes each piece as it lands, and
+`TurnPieces` (`src/core/skills/voice/early.py`) holds the words until the bot
+settles the piece with `POST /voice/early {"id", "verdict"}`:
+
+| Verdict | When | What the brain does |
+|---|---|---|
+| `more` | they spoke again before the hangover ran out (`SpeechBuffer.resumed()`) | keeps the words for the piece that follows |
+| `end` | the hangover ran out with nothing more said | joins every piece of the turn, oldest first, and perceives one line |
+| `drop` | they left, or the turn went out whole after all (its route changed) | forgets every piece of the turn |
+
+A turn that ends with words after its last piece (cut for length, say) sends
+them as the rest of it: an upload with `follows` and no `early_id`, which ends
+the turn by arriving. A verdict may land before its piece, and is kept for it;
+a piece never settled drops its turn after `PATIENCE_S` (10 s).
+
+A breath costs nothing. Retracting the early turn and transcribing the whole
+thing again was the first version of this, and on local whisper, which runs
+one transcription at a time, its slowest turns were far slower than not starting
+early at all: every retracted guess queued in front of the transcription that
+mattered
+([performance](../performance.md#voice-turn)). In pieces, every transcription
+is part of the answer. What ends a turn, and so how often somebody is cut off,
+is exactly what it was; only where the transcription starts moves, and the
+last piece of a turn is only what came after its last breath.
 
 **Barge-in, in two stages.** After `duck_threshold_ms` of overlapping speech
 she ducks to 0.25 gain; after `interrupt_threshold_ms` she fades out over
@@ -362,6 +398,7 @@ it never reads as local changes to the updater; an old
 | `brain_api_url` | Where the bot calls back into the brain. An untouched value follows `--host`/`--port` (with `0.0.0.0` dialled back as `127.0.0.1`); a customized one always wins, and a mismatch with the running engine is logged at startup |
 | `admin_id` | Discord user id allowed to run `!wl` |
 | `duck_threshold_ms` | Overlapping voiced speech before ducking to 0.25 gain (default `400`) |
+| `early_stt_ms` | How far into a silence what was said since the last one is sent to be transcribed, while the hangover still decides whether the turn is over. `0` waits the hangover out first; the default `-1` picks 300 for local whisper and 150 for a remote transcriber, what measured best for each. See [early transcription](#early-transcription-in-pieces) |
 | `fill_silences` | Whether she may speak into a quiet call unasked |
 | `silence_seconds` | How long the call stays quiet before the door opens |
 | `silence_jitter_seconds` | Random spread on that wait |

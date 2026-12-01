@@ -441,11 +441,10 @@ async def test_the_skill_comes_up_with_her_hands_ready(monkeypatch, tmp_path):
 
 @pytest.fixture
 def api(surface):
-    from fastapi.testclient import TestClient
-
     from src.core.brain import AIVtuberBrain
     from src.web import app as web
     from src.web import deps
+    from tests.web import local_client
 
     class BrainStub:
         def _surface(self, name):
@@ -460,7 +459,7 @@ def api(surface):
     previous = deps.brain_instance
     deps.brain_instance = BrainStub()
     try:
-        yield TestClient(web.app)
+        yield local_client(web.app)
     finally:
         deps.brain_instance = previous
 

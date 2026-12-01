@@ -30,6 +30,7 @@ about ordering and nothing else.
 """
 
 import asyncio
+import uuid
 from dataclasses import dataclass, field
 from typing import Any, List, Optional, Tuple
 
@@ -70,8 +71,11 @@ class LiveLine:
     same queue, in the order she wrote them.
     """
 
-    def __init__(self, sink, mood: str, *, route: str = "local", feeling=None):
+    def __init__(self, sink, mood: str, *, route: str = "local", feeling=None,
+                 line_id: Optional[str] = None):
         self.sink = sink
+        # what everything outside the pipeline calls this line by
+        self.line_id = line_id or uuid.uuid4().hex
         self.mood = mood
         self.route = route
         self.feeling = feeling
@@ -84,6 +88,11 @@ class LiveLine:
         # room for the sink to keep track of one line: the call needs an
         # utterance id, a sequence number and the shape of the mouth so far
         self.state: dict = {}
+
+        # whether any actual sound came of it: an engine can hand back nothing at all
+        self.voiced = False
+        # set once an interruption has told the dashboard how far this line got
+        self.cut_reported = False
 
         # the line stopped being worth finishing — the room moved on
         self.abandoned = False

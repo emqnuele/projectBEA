@@ -1,0 +1,79 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api } from '../api';
+import { useToast } from '../state/ToastProvider';
+import { Button } from '../components/ui/controls';
+import { bodyOffer, downloadState } from './bodyOffer';
+
+const POLL_EVERY = 500;
+const megabytes = (bytes) => `${Math.round(bytes / 1e6)} MB`;
+
+/** Two clicks from a text box to somebody standing there. */
+export default function BodyPicker({ name, config, onChanged }) {
+    const toast = useToast();
+    const [library, setLibrary] = useState(null);
+    const [fetching, setFetching] = useState(false);
+
+    useEffect(() => {
+        let current = true;
+        api.library().then((l) => { if (current) setLibrary(l); }).catch(() => {});
+        return () => { current = false; };
+    }, []);
+
+    const offer = bodyOffer(config, library);
+
+    const putOnStage = async (modelId) => {
+        await api.librarySelect(modelId);
+        await onChanged();
+    };
+
+    const fetchAndUse = async () => {
+        setFetching(true);
+        try {
+            const missing = offer.assets.filter((a) => !a.installed);
+            for (const asset of missing) await api.libraryDownload(asset.id);
+            const ids = missing.map((a) => a.id);
+            for (;;) {
+                const result = downloadState(ids, await api.libraryDownloads());
+                if (result.state === 'failed') throw new Error(result.message);
+                if (result.state === 'done') break;
+                await new Promise((resolve) => { setTimeout(resolve, POLL_EVERY); });
+            }
+            await putOnStage(offer.model.file);
+        } catch (e) {
+            toast.error(`${name} did not get the body`, e.message);
+        } finally {
+            setFetching(false);
+        }
+    };
+
+    return (
+        <div className="absolute inset-x-0 bottom-2 top-20 flex flex-col items-center gap-3 overflow-y-auto px-6 text-center [justify-content:safe_center]">
+            <span className="grid h-24 w-24 shrink-0 place-items-center max-lg:hidden rounded-full border border-line-strong bg-fill-2 font-display text-4xl font-extrabold text-text">
+                {name.slice(0, 1).toUpperCase()}
+            </span>
+            <p className="max-w-xs text-[13px] leading-relaxed text-dim">
+                {name} has no body to show yet. You can talk either way.
+            </p>
+            {offer.kind === 'use' && (
+                <Button
+                    variant="outline"
+                    onClick={() => putOnStage(offer.model.id).catch((e) => toast.error(`${name} did not get the body`, e.message))}
+                >
+                    Use {offer.model.name}
+                </Button>
+            )}
+            {offer.kind === 'download' && (
+                <>
+                    <Button variant="outline" loading={fetching} onClick={fetchAndUse}>
+                        {fetching ? 'Downloading' : `Download the sample body (${megabytes(offer.size)})`}
+                    </Button>
+                    <p className="max-w-xs text-[11px] text-faint">{offer.model.licence}</p>
+                </>
+            )}
+            <Link to="/dashboard/settings/stream" className="text-[12px] text-dim underline underline-offset-2 hover:text-text">
+                Choose another in Stream settings
+            </Link>
+        </div>
+    );
+}

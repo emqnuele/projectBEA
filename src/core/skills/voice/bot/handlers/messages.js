@@ -1,4 +1,4 @@
-const axios = require('axios');
+const { postToBrain } = require('../utils/brain');
 const { Events } = require('discord.js');
 const { createErrorEmbed } = require('../utils/embed');
 const config = require('../config');
@@ -96,7 +96,7 @@ async function handleChat(client, message) {
     // deposit a perception and return: Bea decides whether/how to answer and
     // calls discord_reply / discord_send_message herself (no synchronous reply)
     try {
-        await axios.post(`${config.BRAIN_API_URL}/discord/chat`, {
+        await postToBrain('/discord/chat', {
             username: displayName,
             message: cleanContent,
             channelId: message.channel.id,

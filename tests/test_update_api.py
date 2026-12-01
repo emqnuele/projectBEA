@@ -10,10 +10,10 @@ a browser never becomes a path we write to.
 from types import SimpleNamespace
 
 import pytest
-from fastapi.testclient import TestClient
 
 from src.core.config import BrainConfig
 from src.core.update import runner
+from tests.web import local_client
 
 
 @pytest.fixture
@@ -44,7 +44,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setattr(updates, "_run", None)
     monkeypatch.setattr(runner, "_cached", None)
 
-    with TestClient(web.app) as test_client:
+    with local_client(web.app) as test_client:
         test_client.brain = brain
         test_client.root = tmp_path
         yield test_client

@@ -83,6 +83,21 @@ class HistoryManager:
         sessions.sort(key=lambda x: x["timestamp"], reverse=True)
         return sessions
 
+    def read_session(self, session_id: str) -> Optional[List[Dict[str, Any]]]:
+        """A saved conversation's messages, without making it the open one."""
+        with self._lock:
+            if session_id == self.session_id:
+                # the in-memory copy is newer than the file when debounced
+                return list(self.history)
+        file_path = self.storage_dir / f"{session_id}.json"
+        if not file_path.exists():
+            return None
+        try:
+            return json.loads(read_text(file_path)).get("messages", [])
+        except Exception as e:
+            logger.error(f"Error reading session {session_id}: {e}")
+            return None
+
     def load_session(self, session_id: str) -> bool:
         """Loads a specific session by ID. Returns True if successful."""
         filename = f"{session_id}.json"

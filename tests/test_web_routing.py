@@ -35,8 +35,9 @@ EXPECTED_PATHS = {
     "/voices",
     "/persona", "/onboarding", "/onboarding/draft", "/onboarding/skip",
     "/history", "/sessions", "/sessions/{session_id}",
-    "/sessions/{session_id}/activate", "/chat", "/interrupt",
-    "/voice/ws", "/audio", "/voice/transcript", "/discord/chat", "/discord/audio",
+    "/sessions/{session_id}/activate",
+    "/sessions/{session_id}/messages", "/chat", "/interrupt",
+    "/voice/ws", "/companion/voice", "/companion/listening", "/audio", "/voice/transcript", "/voice/early", "/discord/chat", "/discord/audio",
     "/webhook/donation",
     "/status", "/dream/run", "/dream/wake", "/context", "/skills", "/skills/{name}/toggle",
     "/skills/logs", "/events", "/events/stream", "/overview", "/health",
@@ -57,9 +58,9 @@ EXPECTED_PATHS = {
     "/update", "/update/check", "/update/apply", "/update/run",
     "/update/reviews", "/update/reviews/{name}",
     "/doctor", "/doctor/run",
+    "/auth/session", "/auth/login", "/auth/logout", "/auth/setup", "/auth/password",
+    "/auth/stage-key", "/stage/session",
     "/{full_path:path}",
-    # fastapi's own
-    "/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc",
 }
 
 
@@ -191,14 +192,13 @@ def test_the_paths_that_could_have_swallowed_each_other(leaves, method, url, exp
 
 
 def test_without_a_brain_every_endpoint_answers_503():
-    from fastapi.testclient import TestClient
-
     from src.web import deps
+    from tests.web import local_client
 
     previous = deps.brain_instance
     deps.brain_instance = None
     try:
-        api = TestClient(app)
+        api = local_client(app)
         assert api.get("/config").status_code == 503
         assert api.get("/status").status_code == 503
         assert api.get("/plan").status_code == 503
@@ -208,14 +208,13 @@ def test_without_a_brain_every_endpoint_answers_503():
 
 def test_health_answers_without_a_brain():
     """It is the endpoint you call precisely when you suspect there is none."""
-    from fastapi.testclient import TestClient
-
     from src.web import deps
+    from tests.web import local_client
 
     previous = deps.brain_instance
     deps.brain_instance = None
     try:
-        answer = TestClient(app).get("/health")
+        answer = local_client(app).get("/health")
         assert answer.status_code == 200
         assert answer.json() == {"status": "ok", "brain": False}
     finally:

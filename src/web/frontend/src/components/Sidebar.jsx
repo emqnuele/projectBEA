@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-    Check, ChevronLeft, MessageSquarePlus, PanelLeft, Pencil, Settings, Trash2, X,
+    Check, ChevronLeft, LogOut, MessageSquarePlus, PanelLeft, Pencil, Settings, Trash2, X,
 } from 'lucide-react';
 import { api } from '../api';
 import { cn } from '../lib/cn';
@@ -12,6 +12,7 @@ import { relativeTime } from '../lib/format';
 import { DESKTOP, useMediaQuery } from '../hooks/useMediaQuery';
 import { useToast } from '../state/ToastProvider';
 import { useDialog } from '../state/DialogProvider';
+import { useAuth } from '../state/AuthProvider';
 import { useBrain } from '../state/BrainProvider';
 import { Glass } from './glass/Glass';
 import { IconButton } from './ui/controls';
@@ -30,8 +31,9 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
     const navigate = useNavigate();
     const toast = useToast();
     const dialog = useDialog();
+    const { required, signOut } = useAuth();
     const isDesktop = useMediaQuery(DESKTOP);
-    const { status, refreshOverview, name } = useBrain();
+    const { status, overview, refreshOverview, name } = useBrain();
     const activeSession = status?.session_id;
 
     // the rail only narrows on desktop: on a phone this is a drawer that slides
@@ -50,7 +52,10 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         }
     }, []);
 
-    useEffect(() => { loadSessions(); }, [loadSessions, activeSession]);
+    // the list carries each count and title, so it is read again as the open one grows
+    const said = overview?.session?.message_count;
+    const title = overview?.session?.title;
+    useEffect(() => { loadSessions(); }, [loadSessions, activeSession, said, title]);
 
     const startNewChat = async () => {
         const ok = await dialog.confirm({
@@ -63,21 +68,17 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
             await api.createSession();
             await loadSessions();
             await refreshOverview();
-            navigate('/dashboard/chat');
+            navigate('/dashboard/companion');
             toast.success('New conversation started');
         } catch (e) {
             toast.error('Could not start a conversation', e.message);
         }
     };
 
-    const openSession = async (id) => {
-        try {
-            await api.activateSession(id);
-            await loadSessions();
-            navigate('/dashboard/chat');
-        } catch (e) {
-            toast.error('Could not open that conversation', e.message);
-        }
+    // the open one is talked in on the companion screen, the others are only read
+    const openSession = (id) => {
+        navigate(id === activeSession ? '/dashboard/companion' : `/dashboard/conversations/${id}`);
+        onCloseMobile?.();
     };
 
     const saveTitle = async (id) => {
@@ -89,6 +90,14 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
             await loadSessions();
         } catch (e) {
             toast.error('Could not rename it', e.message);
+        }
+    };
+
+    const leave = async () => {
+        try {
+            await signOut();
+        } catch (e) {
+            toast.error('You are still signed in', e.message);
         }
     };
 
@@ -126,6 +135,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                 aria-label="Sections"
                 className={cn(
                     'fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col overflow-hidden rounded-none border-y-0 border-l-0 p-3',
+                    'max-lg:pt-[max(0.75rem,env(safe-area-inset-top))] max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]',
                     'transition-transform duration-300 lg:static lg:z-auto lg:h-full lg:rounded-b4 lg:border',
                     'lg:translate-x-0 lg:transition-[width] lg:duration-300',
                     rail ? 'lg:w-[76px]' : 'lg:w-[248px]',
@@ -195,7 +205,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                 <div className="mt-4 flex min-h-0 flex-1 flex-col">
                     <div className={cn('mb-2 flex shrink-0 items-center', rail ? 'justify-center' : 'gap-2 px-2.5')}>
                         {!rail && (
-                            <span className="text-[10px] font-semibold uppercase tracking-widest text-faint" title="Saved transcripts. Talk always shows the live room.">
+                            <span className="text-[10px] font-semibold uppercase tracking-widest text-faint" title="Saved transcripts. The companion screen always shows the live room.">
                                 Conversations
                             </span>
                         )}
@@ -260,10 +270,10 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                                 {sessionLabel(session)}
                                             </span>
                                             <span className="block truncate text-[10px] text-faint">
-                                                {relativeTime(session.timestamp)} · {session.message_count} messages
+                                                {relativeTime(session.timestamp)} · {session.message_count} {session.message_count === 1 ? 'message' : 'messages'}
                                             </span>
                                         </button>
-                                        <span className="flex shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                                        <span className="flex shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
                                             <IconButton
                                                 label="Rename"
                                                 size="sm"
@@ -308,6 +318,21 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                         <Settings size={17} className="shrink-0" />
                         {!rail && <span>Settings</span>}
                     </NavLink>
+                    {required && (
+                        <button
+                            type="button"
+                            onClick={leave}
+                            title={rail ? 'Sign out' : undefined}
+                            aria-label="Sign out"
+                            className={cn(
+                                'flex w-full items-center rounded-b2 py-2 text-[13px] font-medium text-dim transition-colors hover:bg-fill-2 hover:text-text',
+                                rail ? 'justify-center px-0' : 'gap-3 px-2.5',
+                            )}
+                        >
+                            <LogOut size={17} className="shrink-0" />
+                            {!rail && <span>Sign out</span>}
+                        </button>
+                    )}
                     {!rail && (
                         <>
                             <p className="truncate px-2.5 pt-2 font-mono text-[10px] tracking-wider text-faint">

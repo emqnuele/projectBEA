@@ -5,9 +5,10 @@ import {
     ArrowUpRight, Blocks, Brain, Coins, Cpu, ListChecks, Radio, Sparkles, Square, Users,
     Volume2, WifiOff,
 } from 'lucide-react';
-import { api } from '../api';
+import { API_BASE, api } from '../api';
 import { cn, fluxOf } from '../lib/cn';
 import { clockTime, compact, duration, relativeTime, titleCase } from '../lib/format';
+import { eventLine } from '../lib/modelError';
 import { useBrain } from '../state/BrainProvider';
 import { useToast } from '../state/ToastProvider';
 import { usePresence } from '../components/TopBar';
@@ -16,7 +17,9 @@ import { StarNudge } from '../components/StarNudge';
 import { Glass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
 import { Badge, EmptyState, Skeleton } from '../components/ui/feedback';
+import { useStageConfig } from '../companion/useStageConfig';
 import { AnimatedIcon, CountUp, ProgressRing } from '../components/motion/effects';
+import { STAGE_FRAME } from '../lib/stageFrame';
 
 export default function HomePage() {
     const { overview, events, isSpeaking, isSleeping, status, connection, interrupt, toggleSleep, refreshOverview } = useBrain();
@@ -63,6 +66,7 @@ export default function HomePage() {
                 {/* --- the hero: is she alive, and what is she doing --- */}
                 <Tile className="md:col-span-6 xl:col-span-5 xl:row-span-2">
                     <div className="flex h-full flex-col">
+                        <HeroBody />
                         <div className="flex items-start gap-3">
                             <span
                                 className="grid h-11 w-11 shrink-0 place-items-center rounded-b2"
@@ -113,8 +117,8 @@ export default function HomePage() {
                                 {isSleeping ? 'Wake her up' : 'Sleep and consolidate'}
                             </Button>
                             <Link
-                                to="/dashboard/chat"
-                                className="inline-flex h-8 items-center gap-1.5 rounded-b1 px-3 text-xs font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
+                                to="/dashboard/companion"
+                                className="inline-flex h-8 items-center gap-1.5 rounded-b1 bg-text px-3 text-xs font-semibold text-bg hover:opacity-90"
                             >
                                 Talk to her <ArrowUpRight size={13} />
                             </Link>
@@ -220,7 +224,7 @@ export default function HomePage() {
                                         >
                                             {flux.label}
                                         </span>
-                                        <span className="min-w-0 flex-1 truncate text-xs text-dim">{event.message}</span>
+                                        <span className="min-w-0 flex-1 truncate text-xs text-dim">{eventLine(event)}</span>
                                     </li>
                                 );
                             })}
@@ -320,6 +324,29 @@ const OBJECTIVE_COLOR = {
     done: 'var(--flux-act)',
     dropped: 'var(--flux-mute)',
 };
+
+/** Her, when there is somebody to draw. Mounted only with this page, so it costs nothing elsewhere. */
+function HeroBody() {
+    const { name } = useBrain();
+    const [stage] = useStageConfig();
+    if (!stage || stage.companion_body === 'none') return null;
+    return (
+        <Link
+            to="/dashboard/companion"
+            aria-label={`Talk to ${name}`}
+            className="relative mb-4 block h-56 shrink-0 overflow-hidden rounded-b2 border border-line bg-sunken xl:h-auto xl:min-h-56 xl:flex-1"
+        >
+            <iframe
+                key={stage.companion_body}
+                title={`${name}'s avatar`}
+                src={`${API_BASE}/stage?view=companion`}
+                tabIndex={-1}
+                className="pointer-events-none absolute inset-0 h-full w-full border-0"
+                style={STAGE_FRAME}
+            />
+        </Link>
+    );
+}
 
 function Tile({ title, hint, to, icon: Icon, children, className, bodyClassName }) {
     const head = (title || Icon) && (

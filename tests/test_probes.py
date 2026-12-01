@@ -1,10 +1,9 @@
 """The "does this work" buttons test what the engine really uses."""
 
-from fastapi.testclient import TestClient
-
 from src.core.agent.types import AssistantMessage
 from src.web import deps
 from src.web.app import app
+from tests.web import local_client
 
 
 class PooledModel:
@@ -35,7 +34,7 @@ def test_the_model_probe_works_on_a_pool_of_models():
     previous = deps.brain_instance
     deps.brain_instance = stub
     try:
-        answer = TestClient(app).post("/test/llm").json()
+        answer = local_client(app).post("/test/llm").json()
     finally:
         deps.brain_instance = previous
 

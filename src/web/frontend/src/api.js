@@ -1,15 +1,48 @@
 // The dashboard is served by the brain itself, so calls go to its own origin.
 // In `npm run dev` there is no backend on the vite origin, so point at the default.
-export const API_BASE =
-    import.meta.env.VITE_API_BASE ?? (import.meta.env.DEV ? 'http://localhost:8000' : '');
+// no vite env under the test runner
+const env = import.meta.env || {};
+export const API_BASE = env.VITE_API_BASE ?? (env.DEV ? 'http://localhost:8000' : '');
+
+// the dev server is another origin, and only then must the session cookie be asked for by name
+const CREDENTIALS = API_BASE ? 'include' : 'same-origin';
 
 export class ApiError extends Error {
-    constructor(message, { status = 0, url = '' } = {}) {
+    constructor(message, { status = 0, url = '', retryAfter = 0 } = {}) {
         super(message);
         this.name = 'ApiError';
         this.status = status;
         this.url = url;
+        this.retryAfter = retryAfter;
     }
+}
+
+// the brain refuses a write without it: a foreign page cannot add it unasked
+const GUARD = { 'X-Bea-Request': '1' };
+
+// a refused sign-in answers the form; any other 401 means the session is over
+const SIGN_IN = new Set(['/auth/login', '/auth/setup']);
+
+let signedOut = null;
+
+export function whenSignedOut(listener) {
+    signedOut = listener;
+    return () => { if (signedOut === listener) signedOut = null; };
+}
+
+async function failure(res, path, url) {
+    let detail = `${res.status} ${res.statusText}`;
+    try {
+        const payload = await res.json();
+        if (payload?.detail) {
+            detail = Array.isArray(payload.detail)
+                ? payload.detail.map(d => d.msg || d).join(', ')
+                : payload.detail;
+        }
+    } catch { /* a non-JSON error body is still an error */ }
+    if (res.status === 401 && !SIGN_IN.has(path)) signedOut?.();
+    const retryAfter = Number(res.headers.get('Retry-After')) || 0;
+    return new ApiError(detail, { status: res.status, url, retryAfter });
 }
 
 // Every failure used to end in console.error and a screen that kept lying.
@@ -21,9 +54,10 @@ export async function request(path, { method = 'GET', body, signal, raw } = {}) 
         res = await fetch(url, {
             method,
             signal,
+            credentials: CREDENTIALS,
             headers: body instanceof FormData || body === undefined
-                ? undefined
-                : { 'Content-Type': 'application/json' },
+                ? GUARD
+                : { ...GUARD, 'Content-Type': 'application/json' },
             body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
         });
     } catch (e) {
@@ -31,22 +65,21 @@ export async function request(path, { method = 'GET', body, signal, raw } = {}) 
         throw new ApiError('The brain is not answering', { url });
     }
 
-    if (!res.ok) {
-        let detail = `${res.status} ${res.statusText}`;
-        try {
-            const payload = await res.json();
-            if (payload?.detail) {
-                detail = Array.isArray(payload.detail)
-                    ? payload.detail.map(d => d.msg || d).join(', ')
-                    : payload.detail;
-            }
-        } catch { /* a non-JSON error body is still an error */ }
-        throw new ApiError(detail, { status: res.status, url });
-    }
+    if (!res.ok) throw await failure(res, path, url);
 
     if (raw) return res;
     if (res.status === 204) return null;
     return res.json();
+}
+
+// every stream and socket is opened here, so there is one place that knows how to reach the brain
+export const openEvents = (path) =>
+    new EventSource(`${API_BASE}${path}`, { withCredentials: CREDENTIALS === 'include' });
+
+export function openSocket(path) {
+    const url = new URL(`${API_BASE}${path}`, window.location.href);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    return new WebSocket(url);
 }
 
 // the file is the body: no multipart parser between the browser and the disk
@@ -54,23 +87,30 @@ async function upload(path, file) {
     const url = `${API_BASE}${path}`;
     let res;
     try {
-        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+        res = await fetch(url, {
+            method: 'POST',
+            credentials: CREDENTIALS,
+            headers: { ...GUARD, 'Content-Type': 'application/octet-stream' },
+            body: file,
+        });
     } catch {
         throw new ApiError('The brain is not answering', { url });
     }
-    if (!res.ok) {
-        let detail = `${res.status} ${res.statusText}`;
-        try {
-            const payload = await res.json();
-            if (payload?.detail) detail = payload.detail;
-        } catch { /* a non-JSON error body is still an error */ }
-        throw new ApiError(detail, { status: res.status, url });
-    }
+    if (!res.ok) throw await failure(res, path, url);
     return res.json();
 }
 
 export const api = {
     health: () => request('/health'),
+
+    authSession: () => request('/auth/session'),
+    login: (username, password) => request('/auth/login', { method: 'POST', body: { username, password } }),
+    setupOwner: (account) => request('/auth/setup', { method: 'POST', body: account }),
+    logout: () => request('/auth/logout', { method: 'POST' }),
+    changePassword: (current, next) =>
+        request('/auth/password', { method: 'POST', body: { current, new: next } }),
+    stageKey: () => request('/auth/stage-key'),
+    rotateStageKey: () => request('/auth/stage-key', { method: 'POST' }),
     status: (signal) => request('/status', { signal }),
     overview: (signal) => request('/overview', { signal }),
 
@@ -96,16 +136,20 @@ export const api = {
         request(`/settings/${encodeURIComponent(key)}`, { method: 'POST', body: values }),
 
     history: () => request('/history'),
-    chat: (message) => request('/chat', { method: 'POST', body: { message } }),
-    audio: (blob, filename) => {
+    events: (limit) => request(`/events?limit=${limit}`),
+    chat: (message, clientId) => request('/chat', { method: 'POST', body: { message, client_id: clientId } }),
+    audio: (blob, filename, clientId) => {
         const form = new FormData();
         form.append('file', blob, filename);
+        if (clientId) form.append('client_id', clientId);
         return request('/audio', { method: 'POST', body: form });
     },
     interrupt: () => request('/interrupt', { method: 'POST' }),
+    listening: (active) => request('/companion/listening', { method: 'POST', body: { active } }),
 
     sessions: () => request('/sessions'),
     createSession: () => request('/sessions', { method: 'POST' }),
+    sessionMessages: (id) => request(`/sessions/${encodeURIComponent(id)}/messages`),
     activateSession: (id) => request(`/sessions/${encodeURIComponent(id)}/activate`, { method: 'POST' }),
     renameSession: (id, title) => request(`/sessions/${encodeURIComponent(id)}`, { method: 'PATCH', body: { title } }),
     deleteSession: (id) => request(`/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
@@ -148,17 +192,20 @@ export const api = {
     // staying current: what is new, applying it, and settling a prompt the
     // merge could not decide on its own
     updateStatus: (force = false) => request(`/update${force ? '?force=true' : ''}`),
-    startUpdate: () => request('/update/apply', { method: 'POST' }),
+    // exposed to the network, running new code asks for the password again
+    startUpdate: (password) =>
+        request('/update/apply', { method: 'POST', body: password ? { password } : undefined }),
     updateRun: () => request('/update/run'),
     review: (name) => request(`/update/reviews/${encodeURIComponent(name)}`),
-    resolveReview: (name, choice) =>
-        request(`/update/reviews/${encodeURIComponent(name)}`, { method: 'POST', body: { choice } }),
+    resolveReview: (name, choice, password = '') =>
+        request(`/update/reviews/${encodeURIComponent(name)}`, { method: 'POST', body: { choice, password } }),
 
     // the same checks `bea --doctor` runs
     doctor: () => request('/doctor'),
     runDoctor: () => request('/doctor/run', { method: 'POST' }),
 
     // the stage: what she is drawn with
+    stageConfig: () => request('/stage/config'),
     stageClips: () => request('/stage/clips'),
     library: () => request('/stage/library'),
     libraryDownloads: () => request('/stage/library/downloads'),

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Brain, Download, Pause, Play, Search, Terminal, X } from 'lucide-react';
 import { cn, fluxOf } from '../lib/cn';
 import { clockTime, compact } from '../lib/format';
+import { eventLine } from '../lib/modelError';
 import { useBrain } from '../state/BrainProvider';
 import { useToast } from '../state/ToastProvider';
 import { AttentionFlux } from '../components/AttentionFlux';
@@ -195,7 +196,10 @@ export default function ActivityPage() {
 function EventRow({ event }) {
     const [open, setOpen] = useState(false);
     const flux = fluxOf(event);
-    const metadata = Object.entries(event.metadata || {});
+    const line = eventLine(event);
+    const metadata = Object.entries(
+        line === event.message ? event.metadata || {} : { ...event.metadata, 'provider said': event.message },
+    );
 
     return (
         <motion.div
@@ -221,10 +225,10 @@ function EventRow({ event }) {
                     {flux.label}
                 </span>
                 <span className="min-w-0 flex-1 break-words font-mono text-[11.5px] leading-relaxed text-dim">
-                    {event.message}
+                    {line}
                 </span>
                 {metadata.length > 0 && (
-                    <span className="shrink-0 font-mono text-[9px] text-faint">{metadata.length} fields</span>
+                    <span className="shrink-0 font-mono text-[9px] text-faint">{metadata.length} {metadata.length === 1 ? 'field' : 'fields'}</span>
                 )}
             </button>
 

@@ -16,11 +16,10 @@ from src.core.settings_schema import SECTIONS
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    from fastapi.testclient import TestClient
-
     from src.core import config as config_module
     from src.web import app as web
     from src.web import deps
+    from tests.web import local_client
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(config_module, "CONFIG_FILE", "config.json")
@@ -41,7 +40,7 @@ def client(tmp_path, monkeypatch):
     previous = deps.brain_instance
     deps.brain_instance = stub
     try:
-        yield TestClient(web.app), stub
+        yield local_client(web.app), stub
     finally:
         deps.brain_instance = previous
 
@@ -211,20 +210,23 @@ def test_every_schema_screen_in_the_dashboard_exists_on_the_engine():
 
 def test_every_screen_in_the_menu_has_something_to_render():
     menu = set(re.findall(r"id: '([a-z_]+)'", _block(
-        FRONTEND / "lib/nav.js", r"SETTINGS_SECTIONS = \[(.*?)\];",
+        FRONTEND / "lib/nav.js", r"SETTINGS_GROUPS = \[(.*?)\n\];",
     )))
     hand_built = set(re.findall(r"^\s{4}([a-z_]+):", _block(
         FRONTEND / "pages/settings/sections.jsx",
         r"export const SECTIONS = \{(.*?)\.\.\.Object",
     ), re.M))
-    # appearance is its own component, wired in the page rather than the registry
-    known = {s.key for s in SECTIONS} | hand_built | {"appearance"}
+    # the screens that save nothing are wired in the page rather than the registry
+    in_page = set(re.findall(r"([a-z_]+): \w+Section", _block(
+        FRONTEND / "pages/SettingsPage.jsx", r"const own = \{(.*?)\};",
+    )))
+    known = {s.key for s in SECTIONS} | hand_built | in_page
     assert not (menu - known), f"menu entries with nothing behind them: {sorted(menu - known)}"
 
 
 def test_the_menu_offers_every_platform():
     menu = set(re.findall(r"id: '([a-z_]+)'", _block(
-        FRONTEND / "lib/nav.js", r"SETTINGS_SECTIONS = \[(.*?)\];",
+        FRONTEND / "lib/nav.js", r"SETTINGS_GROUPS = \[(.*?)\n\];",
     )))
     assert {"discord", "telegram", "twitch"} <= menu
 
@@ -421,3 +423,13 @@ def test_an_unwritable_env_file_fails_the_whole_save(client, tmp_path, monkeypat
     assert res.status_code == 500
     assert stub.config.language == "auto"
     assert stub.reloads == 0
+
+
+def test_the_models_section_says_what_an_empty_pool_uses(client):
+    api, stub = client
+    stub.config.llm_provider = "groq"
+    stub.config.groq_model = "some-model"
+
+    body = api.get("/settings/models").json()
+
+    assert body["fallbacks"] == {"mind": "groq:some-model", "background": "groq:some-model"}

@@ -67,6 +67,13 @@ class EventManager:
         self._fanout.publish(_render(event))
         logger.debug(f"[{category.upper()}] [{source}] {message}")
 
+    def publish_live(self, name: str, data: Dict[str, Any]) -> None:
+        """Sent to whoever is listening now and kept nowhere.
+
+        For what arrives too often for the ring, or means nothing replayed later.
+        """
+        self._fanout.publish({"live": name, "data": data}, droppable=True)
+
     def get_events(self, limit: int = 50) -> List[Dict]:
         """Returns recent events."""
         return [_render(e) for e in self._recent(limit)]

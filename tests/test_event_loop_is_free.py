@@ -12,6 +12,7 @@ property. It is that the loop kept turning while the work happened.
 
 import asyncio
 import threading
+from types import SimpleNamespace
 
 from src.core.brain import AIVtuberBrain
 from src.core.mind.moods import DEFAULT_MOOD
@@ -44,6 +45,7 @@ class Brain:
     def __init__(self, stt):
         self.stt = stt
         self.consciousness = object()
+        self.expression = SimpleNamespace(recent_texts=lambda: [])
 
     def _surface(self, name):
         return Surface()
