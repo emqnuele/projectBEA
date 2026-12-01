@@ -8,6 +8,7 @@ import {
 import { API_BASE, api } from '../api';
 import { cn, fluxOf } from '../lib/cn';
 import { clockTime, compact, duration, relativeTime, titleCase } from '../lib/format';
+import { eventLine } from '../lib/modelError';
 import { useBrain } from '../state/BrainProvider';
 import { useToast } from '../state/ToastProvider';
 import { usePresence } from '../components/TopBar';
@@ -223,7 +224,7 @@ export default function HomePage() {
                                         >
                                             {flux.label}
                                         </span>
-                                        <span className="min-w-0 flex-1 truncate text-xs text-dim">{event.message}</span>
+                                        <span className="min-w-0 flex-1 truncate text-xs text-dim">{eventLine(event)}</span>
                                     </li>
                                 );
                             })}

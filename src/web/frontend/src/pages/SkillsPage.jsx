@@ -69,6 +69,12 @@ const CATALOGUE = {
     },
 };
 
+// the voice call reports itself under the platform's name
+const SOURCES = new Set([...Object.keys(CATALOGUE), 'discord']);
+
+const fromAbility = (event) => event.category === 'skill'
+    || (event.category === 'error' && SOURCES.has(event.source));
+
 export default function SkillsPage() {
     const [skills, setSkills] = useState(null);
     const [config, setConfig] = useState(null);
@@ -113,10 +119,7 @@ export default function SkillsPage() {
         }
     };
 
-    const recent = useMemo(
-        () => events.filter((e) => ['skill', 'error'].includes(e.category)).slice(0, 12),
-        [events],
-    );
+    const recent = useMemo(() => events.filter(fromAbility).slice(0, 12), [events]);
 
     if (skills === null) {
         return (

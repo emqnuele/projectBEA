@@ -4,6 +4,7 @@ import { ArrowDown, Check, ChevronDown, Copy } from 'lucide-react';
 import { cn } from '../lib/cn';
 import { clockTime } from '../lib/format';
 import { EmptyState, Spinner } from '../components/ui/feedback';
+import { modelError } from '../lib/modelError';
 import { cutParts } from './talk';
 
 const OPENERS = [
@@ -130,23 +131,35 @@ function Work({ entries }) {
 }
 
 function Note({ item, name }) {
-    if (item.kind === 'trouble') {
-        return (
-            <p
-                className="w-full rounded-b2 border px-3 py-2 text-[12px]"
-                style={{ color: 'var(--flux-err)', borderColor: 'color-mix(in srgb, var(--flux-err) 34%, transparent)' }}
-            >
-                {item.text}{' '}
-                <Link to="/dashboard/maintenance" className="font-semibold underline underline-offset-2">Check the engine</Link>
-            </p>
-        );
-    }
+    if (item.kind === 'trouble') return <Trouble text={item.text} />;
     return (
         <p className="rounded-full border border-line px-3 py-1 text-[11px] text-faint">
             {item.kind === 'asleep' ? `${name} is asleep and did not hear that.`
                 : item.kind === 'silence' ? `${name} heard it and chose not to answer.`
                     : item.text}
         </p>
+    );
+}
+
+function Trouble({ text }) {
+    const found = modelError(text);
+    const link = found?.link || { to: '/dashboard/maintenance', label: 'Check the engine' };
+
+    return (
+        <div
+            className="w-full rounded-b2 border px-3 py-2 text-[12px]"
+            style={{ borderColor: 'color-mix(in srgb, var(--flux-err) 34%, transparent)' }}
+        >
+            <p className="break-words font-semibold" style={{ color: 'var(--flux-err)' }}>{found?.title || text}</p>
+            {found?.hint && <p className="mt-0.5 break-words text-dim">{found.hint}</p>}
+            <Link to={link.to} className="mt-1 inline-block font-semibold text-text underline underline-offset-2">{link.label}</Link>
+            {found && (
+                <details className="mt-1 text-[11px] text-faint">
+                    <summary className="cursor-pointer">What the provider said</summary>
+                    <p className="mt-1 break-words font-mono text-[10.5px]">{found.raw}</p>
+                </details>
+            )}
+        </div>
     );
 }
 

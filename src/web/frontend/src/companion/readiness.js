@@ -5,13 +5,19 @@
  * they have answered a test, the ears when something said aloud came back as
  * words, the body when the engine names one to draw.
  */
+import { probeError } from '../lib/modelError.js';
+
+function reason(result) {
+    const found = probeError(result.detail);
+    return found ? `${found.title}. ${found.hint}` : [result.message, result.detail].filter(Boolean).join(': ');
+}
 
 function tested(result, busy) {
     if (busy) return { state: 'checking' };
     if (!result) return { state: 'unknown' };
     return result.ok
         ? { state: 'ready', note: result.message }
-        : { state: 'broken', note: [result.message, result.detail].filter(Boolean).join(': ') };
+        : { state: 'broken', note: reason(result) };
 }
 
 function ears(items, blocked) {
