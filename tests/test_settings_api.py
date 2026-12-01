@@ -216,8 +216,11 @@ def test_every_screen_in_the_menu_has_something_to_render():
         FRONTEND / "pages/settings/sections.jsx",
         r"export const SECTIONS = \{(.*?)\.\.\.Object",
     ), re.M))
-    # appearance is its own component, wired in the page rather than the registry
-    known = {s.key for s in SECTIONS} | hand_built | {"appearance"}
+    # the screens that save nothing are wired in the page rather than the registry
+    in_page = set(re.findall(r"([a-z_]+): \w+Section", _block(
+        FRONTEND / "pages/SettingsPage.jsx", r"const own = \{(.*?)\};",
+    )))
+    known = {s.key for s in SECTIONS} | hand_built | in_page
     assert not (menu - known), f"menu entries with nothing behind them: {sorted(menu - known)}"
 
 
