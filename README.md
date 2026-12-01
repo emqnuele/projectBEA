@@ -422,7 +422,8 @@ make docker-up   # http://127.0.0.1:8000
 
 The container asks for a password: the first start prints a setup code in
 `docker compose logs bea`. Settings and keys are kept in `state/`, memory in
-`data/`.
+`data/`. An older Docker install kept them in the project folder: `make
+docker-state` copies them across, once.
 
 Or without the Makefile:
 
