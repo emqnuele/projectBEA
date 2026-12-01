@@ -7,9 +7,13 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
 
 from src.core.brain import AIVtuberBrain
+from src.core.expression import tags
 from src.web.deps import get_brain
 
 router = APIRouter(tags=["chat"])
+
+# enough for a long sitting without shipping a whole stream to a phone
+SESSION_ROWS = 500
 
 
 class ChatRequest(BaseModel):
@@ -56,6 +60,31 @@ def list_sessions(brain: AIVtuberBrain = Depends(get_brain)):
 async def create_session(brain: AIVtuberBrain = Depends(get_brain)):
     session_id = brain.create_new_session()
     return {"status": "success", "session_id": session_id}
+
+
+@router.get("/sessions/{session_id}/messages")
+def read_session(session_id: str, brain: AIVtuberBrain = Depends(get_brain)):
+    """One conversation to read. Opening it this way changes nothing she is doing."""
+    clean = _safe_session_id(session_id)
+    rows = brain.memory.conversations.dashboard_history(limit=SESSION_ROWS, session_id=clean)
+    if rows:
+        return rows
+    saved = brain.history_manager.read_session(clean)
+    if saved is None:
+        raise HTTPException(status_code=404, detail="Session not found")
+    return [_from_file(clean, message) for message in saved[-SESSION_ROWS:]]
+
+
+def _from_file(session_id: str, message: dict) -> dict:
+    """A line from a session file, in the shape of a history row."""
+    role = message.get("role", "")
+    content = message.get("content", "")
+    return {
+        "session_id": session_id,
+        "role": role,
+        "content": tags.strip(content) if role == "assistant" else content,
+        "timestamp": message.get("timestamp", ""),
+    }
 
 
 @router.post("/sessions/{session_id}/activate")

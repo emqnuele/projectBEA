@@ -14,7 +14,7 @@ const OPENERS = [
 
 const NEAR_BOTTOM = 120;
 
-export default function Transcript({ items, loaded, name, thinking, onOpener, onRetry }) {
+export default function Transcript({ items, loaded, name, thinking, onOpener, onRetry, empty }) {
     const scroller = useRef(null);
     const [pinned, setPinned] = useState(true);
 
@@ -35,7 +35,7 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, on
             <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto px-3 py-4 sm:px-4">
                 {!loaded && <div className="flex justify-center py-10"><Spinner /></div>}
 
-                {loaded && items.length === 0 && (
+                {loaded && items.length === 0 && (empty || (
                     <EmptyState
                         title="Nothing said yet"
                         className="py-8"
@@ -55,7 +55,7 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, on
                     >
                         This is your private line to {name}. Type, or hold the microphone.
                     </EmptyState>
-                )}
+                ))}
 
                 <ol className="flex flex-col gap-3" aria-live="polite" aria-relevant="additions">
                     {items.map((item, index) => {

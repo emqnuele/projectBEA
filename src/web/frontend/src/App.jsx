@@ -4,6 +4,7 @@ import AppShell from './layouts/AppShell';
 import BootPage from './pages/BootPage';
 import HomePage from './pages/HomePage';
 import CompanionPage from './pages/CompanionPage';
+import ConversationPage from './pages/ConversationPage';
 import PlanPage from './pages/PlanPage';
 import ActivityPage from './pages/ActivityPage';
 import MemoryPage from './pages/MemoryPage';
@@ -19,6 +20,7 @@ export default function App() {
             <Route path="/dashboard" element={<AppShell />}>
                 <Route index element={<HomePage />} />
                 <Route path="companion" element={<CompanionPage />} />
+                <Route path="conversations/:sessionId" element={<ConversationPage />} />
                 <Route path="chat" element={<Navigate to="/dashboard/companion" replace />} />
                 <Route path="plan" element={<PlanPage />} />
                 <Route path="activity" element={<ActivityPage />} />

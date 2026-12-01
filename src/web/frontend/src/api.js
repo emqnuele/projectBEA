@@ -117,6 +117,7 @@ export const api = {
 
     sessions: () => request('/sessions'),
     createSession: () => request('/sessions', { method: 'POST' }),
+    sessionMessages: (id) => request(`/sessions/${encodeURIComponent(id)}/messages`),
     activateSession: (id) => request(`/sessions/${encodeURIComponent(id)}/activate`, { method: 'POST' }),
     renameSession: (id, title) => request(`/sessions/${encodeURIComponent(id)}`, { method: 'PATCH', body: { title } }),
     deleteSession: (id) => request(`/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),

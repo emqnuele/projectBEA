@@ -620,7 +620,9 @@ class Conversations:
         )
         return [r["content"] for r in reversed(rows)]
 
-    def dashboard_history(self, limit: int = 50) -> List[Dict[str, Any]]:
+    def dashboard_history(
+        self, limit: int = 50, session_id: Optional[str] = None
+    ) -> List[Dict[str, Any]]:
         """What the dashboard shows: the owner typing, and her answers.
 
         Surface, not just conversation key: a voice call, a player in the game
@@ -630,11 +632,13 @@ class Conversations:
         is answered from — and world rows never take a speaker seat. Roles
         follow the history shape the frontend already reads (`assistant`).
         """
+        one = " AND session_id = ?" if session_id is not None else ""
+        wanted = () if session_id is None else (session_id,)
         rows = self.db.query(
             "SELECT id, session_id, role, content, ts FROM messages "
             "WHERE conversation_key = 'stage' "
-            "  AND (role = 'bea' OR (role = 'user' AND surface = ?)) "
-            "ORDER BY id DESC LIMIT ?", (DASHBOARD_SURFACE, limit),
+            "  AND (role = 'bea' OR (role = 'user' AND surface = ?))" + one +
+            " ORDER BY id DESC LIMIT ?", (DASHBOARD_SURFACE, *wanted, limit),
         )
         out = []
         for r in reversed(rows):

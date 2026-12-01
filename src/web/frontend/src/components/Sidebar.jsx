@@ -70,14 +70,10 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         }
     };
 
-    const openSession = async (id) => {
-        try {
-            await api.activateSession(id);
-            await loadSessions();
-            navigate('/dashboard/companion');
-        } catch (e) {
-            toast.error('Could not open that conversation', e.message);
-        }
+    // the open one is talked in on the companion screen, the others are only read
+    const openSession = (id) => {
+        navigate(id === activeSession ? '/dashboard/companion' : `/dashboard/conversations/${id}`);
+        onCloseMobile?.();
     };
 
     const saveTitle = async (id) => {
