@@ -195,7 +195,7 @@ function Bubble({ item, name, onRetry }) {
                         No sound came out. <Link to="/dashboard/settings/voice" className="underline underline-offset-2">Check {name}&apos;s voice</Link>
                     </span>
                 )}
-                <span className="tnum opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+                <span className="tnum opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
                     {clockTime(item.ts)}
                     {item.mood ? `, ${item.mood}` : ''}
                 </span>
@@ -203,7 +203,7 @@ function Bubble({ item, name, onRetry }) {
                     <button
                         onClick={copy}
                         aria-label="Copy this message"
-                        className="opacity-0 transition-opacity hover:text-text focus-visible:opacity-100 group-hover:opacity-100"
+                        className="opacity-0 transition-opacity hover:text-text focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:-m-2 pointer-coarse:p-2 pointer-coarse:opacity-100"
                     >
                         {copied ? <Check size={11} /> : <Copy size={11} />}
                     </button>

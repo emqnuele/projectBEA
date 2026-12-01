@@ -153,6 +153,13 @@ body,
   padding: 0;
 }
 
+/* a phone's address bar comes and goes: follow the part that is really visible */
+@supports (height: 100dvh) {
+  #root {
+    height: 100dvh;
+  }
+}
+
 body {
   background: var(--bg);
   color: var(--text);

@@ -146,6 +146,8 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                 <IconButton
                     label={settings.theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'}
                     onClick={toggleTheme}
+                    // the command palette has it, and a phone bar has no room to spare
+                    className="max-sm:hidden"
                 >
                     <SunMoon size={16} />
                 </IconButton>

@@ -6,6 +6,7 @@ import { Sidebar } from '../components/Sidebar';
 import { TopBar } from '../components/TopBar';
 import { CommandPalette } from '../components/CommandPalette';
 import { useBrain } from '../state/BrainProvider';
+import { cn } from '../lib/cn';
 
 export default function AppShell() {
     const [menuOpen, setMenuOpen] = useState(false);
@@ -31,7 +32,14 @@ export default function AppShell() {
     useEffect(() => { setMenuOpen(false); }, [location.pathname]);
 
     return (
-        <div className="flex h-full w-full gap-2.5 p-2.5 sm:gap-3 sm:p-3">
+        <div
+            className={cn(
+                'flex h-full w-full gap-2.5 sm:gap-3',
+                // clear of the notch and the home bar on a phone held either way
+                'pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))]',
+                'pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))]',
+            )}
+        >
             <Sidebar mobileOpen={menuOpen} onCloseMobile={() => setMenuOpen(false)} />
 
             <div className="flex min-w-0 flex-1 flex-col gap-2.5 sm:gap-3">
