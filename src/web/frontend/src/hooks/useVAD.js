@@ -15,6 +15,16 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { createMicSession } from './micSession.js';
+
+// MediaRecorder does not produce WAV; take whatever this browser can make
+const PREFERRED = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+
+function extensionFor(mimeType) {
+    if (mimeType.includes('ogg')) return 'ogg';
+    if (mimeType.includes('mp4')) return 'm4a';
+    return 'webm';
+}
 import { createVoiceActivity } from './voiceActivity.js';
 
 // how often the spectrum is read. Well under the shortest thing worth hearing.
@@ -22,17 +32,8 @@ const FRAME_MS = 30;
 
 const FFT_SIZE = 256;
 
-// MediaRecorder does not produce WAV; take whatever this browser can make
-const PREFERRED = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
-
 // under this, whatever was captured is a click and not a sentence
 const MIN_TAKE_BYTES = 1000;
-
-function extensionFor(mimeType) {
-    if (mimeType.includes('ogg')) return 'ogg';
-    if (mimeType.includes('mp4')) return 'm4a';
-    return 'webm';
-}
 
 export const useVAD = ({ onSpeechStart, onSpeechEnd } = {}) => {
     const [isListening, setIsListening] = useState(false);
@@ -47,9 +48,9 @@ export const useVAD = ({ onSpeechStart, onSpeechEnd } = {}) => {
     const tickRef = useRef(null);
     // set while a take is being kept; cleared when one is abandoned unheard
     const wantedRef = useRef(false);
-    // flipped by stopVAD so a getUserMedia still pending when the mic was
-    // asked to close cannot come back up and leave it hot
-    const closingRef = useRef(false);
+    // a getUserMedia still pending when the mic was closed must not leave it hot
+    const sessionRef = useRef(null);
+    sessionRef.current ??= createMicSession();
     // startVAD has to stay referentially stable (see below), so the live
     // listening flag lives in a ref instead of a closure
     const listeningRef = useRef(false);
@@ -95,12 +96,15 @@ export const useVAD = ({ onSpeechStart, onSpeechEnd } = {}) => {
 
     const startVAD = useCallback(async () => {
         if (listeningRef.current) return;
+        const session = sessionRef.current;
+        const ticket = session.open();
 
         try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            // the mic was closed while the browser was deciding whether to
-            // grant it: give the tracks straight back and do not come up
-            if (closingRef.current) {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                audio: { echoCancellation: true, noiseSuppression: true },
+            });
+            // closed, or asked for again, while the browser was deciding
+            if (!session.isCurrent(ticket)) {
                 stream.getTracks().forEach((track) => track.stop());
                 return;
             }
@@ -158,14 +162,14 @@ export const useVAD = ({ onSpeechStart, onSpeechEnd } = {}) => {
             }, FRAME_MS);
         } catch (err) {
             console.error('VAD Setup Error:', err);
-            setRecordingStatus('error');
+            if (session.isCurrent(ticket)) setRecordingStatus('error');
         }
         // both helpers below are referentially stable, so this list never
         // grows or shrinks; it exists to keep the linter honest
     }, [startRecordingInternal, stopRecordingInternal]);
 
     const stopVAD = useCallback(() => {
-        closingRef.current = true;
+        sessionRef.current.close();
         if (tickRef.current) clearInterval(tickRef.current);
         // whatever was being captured when the microphone was closed was never
         // a finished sentence
