@@ -34,6 +34,7 @@ import socket
 import statistics
 import sys
 import tempfile
+import threading
 import time
 import wave
 from pathlib import Path
@@ -80,28 +81,38 @@ class ScriptedSTT(STTInterface):
     """Returns what the person in the corpus said, after a fixed time.
 
     A turn that arrives in pieces is transcribed in pieces: a clip shorter than
-    the turn it was cut from gets that share of its words.
+    the turn it was cut from gets that share of its words, carrying on from
+    where the piece before it stopped.
     """
 
-    def __init__(self, ms: float):
+    def __init__(self, ms: float, parallel: bool = False):
         self.ms = ms
         self.text = ""
         self.seconds = 0.0
+        self.said = 0
         self.calls = 0
+        # local whisper runs one transcription at a time and queues the rest;
+        # a remote transcriber takes them side by side
+        self._one_at_a_time = contextlib.nullcontext() if parallel else threading.Lock()
 
     def expect(self, text: str, seconds: float) -> None:
         self.text, self.seconds = text, seconds
+        self.said = 0
 
     def transcribe(self, audio_path: str, language: Optional[str] = None) -> str:
         self.calls += 1
         with wave.open(audio_path) as clip:
             heard = clip.getnframes() / float(clip.getframerate())
-        time.sleep(self.ms / 1000.0)
+        with self._one_at_a_time:
+            time.sleep(self.ms / 1000.0)
         words = self.text.split()
         share = min(1.0, heard / self.seconds) if self.seconds else 1.0
         if share >= 0.85:
             return self.text
-        return " ".join(words[:max(1, round(len(words) * share))])
+        start = min(self.said, len(words) - 1)
+        piece = words[start:start + max(1, round(len(words) * share))]
+        self.said = start + len(piece)
+        return " ".join(piece)
 
     def reload_config(self, config) -> None:
         pass
@@ -271,7 +282,7 @@ def build_brain(args, workdir: Path):
 
         stt = build_stt(config)
     else:
-        stt = ScriptedSTT(args.stt_ms)
+        stt = ScriptedSTT(args.stt_ms, parallel=args.stt_parallel)
     llm = ScriptedLLM(args.llm_first_ms, args.llm_tps, args.llm_atomic)
     tts = ScriptedTTS(args.tts_first_ms, args.tts_rtf)
     brain = AIVtuberBrain(config, OneModel(llm), tts, stt, NoOBS())
@@ -363,9 +374,16 @@ class Caller:
         self._reader.cancel()
 
 
-async def start_caller(args, port: int, token: str, workdir: Path) -> Caller:
-    env = dict(os.environ, BRAIN_API_URL=f"http://127.0.0.1:{port}", API_TOKEN=token,
-               BEA_DATA_DIR=str(workdir / "data"))
+# the bot's tuning, as the engine would start it with this config: `--set
+# skills.discord.early_stt_ms=0` then means what it does in a real call
+BOT_TUNING = ("DUCK_THRESHOLD_MS", "INTERRUPT_THRESHOLD_MS", "EARLY_STT_MS")
+
+
+async def start_caller(args, port: int, voice, workdir: Path) -> Caller:
+    engine = voice.transport.subprocess_env("bench")
+    env = dict(os.environ, BRAIN_API_URL=f"http://127.0.0.1:{port}",
+               API_TOKEN=voice.transport.api_token, BEA_DATA_DIR=str(workdir / "data"))
+    env.update({key: engine[key] for key in BOT_TUNING if key in engine})
     for key, value in (item.partition("=")[::2] for item in args.bot_env):
         env[key] = value
     process = await asyncio.create_subprocess_exec(
@@ -395,7 +413,7 @@ async def run(args) -> Dict[str, Any]:
         brain, voice, stt = build_brain(args, workdir)
         async with serving(brain) as port:
             await brain.start_skills()
-            caller = await start_caller(args, port, voice.transport.api_token, workdir)
+            caller = await start_caller(args, port, voice, workdir)
             try:
                 ready = await caller.wait_for(lambda e: e["e"] == "ready", timeout=20)
                 if ready is None:
@@ -422,6 +440,7 @@ async def one_turn(args, caller: Caller, voice, stt, meta, index: int, round_: i
     if isinstance(stt, ScriptedSTT):
         stt.expect(turn["text"], turn["end"] - turn["start"])
     clocked = len(voice.latency.recent)
+    more, transcribed = voice.pieces.counts["more"], getattr(stt, "calls", 0)
     since = len(caller.events)
     caller.send({"cmd": "play", "turn": index})
     await caller.process.stdin.drain()
@@ -455,6 +474,9 @@ async def one_turn(args, caller: Caller, voice, stt, meta, index: int, round_: i
     row["talked_over"] = sum(1 for e in lines if started_at < e["t"] < end["t"])
     row["answers"] = len({e.get("id") for e in lines})
     row["turns_sent"] = sum(1 for e in events if e["e"] == "hearing" and e.get("state") == "sent")
+    # pieces they went on after: a breath the turn was transcribed across
+    row["breaths"] = voice.pieces.counts["more"] - more
+    row["transcribed"] = getattr(stt, "calls", 0) - transcribed
     row["ducks"] = sum(1 for e in events if e["e"] == "duck")
     row["interrupts"] = sum(1 for e in events if e["e"] == "interrupt")
     sent = [e for e in events if e["e"] == "hearing" and e.get("state") == "sent"
@@ -471,7 +493,8 @@ async def one_turn(args, caller: Caller, voice, stt, meta, index: int, round_: i
 
 
 def providers(args) -> Dict[str, Any]:
-    return {"stt": "real" if args.stt == "real" else f"{args.stt_ms:.0f} ms",
+    return {"stt": "real" if args.stt == "real"
+            else f"{args.stt_ms:.0f} ms, " + ("side by side" if args.stt_parallel else "one at a time"),
             "llm": f"first token {args.llm_first_ms:.0f} ms, {args.llm_tps:.0f} tok/s"
                    + (", whole call at once" if args.llm_atomic else ", streamed"),
             "tts": f"first part {args.tts_first_ms:.0f} ms, rtf {args.tts_rtf}"}
@@ -487,6 +510,8 @@ def summarize(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
         "talked_over": sum(r["talked_over"] for r in rows),
         "answered_twice": sum(1 for r in rows if r["answers"] > 1),
         "turns_sent": sum(r["turns_sent"] for r in rows),
+        "breaths": sum(r.get("breaths", 0) for r in rows),
+        "transcribed": sum(r.get("transcribed", 0) for r in rows),
         "ducks": sum(r["ducks"] for r in rows),
         "interrupts": sum(r["interrupts"] for r in rows),
     }
@@ -526,7 +551,8 @@ def render(result: Dict[str, Any]) -> str:
                      f"({s['turns'] - s['missed']} of {s['turns']} turns)")
     lines.append(f"missed {s['missed']}, talked over {s['talked_over']}, "
                  f"answered twice {s['answered_twice']}, ducks {s['ducks']}, "
-                 f"interrupts {s['interrupts']}, turns sent {s['turns_sent']}")
+                 f"interrupts {s['interrupts']}, turns sent {s['turns_sent']}, "
+                 f"breaths {s['breaths']}, transcriptions {s['transcribed']}")
     if s["stages_p50"]:
         lines.append("stages p50: " + ", ".join(f"{k} {v}" for k, v in s["stages_p50"].items()))
     return "\n".join(lines)
@@ -541,6 +567,9 @@ def parse(argv=None):
     parser.add_argument("--rounds", type=int, default=1)
     parser.add_argument("--stt", choices=("scripted", "real"), default="scripted")
     parser.add_argument("--stt-ms", type=float, default=DEFAULTS["stt_ms"])
+    parser.add_argument("--stt-parallel", action="store_true",
+                        help="scripted transcriptions run side by side, as a remote one does; "
+                             "by default they queue, as local whisper does")
     parser.add_argument("--llm-first-ms", type=float, default=DEFAULTS["llm_first_ms"])
     parser.add_argument("--llm-tps", type=float, default=DEFAULTS["llm_tps"])
     parser.add_argument("--llm-atomic", action="store_true",
