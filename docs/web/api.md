@@ -117,7 +117,7 @@ upload runs at a time (`409`).
 
 | Route | Body | Does |
 |---|---|---|
-| `GET /auth/session` | | `{auth_required, exposed, authenticated, setup_required, setup_code_required, username, managed_by_environment}`; the last two only to a signed-in caller |
+| `GET /auth/session` | | `{auth_required, exposed, session: {idle_s, lifetime_s}, authenticated, setup_required, setup_code_required, username, managed_by_environment}`; the last two only to a signed-in caller |
 | `POST /auth/setup` | `{username, password, code?}` | creates the account, then signs in; `code` only when exposed |
 | `POST /auth/login` | `{username, password}` | sets the session cookie |
 | `POST /auth/logout` | | revokes it |
@@ -126,7 +126,8 @@ upload runs at a time (`409`).
 | `POST /auth/stage-key` | | rotates it and ends every stage cookie |
 | `POST /stage/session` | `{key}` | trades the key for a cookie scoped to `/stage` |
 
-A session lasts 12 hours idle and 7 days at most. Five failed attempts from one
+A session lasts 12 hours idle and 7 days at most when the server is exposed, and
+30 days when only this machine can reach it. Five failed attempts from one
 address lock it for a minute, doubling up to an hour.
 
 ---

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 
 import { api, ApiError, whenSignedOut } from '../src/api.js';
 import {
-    MASK, gateView, isExposed, maskStageUrl, secretDraft, signInProblem, signInRequired, typedSecret,
+    MASK, gateView, isExposed, maskStageUrl, secretDraft, sessionNote, signInProblem, signInRequired,
+    typedSecret,
 } from '../src/lib/access.js';
 
 function answering(status, body, headers = {}) {
@@ -116,4 +117,13 @@ test('erasing a typed secret keeps the stored one', () => {
     assert.equal(secretDraft(''), '');
     // an untouched field never reaches the save at all
     assert.equal(JSON.stringify({ groq_key: typedSecret('') }), '{}');
+});
+
+test('a session note names both limits when they differ', () => {
+    assert.equal(sessionNote({ idle_s: 43200, lifetime_s: 604800 }), 'Sessions end after 12 hours unused, or 7 days.');
+});
+
+test('a session note names one limit when they are the same', () => {
+    assert.equal(sessionNote({ idle_s: 2592000, lifetime_s: 2592000 }), 'Sessions end after 30 days.');
+    assert.equal(sessionNote(undefined), '');
 });

@@ -21,7 +21,6 @@ from src.web.security.credential import (
 )
 from src.web.security.gate import Gate, current
 from src.web.security.middleware import client_address, session_cookie, stage_cookie
-from src.web.security.sessions import LIFETIME_S
 from src.web.security.throttle import Attempt, Locked, Throttle
 
 logger = get_logger("bea.web.auth")
@@ -81,7 +80,7 @@ def _refuse(request: Request, attempt: Attempt, status: int = 401) -> HTTPExcept
 
 
 def _set_cookie(gate: Gate, response: Response, name: str, value: str, path: str = "/") -> None:
-    response.set_cookie(name, value, max_age=LIFETIME_S, path=path, httponly=True,
+    response.set_cookie(name, value, max_age=gate.sessions.lifetime_s, path=path, httponly=True,
                         samesite="strict", secure=gate.policy.https)
 
 
@@ -106,6 +105,7 @@ def session_state(request: Request) -> Dict[str, Any]:
     return {
         "auth_required": required,
         "exposed": gate.policy.exposed,
+        "session": {"idle_s": gate.sessions.idle_s, "lifetime_s": gate.sessions.lifetime_s},
         "authenticated": not required or signed_in,
         "setup_required": setup,
         "setup_code_required": setup and gate.policy.exposed,

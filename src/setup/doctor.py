@@ -643,7 +643,7 @@ async def check_obs(config: BrainConfig) -> Finding:
     return passed(f"OBS answers on {config.obs_host}:{config.obs_port}")
 
 
-async def check_dashboard(config: BrainConfig) -> Finding:
+async def check_dashboard(config: BrainConfig, serving: bool = False) -> Finding:
     """The page is built, and something is not already sitting on her port."""
     stage = config.stage or {}
     needs_page = (stage.get("avatar_backend") == "model"
@@ -658,6 +658,8 @@ async def check_dashboard(config: BrainConfig) -> Finding:
                       "uv run bea --install-node — the engine runs without it, the web "
                       "interface does not.")
 
+    if serving:
+        return passed("built, and being served right now")
     if _reachable("127.0.0.1", DEFAULT_PORT):
         return warned(f"something is already listening on {DEFAULT_PORT}",
                       "Either that is her, already running, or something else "
@@ -723,17 +725,20 @@ CHECKS: List[Tuple[str, Callable]] = [
 # --- running them ------------------------------------------------------------
 
 
-async def diagnose(config: BrainConfig, report=None) -> List[Tuple[str, Finding]]:
+async def diagnose(config: BrainConfig, report=None,
+                   serving: bool = False) -> List[Tuple[str, Finding]]:
     """Runs the checks in order, stopping at the first blocking failure.
 
     `report` is called with each `(title, finding)` as it lands, so a terminal
     shows progress instead of nothing for the twenty seconds this takes. It is
     optional so the whole thing can be run and asserted on without one.
+    `serving` says the dashboard itself asked, so her port is taken by her.
     """
     found: List[Tuple[str, Finding]] = []
     for title, check in CHECKS:
         try:
-            finding = await check(config)
+            finding = await (check(config, serving=True) if serving and check is check_dashboard
+                             else check(config))
         except Exception as e:
             # a check that falls over is itself a finding, and never the end of
             # the run: the one after it may be the one that explains why

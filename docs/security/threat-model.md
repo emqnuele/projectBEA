@@ -449,10 +449,13 @@ per-tenant quotas. Running one instance per person already gives all of that.
   sign the owner out and a stolen store is not a stolen session.
 - Cookie: `HttpOnly`, `SameSite=Strict`, `Path=/`, no `Domain`. When
   `public_url` is `https`: `Secure` and the name `__Host-bea_session`; otherwise
-  `bea_session`.
+  `bea_session_<port>`, since cookies ignore the port and two engines on one host
+  would overwrite each other.
 - **Idle timeout 12 hours**: one sign-in covers a long stream and the same day,
   and a forgotten browser is closed by the next morning. **Absolute lifetime 7
   days**: bounds a stolen cookie, even one kept busy.
+- Both limits apply when the server is exposed. Reachable only from its own
+  machine, a session lasts 30 days: nothing else can present the cookie.
 - A new id at every login; an id presented by the client is never adopted.
 - Logout deletes the record server side and expires the cookie.
 - Open SSE streams recheck their session at least every 15 seconds (the existing

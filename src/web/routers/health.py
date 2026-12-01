@@ -76,7 +76,7 @@ async def _work(config) -> None:
         })
 
     try:
-        await diagnose(config, report=landed)
+        await diagnose(config, report=landed, serving=True)
     except Exception as e:  # noqa: BLE001 - the run is the product; report the failure as one
         logger.exception("The checks could not run")
         if _run is not None:

@@ -5,8 +5,9 @@ import pytest
 from src.web import security
 from src.web.app import app
 from src.web.security.gate import Gate
+from src.web.security.middleware import session_cookie, stage_cookie
 from src.web.security.policy import resolve
-from src.web.security.sessions import IDLE_S, LIFETIME_S
+from src.web.security.sessions import IDLE_S, LIFETIME_S, LOCAL_S
 from tests.web import local_client
 
 PASSWORD = "a long enough passphrase"
@@ -243,7 +244,7 @@ def test_over_plain_http_the_cookie_is_not_marked_secure(tmp_path, clock):
 
     cookie = local_client(app).post("/auth/login", json=LOGIN).headers["set-cookie"].lower()
 
-    assert cookie.startswith("bea_session=")
+    assert cookie.startswith("bea_session_8000=")
     assert "secure" not in cookie
 
 
@@ -342,3 +343,22 @@ def test_a_stage_source_cannot_read_the_key_back(exposed):
     source = browser()
     source.post("/stage/session", json={"key": exposed.stage_key.get()})
     assert source.get("/auth/stage-key").status_code == 401
+
+
+def test_a_session_nobody_else_can_present_lasts_longer(tmp_path, clock):
+    gate = serve(tmp_path, clock)
+    gate.set_password(PASSWORD)
+    token = gate.sessions.create()
+
+    clock.now += LIFETIME_S + 1
+    assert gate.sessions.peek(token)
+    clock.now += LOCAL_S
+    assert not gate.sessions.peek(token)
+
+
+def test_two_engines_on_one_host_keep_their_own_cookie(tmp_path, clock):
+    first = Gate(resolve({}, {}, "127.0.0.1", 8000), tmp_path / "a")
+    second = Gate(resolve({}, {}, "127.0.0.1", 8010), tmp_path / "b")
+
+    assert session_cookie(first) != session_cookie(second)
+    assert stage_cookie(first) != stage_cookie(second)

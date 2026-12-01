@@ -18,6 +18,8 @@ from src.web.security.storage import Signature, read_json, signature, write_priv
 
 IDLE_S = 12 * 3600
 LIFETIME_S = 7 * 24 * 3600
+# nothing but this machine can present the cookie, so it may sit unused for weeks
+LOCAL_S = 30 * 24 * 3600
 # last-seen reaches the disk at most this often, not on every request
 PERSIST_EVERY_S = 60
 MAX_SESSIONS = 64
@@ -28,7 +30,10 @@ def _digest(token: str) -> str:
 
 
 class SessionStore:
-    def __init__(self, directory: Path, clock: Callable[[], float] = time.time):
+    def __init__(self, directory: Path, clock: Callable[[], float] = time.time,
+                 idle_s: int = IDLE_S, lifetime_s: int = LIFETIME_S):
+        self.idle_s = idle_s
+        self.lifetime_s = lifetime_s
         self.path = Path(directory) / "sessions.json"
         self._clock = clock
         self._lock = threading.RLock()
@@ -54,7 +59,8 @@ class SessionStore:
 
     def _alive(self, entry: Dict[str, float]) -> bool:
         now = self._clock()
-        return now - entry["seen"] < IDLE_S and now - entry["created"] < LIFETIME_S
+        return (now - entry["seen"] < self.idle_s
+                and now - entry["created"] < self.lifetime_s)
 
     def create(self) -> str:
         token = secrets.token_urlsafe(32)

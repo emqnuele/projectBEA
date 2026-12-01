@@ -21,7 +21,7 @@ from src.web.security.credential import (
     take_env_username,
 )
 from src.web.security.policy import ServerPolicy, StartupRefused, resolve
-from src.web.security.sessions import SessionStore, StageKey
+from src.web.security.sessions import IDLE_S, LIFETIME_S, LOCAL_S, SessionStore, StageKey
 from src.web.security.storage import AUTH_DIR
 from src.web.security.throttle import Throttle
 
@@ -39,7 +39,8 @@ class Gate:
         # words a password may not be built from
         self.names: Tuple[str, ...] = tuple(names)
         self.owner = OwnerCredential(directory)
-        self.sessions = SessionStore(directory, clock)
+        idle, lifetime = (IDLE_S, LIFETIME_S) if policy.exposed else (LOCAL_S, LOCAL_S)
+        self.sessions = SessionStore(directory, clock, idle, lifetime)
         self.stage_key = StageKey(directory)
         # sign-in, first-run setup and password change share one budget
         self.logins = Throttle(clock=monotonic)

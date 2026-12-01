@@ -1038,7 +1038,8 @@ class Consciousness:
         if promised == self._promised:
             return
         self._promised = promised
-        missing = unarmed(promised, self.tools.names())
+        # prose backticks an argument the same way it backticks a tool
+        missing = unarmed(promised, [*self.tools.names(), *self.tools.argument_names()])
         if missing:
             logger.error(
                 f"The prompt offers tools the mind has not been given: "

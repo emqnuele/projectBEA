@@ -46,12 +46,13 @@ _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
 def session_cookie(gate: Gate) -> str:
-    return "__Host-bea_session" if gate.policy.https else "bea_session"
+    # cookies ignore the port, so two engines on one host need a name each
+    return "__Host-bea_session" if gate.policy.https else f"bea_session_{gate.policy.port}"
 
 
 def stage_cookie(gate: Gate) -> str:
     # scoped to /stage, which the __Host- prefix does not allow
-    return "__Secure-bea_stage" if gate.policy.https else "bea_stage"
+    return "__Secure-bea_stage" if gate.policy.https else f"bea_stage_{gate.policy.port}"
 
 
 def client_address(connection: HTTPConnection, gate: Optional[Gate] = None) -> str:

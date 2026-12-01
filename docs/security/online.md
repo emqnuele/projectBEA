@@ -88,7 +88,8 @@ addresses and `BEA_TRUSTED_PROXIES` in `docker-compose.online.yml` together.
 
 ## Signing in
 
-- A session ends after 12 hours unused, or 7 days in any case.
+- A session on an exposed server ends after 12 hours unused, or 7 days in any
+  case. One reachable only from its own machine lasts 30 days.
 - After five wrong passwords an address waits a minute, and longer each time.
   Thirty wrong ones from anywhere close the door to everybody for five minutes,
   longer if it goes on, so a determined stranger can keep you from signing in but

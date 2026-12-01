@@ -117,7 +117,7 @@ function ChangePassword() {
 }
 
 function ThisBrowser() {
-    const { signOut, username } = useAuth();
+    const { signOut, username, lasts } = useAuth();
     const toast = useToast();
 
     const leave = async () => {
@@ -131,7 +131,7 @@ function ThisBrowser() {
     return (
         <Group
             title="This browser"
-            description={`Signed in as ${username}. Sessions end after 12 hours unused, or 7 days.`}
+            description={`Signed in as ${username}. ${lasts}`}
         >
             <Button size="sm" variant="outline" onClick={leave}>Sign out</Button>
         </Group>

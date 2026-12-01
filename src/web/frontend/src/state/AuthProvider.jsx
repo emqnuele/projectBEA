@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, whenSignedOut } from '../api';
-import { gateView, isExposed, signInRequired } from '../lib/access';
+import { gateView, isExposed, sessionNote, signInRequired } from '../lib/access';
 import SignInPage from '../pages/SignInPage';
 import { Spinner } from '../components/ui/feedback';
 
@@ -51,9 +51,10 @@ export function AuthProvider({ children }) {
     const exposed = isExposed(session);
     const username = session?.username || '';
     const managed = Boolean(session?.managed_by_environment);
+    const lasts = sessionNote(session?.session);
     const value = useMemo(
-        () => ({ required, exposed, username, managed, signOut, refresh }),
-        [required, exposed, username, managed, signOut, refresh],
+        () => ({ required, exposed, username, managed, lasts, signOut, refresh }),
+        [required, exposed, username, managed, lasts, signOut, refresh],
     );
     const view = gateView(session);
 
