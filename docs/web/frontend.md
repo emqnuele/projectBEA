@@ -33,6 +33,11 @@ Design decisions worth knowing before changing anything:
   `subscribeTalk`.
 - **Nothing fails quietly.** Every request goes through `api.js`, which turns a
   failure into an `ApiError` that reaches a toast or an inline error.
+- **A model failure is said in plain words.** `lib/modelError.js` turns the
+  provider's status and body into what happened, what to do and where to do it.
+  The companion, the overview, the activity log and the checklist read from it,
+  and the provider's own words stay one click away. The abilities page lists only
+  what the abilities did, so a failed turn does not show up there.
 
 ---
 
@@ -91,7 +96,8 @@ src/web/frontend/
     │   ├── access.js           what the sign-in answers mean
     │   ├── cn.js               class joiner + the event-colour map (FLUX)
     │   ├── format.js           relative time, compact numbers, durations
-    │   └── nav.js              navigation and settings sections
+    │   ├── modelError.js       what a model failure means, and where to fix it
+    │   └── nav.js              navigation and the grouped settings sections
     ├── state/
     │   ├── AuthProvider.jsx    the gate: signed in, signing in, first run
     │   ├── BrainProvider.jsx   the single SSE + status/overview + controls
@@ -152,6 +158,11 @@ src/web/frontend/
 Every screen is a real URL: refreshing keeps you where you were, and the back
 button works.
 
+Settings sections are listed in `lib/nav.js` under five groups: who she is, how
+she thinks, voice and stage, where she goes, and this dashboard. A wide window
+shows them as a side list, a narrow one as a single menu. In Models, an empty
+pool names the model it falls back to.
+
 ---
 
 ## The companion screen
@@ -162,18 +173,23 @@ hides the conversation altogether.
 
 - **Her body** is `/stage?view=companion` in a frame. With nothing to draw, the
   frame is replaced by a picker that can download the sample model and put it on
-  stage ([what counts as a body](../modules/avatar.md)).
+  stage ([what counts as a body](../modules/avatar.md)). In a frame narrower than
+  it is tall the camera steps back instead of cropping her (`stage/framing.js`);
+  the stream view is not affected. The frame keeps the stage page's colour scheme,
+  or the browser paints an opaque white backdrop behind her.
 - **Text** appears while she writes it. A line that was interrupted shows what was
   heard and fades the rest; a line that produced no sound says so. Tools she ran
   and messages she sent elsewhere while answering appear as small collapsed notes.
 - **Her voice** stays on the engine's speakers until you press *Hear her here*. It
   then plays in this window, on every page, until you hand it back. A browser only
-  starts audio after a click, which is why it is never automatic.
+  starts audio after a click, which is why it is never automatic. A short chime
+  confirms the window has taken it. The control sits under her, never over her.
 - **Talking** is either holding the microphone button (or Space when nothing else
   has focus), or hands-free. Talking over her to stop her is a separate switch,
   off by default, because without headphones the microphone hears the speakers.
 - **The checklist** says what she needs to think, speak, hear and be seen. The
-  model and the voice are only marked ready after a test you run.
+  model and the voice are only marked ready after a test you run. In an empty
+  conversation it sits below the suggested openers, each of which sends on click.
 
 A browser gives a page the microphone only on `localhost` or over https; opened by
 address over the LAN, the screen says so and typing still works.

@@ -106,6 +106,6 @@ def test_keys_and_memory_stay_out_of_the_image(line):
     assert line in text(".dockerignore").splitlines()
 
 
-@pytest.mark.parametrize("line", ["/state/", "/secrets/"])
+@pytest.mark.parametrize("line", ["/state/", "/secrets/", "data/auth/"])
 def test_keys_stay_out_of_the_repository(line):
     assert line in text(".gitignore").splitlines()
