@@ -5,9 +5,12 @@ is that the owner can put the control room on a public HTTPS address and use it
 remotely, with no way for anyone else to read a key, read her memory, drive her
 or run code on the host.
 
-It has two halves: what the code does today (the audit), and what it has to do
-(the design). Paths are relative to the repository root; `routers/` means
-`src/web/routers/`.
+It has two halves. Sections 3 to 5 audit the code **as it was before** the
+mitigations existed; they are kept because they say why each one is there.
+Section 6 is the design the code follows now, section 7 names the test that holds
+each mitigation, and section 8 is what stays open. To deploy her, read
+[putting her online](online.md). Paths are relative to the repository root;
+`routers/` means `src/web/routers/`.
 
 How claims were checked:
 
@@ -17,9 +20,9 @@ How claims were checked:
 - **read**: established from the code only.
 - **unverified**: depends on something outside this repository or not exercised.
 
-Nothing in the brain API authenticates a request today except the voice WebSocket
-(`routers/voice.py:82`) and the optional donation secret
-(`src/core/skills/donation/surface.py:43`).
+When audited, nothing in the brain API authenticated a request except the voice
+WebSocket (`routers/voice.py`) and the optional donation secret
+(`src/core/skills/donation/surface.py`).
 
 ## 1. Assets
 
@@ -147,7 +150,7 @@ are `exec`ed in a separate interpreter after an AST allowlist, with an empty
 environment and CPU and memory limits
 (`src/core/skills/minecraft/buildscript.py:55,154,231`); there is no OS sandbox.
 
-## 4. Route audit (today)
+## 4. Route audit (before the mitigations)
 
 Column meanings:
 
@@ -672,48 +675,46 @@ token; the Minecraft mod and OBS and VTube Studio sockets are reached outbound.
 from a configuration of a few lines, in one container. nginx with certbot is two
 moving parts and a renewal job that fails quietly. Traefik's usual container
 discovery needs the Docker socket, which is root on the host, for a feature one
-service does not use. Caddy's handling of client-supplied `X-Forwarded-For` is to
-be confirmed against its documentation and by a test when it is written.
+service does not use. A client-supplied `X-Forwarded-For` does not get through it:
+**run**, with the shipped compose file, a forged header was not the address the
+sign-in log recorded.
 
-Compose layout for exposed use:
+Compose layout for exposed use (`docker-compose.online.yml`):
 
-- Only `caddy` publishes ports (80, 443). `bea` uses `expose`, on a network with
-  a fixed subnet; that subnet is `trusted_proxies`.
+- Only `caddy` publishes ports (80, 443). `bea` uses `expose`.
+- The two share an internal network. Both have a fixed address on it and
+  `BEA_TRUSTED_PROXIES` is Caddy's alone, so no other address is believed. `bea`
+  reaches the providers over a second network Caddy is not on.
 - `BEA_PUBLIC_URL=https://...`, `BEA_OWNER_PASSWORD_FILE=/run/secrets/...`; keys
-  through `env_file` or docker secrets, never in a layer (`.dockerignore` already
-  excludes `.env` and `config.json`).
-- A non-root user (today the image has no `USER`), `read_only: true`,
-  `cap_drop: [ALL]`, `no-new-privileges`, a `HEALTHCHECK` on `/health`.
+  in `state/.env`, never in a layer (`.dockerignore`).
+- A non-root user, `read_only: true`, `cap_drop: [ALL]` (Caddy adds back
+  `NET_BIND_SERVICE`), `no-new-privileges`, a `HEALTHCHECK` on `/health`.
+- Base images pinned to a version and a digest. Debian packages are not pinned.
 
-Everything the code writes, and where it must go:
+Everything the code writes, and where it goes in the container:
 
-| Written today | In the container |
+| Written | In the container |
 | --- | --- |
-| `data/` (database, prompts, auth, turns, models, clips, caches, whitelist, vts token) | volume |
-| `config.json` (`config.py:543`) and `.env` (`secrets.py`) | a `state` volume, addressed by new `BEA_CONFIG_FILE` and `BEA_ENV_FILE` |
-| `temp/`, `temp_discord/` (`routers/voice.py`) | tmpfs |
-| `temp_orpheus_tts_*.wav` in the working directory (`orpheus_tts_wrapper.py:194`) | move under `temp/` |
-| Kokoro model files in the working directory | default them under `data/models/` |
-| `/tmp` (Telegram voice notes, merge workspace) | tmpfs |
-| `~/.cache` (model downloads) | tmpfs or `data/` |
-| `.venv` if `uv run` syncs at start (the current entrypoint) | run `/app/.venv/bin/bea` directly |
+| `data/` (database, prompts, auth, turns, models, clips, caches, whitelist, vts token) | bind mount |
+| `config.json` and `.env` | `state/`, through `BEA_CONFIG_FILE` and `BEA_ENV_FILE` |
+| `temp/`, `temp_discord/` (uploads, Orpheus audio) | tmpfs |
+| Kokoro model files | `data/models/` |
+| `/tmp` (Telegram voice notes, merge workspace), `HOME` | tmpfs |
 
-Two things are wrong with the current compose file independently of auth: `.env`
-is not mounted, so a key saved from the dashboard is lost when the container is
-recreated; and `config.json` is a single-file bind mount that
-`atomic_write_text` replaces by rename, which Linux refuses on a mount point
-(**unverified** here, no container was run). A directory volume fixes both. A
-value injected by `env_file` still wins over the saved one at the next start,
-which the documentation must state.
+`state/` is a directory and not two mounted files because a write replaces the
+file by rename. A value injected into the container's environment wins over the
+saved one at the next start, which is why the shipped compose files inject no
+keys.
 
 The image has no `.git` and no git binary, so the updater does not work in a
 container; update by rebuilding.
 
 ## 7. Threats
 
-Test names are the names the tests will have; none exists yet.
+Each test is in the suite: Python under `tests/`, the page ones under
+`src/web/frontend/test/`.
 
-| # | Threat | Actor, entry, asset | Today | Mitigation | Test |
+| # | Threat | Actor, entry, asset | Before | Mitigation | Test |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Anyone drives an exposed instance | internet, any route, all | vulnerable: no auth | 6.1, 6.5 | `test_every_route_outside_the_allowlist_refuses_an_anonymous_caller` |
 | 2 | A new route ships open | maintainer error | vulnerable: nothing to forget, all open | 6.5 | `test_a_route_added_later_is_owner_only` |
@@ -743,7 +744,7 @@ Test names are the names the tests will have; none exists yet.
 | 26 | Memory or disk exhaustion | internet or page, uploads | **vulnerable**: audio unlimited (`voice.py:42`) | 6.11 | `test_an_oversized_body_is_refused_while_streaming` |
 | 27 | Internal detail to clients | any | partly: `str(e)`, paths | 6.11 | `test_an_unhandled_error_reveals_nothing` |
 | 28 | API map and CDN scripts on the origin | internet, `/docs` | **vulnerable** (run) | 6.11 | `test_api_docs_are_absent_when_auth_is_on` |
-| 29 | Script injection or framing | page, XSS, clickjacking | vulnerable: no security headers | 6.10 | `test_every_response_carries_the_security_headers`, `test_the_built_pages_have_no_inline_script` |
+| 29 | Script injection or framing | page, XSS, clickjacking | vulnerable: no security headers | 6.10 | `test_every_response_carries_the_security_headers`, "the pages have no inline script" (`page.test.js`) |
 | 30 | Eavesdropping | network | vulnerable if exposed over http | 6.10, 6.12 | `test_hsts_is_sent_for_an_https_public_url`, `test_compose_publishes_only_the_proxy` |
 | 31 | Prompt injection reaching tools | chat participant; memory, reputation | partly: SSRF guarded, no file tools; memory can be messaged or put in a fetched URL | residual, section 8 | existing web guard tests; `test_the_web_fetch_guard_refuses_the_brain_api` |
 | 32 | Escape from the build script check | chat participant via her; host | not demonstrated; no OS sandbox | residual | existing build script tests |
@@ -761,6 +762,9 @@ Test names are the names the tests will have; none exists yet.
 - **A compromised dependency** in the brain or in the build runs with full
   rights. Locked versions and audits reduce the chance, nothing here contains it.
   Enabling the remote updater extends this to whatever the remote serves.
+- **The VTube Studio token** goes to whatever `stage.vts_host` names. Unlike the
+  keys in `.env`, changing that host does not forget it, so a stolen session can
+  collect a token that only drives the avatar.
 - **Whoever controls the host** reads `.env`, memory and sessions. Keys are not
   encrypted at rest.
 - **Cookies ignore ports.** Another web service on the same host name receives

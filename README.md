@@ -420,10 +420,22 @@ make docker      # builds the image, then asks you the same five questions
 make docker-up   # http://127.0.0.1:8000
 ```
 
+The container asks for a password: the first start prints a setup code in
+`docker compose logs bea`. Settings and keys are kept in `state/`, memory in
+`data/`.
+
 Or without the Makefile:
 
 ```bash
-cp config.example.json config.json && touch .env && docker compose run --rm setup && docker compose up
+mkdir -p state && cp config.example.json state/config.json && touch state/.env
+```
+
+```bash
+BEA_UID=$(id -u) BEA_GID=$(id -g) docker compose run --rm setup
+```
+
+```bash
+BEA_UID=$(id -u) BEA_GID=$(id -g) docker compose up -d
 ```
 
 **What runs in a container:** the dashboard, her memory, Discord (voice
@@ -436,6 +448,9 @@ device through at all, so if you are streaming with OBS, run her natively.
 
 The compose file publishes the dashboard to `127.0.0.1:8000`, never to
 `0.0.0.0`. OBS lives on the host, so point `obs_host` at `host.docker.internal`.
+
+**On the internet, with https:** `docker-compose.online.yml` puts Caddy in front
+and publishes nothing else. **[Putting her online →](docs/security/online.md)**
 
 ---
 

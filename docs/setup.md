@@ -290,7 +290,7 @@ The engine automatically downloads the model files on first launch if they are m
 - `kokoro-v0_19.onnx` (~95 MB)
 - `voices.json` (~30 MB)
 
-No manual steps needed. Just set `tts_provider` to `kokoro` in `config.json` and start the engine. The download happens once and is cached in the project root.
+No manual steps needed. Just set `tts_provider` to `kokoro` in `config.json` and start the engine. The download happens once and is kept in `data/models/`.
 
 To use a different path, update `kokoro_model` and `kokoro_voices_file` in `config.json`.
 

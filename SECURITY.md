@@ -16,22 +16,33 @@ The web API and the control room, the Discord/Telegram/Twitch/Minecraft
 surfaces, the setup wizard, the Docker image, and anything that lets input from
 one of those reach the filesystem, the database or a shell.
 
+## How the web server is protected
+
+On `127.0.0.1`, the default, the control room asks for no password: whoever can
+use this machine's loopback is trusted. Binding any other address, or setting a
+public URL, turns sign-in on for every route, and plain http is refused unless
+you opt in. [Putting her online](docs/security/online.md) is the supported way to
+expose her; the design and what it does not cover are in the
+[threat model](docs/security/threat-model.md).
+
 ## What is already known, and is not a vulnerability
 
-**The web API has no authentication.** This is by design, and it is why the
-server binds to `127.0.0.1` unless `--host` says otherwise and why
-`docker-compose.yml` publishes to `127.0.0.1:8000` rather than `0.0.0.0`.
-Putting it on a public address as it stands exposes every endpoint, including
-the ones that write to her memory and change her configuration. Reports that
-amount to "the API is open if you expose it" are documented behaviour.
+**Any local program can use the dashboard while sign-in is off.** Web pages
+cannot: requests from another site and names that rebind to this machine are
+refused, and a way around either is in scope.
 
-If you have found a way to reach the API *without* exposing it (an SSRF from a
-skill, a CSRF from a page the owner visits, a WebSocket that ignores its
-origin), that is in scope and worth reporting.
+**The owner can do anything.** There is one account. A signed-in browser can
+rewrite her, spend your model credits and read everything she remembers.
 
-**She runs on your keys.** Model API keys live in `.env` and are read at
-startup. A skill or a prompt that convinces her to reveal them is in scope. Keys
-sitting in a file on your own machine are not.
+**`BEA_ALLOW_PLAIN_HTTP=1` sends the password in clear.** It exists for a port
+that never leaves the machine.
+
+**Prompt injection can make her talk.** Somebody in chat may talk her into
+repeating something she remembers. A skill or a prompt that gets a **key** out of
+her is in scope.
+
+**She runs on your keys.** Keys sitting in a file on your own machine are not a
+vulnerability.
 
 ## Supported versions
 
