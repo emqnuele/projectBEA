@@ -103,8 +103,12 @@ def public_config(config) -> Dict[str, Any]:
 
     Read by a page running inside OBS, so it carries no key, token or password.
     """
+    # imported here: the avatar backends import this module
+    from src.modules.avatar.body import companion_body
+
     stage = dict(getattr(config, "stage", None) or {})
     return {
+        "companion_body": companion_body(config),
         "avatar_backend": stage.get("avatar_backend", "png"),
         "png_render": stage.get("png_render", "obs"),
         "caption_backend": stage.get("caption_backend", "obs"),
