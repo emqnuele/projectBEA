@@ -82,7 +82,7 @@ def first_start(tmp_path, clock) -> Gate:
 
 
 def account(**changed):
-    return {"username": "emma", "password": PASSWORD, **changed}
+    return {"username": "robin", "password": PASSWORD, **changed}
 
 
 def test_the_first_local_visit_creates_the_account_without_a_code(first_start):
@@ -94,7 +94,7 @@ def test_the_first_local_visit_creates_the_account_without_a_code(first_start):
     assert client.post("/auth/setup", json=account()).status_code == 200
 
     session = client.get("/auth/session").json()
-    assert session["authenticated"] and session["username"] == "emma"
+    assert session["authenticated"] and session["username"] == "robin"
     assert local_client(app).post("/auth/setup", json=account(username="late")).status_code == 409
 
 
@@ -117,10 +117,10 @@ def test_a_password_built_from_the_username_is_refused(first_start):
 
 
 @pytest.mark.parametrize("login,status", [
-    ({"username": "emma", "password": PASSWORD}, 200),
-    ({"username": " EMMA ", "password": PASSWORD}, 200),
+    ({"username": "robin", "password": PASSWORD}, 200),
+    ({"username": " ROBIN ", "password": PASSWORD}, 200),
     ({"username": "owner", "password": PASSWORD}, 401),
-    ({"username": "emma", "password": OTHER}, 401),
+    ({"username": "robin", "password": OTHER}, 401),
 ])
 def test_signing_in_takes_both_the_name_and_the_password(first_start, login, status):
     local_client(app).post("/auth/setup", json=account())
@@ -132,7 +132,7 @@ def test_changing_the_password_keeps_the_username(first_start):
     client.post("/auth/setup", json=account())
     change = {"current": PASSWORD, "new": OTHER}
     assert client.post("/auth/password", json=change).status_code == 200
-    login = {"username": "emma", "password": OTHER}
+    login = {"username": "robin", "password": OTHER}
     assert local_client(app).post("/auth/login", json=login).status_code == 200
 
 

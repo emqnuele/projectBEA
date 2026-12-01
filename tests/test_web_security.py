@@ -402,7 +402,7 @@ def test_resetting_the_password_removes_every_credential(tmp_path):
 
 
 def test_the_environment_can_name_the_account(tmp_path):
-    env = {"BEA_OWNER_PASSWORD": PASSWORD, "BEA_OWNER_USERNAME": "emma"}
+    env = {"BEA_OWNER_PASSWORD": PASSWORD, "BEA_OWNER_USERNAME": "robin"}
     gate = prepare(None, "127.0.0.1", 8000, env=env, directory=tmp_path / "auth")
-    assert gate.owner.verify(PASSWORD, "emma")
+    assert gate.owner.verify(PASSWORD, "robin")
     assert "BEA_OWNER_USERNAME" not in env
