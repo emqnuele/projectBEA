@@ -34,6 +34,14 @@ export function AuthProvider({ children }) {
     useEffect(() => { refresh(); }, [refresh]);
     useEffect(() => whenSignedOut(refresh), [refresh]);
 
+    // nothing refuses anything on a server with sign-in off, so only asking again finds that out
+    const unreachable = Boolean(session?.unreachable);
+    useEffect(() => {
+        if (!unreachable) return undefined;
+        const timer = setInterval(refresh, 4000);
+        return () => clearInterval(timer);
+    }, [unreachable, refresh]);
+
     const signOut = useCallback(async () => {
         await api.logout();
         await refresh();
