@@ -43,13 +43,13 @@ export function UpdatePanel() {
     const toast = useToast();
     const [reviewing, setReviewing] = useState(null);
 
-    const { required } = useAuth();
+    const { exposed } = useAuth();
     const [password, setPassword] = useState('');
 
     const finished = run?.state === 'done' && report;
     const needsPassword = Boolean(status?.needs_password);
     // exposed to the network without the machine allowing it, nothing here may change code
-    const locked = required && !needsPassword;
+    const locked = exposed && !needsPassword;
     const offering = available && !running && !finished;
 
     const install = async (event) => {

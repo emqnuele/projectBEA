@@ -5,12 +5,12 @@
 design is in `docs/security/threat-model.md`.
 """
 
-from src.web.security.credential import Busy, WeakPassword, take_env_password
+from src.web.security.credential import Busy, WeakPassword, WeakUsername, take_env_password
 from src.web.security.gate import Gate, configure, current, prepare, reset_owner
 from src.web.security.policy import ServerPolicy, StartupRefused
 from src.web.security.throttle import Locked
 
 __all__ = [
-    "Busy", "Gate", "Locked", "ServerPolicy", "StartupRefused", "WeakPassword",
+    "Busy", "Gate", "Locked", "ServerPolicy", "StartupRefused", "WeakPassword", "WeakUsername",
     "configure", "current", "prepare", "reset_owner", "take_env_password",
 ]

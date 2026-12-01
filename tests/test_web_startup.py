@@ -136,7 +136,7 @@ def test_a_password_set_by_the_environment_is_not_changed_from_the_dashboard(tmp
                             env={"BEA_PUBLIC_URL": PUBLIC_URL, "BEA_OWNER_PASSWORD": PASSWORD})
     security.configure(gate)
     client = local_client(app, base_url=PUBLIC_URL)
-    assert client.post("/auth/login", json={"password": PASSWORD}).status_code == 200
+    assert client.post("/auth/login", json={"username": "owner", "password": PASSWORD}).status_code == 200
 
     answer = client.post("/auth/password",
                          json={"current": PASSWORD, "new": "another long passphrase"})
@@ -221,7 +221,7 @@ def test_a_revoked_session_closes_its_websocket(tmp_path, monkeypatch, owner_soc
     gate.set_password(PASSWORD)
     security.configure(gate)
     client = local_client(app, base_url=PUBLIC_URL)
-    assert client.post("/auth/login", json={"password": PASSWORD}).status_code == 200
+    assert client.post("/auth/login", json={"username": "owner", "password": PASSWORD}).status_code == 200
 
     with client.websocket_connect(owner_socket, headers={"origin": PUBLIC_URL}) as socket:
         socket.send_text("still here")

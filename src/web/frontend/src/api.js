@@ -4,6 +4,9 @@
 const env = import.meta.env || {};
 export const API_BASE = env.VITE_API_BASE ?? (env.DEV ? 'http://localhost:8000' : '');
 
+// the dev server is another origin, and only then must the session cookie be asked for by name
+const CREDENTIALS = API_BASE ? 'include' : 'same-origin';
+
 export class ApiError extends Error {
     constructor(message, { status = 0, url = '', retryAfter = 0 } = {}) {
         super(message);
@@ -51,6 +54,7 @@ export async function request(path, { method = 'GET', body, signal, raw } = {}) 
         res = await fetch(url, {
             method,
             signal,
+            credentials: CREDENTIALS,
             headers: body instanceof FormData || body === undefined
                 ? GUARD
                 : { ...GUARD, 'Content-Type': 'application/json' },
@@ -69,7 +73,8 @@ export async function request(path, { method = 'GET', body, signal, raw } = {}) 
 }
 
 // every stream and socket is opened here, so there is one place that knows how to reach the brain
-export const openEvents = (path) => new EventSource(`${API_BASE}${path}`);
+export const openEvents = (path) =>
+    new EventSource(`${API_BASE}${path}`, { withCredentials: CREDENTIALS === 'include' });
 
 export function openSocket(path) {
     const url = new URL(`${API_BASE}${path}`, window.location.href);
@@ -82,7 +87,12 @@ async function upload(path, file) {
     const url = `${API_BASE}${path}`;
     let res;
     try {
-        res = await fetch(url, { method: 'POST', headers: { ...GUARD, 'Content-Type': 'application/octet-stream' }, body: file });
+        res = await fetch(url, {
+            method: 'POST',
+            credentials: CREDENTIALS,
+            headers: { ...GUARD, 'Content-Type': 'application/octet-stream' },
+            body: file,
+        });
     } catch {
         throw new ApiError('The brain is not answering', { url });
     }
@@ -94,8 +104,8 @@ export const api = {
     health: () => request('/health'),
 
     authSession: () => request('/auth/session'),
-    login: (password) => request('/auth/login', { method: 'POST', body: { password } }),
-    setupOwner: (code, password) => request('/auth/setup', { method: 'POST', body: { code, password } }),
+    login: (username, password) => request('/auth/login', { method: 'POST', body: { username, password } }),
+    setupOwner: (account) => request('/auth/setup', { method: 'POST', body: account }),
     logout: () => request('/auth/logout', { method: 'POST' }),
     changePassword: (current, next) =>
         request('/auth/password', { method: 'POST', body: { current, new: next } }),

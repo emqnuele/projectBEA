@@ -39,16 +39,18 @@ Design decisions worth knowing before changing anything:
 ## Sign-in
 
 `AuthProvider` sits above every provider that talks to the brain. It asks
-`/auth/session` once and draws the app, the sign-in screen or the first-run
-screen (setup code plus new password). A `401` from any request, other than a
+`/auth/session` once and draws the app, the sign-in screen (username and
+password) or the first-run screen, which creates the account and asks for the
+setup code only when the server is exposed. A `401` from any request, other than a
 refused sign-in, sends it back to ask again; the app below is unmounted, which
 closes the event stream and stops every timer. A `403` never signs anybody out:
 it is how a wrong password is answered where the session is still good.
 
-With sign-in required:
+With sign-in on, Settings › Access changes the password and signs out. The rest
+applies only to an exposed server:
 
-- Settings › Access changes the password, signs out and shows the OBS link. The
-  link is copied without being shown, because the dashboard may be on stream.
+- Settings › Access shows the OBS link with its key. The link is copied without
+  being shown, because the dashboard may be on stream.
 - Installing an update or settling a prompt asks for the password, and is not
   offered at all unless the machine allows remote updates.
 - The Minecraft console is hidden. It dials the mod from the browser, which only

@@ -69,15 +69,18 @@ def serve(tmp_path, **env) -> Gate:
 
 
 def local(tmp_path):
-    serve(tmp_path)
-    return local_client(app, raise_server_exceptions=False)
+    """The default install: this machine only, with the account signed in."""
+    serve(tmp_path).set_password(PASSWORD)
+    client = local_client(app, raise_server_exceptions=False)
+    assert client.post("/auth/login", json={"username": "owner", "password": PASSWORD}).status_code == 200
+    return client
 
 
 def owner(tmp_path, **env):
     gate = serve(tmp_path, BEA_PUBLIC_URL=PUBLIC_URL, **env)
     gate.set_password(PASSWORD)
     client = local_client(app, base_url=PUBLIC_URL, raise_server_exceptions=False)
-    assert client.post("/auth/login", json={"password": PASSWORD}).status_code == 200
+    assert client.post("/auth/login", json={"username": "owner", "password": PASSWORD}).status_code == 200
     return client
 
 
@@ -583,7 +586,7 @@ def test_update_apply_is_off_when_exposed(brain, tmp_path, no_update_run):
     client = owner(tmp_path)
 
     assert client.post("/update/apply").status_code == 403
-    assert client.post("/update/apply", json={"password": PASSWORD}).status_code == 403
+    assert client.post("/update/apply", json={"username": "owner", "password": PASSWORD}).status_code == 403
     assert client.post("/update/reviews/soul.md",
                        json={"choice": "mine", "password": PASSWORD}).status_code == 403
     assert no_update_run == []
@@ -595,7 +598,7 @@ def test_an_allowed_remote_update_asks_for_the_password_again(brain, tmp_path, n
     assert client.post("/update/apply").status_code == 403
     assert client.post("/update/apply", json={"password": "wrong one entirely"}).status_code == 403
     assert no_update_run == []
-    assert client.post("/update/apply", json={"password": PASSWORD}).status_code == 202
+    assert client.post("/update/apply", json={"username": "owner", "password": PASSWORD}).status_code == 202
     wait_for(no_update_run)
 
 

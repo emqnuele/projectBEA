@@ -73,7 +73,7 @@ def parse_args(argv=None):
                         help="Install the dashboard and the discord bot (needs Node 20+)")
     parser.add_argument("--web", action="store_true", help="Start Web Interface (FastAPI + React)")
     parser.add_argument("--reset-password", action="store_true",
-                        help="Forget the dashboard password and sign every browser out")
+                        help="Forget the dashboard account and sign every browser out")
     parser.add_argument("--host", default="127.0.0.1",
                         help="Bind address for the web interface (default: loopback only)")
     parser.add_argument("--port", type=int, default=8000, help="Port for the web interface")
@@ -194,7 +194,7 @@ def _prepare_sign_in(config: BrainConfig, args) -> None:
 
     try:
         security.configure(security.prepare(config, args.host, args.port))
-    except (security.StartupRefused, security.WeakPassword) as e:
+    except (security.StartupRefused, security.WeakPassword, security.WeakUsername) as e:
         logger.error(str(e))
         raise SystemExit(1) from e
 
@@ -280,7 +280,7 @@ async def main(args=None):
         _prepare_sign_in(config, args)
     else:
         # nothing will serve her, and no child process should inherit it
-        for name in ("BEA_OWNER_PASSWORD", "BEA_OWNER_PASSWORD_FILE"):
+        for name in ("BEA_OWNER_USERNAME", "BEA_OWNER_PASSWORD", "BEA_OWNER_PASSWORD_FILE"):
             os.environ.pop(name, None)
 
     # 2. modules
@@ -379,9 +379,10 @@ def run():
     if args.reset_password:
         from src.web import security
         existed = security.reset_owner()
-        print("The dashboard password is forgotten and every browser is signed out."
-              if existed else "No dashboard password was set.")
-        print("Restart her to get a new setup code.")
+        print("The dashboard account is forgotten and every browser is signed out."
+              if existed else "No dashboard account was set.")
+        print("Open the dashboard to create a new one; if she is exposed, restart her first "
+              "to get a setup code.")
         raise SystemExit(0)
     # and again: an update exists to repair the tree everything below is
     # imported from, so it must not import any of it

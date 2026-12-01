@@ -57,6 +57,7 @@ services:
       BEA_AUTH: "on"
       BEA_PUBLIC_URL: "https://${BEA_DOMAIN:?set BEA_DOMAIN to the name that points at this server}"
       BEA_TRUSTED_PROXIES: "172.31.250.2"
+      BEA_OWNER_USERNAME: "${BEA_OWNER_USERNAME:-owner}"
       BEA_OWNER_PASSWORD_FILE: /run/secrets/owner_password
     secrets:
       - owner_password

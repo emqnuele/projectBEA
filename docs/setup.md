@@ -431,10 +431,12 @@ uv run bea --web    # or: make web  (also builds the javascript)
 Opens the FastAPI server at `http://localhost:8000`. The React frontend (built
 in step 8) is served from the same port at `/`.
 
-> The server binds to `127.0.0.1` by default and asks for no password there.
-> Binding anything else, or setting a public URL, turns sign-in on, and it
-> refuses to send a password over plain http unless you say so. To use her from
-> elsewhere, follow [putting her online](security/online.md).
+> The first visit asks you to create an account, a username and a password of at
+> least 12 characters; after that you sign in with them. `uv run bea
+> --reset-password` forgets the account. The server binds to `127.0.0.1` by
+> default. Binding anything else, or setting a public URL, also asks for a setup
+> code from the console, and refuses to send a password over plain http unless you
+> say so. To use her from elsewhere, follow [putting her online](security/online.md).
 
 ### CLI argument overrides
 

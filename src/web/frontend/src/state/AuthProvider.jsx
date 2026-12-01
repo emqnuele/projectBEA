@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, whenSignedOut } from '../api';
-import { gateView, signInRequired } from '../lib/access';
+import { gateView, isExposed, signInRequired } from '../lib/access';
 import SignInPage from '../pages/SignInPage';
 import { Spinner } from '../components/ui/feedback';
 
@@ -48,7 +48,13 @@ export function AuthProvider({ children }) {
     }, [refresh]);
 
     const required = signInRequired(session);
-    const value = useMemo(() => ({ required, signOut, refresh }), [required, signOut, refresh]);
+    const exposed = isExposed(session);
+    const username = session?.username || '';
+    const managed = Boolean(session?.managed_by_environment);
+    const value = useMemo(
+        () => ({ required, exposed, username, managed, signOut, refresh }),
+        [required, exposed, username, managed, signOut, refresh],
+    );
     const view = gateView(session);
 
     return (
@@ -57,7 +63,9 @@ export function AuthProvider({ children }) {
             {view === 'checking' && (
                 <div className="grid h-full place-items-center"><Spinner size={22} /></div>
             )}
-            {(view === 'login' || view === 'setup') && <SignInPage key={view} mode={view} />}
+            {(view === 'login' || view === 'setup') && (
+                <SignInPage key={view} mode={view} needsCode={Boolean(session.setup_code_required)} />
+            )}
         </AuthContext.Provider>
     );
 }

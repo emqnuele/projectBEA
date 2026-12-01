@@ -8,7 +8,7 @@ import { useToast } from '../../state/ToastProvider';
 import { Group } from './parts';
 import { StageLink } from './StageLink';
 
-/** The one password, the session in this browser, and the link OBS uses. */
+/** The account, the session in this browser, and the link OBS uses. */
 export function AccessSection() {
     const { required } = useAuth();
 
@@ -16,8 +16,10 @@ export function AccessSection() {
         return (
             <Group title="Sign-in is off">
                 <p className="text-[12px] leading-relaxed text-dim">
-                    She only answers this machine, so nothing asks for a password. To reach her from
-                    anywhere else, follow <code className="font-mono">docs/security/online.md</code>.
+                    Sign-in was switched off with <code className="font-mono">BEA_AUTH=off</code> or
+                    <code className="font-mono"> server.auth</code>, so anything on this computer can
+                    drive her. Set it back to <code className="font-mono">auto</code> and restart to
+                    use an account.
                 </p>
             </Group>
         );
@@ -35,7 +37,7 @@ export function AccessSection() {
 }
 
 function ChangePassword() {
-    const { refresh } = useAuth();
+    const { refresh, username, managed } = useAuth();
     const toast = useToast();
     const [current, setCurrent] = useState('');
     const [next, setNext] = useState('');
@@ -63,13 +65,25 @@ function ChangePassword() {
         }
     };
 
+    if (managed) {
+        return (
+            <Group title="Account">
+                <p className="text-[12px] leading-relaxed text-dim">
+                    Signed in as <strong className="text-text">{username}</strong>. The account comes from the
+                    environment: change it there and restart her.
+                </p>
+            </Group>
+        );
+    }
+
     return (
         <Group
             title="Password"
             description="Changing it signs out every browser, this one included, and replaces the OBS link."
         >
             <form onSubmit={submit} className="space-y-4">
-                <input type="text" name="username" autoComplete="username" value="owner" readOnly hidden />
+                {/* password managers file the new password under this name */}
+                <input type="text" name="username" autoComplete="username" value={username} readOnly hidden />
                 <Field label="Current password" htmlFor="current-password">
                     <SecretInput
                         id="current-password" autoComplete="current-password"
@@ -103,7 +117,7 @@ function ChangePassword() {
 }
 
 function ThisBrowser() {
-    const { signOut } = useAuth();
+    const { signOut, username } = useAuth();
     const toast = useToast();
 
     const leave = async () => {
@@ -115,7 +129,10 @@ function ThisBrowser() {
     };
 
     return (
-        <Group title="This browser" description="Sessions end by themselves after 12 hours unused, or 7 days.">
+        <Group
+            title="This browser"
+            description={`Signed in as ${username}. Sessions end after 12 hours unused, or 7 days.`}
+        >
             <Button size="sm" variant="outline" onClick={leave}>Sign out</Button>
         </Group>
     );

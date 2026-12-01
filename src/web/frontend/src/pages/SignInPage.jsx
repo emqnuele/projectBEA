@@ -6,11 +6,12 @@ import { Button } from '../components/ui/controls';
 import { Field, SecretInput, TextInput } from '../components/ui/fields';
 import { useAuth } from '../state/AuthProvider';
 
-/** The door when she asks who you are: signing in, or choosing the first password. */
-export default function SignInPage({ mode }) {
+/** The door when she asks who you are: signing in, or creating the account. */
+export default function SignInPage({ mode, needsCode }) {
     const setup = mode === 'setup';
     const { refresh } = useAuth();
     const [code, setCode] = useState('');
+    const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [repeat, setRepeat] = useState('');
     const [problem, setProblem] = useState('');
@@ -32,7 +33,9 @@ export default function SignInPage({ mode }) {
         setBusy(true);
         setProblem('');
         try {
-            await (setup ? api.setupOwner(code.trim(), password) : api.login(password));
+            await (setup
+                ? api.setupOwner({ code: code.trim(), username: username.trim(), password })
+                : api.login(username.trim(), password));
             await refresh();
         } catch (e) {
             // somebody chose the password first: this screen is out of date
@@ -44,25 +47,22 @@ export default function SignInPage({ mode }) {
         }
     };
 
-    const ready = password && (!setup || (code.trim() && repeat));
+    const ready = username.trim() && password && (!setup || (repeat && (!needsCode || code.trim())));
 
     return (
         <main className="grid h-full place-items-center overflow-y-auto p-5">
             <Glass className="w-full max-w-sm rounded-b4 p-8">
                 <h1 className="font-display text-4xl font-extrabold leading-none tracking-tight text-text">
-                    Bea
+                    {setup ? 'Create your account' : 'Sign in'}
                 </h1>
                 <p className="mt-3 text-[13px] leading-relaxed text-dim">
-                    {setup
-                        ? 'Nobody owns her yet. Enter the setup code from the console she was started in, then choose your password.'
-                        : 'Sign in to open the control room.'}
+                    {!setup && 'Open the control room.'}
+                    {setup && !needsCode && 'This is the first start. The account stays on this computer.'}
+                    {setup && needsCode && 'Nobody owns her yet. The setup code is in the console she was started from.'}
                 </p>
 
                 <form onSubmit={submit} className="mt-6 space-y-4">
-                    {/* password managers file the entry under a name, and there is only one */}
-                    <input type="text" name="username" autoComplete="username" value="owner" readOnly hidden />
-
-                    {setup && (
+                    {setup && needsCode && (
                         <Field label="Setup code" htmlFor="setup-code">
                             <TextInput
                                 id="setup-code" autoFocus autoComplete="off" spellCheck="false"
@@ -72,12 +72,23 @@ export default function SignInPage({ mode }) {
                         </Field>
                     )}
                     <Field
-                        label={setup ? 'New password' : 'Password'}
+                        label="Username"
+                        htmlFor="username"
+                        help={setup ? '3 to 32 letters, numbers, dots, dashes or underscores.' : undefined}
+                    >
+                        <TextInput
+                            id="username" name="username" autoComplete="username" spellCheck="false"
+                            autoCapitalize="none" autoFocus={!(setup && needsCode)}
+                            value={username} onChange={(e) => setUsername(e.target.value)}
+                        />
+                    </Field>
+                    <Field
+                        label="Password"
                         htmlFor="password"
                         help={setup ? 'At least 12 characters. A few unrelated words work well.' : undefined}
                     >
                         <SecretInput
-                            id="password" autoFocus={!setup}
+                            id="password"
                             autoComplete={setup ? 'new-password' : 'current-password'}
                             value={password} onChange={(e) => setPassword(e.target.value)}
                         />
@@ -99,7 +110,7 @@ export default function SignInPage({ mode }) {
                         type="submit" variant="primary" size="lg" className="w-full"
                         loading={busy} disabled={!ready || wait > 0}
                     >
-                        {setup ? 'Set the password' : 'Sign in'}
+                        {setup ? 'Create the account' : 'Sign in'}
                     </Button>
                 </form>
             </Glass>

@@ -12,7 +12,7 @@ from tests.web import local_client
 PASSWORD = "a long enough passphrase"
 OTHER = "another long passphrase"
 PUBLIC_URL = "https://bea.example.com"
-LOGIN = {"password": PASSWORD}
+LOGIN = {"username": "owner", "password": PASSWORD}
 
 
 class Clock:
@@ -66,14 +66,90 @@ def authenticated(client) -> bool:
 # --- local install ------------------------------------------------------------------
 
 
-def test_a_local_install_needs_no_sign_in():
+def test_with_sign_in_off_everybody_local_is_in():
     session = local_client(app).get("/auth/session").json()
-    assert session == {"auth_required": False, "authenticated": True, "setup_required": False}
+    assert session["auth_required"] is False
+    assert session["authenticated"] is True
+    assert session["setup_required"] is False
+
+
+@pytest.fixture
+def first_start(tmp_path, clock) -> Gate:
+    """The default install on its first start: this machine only, no account."""
+    gate = serve(tmp_path, clock)
+    gate.open_setup()
+    return gate
+
+
+def account(**changed):
+    return {"username": "emma", "password": PASSWORD, **changed}
+
+
+def test_the_first_local_visit_creates_the_account_without_a_code(first_start):
+    client = local_client(app)
+    session = client.get("/auth/session").json()
+    assert session["setup_required"] and not session["setup_code_required"]
+    assert client.get("/config").status_code == 401
+
+    assert client.post("/auth/setup", json=account()).status_code == 200
+
+    session = client.get("/auth/session").json()
+    assert session["authenticated"] and session["username"] == "emma"
+    assert local_client(app).post("/auth/setup", json=account(username="late")).status_code == 409
+
+
+def test_a_stranger_is_not_told_the_username(first_start):
+    local_client(app).post("/auth/setup", json=account())
+    assert local_client(app).get("/auth/session").json()["username"] == ""
+
+
+@pytest.mark.parametrize("username", ["", "ab", "x" * 33, "two words", ".dot", "a/b"])
+def test_a_username_that_will_not_do_is_refused(first_start, username):
+    answer = local_client(app).post("/auth/setup", json=account(username=username))
+    assert answer.status_code == 422
+    assert not first_start.owner.exists()
+
+
+def test_a_password_built_from_the_username_is_refused(first_start):
+    answer = local_client(app).post(
+        "/auth/setup", json=account(username="marianne", password="Marianne-2026!!"))
+    assert answer.status_code == 422
+
+
+@pytest.mark.parametrize("login,status", [
+    ({"username": "emma", "password": PASSWORD}, 200),
+    ({"username": " EMMA ", "password": PASSWORD}, 200),
+    ({"username": "owner", "password": PASSWORD}, 401),
+    ({"username": "emma", "password": OTHER}, 401),
+])
+def test_signing_in_takes_both_the_name_and_the_password(first_start, login, status):
+    local_client(app).post("/auth/setup", json=account())
+    assert local_client(app).post("/auth/login", json=login).status_code == status
+
+
+def test_changing_the_password_keeps_the_username(first_start):
+    client = local_client(app)
+    client.post("/auth/setup", json=account())
+    change = {"current": PASSWORD, "new": OTHER}
+    assert client.post("/auth/password", json=change).status_code == 200
+    login = {"username": "emma", "password": OTHER}
+    assert local_client(app).post("/auth/login", json=login).status_code == 200
+
+
+def test_the_local_browser_source_needs_no_key(first_start):
+    assert local_client(app).get("/stage/config").status_code != 401
+    assert local_client(app).get("/config").status_code == 401
+
+
+def test_a_proxy_in_front_of_a_local_bind_is_refused_before_the_account(first_start):
+    proxied = local_client(app, headers={"X-Forwarded-For": "203.0.113.5"})
+    assert proxied.post("/auth/setup", json=account()).status_code == 403
+    assert not first_start.owner.exists()
 
 
 @pytest.mark.parametrize("path,body", [
     ("/auth/login", LOGIN),
-    ("/auth/setup", {"code": "x", "password": PASSWORD}),
+    ("/auth/setup", {"code": "x", "username": "owner", "password": PASSWORD}),
     ("/auth/logout", None),
     ("/auth/password", {"current": PASSWORD, "new": OTHER}),
 ])
@@ -88,7 +164,7 @@ def test_setup_is_refused_without_the_printed_code(unclaimed):
     client = browser()
     assert client.get("/auth/session").json()["setup_required"]
 
-    answer = client.post("/auth/setup", json={"code": "guess", "password": PASSWORD})
+    answer = client.post("/auth/setup", json={"code": "guess", "username": "owner", "password": PASSWORD})
 
     assert answer.status_code == 401
     assert answer.json()["detail"] == "Sign-in failed."
@@ -99,11 +175,11 @@ def test_the_printed_code_claims_her_once(unclaimed):
     client = browser()
     code = unclaimed.setup_code
 
-    assert client.post("/auth/setup", json={"code": code, "password": PASSWORD}).status_code == 200
+    assert client.post("/auth/setup", json={"code": code, "username": "owner", "password": PASSWORD}).status_code == 200
 
     assert authenticated(client)
     assert unclaimed.setup_code is None
-    again = browser().post("/auth/setup", json={"code": code, "password": OTHER})
+    again = browser().post("/auth/setup", json={"code": code, "username": "owner", "password": OTHER})
     assert again.status_code == 409
     assert unclaimed.owner.verify(PASSWORD)
 
@@ -112,13 +188,13 @@ def test_a_weak_password_does_not_use_up_the_code(unclaimed):
     client = browser()
     code = unclaimed.setup_code
 
-    assert client.post("/auth/setup", json={"code": code, "password": "short"}).status_code == 422
-    assert client.post("/auth/setup", json={"code": code, "password": PASSWORD}).status_code == 200
+    assert client.post("/auth/setup", json={"code": code, "username": "owner", "password": "short"}).status_code == 422
+    assert client.post("/auth/setup", json={"code": code, "username": "owner", "password": PASSWORD}).status_code == 200
 
 
 def test_guessing_the_setup_code_is_locked_out(unclaimed):
     client = browser()
-    codes = [client.post("/auth/setup", json={"code": "no", "password": PASSWORD}).status_code
+    codes = [client.post("/auth/setup", json={"code": "no", "username": "owner", "password": PASSWORD}).status_code
              for _ in range(6)]
     assert codes == [401] * 5 + [429]
 
@@ -140,7 +216,7 @@ def test_the_right_password_signs_in(exposed):
 def test_login_is_refused_after_five_failures(exposed, clock):
     client = browser()
     for _ in range(5):
-        answer = client.post("/auth/login", json={"password": "not the password"})
+        answer = client.post("/auth/login", json={"username": "owner", "password": "not the password"})
         assert answer.status_code == 401
         assert answer.json()["detail"] == "Sign-in failed."
 
@@ -224,7 +300,7 @@ def test_a_password_change_ends_every_session(exposed):
     assert not authenticated(other)
     assert not exposed.stage_key.matches(key)
     assert browser().post("/auth/login", json=LOGIN).status_code == 401
-    assert browser().post("/auth/login", json={"password": OTHER}).status_code == 200
+    assert browser().post("/auth/login", json={"username": "owner", "password": OTHER}).status_code == 200
 
 
 def test_changing_the_password_needs_the_current_one(exposed):

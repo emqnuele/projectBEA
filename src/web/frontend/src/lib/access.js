@@ -15,12 +15,17 @@ export function signInRequired(session) {
     return session?.auth_required !== false;
 }
 
+/** Treated as reachable from elsewhere until the brain says it is not. */
+export function isExposed(session) {
+    return session?.exposed !== false;
+}
+
 export function signInProblem(error, mode) {
     if (error.status === 429) return 'Too many attempts.';
     if (error.status === 401) {
         return mode === 'setup'
             ? 'That setup code was not accepted. It is printed in the console she was started from.'
-            : 'That password was not accepted.';
+            : 'That username and password do not match.';
     }
     return error.message;
 }

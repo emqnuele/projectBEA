@@ -1,4 +1,4 @@
-"""Signing in, the owner's password, and the key the OBS source draws her with.
+"""Signing in, the owner's account, and the key the OBS source draws her with.
 
 Sync handlers on purpose: argon2 takes tens of milliseconds and must stay off
 the loop that is speaking. Who may reach each of these is not decided here but
@@ -12,7 +12,13 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from src.utils.logger import get_logger
-from src.web.security.credential import Busy, WeakPassword, check_strength
+from src.web.security.credential import (
+    Busy,
+    WeakPassword,
+    WeakUsername,
+    check_strength,
+    check_username,
+)
 from src.web.security.gate import Gate, current
 from src.web.security.middleware import client_address, session_cookie, stage_cookie
 from src.web.security.sessions import LIFETIME_S
@@ -28,11 +34,14 @@ _FIELD = 1024
 
 
 class Login(BaseModel):
+    username: str = Field(..., max_length=_FIELD)
     password: str = Field(..., max_length=_FIELD)
 
 
 class Setup(BaseModel):
-    code: str = Field(..., max_length=_FIELD)
+    # asked only of an exposed server
+    code: str = Field("", max_length=_FIELD)
+    username: str = Field(..., max_length=_FIELD)
     password: str = Field(..., max_length=_FIELD)
 
 
@@ -92,11 +101,17 @@ def session_state(request: Request) -> Dict[str, Any]:
     """What the dashboard needs to choose between the app, the login and the first run."""
     gate = current()
     required = gate.policy.auth_required
+    signed_in = required and gate.sessions.peek(request.cookies.get(session_cookie(gate), ""))
+    setup = required and not gate.owner.exists()
     return {
         "auth_required": required,
-        "authenticated": not required
-        or gate.sessions.peek(request.cookies.get(session_cookie(gate), "")),
-        "setup_required": required and not gate.owner.exists(),
+        "exposed": gate.policy.exposed,
+        "authenticated": not required or signed_in,
+        "setup_required": setup,
+        "setup_code_required": setup and gate.policy.exposed,
+        # a name is half of a sign-in: only whoever is already in is told it
+        "username": gate.owner.username() if signed_in else "",
+        "managed_by_environment": signed_in and gate.env_password,
     }
 
 
@@ -104,7 +119,7 @@ def session_state(request: Request) -> Dict[str, Any]:
 def login(body: Login, request: Request, response: Response) -> Dict[str, str]:
     gate = _signing_in()
     with _guess(gate.logins, request) as attempt:
-        if not gate.owner.verify(body.password):
+        if not gate.owner.verify(body.password, body.username):
             raise _refuse(request, attempt)
         attempt.succeeded()
     _sign_in(gate, request, response)
@@ -113,21 +128,24 @@ def login(body: Login, request: Request, response: Response) -> Dict[str, str]:
 
 @router.post("/auth/setup")
 def setup(body: Setup, request: Request, response: Response) -> Dict[str, str]:
-    """Chooses the first password, with the code only whoever reads the console has."""
+    """Creates the account. Exposed, it takes the code only whoever reads the console has."""
     gate = _signing_in()
     with gate.setup_lock:
         if gate.owner.exists():
             raise HTTPException(status_code=409, detail="She already has an owner.")
-        with _guess(gate.logins, request) as attempt:
-            if not gate.setup_code_matches(body.code):
-                raise _refuse(request, attempt)
-            attempt.succeeded()
+        if gate.policy.exposed:
+            with _guess(gate.logins, request) as attempt:
+                if not gate.setup_code_matches(body.code):
+                    raise _refuse(request, attempt)
+                attempt.succeeded()
+        username = body.username.strip()
         try:
-            gate.set_password(body.password)
-        except WeakPassword as e:
+            check_username(username)
+            gate.set_password(body.password, username)
+        except (WeakUsername, WeakPassword) as e:
             raise HTTPException(status_code=422, detail=str(e)) from e
         gate.setup_code = None
-    logger.info("The owner password has been set.")
+    logger.info("The owner account has been created.")
     _sign_in(gate, request, response)
     return {"status": "success"}
 
@@ -149,7 +167,7 @@ def change_password(body: PasswordChange, request: Request, response: Response) 
             status_code=409,
             detail="The password comes from BEA_OWNER_PASSWORD: change it there and restart.")
     try:
-        check_strength(body.new, gate.names)
+        check_strength(body.new, (*gate.names, gate.owner.username()))
     except WeakPassword as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
     with _guess(gate.logins, request) as attempt:
@@ -185,7 +203,7 @@ def rotate_stage_key(request: Request) -> Dict[str, str]:
 def stage_session(body: StageLogin, request: Request, response: Response) -> Dict[str, str]:
     """Trades the stage key for a cookie that reaches the stage's reads and nothing else."""
     gate = current()
-    if not gate.policy.auth_required:
+    if not gate.policy.exposed:
         return {"status": "success"}
     with _guess(gate.stage_attempts, request) as attempt:
         if not gate.stage_key.matches(body.key):

@@ -85,8 +85,8 @@ has already been handled. `503` if the skill is off, `401` on a bad secret,
 **Anyone who can reach this endpoint can fake a donation.** A shared secret is
 checked whenever one is configured, from the `X-Bea-Secret` header or, for a
 provider that can only be given a URL, the `?secret=` query parameter (masked in
-the access log). With sign-in on a secret is mandatory: without `DONATION_SECRET`
-the endpoint answers `403`. With sign-in off and no secret it is open to local
+the access log). On an exposed server a secret is mandatory: without `DONATION_SECRET`
+the endpoint answers `403`. On a local one with no secret it is open to local
 callers that send `X-Bea-Request: 1`.
 
 ---

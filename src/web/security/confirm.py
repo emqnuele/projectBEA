@@ -13,7 +13,7 @@ from src.web.security.throttle import Locked
 def remote_update_state() -> Tuple[bool, bool]:
     """Whether the dashboard may update this machine, and whether it asks for the password."""
     policy = current().policy
-    if not policy.auth_required:
+    if not policy.exposed:
         return True, False
     return policy.remote_update, policy.remote_update
 
@@ -21,7 +21,7 @@ def remote_update_state() -> Tuple[bool, bool]:
 def may_change_code(request: Request, password: str) -> None:
     """Raises unless updating from the dashboard is allowed and, if exposed, confirmed."""
     gate = current()
-    if not gate.policy.auth_required:
+    if not gate.policy.exposed:
         return
     if not gate.policy.remote_update:
         raise HTTPException(

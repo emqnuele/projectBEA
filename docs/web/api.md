@@ -26,17 +26,20 @@ can write them.
 
 | Setting | Environment | Meaning |
 |---|---|---|
-| `server.auth` | `BEA_AUTH` | `auto`, `on` or `off`. `off` only with a loopback bind and no public URL |
+| `server.auth` | `BEA_AUTH` | `auto`, `on` or `off`. `auto` asks for sign-in; `on` also treats a loopback bind as exposed; `off` only with a loopback bind and no public URL |
 | `server.public_url` | `BEA_PUBLIC_URL` | the address a reverse proxy publishes her on, `https://host` |
 | `server.trusted_proxies` | `BEA_TRUSTED_PROXIES` | networks whose `X-Forwarded-For` is believed |
 | `server.allowed_hosts` | `BEA_ALLOWED_HOSTS` | extra names she answers to |
 | | `BEA_ALLOW_PLAIN_HTTP=1` | accept sign-in over plain http beyond loopback. Without it the start is refused |
+| | `BEA_OWNER_USERNAME` | the owner's name when the password comes from the environment, `owner` by default |
 | | `BEA_OWNER_PASSWORD_FILE`, `BEA_OWNER_PASSWORD` | the owner's password; the file wins |
-| | `BEA_ALLOWED_ORIGINS` | extra CORS origins; must be `https` with sign-in on, ignored with a public URL |
+| | `BEA_ALLOWED_ORIGINS` | extra CORS origins; must be `https` while exposed, ignored with a public URL |
 
-Without a password in the environment, the first start prints a one-time setup
-code to the console, and `POST /auth/setup` needs it. `bea --reset-password`
-forgets the password, every session and the stage key.
+A server is **exposed** when it binds beyond loopback, has a public URL, has
+`auth: on`, or cannot read its config. Without a password in the environment the
+account is created from the dashboard on the first visit; an exposed server
+prints a one-time setup code to the console and `POST /auth/setup` needs it.
+`bea --reset-password` forgets the account, every session and the stage key.
 
 ### Principals
 
@@ -48,8 +51,9 @@ forgets the password, every session and the stage key.
 | Donation provider | the donation secret | `POST /webhook/donation` |
 | Anyone | nothing | `GET /health`, `/auth/session`, `/stage`, `/assets/*`, the dashboard shell; `POST /auth/login`, `/auth/setup`, `/stage/session` |
 
-With sign-in off, the owner rows are open to local callers. Bot routes ask for
-the bot's token in every mode. A route that is not in the table is owner only.
+With sign-in off, the owner rows are open to local callers. A server that is not
+exposed also serves the OBS stage rows without a key. Bot routes ask for the
+bot's token in every mode. A route that is not in the table is owner only.
 
 ### What every request must carry
 
@@ -58,14 +62,15 @@ the bot's token in every mode. A route that is not in the table is owner only.
   loopback. Anything else is `400`.
 - On `POST`, `PUT`, `PATCH` and `DELETE`: the header `X-Bea-Request: 1`, and an
   `Origin`, if the browser sends one, that is on the list. Otherwise `403`. This
-  holds with sign-in off too, so a script calling a local engine adds it:
+  holds with sign-in off too. A script calling a local engine adds it, and signs
+in first unless sign-in is off:
 
 ```bash
 curl -X POST -H 'X-Bea-Request: 1' http://127.0.0.1:8000/interrupt
 ```
 
-- With sign-in off, a request carrying `Forwarded` or `X-Forwarded-*` is `403`:
-  something is publishing a local bind.
+- On a server that is not exposed, a request carrying `Forwarded` or
+  `X-Forwarded-*` is `403`: something is publishing a local bind.
 
 Refusals are `401` (nobody), `403` (the wrong somebody) and `429` with
 `Retry-After` (too many failed attempts). A websocket is closed with `1008`, also
@@ -112,9 +117,9 @@ upload runs at a time (`409`).
 
 | Route | Body | Does |
 |---|---|---|
-| `GET /auth/session` | | `{auth_required, authenticated, setup_required}` |
-| `POST /auth/setup` | `{code, password}` | first password, then signs in |
-| `POST /auth/login` | `{password}` | sets the session cookie |
+| `GET /auth/session` | | `{auth_required, exposed, authenticated, setup_required, setup_code_required, username, managed_by_environment}`; the last two only to a signed-in caller |
+| `POST /auth/setup` | `{username, password, code?}` | creates the account, then signs in; `code` only when exposed |
+| `POST /auth/login` | `{username, password}` | sets the session cookie |
 | `POST /auth/logout` | | revokes it |
 | `POST /auth/password` | `{current, new}` | ends every session and replaces the stage key; `409` when the environment owns the password |
 | `GET /auth/stage-key` | | `{key, url}`, the address for an OBS browser source |

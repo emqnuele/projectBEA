@@ -149,9 +149,9 @@ class Enforcement:
         hosts = connection.headers.getlist("host")
         if len(hosts) != 1 or not gate.policy.host_allowed(hosts[0]):
             return 400, "Unknown Host. Set the public URL or the allowed hosts.", None
-        if not gate.policy.auth_required and any(h in connection.headers for h in FORWARDING_HEADERS):
-            # sign-in is off because she is meant to be local only; a proxy says otherwise
-            return 403, "Behind a proxy sign-in is needed: set BEA_PUBLIC_URL.", None
+        if not gate.policy.exposed and any(h in connection.headers for h in FORWARDING_HEADERS):
+            # she is meant to be local only; a proxy says otherwise
+            return 403, "Behind a proxy she needs her public address: set BEA_PUBLIC_URL.", None
         return None
 
     def _foreign_origin(self, gate: Gate, connection: HTTPConnection) -> bool:
@@ -203,7 +203,8 @@ class Enforcement:
                 if gate.sessions.dirty:
                     await asyncio.to_thread(gate.sessions.flush)
                 return None
-        if Principal.STAGE in grant and self._stage(gate, connection):
+        # on this machine alone the browser source needs no key: it can look and nothing else
+        if Principal.STAGE in grant and (not gate.policy.exposed or self._stage(gate, connection)):
             return None
         return self._denied(gate, connection, grant)
 
@@ -255,7 +256,7 @@ class Enforcement:
         skill = getattr(deps.current_brain(), "donation_skill", None)
         secret = skill.secret() if skill is not None else os.getenv("DONATION_SECRET", "")
         if not secret:
-            if gate.policy.auth_required:
+            if gate.policy.exposed:
                 return 403, "Set DONATION_SECRET to accept donations.", None
             # open on loopback as before, but a web page must still not reach it
             return self._forged(gate, connection)

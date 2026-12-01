@@ -1,9 +1,11 @@
-"""The one password: argon2id, set from the environment or claimed at first run."""
+"""The one account: a name and an argon2id hash, from the environment or made at first run."""
 
+import hmac
 import json
+import re
 import threading
 from pathlib import Path
-from typing import Iterable, MutableMapping, Optional
+from typing import Iterable, MutableMapping, Optional, Tuple
 
 from argon2 import PasswordHasher
 from argon2.exceptions import Argon2Error, InvalidHashError
@@ -13,6 +15,8 @@ from src.web.security.storage import read_json, write_private
 
 MIN_LENGTH = 12
 MAX_LENGTH = 128
+DEFAULT_USERNAME = "owner"
+_USERNAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{2,31}")
 
 # only entries long enough to pass the length rule are worth listing
 COMMON = frozenset({
@@ -31,6 +35,10 @@ _SLOT_WAIT_S = 5.0
 
 class WeakPassword(ValueError):
     """A password that will not be stored, with the reason."""
+
+
+class WeakUsername(ValueError):
+    """A username that will not be stored, with the reason."""
 
 
 class Busy(Exception):
@@ -52,6 +60,17 @@ def check_strength(password: str, names: Iterable[str] = ()) -> None:
         raise WeakPassword("Do not build it from her name.")
 
 
+def check_username(username: str) -> None:
+    if not _USERNAME.fullmatch(username):
+        raise WeakUsername(
+            "Use 3 to 32 letters, numbers, dots, dashes or underscores, "
+            "starting with a letter or a number.")
+
+
+def take_env_username(env: MutableMapping[str, str]) -> str:
+    return env.pop("BEA_OWNER_USERNAME", "").strip()
+
+
 def take_env_password(env: MutableMapping[str, str]) -> Optional[str]:
     """The password given by the environment, removed from it so no child inherits it."""
     path = env.pop("BEA_OWNER_PASSWORD_FILE", "")
@@ -68,22 +87,37 @@ class OwnerCredential:
     def __init__(self, directory: Path):
         self.path = Path(directory) / "owner.json"
 
+    def _stored(self) -> Tuple[str, str]:
+        record = read_json(self.path)
+        if not isinstance(record, dict):
+            return "", ""
+        return str(record.get("username") or ""), str(record.get("hash") or "")
+
     def exists(self) -> bool:
         return self.path.exists()
 
-    def set(self, password: str) -> None:
-        write_private(self.path, json.dumps({"hash": _HASHER.hash(password)}))
+    def username(self) -> str:
+        return self._stored()[0]
 
-    def verify(self, password: str) -> bool:
-        stored = (read_json(self.path) or {}).get("hash")
+    def set(self, username: str, password: str) -> None:
+        record = {"username": username, "hash": _HASHER.hash(password)}
+        write_private(self.path, json.dumps(record))
+
+    def verify(self, password: str, username: Optional[str] = None) -> bool:
+        """Without a username only the password is asked, of somebody already signed in."""
+        name, stored = self._stored()
         if not stored:
             return False
         if not _SLOTS.acquire(timeout=_SLOT_WAIT_S):
             raise Busy
         try:
+            # always hashed, so a wrong name takes as long as a wrong password
             _HASHER.verify(stored, password)
+            if username is not None and not hmac.compare_digest(
+                    username.strip().casefold().encode(), name.casefold().encode()):
+                return False
             if _HASHER.check_needs_rehash(stored):
-                self.set(password)
+                self.set(name, password)
             return True
         except (Argon2Error, InvalidHashError):
             return False

@@ -441,8 +441,8 @@ make docker      # builds the image, then asks you the same five questions
 make docker-up   # http://127.0.0.1:8000
 ```
 
-The container asks for a password: the first start prints a setup code in
-`docker compose logs bea`. Settings and keys are kept in `state/`, memory in
+The container asks you to create an account: the first start prints the setup
+code it needs in `docker compose logs bea`. Settings and keys are kept in `state/`, memory in
 `data/`. An older Docker install kept them in the project folder: `make
 docker-state` copies them across, once.
 

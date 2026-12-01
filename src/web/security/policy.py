@@ -62,9 +62,11 @@ def _origin(scheme: str, name: str, port: Optional[int]) -> str:
 
 @dataclass(frozen=True)
 class ServerPolicy:
-    """The defaults are the closed ones: an app nobody configured asks for sign-in."""
+    """The defaults are the closed ones: signed in, and treated as reachable."""
 
     auth_required: bool = True
+    # nothing but this machine can reach her
+    local_only: bool = False
     bind: str = "127.0.0.1"
     port: int = 8000
     public_url: str = ""
@@ -74,6 +76,11 @@ class ServerPolicy:
     remote_update: bool = False
     extra_origins: Tuple[str, ...] = ()
     warnings: Tuple[str, ...] = ()
+
+    @property
+    def exposed(self) -> bool:
+        """Reachable from elsewhere: sign-in is on and the stricter rules apply."""
+        return self.auth_required and not self.local_only
 
     @property
     def https(self) -> bool:
@@ -101,7 +108,7 @@ class ServerPolicy:
 
     def origins(self) -> Tuple[str, ...]:
         """The closed list handed to CORS."""
-        if self.auth_required:
+        if self.exposed:
             return (self.public_origin,) if self.public_url else self.extra_origins
         local = tuple(_origin("http", name, self.port) for name in ("localhost", "127.0.0.1", "::1"))
         return local + DEV_ORIGINS + self.extra_origins
@@ -110,7 +117,7 @@ class ServerPolicy:
         """`host` is the request's `Host` header, already checked by `host_allowed`."""
         if origin in self.origins():
             return True
-        if self.auth_required and self.public_url:
+        if self.exposed and self.public_url:
             return False
         return origin.lower() == f"http://{host}".lower()
 
@@ -180,13 +187,14 @@ def resolve(block: Mapping[str, Any], env: Mapping[str, str], host: str, port: i
         name.lower().strip("[]").rstrip(".")
         for name in _listed(env, "BEA_ALLOWED_HOSTS", block.get("allowed_hosts")))
 
-    exposed = not is_loopback(host)
-    if mode == "off" and (exposed or public_url):
-        why = f"it binds {host!r}" if exposed else f"a public URL is set ({public_url})"
+    beyond = not is_loopback(host)
+    if mode == "off" and (beyond or public_url):
+        why = f"it binds {host!r}" if beyond else f"a public URL is set ({public_url})"
         raise StartupRefused(
             f"Sign-in is off but {why}: anyone who can reach her would control her. "
             "Set the auth mode to auto, or bind 127.0.0.1 with no public URL.")
-    required = mode == "on" or (mode == "auto" and bool(exposed or public_url or config_unreadable))
+    required = mode != "off"
+    exposed = mode == "on" or (required and bool(beyond or public_url or config_unreadable))
 
     plain = env.get("BEA_ALLOW_PLAIN_HTTP", "").strip()
     if plain not in ("", "0", "1"):
@@ -194,7 +202,7 @@ def resolve(block: Mapping[str, Any], env: Mapping[str, str], host: str, port: i
     warnings = []
     https = public_url.startswith("https://")
     public_name = urlsplit(public_url).hostname or ""
-    in_clear = required and not https and (exposed or bool(public_url and not is_loopback(public_name)))
+    in_clear = exposed and not https and (beyond or bool(public_url and not is_loopback(public_name)))
     if in_clear:
         if plain != "1":
             raise StartupRefused(
@@ -204,25 +212,26 @@ def resolve(block: Mapping[str, Any], env: Mapping[str, str], host: str, port: i
         warnings.append(
             "PLAIN HTTP IS ALLOWED: anyone on the network path can read the password and "
             "take over the session.")
-    elif required and https and exposed:
+    elif exposed and https and beyond:
         warnings.append(
             f"Bound to {host!r} with an https public URL: whatever reaches port {port} "
             "directly speaks plain http. Publish only the proxy.")
 
     extra = tuple(o.strip().rstrip("/") for o in env.get("BEA_ALLOWED_ORIGINS", "").split(",")
                   if o.strip())
-    if required and public_url and extra:
+    if exposed and public_url and extra:
         warnings.append("BEA_ALLOWED_ORIGINS is ignored: with a public URL it is the only origin.")
         extra = ()
-    if required and any(not origin.startswith("https://") for origin in extra):
-        raise StartupRefused("With sign-in on, BEA_ALLOWED_ORIGINS entries must be https.")
+    if exposed and any(not origin.startswith("https://") for origin in extra):
+        raise StartupRefused("While she is exposed, BEA_ALLOWED_ORIGINS entries must be https.")
 
     remote = env.get("BEA_ALLOW_REMOTE_UPDATE", "").strip()
     if remote not in ("", "0", "1"):
         raise StartupRefused("BEA_ALLOW_REMOTE_UPDATE takes 1 or nothing.")
 
     return ServerPolicy(
-        auth_required=required, remote_update=remote == "1", bind=host, port=int(port), public_url=public_url,
+        auth_required=required, local_only=not exposed, remote_update=remote == "1",
+        bind=host, port=int(port), public_url=public_url,
         trusted_proxies=tuple(networks), allowed_hosts=names, extra_origins=extra,
         warnings=tuple(warnings),
     )

@@ -18,18 +18,20 @@ one of those reach the filesystem, the database or a shell.
 
 ## How the web server is protected
 
-On `127.0.0.1`, the default, the control room asks for no password: whoever can
-use this machine's loopback is trusted. Binding any other address, or setting a
-public URL, turns sign-in on for every route, and plain http is refused unless
-you opt in. [Putting her online](docs/security/online.md) is the supported way to
+The control room asks for an account, a username and a password, created on the
+first visit. On `127.0.0.1`, the default, whoever opens it first creates it.
+Binding any other address, or setting a public URL, also asks for a setup code
+from the console, and plain http is refused unless you opt in. [Putting her online](docs/security/online.md) is the supported way to
 expose her; the design and what it does not cover are in the
 [threat model](docs/security/threat-model.md).
 
 ## What is already known, and is not a vulnerability
 
-**Any local program can use the dashboard while sign-in is off.** Web pages
+**A local program can claim an install that has no account yet**, and while
+sign-in is switched off (`BEA_AUTH=off`) it can use the dashboard. Web pages
 cannot: requests from another site and names that rebind to this machine are
-refused, and a way around either is in scope.
+refused, and a way around either is in scope. On a local install the OBS stage
+is readable without a key.
 
 **The owner can do anything.** There is one account. A signed-in browser can
 rewrite her, spend your model credits and read everything she remembers.

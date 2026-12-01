@@ -4,7 +4,7 @@
 
 ---
 
-This puts the control room on `https://your.domain`, behind one password. It is
+This puts the control room on `https://your.domain`, behind one account. It is
 for the owner to use from anywhere. There are no other accounts and no read-only
 role: **whoever has the password has everything** (her memory and every conversation, her configuration,
 her voice, your model bill). Giving somebody access means giving them the
@@ -50,8 +50,8 @@ mkdir -p secrets && (umask 077 && openssl rand -base64 24 > secrets/owner_passwo
 BEA_DOMAIN=bea.example.com BEA_UID=$(id -u) BEA_GID=$(id -g) docker compose -f docker-compose.online.yml up -d
 ```
 
-Open `https://bea.example.com` and sign in with the contents of
-`secrets/owner_password`. If she does not come up, `docker compose -f
+Open `https://bea.example.com` and sign in as `owner` (or the name you set in
+`BEA_OWNER_USERNAME`) with the contents of `secrets/owner_password`. If she does not come up, `docker compose -f
 docker-compose.online.yml logs bea` says why: she refuses to start with a weak
 password, with sign-in off, or with a password that would cross the network in
 clear.
@@ -102,7 +102,7 @@ BEA_DOMAIN=bea.example.com BEA_UID=$(id -u) BEA_GID=$(id -g) docker compose -f d
 
 The password comes from that file, so the dashboard's own "change password" form
 refuses. Without `BEA_OWNER_PASSWORD_FILE` the first start prints a setup code in
-the log, the dashboard asks for it together with a new password, and
+the log, the dashboard asks for it together with a username and a password, and
 `bea --reset-password` starts over.
 
 ## Keys
@@ -130,7 +130,7 @@ to a server, so it does not end up in access logs.
   source instead.
 - **VTube Studio**, for the same reason.
 - **The Minecraft console** in the dashboard, which dials the mod from your
-  browser. It is hidden whenever sign-in is on.
+  browser. It is hidden on an exposed server.
 - **Updating from the dashboard.** The image has no git checkout. Update on the
   server:
 
@@ -161,7 +161,7 @@ open sessions.
 
 ## Your own reverse proxy, or no Docker
 
-She asks for sign-in as soon as she is given a public address. Natively, behind a
+She treats herself as exposed as soon as she is given a public address. Natively, behind a
 proxy on the same machine:
 
 ```bash
@@ -184,8 +184,9 @@ of yours, list it too, or every caller shares its address.
 
 | Variable | Effect |
 | --- | --- |
-| `BEA_PUBLIC_URL` | the `https://` address browsers use; turns sign-in on |
+| `BEA_PUBLIC_URL` | the `https://` address browsers use; makes her exposed |
 | `BEA_AUTH` | `auto` (default), `on`, `off`. `off` is refused when reachable from elsewhere |
+| `BEA_OWNER_USERNAME` | the account's name when the password comes from here, `owner` by default |
 | `BEA_OWNER_PASSWORD_FILE`, `BEA_OWNER_PASSWORD` | the password; the file is the better of the two |
 | `BEA_TRUSTED_PROXIES` | addresses or networks whose `X-Forwarded-For` is believed |
 | `BEA_ALLOWED_HOSTS` | extra names she answers to |

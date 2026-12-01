@@ -87,7 +87,7 @@ def anonymous():
 
 def owner():
     client = anonymous()
-    assert client.post("/auth/login", json={"password": PASSWORD}).status_code == 200
+    assert client.post("/auth/login", json={"username": "owner", "password": PASSWORD}).status_code == 200
     return client
 
 
@@ -345,7 +345,10 @@ def test_a_cross_site_upload_is_refused(local):
 
 
 def test_a_text_plain_json_body_is_refused(local):
-    answer = local_client(app, raise_server_exceptions=False).post(
+    local.set_password(PASSWORD)
+    client = local_client(app, raise_server_exceptions=False)
+    client.post("/auth/login", json={"username": "owner", "password": PASSWORD})
+    answer = client.post(
         "/chat", content=json.dumps({"message": "hi"}), headers={"Content-Type": "text/plain"})
     assert answer.status_code == 422
 

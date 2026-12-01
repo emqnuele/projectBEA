@@ -24,6 +24,14 @@ When audited, nothing in the brain API authenticated a request except the voice
 WebSocket (`routers/voice.py`) and the optional donation secret
 (`src/core/skills/donation/surface.py`).
 
+**Since the account.** Sign-in is now asked of every install, local ones
+included, with a username and a password. Where this document says "auth on" it
+means what the code calls *exposed*: reachable from another machine, published,
+or `auth: on`. A local install differs from it in four ways: the account is
+created on the first visit without a setup code, the OBS stage is readable
+without a key, the donation secret is optional, and updating asks for no second
+password. The current rules are in the [web API](../web/api.md#who-may-call).
+
 ## 1. Assets
 
 | Asset | Where it lives | Notes |

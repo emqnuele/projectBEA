@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { api, ApiError, whenSignedOut } from '../src/api.js';
 import {
-    MASK, gateView, maskStageUrl, secretDraft, signInProblem, signInRequired, typedSecret,
+    MASK, gateView, isExposed, maskStageUrl, secretDraft, signInProblem, signInRequired, typedSecret,
 } from '../src/lib/access.js';
 
 function answering(status, body, headers = {}) {
@@ -39,8 +39,8 @@ test('a refused upload signs the dashboard out', async () => {
 
 test('a wrong password does not count as being signed out', async () => {
     answering(401, { detail: 'Sign-in failed.' });
-    assert.equal(await signOuts(() => assert.rejects(api.login('nope'))), 0);
-    assert.equal(await signOuts(() => assert.rejects(api.setupOwner('code', 'nope'))), 0);
+    assert.equal(await signOuts(() => assert.rejects(api.login('me', 'nope'))), 0);
+    assert.equal(await signOuts(() => assert.rejects(api.setupOwner({ username: 'me', password: 'nope' }))), 0);
 });
 
 test('a forbidden request keeps the session', async () => {
@@ -50,12 +50,12 @@ test('a forbidden request keeps the session', async () => {
 
 test('a throttled sign in says how long to wait', async () => {
     answering(429, { detail: 'Sign-in failed.' }, { 'Retry-After': '30' });
-    await assert.rejects(api.login('nope'), (e) => e.status === 429 && e.retryAfter === 30);
+    await assert.rejects(api.login('me', 'nope'), (e) => e.status === 429 && e.retryAfter === 30);
 });
 
 test('every write carries the request header', async () => {
     const calls = answering(200, {});
-    await api.login('pw');
+    await api.login('me', 'pw');
     await api.logout();
     await api.libraryUpload('models', { name: 'a.vrm' });
     assert.deepEqual(calls.map((c) => c.headers['X-Bea-Request']), ['1', '1', '1']);
@@ -83,6 +83,18 @@ test('sign in counts as required until the brain says otherwise', () => {
     assert.equal(signInRequired(null), true);
     assert.equal(signInRequired({ unreachable: true }), true);
     assert.equal(signInRequired({ auth_required: false }), false);
+});
+
+test('the brain counts as exposed until it says otherwise', () => {
+    assert.equal(isExposed(null), true);
+    assert.equal(isExposed({ auth_required: true }), true);
+    assert.equal(isExposed({ exposed: false }), false);
+});
+
+test('signing in sends the name with the password', async () => {
+    const calls = answering(200, {});
+    await api.login('me', 'pw');
+    assert.deepEqual(JSON.parse(calls[0].body), { username: 'me', password: 'pw' });
 });
 
 test('a failed sign in is explained for the screen it happened on', () => {

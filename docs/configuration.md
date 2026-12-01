@@ -570,10 +570,10 @@ everywhere.
 | `DISCORD_ADMIN_ID` | Fallback for `skills.discord.admin_id` |
 | `TELEGRAM_TOKEN` | The Telegram bot |
 | `TWITCH_OAUTH_TOKEN` | Writing in Twitch chat. Reading needs nothing |
-| `DONATION_SECRET` | Shared secret on the donation webhook. Required once sign-in is on |
+| `DONATION_SECRET` | Shared secret on the donation webhook. Required once she is exposed |
 | `OBS_PASSWORD` | obs-websocket password |
 | `BEA_AUTH`, `BEA_PUBLIC_URL`, `BEA_TRUSTED_PROXIES`, `BEA_ALLOWED_HOSTS` | Who may reach the dashboard, over the `server` block. [Web API](web/api.md#who-may-call) |
-| `BEA_OWNER_PASSWORD_FILE`, `BEA_OWNER_PASSWORD` | The dashboard password |
+| `BEA_OWNER_USERNAME`, `BEA_OWNER_PASSWORD_FILE`, `BEA_OWNER_PASSWORD` | The dashboard account, when it comes from the environment |
 | `BEA_ALLOW_PLAIN_HTTP`, `BEA_ALLOW_REMOTE_UPDATE` | Explicit opt-ins, `1`. [What they cost](security/online.md#the-switches) |
 | `BEA_CONFIG_FILE`, `BEA_ENV_FILE` | Where `config.json` and `.env` live, when not in the working directory. Set in the container |
 | `BRAVE_API_KEY` | Optional. Brave Search, tried before the free search |

@@ -29,7 +29,7 @@ _STREAMED = "text/event-stream"
 
 def _console_origin(gate: Gate) -> str:
     """The minecraft mod's socket, which the dashboard console dials while local."""
-    if gate.policy.auth_required:
+    if gate.policy.exposed:
         return ""
     config = getattr(deps.current_brain(), "config", None)
     skills = getattr(config, "skills", None)

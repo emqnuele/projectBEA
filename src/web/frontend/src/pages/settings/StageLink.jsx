@@ -14,18 +14,18 @@ import { CopyField } from './parts';
  * key is copied without being shown, and can be replaced if it ever was.
  */
 export function StageLink() {
-    const { required } = useAuth();
+    const { exposed } = useAuth();
     const dialog = useDialog();
     const toast = useToast();
     const [url, setUrl] = useState('');
     const [problem, setProblem] = useState('');
 
     useEffect(() => {
-        if (!required) return;
+        if (!exposed) return;
         api.stageKey().then((answer) => setUrl(answer.url)).catch((e) => setProblem(e.message));
-    }, [required]);
+    }, [exposed]);
 
-    if (!required) return <CopyField value={`${window.location.origin}/stage`} />;
+    if (!exposed) return <CopyField value={`${window.location.origin}/stage`} />;
     if (problem) return <p className="text-[12px] text-dim">The link could not be read: {problem}</p>;
     if (!url) return <p className="text-[12px] text-faint">Reading the link…</p>;
 

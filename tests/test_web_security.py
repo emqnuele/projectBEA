@@ -32,8 +32,19 @@ def policy(host="127.0.0.1", env=None, **block) -> ServerPolicy:
 
 
 @pytest.mark.parametrize("host", ["127.0.0.1", "localhost", "::1", "127.0.0.2"])
-def test_a_loopback_bind_with_default_config_needs_no_sign_in(host):
-    assert policy(host).auth_required is False
+def test_a_loopback_bind_asks_for_sign_in_without_being_exposed(host):
+    assert policy(host).auth_required is True
+    assert policy(host).exposed is False
+
+
+@pytest.mark.parametrize("host", ["127.0.0.1", "::1"])
+def test_sign_in_can_be_switched_off_on_loopback(host):
+    assert policy(host, {"BEA_AUTH": "off"}).auth_required is False
+    assert policy(host, {"BEA_AUTH": "off"}).exposed is False
+
+
+def test_asking_for_it_on_treats_loopback_as_exposed():
+    assert policy(env={"BEA_AUTH": "on"}).exposed is True
 
 
 @pytest.mark.parametrize("host", ["0.0.0.0", "::", "", "192.168.1.10", "bea.lan"])
@@ -154,12 +165,14 @@ def test_a_short_password_is_refused(password):
 
 def test_the_password_is_stored_only_as_a_hash(tmp_path):
     owner = OwnerCredential(tmp_path / "auth")
-    owner.set(PASSWORD)
+    owner.set("owner", PASSWORD)
 
     assert PASSWORD not in owner.path.read_text()
     assert owner.path.read_text().count("$argon2id$") == 1
     assert owner.verify(PASSWORD)
     assert not owner.verify(PASSWORD + "!")
+    assert owner.verify(PASSWORD, "Owner")
+    assert not owner.verify(PASSWORD, "somebody")
 
 
 def test_the_sign_in_files_are_private(tmp_path):
@@ -386,3 +399,10 @@ def test_resetting_the_password_removes_every_credential(tmp_path):
     assert not gate.sessions.peek(token)
     assert not gate.stage_key.matches(key)
     assert reset_owner(tmp_path) is False
+
+
+def test_the_environment_can_name_the_account(tmp_path):
+    env = {"BEA_OWNER_PASSWORD": PASSWORD, "BEA_OWNER_USERNAME": "emma"}
+    gate = prepare(None, "127.0.0.1", 8000, env=env, directory=tmp_path / "auth")
+    assert gate.owner.verify(PASSWORD, "emma")
+    assert "BEA_OWNER_USERNAME" not in env

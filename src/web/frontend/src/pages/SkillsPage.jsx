@@ -74,7 +74,7 @@ export default function SkillsPage() {
     const [config, setConfig] = useState(null);
     const [consoleOpen, setConsoleOpen] = useState(false);
     // the console dials the mod from this browser, which only works beside it
-    const { required } = useAuth();
+    const { exposed } = useAuth();
     const [busy, setBusy] = useState(null);
 
     const { events, refreshOverview } = useBrain();
@@ -130,7 +130,7 @@ export default function SkillsPage() {
 
     return (
         <div className="flex h-full flex-col gap-2.5 overflow-y-auto pr-0.5">
-            {consoleOpen && !required && (
+            {consoleOpen && !exposed && (
                 <MinecraftConsole
                     serverUrl={config?.skills?.minecraft?.server_url || 'ws://127.0.0.1:8080'}
                     onClose={() => setConsoleOpen(false)}
@@ -201,7 +201,7 @@ export default function SkillsPage() {
                                             <Settings2 size={13} /> Configure
                                         </Link>
                                     )}
-                                    {name === 'minecraft' && !required && (
+                                    {name === 'minecraft' && !exposed && (
                                         <Button size="sm" variant="outline" onClick={() => setConsoleOpen(true)}>
                                             <Terminal size={13} /> Console
                                         </Button>
