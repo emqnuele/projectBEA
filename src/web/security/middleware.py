@@ -29,6 +29,7 @@ from src.web.security.grants import (
     Principal,
     grant_for,
 )
+from src.web.security.limits import limited
 from src.web.security.policy import FORWARDING_HEADERS
 from src.web.security.throttle import Locked
 
@@ -109,7 +110,10 @@ class Enforcement:
             else:
                 refusal = await self._http(gate, connection)
         if refusal is None:
-            if scope["type"] == "websocket" and RECHECK in scope:
+            if scope["type"] == "http":
+                # only now that the caller may call: nothing was read before this
+                await limited(self.app, scope, receive, send, _route_path(scope))
+            elif RECHECK in scope:
                 await self._while_signed_in(scope, receive, send)
             else:
                 await self.app(scope, receive, send)

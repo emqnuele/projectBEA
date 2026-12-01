@@ -202,7 +202,8 @@ async def buffer_voice_transcript(
         return {"status": "perceived", "transcript": transcript}
     except Exception as e:
         logger.error(f"Overheard transcript error: {e}")
-        return {"status": "error", "transcript": "", "error": str(e)}
+        return {"status": "error", "transcript": "",
+                "error": "Could not transcribe that. Check the engine log."}
     finally:
         # after the perception is on the bus: the mind may be waiting for it
         voice_surface: Any = brain.skill_registry.get("voice:discord") if brain.skill_registry else None
