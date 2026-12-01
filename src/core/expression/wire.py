@@ -17,6 +17,11 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Dict
 
+# how far back to look when asking what she has just said. Longer than the
+# longest turn a microphone sends, so a line still counts as recent while
+# its own echo is still being gathered up and transcribed.
+RECENT_SECONDS = 25.0
+
 
 def frame(header: Dict[str, Any], payload: bytes = b"") -> bytes:
     """One self-contained binary frame. Pure: the socket is somebody else's job."""

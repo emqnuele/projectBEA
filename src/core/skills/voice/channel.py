@@ -24,7 +24,7 @@ from collections import OrderedDict
 from typing import Any, Callable, Dict, List, Optional
 
 from src.core.expression.pcm import duration_ms
-from src.core.expression.wire import Utterance, frame, unframe
+from src.core.expression.wire import RECENT_SECONDS, Utterance, frame, unframe
 from src.utils import aio
 from src.utils.logger import get_logger
 
@@ -34,11 +34,6 @@ logger = get_logger("bea.skills.voice.channel")
 
 # how many finished utterances stay addressable for a late playback report
 HISTORY = 8
-
-# how far back to look when asking what she has just said. Longer than the
-# longest turn the bot will ever send, so a line still counts as recent while
-# its own echo is still being gathered up and transcribed.
-RECENT_SECONDS = 25.0
 
 # how long somebody can be believed to be talking without the bot saying they
 # stopped. Past the longest turn the bot sends, so only a lost message hits it.
