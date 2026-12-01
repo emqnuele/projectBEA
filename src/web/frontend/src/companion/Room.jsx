@@ -36,7 +36,7 @@ export default function Room({ name, presence, voice, onClaim, compact, classNam
                     style={{ background: 'transparent', colorScheme: 'normal' }}
                 />
             )}
-            {body === 'none' && <BodyPicker name={name} config={config} onChanged={onBodyChanged} />}
+            {body === 'none' && !compact && <BodyPicker name={name} config={config} onChanged={onBodyChanged} />}
 
             <header className="pointer-events-none absolute inset-x-0 top-0 p-4 sm:p-6">
                 <h1 className="font-display text-2xl font-extrabold leading-none text-text sm:text-4xl">{name}</h1>

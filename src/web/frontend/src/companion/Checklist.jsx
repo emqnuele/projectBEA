@@ -32,7 +32,7 @@ export default function Checklist({ name, items, blocked, companionBody }) {
     };
 
     return (
-        <section aria-label={`What ${name} needs`} className="shrink-0 border-b border-line px-4 py-3">
+        <section aria-label={`What ${name} needs`} className="max-h-[55%] min-h-0 shrink overflow-y-auto border-b border-line px-4 py-3">
             <h3 className="text-[12px] font-semibold">What {name} needs to talk, hear and be seen</h3>
             <ul className="mt-2 flex flex-col">
                 {readiness({ results, busy, items, blocked, companionBody }).map((row) => (
