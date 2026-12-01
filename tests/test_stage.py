@@ -296,13 +296,13 @@ def test_asking_for_a_model_that_is_not_configured_says_so(client):
     assert "configured" in response.json()["detail"].lower()
 
 
-def test_a_configured_model_that_is_not_on_disk_names_the_path(client, tmp_path):
+def test_a_configured_model_that_is_not_on_disk_does_not_name_the_path(client, tmp_path):
     api, stub = client
     missing = tmp_path / "bea.vrm"
     stub.config.stage = {**stub.config.stage, "model_path": str(missing)}
     response = api.get("/stage/model")
     assert response.status_code == 404
-    assert str(missing) in response.json()["detail"]
+    assert str(missing) not in response.json()["detail"]
 
 
 # --- settings reaching a running page ----------------------------------------

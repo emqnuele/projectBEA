@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 
 from src.core.brain import AIVtuberBrain
 from src.core.stage import base_clips, clip_files, clip_path, public_config
+from src.modules.avatar import stage_files
 from src.utils import aio
 from src.web.deps import frontend_path, get_brain
 from src.web.security.middleware import still_authorized
@@ -50,8 +51,8 @@ def stage_model(brain: AIVtuberBrain = Depends(get_brain)):
     if not raw:
         raise HTTPException(status_code=404, detail="No model is configured")
     path = Path(raw).resolve()
-    if not path.is_file():
-        raise HTTPException(status_code=404, detail=f"Configured, but not on disk: {path}")
+    if not stage_files.is_model(path):
+        raise HTTPException(status_code=404, detail="Configured, but not a .vrm on disk")
     return FileResponse(path, media_type="model/gltf-binary")
 
 
@@ -125,6 +126,6 @@ def stage_preview(mood: str, state: str = "idle", brain: AIVtuberBrain = Depends
     path = _avatar_files(brain.config).get(f"{mood}/{state}")
     if path is None:
         raise HTTPException(status_code=404, detail="No image is mapped for that mood and state")
-    if not path.is_file():
-        raise HTTPException(status_code=404, detail=f"Mapped, but not on disk: {path}")
+    if not stage_files.is_picture(path):
+        raise HTTPException(status_code=404, detail="Mapped, but not an image or a clip on disk")
     return FileResponse(path)
