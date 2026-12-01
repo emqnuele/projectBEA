@@ -91,6 +91,9 @@ def machine(monkeypatch):
     """Pretends to be another computer, for the precision auto picks."""
     import platform
 
+    # the old behaviour picks int8 everywhere, so it would hide the choice
+    monkeypatch.delenv("BEA_PERF", raising=False)
+
     def pretend(system: str, arch: str) -> None:
         monkeypatch.setattr(sys, "platform", system)
         monkeypatch.setattr(platform, "machine", lambda: arch)
