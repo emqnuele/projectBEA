@@ -138,6 +138,10 @@ async def stream_events(
                     continue
                 if event.get("shutdown"):
                     break
+                # a named message passes by whoever only reads the unnamed ones
+                if "live" in event:
+                    yield f"event: {event['live']}\ndata: {json.dumps(event['data'])}\n\n"
+                    continue
                 yield f"data: {json.dumps(event)}\n\n"
         finally:
             brain.event_manager.unsubscribe(queue)

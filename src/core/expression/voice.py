@@ -2,17 +2,18 @@ import asyncio
 import contextlib
 import threading
 import time
-import uuid
 from collections import OrderedDict
 from dataclasses import dataclass, field
 from typing import Any, List, Optional, Tuple
 
 import numpy as np
 
+from src.core import talk
 from src.core.config import BrainConfig
 from src.core.events import EventCategory, EventManager
 from src.core.expression import tags
 from src.core.expression.browser import BrowserVoice
+from src.core.expression.chunking import spoken_prefix
 from src.core.expression.live import LiveLine, Rendered
 from src.core.expression.pcm import ENVELOPE_FPS, CallResampler, duration_ms, envelope
 from src.core.expression.player import DEFAULT_BUFFER_MS, DEFAULT_IDLE_CLOSE_S, LocalPlayer, selector_of
@@ -264,16 +265,17 @@ class Expression:
             return True
         return await call.until_quiet(FLOOR_HOLD_MAX_S)
 
-    async def speak(self, mood: str, message: str, *, route: str = "local", feeling=None):
+    async def speak(self, mood: str, message: str, *, route: str = "local", feeling=None,
+                    line_id: Optional[str] = None):
         """Renders a spoken turn. Returns the Utterance when route='call'."""
-        line = self.open_line(mood, route=route, feeling=feeling, caption=message)
+        line = self.open_line(mood, route=route, feeling=feeling, caption=message, line_id=line_id)
         if line is None:
             return None
         line.say(message)
         return await line.close()
 
     def open_line(self, mood: str, *, route: str = "local", feeling=None,
-                  caption: Optional[str] = None) -> Optional[LiveLine]:
+                  caption: Optional[str] = None, line_id: Optional[str] = None) -> Optional[LiveLine]:
         """A line she can start saying before it has finished being written.
 
         `caption` is the whole line when the caller already has it: knowing it up
@@ -284,7 +286,7 @@ class Expression:
         """
         if route == "call" and self.call is None:
             return None
-        line = LiveLine(self, mood, route=route, feeling=feeling)
+        line = LiveLine(self, mood, route=route, feeling=feeling, line_id=line_id)
         line.caption = caption
         return line
 
@@ -328,7 +330,7 @@ class Expression:
         preview = words[:50]
 
         if line.route == "call":
-            line.state = {"id": uuid.uuid4().hex, "seq": 0, "spoken_ms": 0, "frames": []}
+            line.state = {"id": line.line_id, "seq": 0, "spoken_ms": 0, "frames": []}
             self._call_visuals[line.state["id"]] = CallVisual(line.mood)
             while len(self._call_visuals) > CALL_VISUALS_KEPT:
                 self._call_visuals.popitem(last=False)
@@ -412,6 +414,7 @@ class Expression:
         for audio, rate in item.parts:
             if not len(audio):
                 continue
+            line.voiced = True
             frames = self._mouth_frames(audio, rate)
 
             def heard(frames=frames, typed=typed, text=item.beat.value) -> None:
@@ -486,6 +489,7 @@ class Expression:
         if not pcm:
             return
         state = line.state
+        line.voiced = True
         await call.play(pcm, utterance_id=state["id"], text=line.caption or line.written,
                         seq=state["seq"], last=False)
         state["spoken_ms"] += duration_ms(pcm)
@@ -530,6 +534,8 @@ class Expression:
         mine = self._line is line
         if mine:
             self._line = None
+        if not (line.cancelled or line.abandoned):
+            talk.publish_talk(self.event_manager, "voiced", line_id=line.line_id, voiced=line.voiced)
 
         if line.route == "call":
             state = line.state
@@ -770,6 +776,13 @@ class Expression:
         in_page = await self.browser.settle(in_page)
         if in_page is not None and in_call is None:
             self.interrupted = in_page
+        for cut in (in_call, in_page):
+            if cut is None or cut.complete:
+                continue
+            if line is not None and line.line_id == cut.id:
+                line.cut_reported = True
+            talk.publish_talk(self.event_manager, "cut", line_id=cut.id,
+                              heard=spoken_prefix(cut.text, cut.played_ms, cut.sent_ms))
         return "Interrupted"
 
     # --- shutdown -----------------------------------------------------------
