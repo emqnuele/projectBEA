@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
 
+from src.core.paths import CONFIG_FILE, ENV_FILE
 from src.utils.files import atomic_write_text
 from src.utils.logger import get_logger
 
@@ -36,7 +37,7 @@ KEEP_BACKUPS = 8
 # copied alongside the prompts even though git never touches them: an update is
 # the moment people are most afraid, and the answer to "can I go back" should
 # not have an asterisk
-EXTRAS = ("config.json", ".env")
+EXTRAS = (CONFIG_FILE, ENV_FILE)
 
 DATABASE = "data/bea.db"
 
@@ -63,7 +64,7 @@ def take(root: Path, files: Sequence[str], base_sha: str) -> Snapshot:
         source = root / relative
         if not source.is_file():
             continue
-        target = directory / relative
+        target = _inside(directory, relative)
         target.parent.mkdir(parents=True, exist_ok=True)
         try:
             shutil.copy2(source, target)
@@ -82,6 +83,11 @@ def take(root: Path, files: Sequence[str], base_sha: str) -> Snapshot:
     atomic_write_text(directory / "manifest.json", json.dumps(manifest, indent=2) + "\n")
     _prune(root)
     return Snapshot(directory=directory, files=saved)
+
+
+def _inside(directory: Path, relative: str) -> Path:
+    # joining an absolute path onto the snapshot would name the live file itself
+    return directory / (Path(relative).name if Path(relative).is_absolute() else relative)
 
 
 def _copy_database(source: Path, target: Path) -> bool:
@@ -119,7 +125,7 @@ def restore(root: Path, snapshot_dir: Path, files: Sequence[str]) -> List[str]:
     root, snapshot_dir = Path(root), Path(snapshot_dir)
     restored = []
     for relative in files:
-        source = snapshot_dir / relative
+        source = _inside(snapshot_dir, relative)
         if not source.is_file():
             continue
         try:

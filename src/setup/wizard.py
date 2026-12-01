@@ -27,6 +27,7 @@ from rich.prompt import IntPrompt, Prompt
 from rich.table import Table
 
 from src.core import language as language_module
+from src.core import paths
 
 # which transcribers need no account, asked of the one place that builds them
 from src.modules.STT.factory import LOCAL as STT_LOCAL
@@ -48,8 +49,8 @@ from src.setup.env_file import update_env
 from src.setup.prefetch import Job, plan
 from src.utils.huggingface import download_hint
 
-ENV_FILE = Path(".env")
-CONFIG_FILE = Path("config.json")
+ENV_FILE = Path(paths.ENV_FILE)
+CONFIG_FILE = Path(paths.CONFIG_FILE)
 
 PROFILES: List[Tuple[str, str, str]] = [
     ("solo", "Solo chat", "Dashboard and voice only. No OBS, Discord, Twitch or Minecraft."),

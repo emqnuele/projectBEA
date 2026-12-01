@@ -51,7 +51,11 @@ def bootstrap() -> None:
     from src.core import secrets as secret_store
 
     secret_store.remember_outside(os.environ)
-    load_dotenv()
+    # a plain start keeps searching upward for `.env`, as it always has
+    if os.getenv("BEA_ENV_FILE"):
+        load_dotenv(os.environ["BEA_ENV_FILE"])
+    else:
+        load_dotenv()
 
 
 def parse_args(argv=None):

@@ -15,12 +15,11 @@ import os
 from typing import Dict, FrozenSet, List, Mapping, Optional, Tuple
 
 from src.core.config import SECRET_ENV_VARS
+from src.core.paths import ENV_FILE
 from src.setup.env_file import update_env
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.secrets")
-
-ENV_FILE = ".env"
 
 # the secret variables that were already set before `.env` was read
 _outside: FrozenSet[str] = frozenset()

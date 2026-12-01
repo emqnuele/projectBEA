@@ -8,13 +8,13 @@ from typing import Any, Dict, List, Optional, Tuple
 from src.core import language as language_module
 from src.core import redact
 from src.core.mind.moods import default_avatar_map, rename_legacy
+from src.core.paths import CONFIG_FILE
 from src.core.persona import DEFAULT_NAME, DEFAULT_PRONOUNS
 from src.utils.files import atomic_write_text, read_text
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.config")
 
-CONFIG_FILE = "config.json"
 
 MASK = redact.MASK
 
