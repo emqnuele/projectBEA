@@ -11,7 +11,7 @@ const {
     AudioPlayerStatus
 } = require('@discordjs/voice');
 const prism = require('prism-media');
-const axios = require('axios');
+const { postToBrain } = require('../utils/brain');
 const FormData = require('form-data');
 const { PassThrough, pipeline } = require('stream');
 const config = require('../config');
@@ -484,7 +484,7 @@ class VoiceManager {
 
         try {
             const form = this.speechForm(wav, guildId, userId, username);
-            await axios.post(`${this.apiBaseUrl}${route}`, form, { headers: form.getHeaders() });
+            await postToBrain(route, form, form.getHeaders(), this.apiBaseUrl);
         } catch (error) {
             console.error(`[VoiceManager] ${route} failed:`, error.message);
         }
@@ -503,7 +503,7 @@ class VoiceManager {
     // the brain is on the other end of a socket that can be down; a turn that
     // cannot be delivered is lost, and that must not take the call with it
     tellBrain(path) {
-        axios.post(`${this.apiBaseUrl}${path}`).catch((e) => {
+        postToBrain(path, undefined, {}, this.apiBaseUrl).catch((e) => {
             console.error(`[VoiceManager] ${path} failed:`, e.message);
         });
     }
