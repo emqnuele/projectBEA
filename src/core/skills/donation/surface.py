@@ -8,6 +8,7 @@ A donor is also promoted to a person card immediately, so the next thing she
 says already knows who they are.
 """
 
+import hmac
 import time
 from typing import Dict, List, Optional
 
@@ -45,7 +46,9 @@ class DonationSkill(Skill):
         secret is the minimum. With none configured the endpoint stays open,
         which is fine on loopback and nowhere else."""
         expected = self.secret()
-        return not expected or provided == expected
+        if not expected:
+            return True
+        return hmac.compare_digest((provided or "").encode(), str(expected).encode())
 
     # --- the event ----------------------------------------------------------
 

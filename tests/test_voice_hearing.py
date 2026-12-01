@@ -180,20 +180,20 @@ def overheard(tmp_path, monkeypatch):
     import io
     from types import SimpleNamespace
 
-    from fastapi.testclient import TestClient
-
     from src.web import deps
     from src.web.app import app
+    from tests.web import BOT, BOT_TOKEN, local_client
 
     monkeypatch.chdir(tmp_path)
     voice = VoiceSurfaceStub()
+    voice.transport = SimpleNamespace(api_token=BOT_TOKEN)
     brain = SimpleNamespace(stt=None, skill_registry={"voice:discord": voice})
     previous = deps.brain_instance
     deps.brain_instance = brain
 
     def post(stt):
         brain.stt = stt
-        return TestClient(app, raise_server_exceptions=False).post(
+        return local_client(app, headers=BOT, raise_server_exceptions=False).post(
             "/voice/transcript",
             files={"file": ("clip.wav", io.BytesIO(b"RIFF....WAVE"), "audio/wav")},
             data={"username": "ema", "user_id": "u"})

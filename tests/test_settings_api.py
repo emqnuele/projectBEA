@@ -16,11 +16,10 @@ from src.core.settings_schema import SECTIONS
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    from fastapi.testclient import TestClient
-
     from src.core import config as config_module
     from src.web import app as web
     from src.web import deps
+    from tests.web import local_client
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(config_module, "CONFIG_FILE", "config.json")
@@ -41,7 +40,7 @@ def client(tmp_path, monkeypatch):
     previous = deps.brain_instance
     deps.brain_instance = stub
     try:
-        yield TestClient(web.app), stub
+        yield local_client(web.app), stub
     finally:
         deps.brain_instance = previous
 

@@ -6,41 +6,23 @@ dashboard is served from, and the catch-all that hands everything else to the
 single-page app.
 """
 
-import os
-
 from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from src.utils.logger import get_logger
 from src.web import routers
 from src.web.deps import frontend_path
+from src.web.security.middleware import Enforcement, PolicyCORS
 
 logger = get_logger("bea.web")
 
 app = FastAPI(title="ProjectBEA Brain API")
 
-# the dashboard is served from this same origin; a wildcard would let any page
-# the browser has open read the brain's state and drive it
-DEFAULT_ORIGINS = [
-    "http://localhost:8000", "http://127.0.0.1:8000",
-    "http://localhost:5173", "http://127.0.0.1:5173",  # vite dev server
-]
-
-
-def _allowed_origins() -> list:
-    extra = os.getenv("BEA_ALLOWED_ORIGINS", "")
-    return DEFAULT_ORIGINS + [o.strip() for o in extra.split(",") if o.strip()]
-
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=_allowed_origins(),
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# the last one added is the outermost: CORS answers preflights and puts its
+# headers on refusals, everything else passes the one enforcement point
+app.add_middleware(Enforcement, router=app.router)
+app.add_middleware(PolicyCORS)
 
 # before the SPA catch-all below, which answers every GET registered after it
 for router in routers.ALL:

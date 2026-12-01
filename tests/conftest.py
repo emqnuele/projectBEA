@@ -68,3 +68,18 @@ def turns_stay_out_of_the_repo(monkeypatch, tmp_path):
         return TurnLog(str(tmp_path / "turns"), keep_days, clock)
 
     monkeypatch.setattr(consciousness_module, "TurnLog", sandboxed)
+
+
+@pytest.fixture(autouse=True)
+def local_gate(tmp_path):
+    """The app as a default local install serves it: loopback, no sign-in.
+
+    Left unconfigured the app asks for sign-in, which is what the web security
+    tests configure for themselves. Nothing here reads or writes `data/auth`.
+    """
+    from src.web import security
+
+    security.configure(security.Gate(security.ServerPolicy(auth_required=False),
+                                     directory=tmp_path / "auth"))
+    yield
+    security.configure(None)

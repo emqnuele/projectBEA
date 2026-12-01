@@ -20,10 +20,9 @@ TOKEN = "test-token-not-a-real-one"
 
 @pytest.fixture
 def client():
-    from fastapi.testclient import TestClient
-
     from src.web import app as web
     from src.web import deps
+    from tests.web import local_client
 
     class Transport:
         api_token = TOKEN
@@ -50,7 +49,7 @@ def client():
     try:
         # as a context manager the client owns a portal, which is how a test
         # thread reaches into the app's event loop to make her speak
-        with TestClient(web.app) as api:
+        with local_client(web.app) as api:
             yield api, surface
     finally:
         deps.brain_instance = previous

@@ -12,6 +12,9 @@ export class ApiError extends Error {
     }
 }
 
+// the brain refuses a write without it: a foreign page cannot add it unasked
+const GUARD = { 'X-Bea-Request': '1' };
+
 // Every failure used to end in console.error and a screen that kept lying.
 // One place to turn a fetch into either data or an error worth showing.
 export async function request(path, { method = 'GET', body, signal, raw } = {}) {
@@ -22,8 +25,8 @@ export async function request(path, { method = 'GET', body, signal, raw } = {}) 
             method,
             signal,
             headers: body instanceof FormData || body === undefined
-                ? undefined
-                : { 'Content-Type': 'application/json' },
+                ? GUARD
+                : { ...GUARD, 'Content-Type': 'application/json' },
             body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
         });
     } catch (e) {
@@ -54,7 +57,7 @@ async function upload(path, file) {
     const url = `${API_BASE}${path}`;
     let res;
     try {
-        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+        res = await fetch(url, { method: 'POST', headers: { ...GUARD, 'Content-Type': 'application/octet-stream' }, body: file });
     } catch {
         throw new ApiError('The brain is not answering', { url });
     }

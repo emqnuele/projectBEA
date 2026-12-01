@@ -1,6 +1,7 @@
 """What reaches her ears: uploaded audio, the call, and the bot's audio link."""
 
 import asyncio
+import hmac
 import json
 import shutil
 import uuid
@@ -79,7 +80,8 @@ async def voice_push_channel(ws: WebSocket):
     if channel is None or not expected:
         await ws.close(code=1011)
         return
-    if ws.headers.get("authorization") != f"Bearer {expected}":
+    if not hmac.compare_digest(ws.headers.get("authorization", "").encode(),
+                               f"Bearer {expected}".encode()):
         # the usual sender is a bot left over from a previous run: it holds the
         # token that process minted, and nothing on this one will take it
         logger.warning("Refused an unauthenticated connection to the voice channel "
