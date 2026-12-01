@@ -9,6 +9,7 @@ from src.core.agent.streaming import SpokenCall, spoken_call
 from src.core.agent.tools import Tool
 from src.core.agent.types import AssistantMessage, ToolCall, Usage
 from src.core.events import EventCategory
+from src.core.expression import tags
 from src.core.expression.chunking import spoken_prefix
 from src.core.expression.live import LiveLine
 from src.core.language import directive, speaks_first
@@ -1312,9 +1313,12 @@ class Consciousness:
             return await self._stay_silent("nothing sayable")
         if self.attention:
             self.attention.mark_spoke()
-        self.history.add_message("assistant", message, mood=mood, source="consciousness")
-        self._remember_spoken(message)
-        self.events.publish(EventCategory.OUTPUT, "consciousness", message, metadata={"mood": mood})
+        # what is read or remembered carries no direction; the window keeps it, so she goes on writing it
+        shown = tags.strip(message)
+        if shown:
+            self.history.add_message("assistant", shown, mood=mood, source="consciousness")
+            self._remember_spoken(shown)
+            self.events.publish(EventCategory.OUTPUT, "consciousness", shown, metadata={"mood": mood})
         self._said = {"mood": mood, "message": message}
         self._owed.discard(STAGE)
 
@@ -1346,7 +1350,7 @@ class Consciousness:
             self._in_background(self._speak_local_safe(mood, message, feeling))
 
         # whoever is blocked on a written answer gets one either way
-        self.correlations.resolve(lambda r: True, {"mood": mood, "message": message})
+        self.correlations.resolve(lambda r: True, {"mood": mood, "message": shown})
 
         # after the voice, not before: this line is already coloured by its own
         # mood, and counting it twice would make the first sharp remark shout

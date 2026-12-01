@@ -11,6 +11,7 @@ import numpy as np
 
 from src.core.config import BrainConfig
 from src.core.events import EventCategory, EventManager
+from src.core.expression import tags
 from src.core.expression.live import LiveLine, Rendered
 from src.core.expression.pcm import ENVELOPE_FPS, CallResampler, duration_ms, envelope
 from src.core.expression.player import DEFAULT_BUFFER_MS, DEFAULT_IDLE_CLOSE_S, LocalPlayer, selector_of
@@ -310,7 +311,8 @@ class Expression:
         """She has started saying something: dress the stage for it."""
         self._line = line
         self._mood = line.mood
-        preview = (line.caption or "")[:50]
+        words = tags.strip(line.caption or "")
+        preview = words[:50]
 
         if line.route == "call":
             line.state = {"id": uuid.uuid4().hex, "seq": 0, "spoken_ms": 0, "frames": []}
@@ -341,8 +343,8 @@ class Expression:
             EventCategory.OUTPUT, "tts", f"Speaking: {preview}...",
             metadata={"device": self.player.device_name or selector_of(self.config)},
         )
-        if line.caption:
-            self.current_typing_task = asyncio.create_task(self.caption.say(line.caption))
+        if words:
+            self.current_typing_task = asyncio.create_task(self.caption.say(words))
 
     async def render(self, line: LiveLine, text: str, prosody,
                      into: Optional[Rendered] = None) -> Optional[List[Tuple[Any, int]]]:
@@ -658,7 +660,7 @@ class Expression:
         try:
             # held where barge-in can reach it: the caption for a line the room
             # hears is typed here, and an interruption has to stop it mid-word
-            self.current_typing_task = asyncio.create_task(self.caption.say(message))
+            self.current_typing_task = asyncio.create_task(self.caption.say(tags.strip(message)))
 
             if visual is not None and not visual.started:
                 with contextlib.suppress(asyncio.TimeoutError):
