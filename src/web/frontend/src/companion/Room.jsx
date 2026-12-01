@@ -1,32 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import React from 'react';
 import { Headphones, Volume2, VolumeX } from 'lucide-react';
-import { API_BASE, api } from '../api';
+import { API_BASE } from '../api';
 import { cn } from '../lib/cn';
 import { Button, IconButton } from '../components/ui/controls';
+import BodyPicker from './BodyPicker';
 
-const BODY_EVERY = 10000;
-
-function useStageConfig() {
-    const [config, setConfig] = useState(null);
-    useEffect(() => {
-        let current = true;
-        const load = () => api.stageConfig().then((c) => { if (current) setConfig(c); }).catch(() => {});
-        load();
-        const timer = setInterval(load, BODY_EVERY);
-        window.addEventListener('focus', load);
-        return () => {
-            current = false;
-            clearInterval(timer);
-            window.removeEventListener('focus', load);
-        };
-    }, []);
-    return config;
-}
 
 /** Where she is: her body, the light she is in, and the controls for hearing her. */
-export default function Room({ name, presence, voice, onClaim, compact, className }) {
-    const config = useStageConfig();
+export default function Room({ name, presence, voice, onClaim, compact, className, config, onBodyChanged }) {
     const body = config?.companion_body;
 
     return (
@@ -55,7 +36,7 @@ export default function Room({ name, presence, voice, onClaim, compact, classNam
                     style={{ background: 'transparent', colorScheme: 'normal' }}
                 />
             )}
-            {body === 'none' && <NoBody name={name} />}
+            {body === 'none' && <BodyPicker name={name} config={config} onChanged={onBodyChanged} />}
 
             <header className="pointer-events-none absolute inset-x-0 top-0 p-4 sm:p-6">
                 <h1 className="font-display text-2xl font-extrabold leading-none text-text sm:text-4xl">{name}</h1>
@@ -66,23 +47,6 @@ export default function Room({ name, presence, voice, onClaim, compact, classNam
                 <VoiceControls name={name} voice={voice} onClaim={onClaim} />
             </div>
         </section>
-    );
-}
-
-function NoBody({ name }) {
-    return (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center">
-            <span className="grid h-24 w-24 place-items-center rounded-full border border-line-strong bg-fill-2 font-display text-4xl font-extrabold text-text">
-                {name.slice(0, 1).toUpperCase()}
-            </span>
-            <p className="max-w-xs text-[13px] leading-relaxed text-dim">
-                {name} has no body yet. Give {name} a 3D model or pictures in{' '}
-                <Link to="/dashboard/settings/stream" className="font-semibold text-text underline underline-offset-2">
-                    Stream settings
-                </Link>
-                . You can talk either way.
-            </p>
-        </div>
     );
 }
 

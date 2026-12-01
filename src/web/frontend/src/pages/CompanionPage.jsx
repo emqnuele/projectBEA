@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageSquarePlus, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { ListChecks, MessageSquarePlus, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { api } from '../api';
 import { cn } from '../lib/cn';
 import { useBrain } from '../state/BrainProvider';
@@ -10,11 +10,13 @@ import { useVoice } from '../state/VoiceProvider';
 import { Glass } from '../components/glass/Glass';
 import { Button, IconButton } from '../components/ui/controls';
 import Composer from '../companion/Composer';
+import Checklist from '../companion/Checklist';
 import Room from '../companion/Room';
 import Transcript from '../companion/Transcript';
 import { isPageKey } from '../companion/keys';
 import { presenceOf } from '../companion/presence';
 import { useMic } from '../companion/useMic';
+import { useStageConfig } from '../companion/useStageConfig';
 import { useTalk } from '../companion/useTalk';
 import { placeWork, workOf } from '../companion/work';
 
@@ -40,6 +42,10 @@ export default function CompanionPage() {
     const dialog = useDialog();
     const { items, loaded, waiting, send, sendTake } = useTalk();
     const noSpeakers = useNoSpeakers();
+    const [stage, refreshStage] = useStageConfig();
+    // null until the owner says: a first conversation starts with the checklist open
+    const [checklist, setChecklist] = useState(null);
+    const checklistShown = checklist ?? (loaded && items.length === 0);
     const work = useMemo(() => placeWork(items, workOf(events)), [items, events]);
 
     const [text, setText] = useState('');
@@ -117,6 +123,8 @@ export default function CompanionPage() {
                 voice={voice}
                 onClaim={() => voice.claim().catch((e) => toast.error('Could not start audio', e.message))}
                 compact={typing && conversationShown}
+                config={stage}
+                onBodyChanged={refreshStage}
                 className={cn(
                     'shrink-0 transition-[height] duration-300 lg:h-full lg:min-w-0 lg:flex-1',
                     !conversationShown ? 'flex-1' : typing ? 'h-28' : 'h-[40dvh]',
@@ -134,6 +142,13 @@ export default function CompanionPage() {
                     <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold">
                         {overview?.session?.title || 'This conversation'}
                     </h2>
+                    <IconButton
+                        label={`Check what ${name} needs`}
+                        aria-pressed={checklistShown}
+                        onClick={() => { setChecklist(!checklistShown); setConversationShown(true); }}
+                    >
+                        <ListChecks size={16} />
+                    </IconButton>
                     <IconButton label="New conversation" onClick={newConversation}>
                         <MessageSquarePlus size={16} />
                     </IconButton>
@@ -163,6 +178,9 @@ export default function CompanionPage() {
 
                 {conversationShown && (
                     <>
+                        {checklistShown && (
+                            <Checklist name={name} items={items} blocked={mic.blocked} companionBody={stage?.companion_body} />
+                        )}
                         <Transcript
                             items={items}
                             loaded={loaded}
