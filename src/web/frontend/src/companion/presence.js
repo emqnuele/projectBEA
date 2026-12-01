@@ -8,3 +8,8 @@ export function presenceOf({ offline, asleep, hearing, speaking, thinking, hands
     if (thinking) return { key: 'thinking', line: 'Thinking', light: 0.55 };
     return { key: 'here', line: handsFree ? 'Listening' : 'Here with you', light: 0.38 };
 }
+
+/** Whether she should look like she is hearing you. Her own voice reaching an open mic is not you. */
+export function isAttending({ holding, voiceHeard, speaking, talkOver }) {
+    return holding || (voiceHeard && (!speaking || talkOver));
+}

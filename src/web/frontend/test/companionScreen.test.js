@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { isPageKey } from '../src/companion/keys.js';
-import { presenceOf } from '../src/companion/presence.js';
+import { isAttending, presenceOf } from '../src/companion/presence.js';
 import { extensionFor, micBlocked } from '../src/companion/recorder.js';
 
 const calm = { offline: false, asleep: false, hearing: false, speaking: false, thinking: false, handsFree: false };
@@ -47,5 +47,18 @@ describe('recording in the browser', () => {
 
     it('a page without microphone access says how to get it', () => {
         assert.match(micBlocked(), /localhost or over https/);
+    });
+});
+
+describe('the listening face', () => {
+    const quiet = { holding: false, voiceHeard: false, speaking: false, talkOver: false };
+
+    it('holding the button counts even while she talks', () => {
+        assert.equal(isAttending({ ...quiet, holding: true, speaking: true }), true);
+    });
+
+    it('her own voice in an open microphone does not count', () => {
+        assert.equal(isAttending({ ...quiet, voiceHeard: true, speaking: true }), false);
+        assert.equal(isAttending({ ...quiet, voiceHeard: true, speaking: true, talkOver: true }), true);
     });
 });
