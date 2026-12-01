@@ -107,6 +107,146 @@ proposed as optimisation targets before they were measured.
 
 ---
 
+## Voice turn
+
+The number a call is judged by: from the moment somebody stops talking to her
+first sound in the room. `tools/call_bench/bench.py` runs everything a call
+runs — the real bot (detector, player, socket) and the real brain (routes, bus,
+mind, expression, push channel) — with a person out of the `vad_bench` corpus
+on one end, and clocks it from the true end of their speech, taken from the
+corpus rather than from any detector.
+
+```bash
+uv run python tools/vad_bench/corpus.py            # once: the people
+uv run python tools/call_bench/bench.py            # the clean scenario, every turn
+uv run python tools/call_bench/bench.py --set skills.discord.early_stt_ms=0 --label off
+uv run python tools/call_bench/bench.py --stt real --set stt_provider=faster_whisper
+uv run python tools/llm_ttft.py --rounds 25        # the real model's first token
+```
+
+The three providers are scripted by default, each a fixed, stated time
+(transcription 1100 ms, first token 1200 ms then 60 tok/s, first audio
+1050 ms): a provider varies by a second from one request to the next, and a
+pipeline change worth 300 ms cannot be read through that. Scripted
+transcriptions run **one at a time**, as local whisper does (`--stt-parallel`
+for a remote transcriber, which takes them side by side). Besides the latency
+every run counts what a faster turn must not cost: turns never answered (the
+two the corpus has under the minimum length of speech, every run), turns she
+talked over, and sentences answered twice because a pause split them. None of
+the changes below moved any of those from zero.
+
+### Where the time went
+
+`Darwin arm64`, the `clean` scenario, 16 turns, p50 of each stage before any
+of the changes below:
+
+| stage | ms | |
+|---|---|---|
+| heard | 501 | the hangover: the detector waits out half a second of silence before a turn is over |
+| stt | 1106 | scripted |
+| gather | 302 | the bus waited 0.3 s more for anything else from the call |
+| context | 18 | |
+| mind | 1379 | scripted first token, plus the tokens before her first words |
+| tts | 1051 | scripted |
+| floor, transport | 3 | |
+
+Everything the engine itself does is 20 ms. The rest is the three providers
+and two waits: the hangover, and the bus's quiet gap.
+
+### What changed
+
+First sound after they stopped, milliseconds. Each row is one switch, every
+other setting at its default.
+
+| change | switch | p50 | p95 | worst |
+|---|---|---|---|---|
+| before | | 4313 | 4389 | 4408 |
+| no quiet gap for the call | `consciousness.call_window` 0.3 → 0 | 4004 | 4074 | 4181 |
+| early transcription, local whisper | `skills.discord.early_stt_ms` 0 → 300 | 3816 | 3894 | 3932 |
+| early transcription, remote transcriber | `early_stt_ms` 0 → 150, `--stt-parallel` | 3664 | 3720 | 3733 |
+
+The rows for early transcription are against their own `early_stt_ms=0` run
+(3999 / 4078 / 4095 one at a time, 4002 / 4074 / 4099 side by side).
+
+With the real transcriber in place of the scripted one (`--stt real`, local
+whisper `small`, 14 turns), the default against `early_stt_ms=0`:
+
+| `early_stt_ms` | p50 | p95 | worst | heard | stt |
+|---|---|---|---|---|---|
+| 0 | 3897 | 4377 | 7851 | 501 | 958 |
+| -1 (300 here) | 3643 | 3882 | 7690 | 306 | 923 |
+
+The worst turn is the same one in both runs and not this change: an english
+sentence with a second-long pause, transcribed pinned to italian, where
+whisper falls back through its temperatures for four seconds and the first half
+waits out `max_window` (8 s) for the second. The run also has one turn talked
+over and one answered twice, the same turn in both.
+
+**No quiet gap for the call.** A batch from the call closed only after 0.3 s
+with nothing else arriving, on the off chance more was coming. The call already
+says when somebody is still talking (`hearing`), and a batch is held while they
+are, so the blind wait caught nothing the hold did not. It is still 0.3 s for
+every other live sense.
+
+**Early transcription, in pieces.** The hangover is the only way to tell a
+breath from the end of a turn, and it is not moved. What moves is when the
+transcriber starts: a moment into every silence, what was said since the last
+one goes out as a piece, and the bot says once the hangover has decided whether
+more follows ([how](skills/discord.md#early-transcription-in-pieces)).
+`heard` drops from 500 to the early delay.
+
+How early depends on whether the transcriber can take two clips at once:
+
+| `early_stt_ms` | one at a time: p50 / p95 / worst | side by side: p50 / p95 / worst |
+|---|---|---|
+| 0 | 3999 / 4078 / 4095 | 4002 / 4074 / 4099 |
+| 150 | 3710 / 4242 / 4536 | 3664 / 3720 / 3733 |
+| 250 | 3793 / 4013 / 4302 | |
+| 300 | 3816 / 3894 / 3932 | |
+
+One at a time, a piece sent at a short pause can still be transcribing when the
+turn ends, and the last piece waits behind it: at 150 ms the slowest turns got
+slower. At 300 ms fewer pauses count (8 pieces followed by more speech across
+the run, against 25 at 150) and every percentile beats waiting. The default
+`-1` picks 300 for local whisper and 150 for anything remote.
+
+**OpenRouter's quickest host.** One model id on OpenRouter is several hosts,
+picked per request by price unless told otherwise. `tools/llm_ttft.py`, the
+mind's request against `deepseek/deepseek-v4-flash`, 25 rounds each, first
+token of the tool call:
+
+| `models.openrouter_sort` | p50 | p90 |
+|---|---|---|
+| default (price) | 1121 | 2966 |
+| `latency` | 1086 | 1484 |
+| `throughput` | 1247 | 1704 |
+
+The median does not move; the slowest tenth halves. A second run of 8 rounds
+agreed (p90 1836 by price, 1521 by latency). `latency` is the default.
+
+### Rejected, with numbers
+
+**Retracting an early turn.** The first version of early transcription sent
+the turn so far and took it back when the person went on, transcribing the
+whole of it again at the end. One at a time its slowest turns were far worse
+than not starting early: p50 3937, p95 5122, worst 5973 against 3999 / 4078 /
+4095. 31 of 52
+transcriptions were thrown away, and each one queued in front of the one that
+mattered. Pieces throw nothing away.
+
+**Opening Edge's connection ahead of time.** Edge's first audio is 710–780 ms
+(10 requests each, short and long lines alike); DNS, TCP and TLS to its host
+are 40–60 ms of that. Not worth reimplementing its protocol for.
+
+**A cache of her opening words.** Of 421 lines in the recorded turns, 419
+began with a piece never said before: a cache would have hit 0.5% of the time.
+
+**A shorter first piece for Edge.** Its first audio does not depend on the
+length of the text (709 ms for "Ah, ecco.", 750 ms for a sentence of 110
+characters), so cutting the first piece shorter buys nothing.
+
+---
+
 ## Voice detector
 
 The Discord voice detector (`VoiceActivity` + `SpeechBuffer`, see
