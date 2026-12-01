@@ -216,3 +216,26 @@ async def test_live_words_arrive_as_a_named_message_on_the_event_stream():
 
     assert chunks[0] == 'event: talk\ndata: {"phase": "writing", "text": "ciao"}\n\n'
     assert chunks[1].startswith("data: {")
+
+
+async def test_the_dashboard_can_tell_which_tools_answered_it():
+    mind, bus = build(StreamingLLMClient([stays_silent("c1")]))
+    bus.put(said_to(mind))
+    await one_turn(mind, bus)
+
+    (tool,) = mind.events.of_category(EventCategory.TOOL)
+
+    assert tool[3]["tool"] == "stay_silent"
+    assert tool[3]["page"] is True
+
+
+async def test_work_done_for_another_room_is_not_pinned_to_the_dashboard():
+    mind, bus = build(StreamingLLMClient([stays_silent("c1")]))
+    elsewhere = said_to(mind)
+    elsewhere.surface = "chat:telegram"
+    bus.put(elsewhere)
+    await one_turn(mind, bus)
+
+    (tool,) = mind.events.of_category(EventCategory.TOOL)
+
+    assert tool[3]["page"] is False

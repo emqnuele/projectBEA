@@ -600,7 +600,8 @@ class Consciousness:
                     EventCategory.ERROR, "consciousness",
                     "A turn ended with words nobody heard, even after the one rescue.",
                     metadata={"thought": (self._thought or [""])[-1][:300],
-                              "tools": [c["tool"] for c in self._acted]},
+                              "tools": [c["tool"] for c in self._acted],
+                              "page": self._answering_page()},
                 )
 
         if not is_idle:
@@ -1207,9 +1208,14 @@ class Consciousness:
             EventCategory.ERROR if failed else EventCategory.TOOL, "consciousness",
             f"{call.name}({call.arguments}) → {result}" if failed
             else f"{call.name}({call.arguments})",
-            metadata={"tool": call.name, "arguments": call.arguments, "result": result},
+            metadata={"tool": call.name, "arguments": call.arguments, "result": result,
+                      "page": self._answering_page()},
         )
         return result
+
+    def _answering_page(self) -> bool:
+        """Whether this turn is about something the owner said on the dashboard."""
+        return any(p.surface == "chat:ui" for p in self._batch)
 
     async def _run_tool(self, call: ToolCall, registry=None) -> str:
         registry = registry if registry is not None else self.tools.registry()

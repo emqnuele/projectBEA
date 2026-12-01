@@ -64,12 +64,11 @@ const bubbleIndex = (state, clientId) => (clientId ? find(state, (i) => i.client
 
 function heard(state, event) {
     const at = bubbleIndex(state, event.client_id);
-    const patch = { text: event.text, phase: 'sent', percId: event.id, spoken: event.spoken };
+    const ts = new Date(event.ts * 1000).toISOString();
+    const patch = { text: event.text, phase: 'sent', percId: event.id, spoken: event.spoken, ts };
     if (at >= 0) return replace(state, at, patch);
     if (state.items.some((i) => i.percId === event.id)) return state;
-    return append(state, {
-        key: `heard:${event.id}`, who: 'you', ts: new Date(event.ts * 1000).toISOString(), ...patch,
-    });
+    return append(state, { key: `heard:${event.id}`, who: 'you', ...patch });
 }
 
 function writing(state, event) {

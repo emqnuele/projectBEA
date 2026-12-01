@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDown, Check, Copy } from 'lucide-react';
+import { ArrowDown, Check, ChevronDown, Copy } from 'lucide-react';
 import { cn } from '../lib/cn';
 import { clockTime } from '../lib/format';
 import { EmptyState, Spinner } from '../components/ui/feedback';
@@ -14,7 +14,7 @@ const OPENERS = [
 
 const NEAR_BOTTOM = 120;
 
-export default function Transcript({ items, loaded, name, thinking, onOpener, onRetry, empty }) {
+export default function Transcript({ items, loaded, name, thinking, onOpener, onRetry, empty, work }) {
     const scroller = useRef(null);
     const [pinned, setPinned] = useState(true);
 
@@ -75,6 +75,7 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, on
                                         ? <Note item={item} name={name} />
                                         : <Bubble item={item} name={name} onRetry={onRetry} />}
                                 </li>
+                                {work?.get(item.key) && <li><Work entries={work.get(item.key)} /></li>}
                             </React.Fragment>
                         );
                     })}
@@ -102,6 +103,29 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, on
                 </button>
             )}
         </div>
+    );
+}
+
+function Work({ entries }) {
+    return (
+        <ul className="flex flex-col gap-1">
+            {entries.map((entry) => (
+                <li key={entry.id}>
+                    <details className="text-[11px] text-faint">
+                        <summary
+                            className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-line px-2.5 py-1 hover:text-text"
+                            style={entry.kind === 'lost' ? { color: 'var(--flux-err)' } : undefined}
+                        >
+                            {entry.label}
+                            <ChevronDown size={11} aria-hidden="true" />
+                        </summary>
+                        <p className="mt-1 whitespace-pre-wrap break-words rounded-b2 border border-line bg-sunk px-3 py-2 text-dim">
+                            {entry.detail || 'Nothing more was reported.'}
+                        </p>
+                    </details>
+                </li>
+            ))}
+        </ul>
     );
 }
 

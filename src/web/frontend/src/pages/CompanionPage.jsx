@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MessageSquarePlus, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { api } from '../api';
@@ -16,6 +16,7 @@ import { isPageKey } from '../companion/keys';
 import { presenceOf } from '../companion/presence';
 import { useMic } from '../companion/useMic';
 import { useTalk } from '../companion/useTalk';
+import { placeWork, workOf } from '../companion/work';
 
 /** Whether the machine the engine runs on has anything to play through. */
 function useNoSpeakers() {
@@ -31,12 +32,15 @@ function useNoSpeakers() {
 }
 
 export default function CompanionPage() {
-    const { name, status, connection, isSpeaking, isSleeping, interrupt, toggleSleep, overview, refreshOverview } = useBrain();
+    const {
+        name, status, connection, events, isSpeaking, isSleeping, interrupt, toggleSleep, overview, refreshOverview,
+    } = useBrain();
     const voice = useVoice();
     const toast = useToast();
     const dialog = useDialog();
     const { items, loaded, waiting, send, sendTake } = useTalk();
     const noSpeakers = useNoSpeakers();
+    const work = useMemo(() => placeWork(items, workOf(events)), [items, events]);
 
     const [text, setText] = useState('');
     const [conversationShown, setConversationShown] = useState(true);
@@ -164,6 +168,7 @@ export default function CompanionPage() {
                             loaded={loaded}
                             name={name}
                             thinking={waiting}
+                            work={work}
                             onOpener={(opener) => { setText(opener); field.current?.focus(); }}
                             onRetry={send}
                         />
