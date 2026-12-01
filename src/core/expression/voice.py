@@ -38,6 +38,8 @@ CALL_VISUALS_KEPT = 4
 # without one. the real bot's first report lands 17-19 ms after a short line closes
 # (tests/test_voice_call_e2e.py), because the whole line was pushed before it came back
 REPORT_WAIT_S = 0.25
+# longer than any held button
+LISTENING_HOLD_S = 60.0
 
 
 @dataclass
@@ -92,6 +94,8 @@ class Expression:
         # she is still listening after a line in a call and still asleep after
         # one she talked in her sleep: snapping back to idle would throw that away
         self._resting = "idle"
+        self._listening = False
+        self._listening_timer: Optional[asyncio.TimerHandle] = None
 
         self._is_speaking = False
         self.current_typing_task: Optional[asyncio.Task] = None
@@ -149,11 +153,38 @@ class Expression:
         """
         if self.is_speaking or self._line is not None or self._resting == "sleeping":
             return
+        self._listening = False
         try:
             self.avatar.show(self._mood, "thinking" if active else self._resting)
         except Exception as e:
             # a face that fails must never cost her the turn
             logger.debug(f"showing the thinking face failed: {e}")
+
+    def show_listening(self, active: bool) -> None:
+        """Her face while the owner holds the button, and back when they let go.
+
+        A passing face like thinking: it never moves where she rests, and
+        letting go only undoes what holding down did.
+        """
+        if self._listening_timer is not None:
+            self._listening_timer.cancel()
+            self._listening_timer = None
+        was, self._listening = self._listening, False
+        if self.is_speaking or self._line is not None or self._resting == "sleeping":
+            return
+        if not active and not was:
+            return
+        try:
+            self.avatar.show(self._mood, "listening" if active else self._resting)
+        except Exception as e:
+            logger.debug(f"showing the listening face failed: {e}")
+            return
+        if active:
+            self._listening = True
+            # a page closed mid-hold never says it let go
+            self._listening_timer = asyncio.get_running_loop().call_later(
+                LISTENING_HOLD_S, self.show_listening, False
+            )
 
     def set_ports(self, avatar: AvatarInterface, caption: CaptionInterface) -> None:
         """Swaps the backends under her, mid-run, without dropping the mood."""

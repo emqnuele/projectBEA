@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { api } from '../api';
 import { useVAD } from '../hooks/useVAD';
 import { useToast } from '../state/ToastProvider';
 import { createPushToTalk } from './pushToTalk';
@@ -49,6 +50,15 @@ export function useMic({ onTake, speaking, onInterrupt }) {
         if (now.speaking) now.onInterrupt();
         pushToTalk().press();
     }, [pushToTalk]);
+
+    // her own voice reaching an open microphone is not you talking
+    const attending = status === 'recording' || (isSpeaking && (!speaking || talkOver));
+    useEffect(() => {
+        if (!attending) return undefined;
+        // only a face: losing it is not worth a message
+        api.listening(true).catch(() => {});
+        return () => { api.listening(false).catch(() => {}); };
+    }, [attending]);
 
     return {
         blocked: micBlocked(),

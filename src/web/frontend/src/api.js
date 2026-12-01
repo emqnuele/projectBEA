@@ -114,6 +114,7 @@ export const api = {
         return request('/audio', { method: 'POST', body: form });
     },
     interrupt: () => request('/interrupt', { method: 'POST' }),
+    listening: (active) => request('/companion/listening', { method: 'POST', body: { active } }),
 
     sessions: () => request('/sessions'),
     createSession: () => request('/sessions', { method: 'POST' }),

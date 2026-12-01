@@ -137,6 +137,17 @@ async def companion_voice(ws: WebSocket):
         voice.detach(ws)
 
 
+class Listening(BaseModel):
+    active: bool
+
+
+@router.post("/companion/listening")
+async def companion_listening(request: Listening, brain: AIVtuberBrain = Depends(get_brain)):
+    """The owner is talking into the dashboard, so she can look like she hears it."""
+    brain.expression.show_listening(request.active)
+    return {"status": "success"}
+
+
 @router.post("/audio")
 async def upload_audio(
     file: UploadFile = File(...),
