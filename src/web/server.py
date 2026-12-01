@@ -3,8 +3,10 @@ from contextlib import asynccontextmanager
 import uvicorn
 
 from src.utils.logger import get_logger
+from src.web import security
 from src.web.app import app
 from src.web.deps import set_brain
+from src.web.security import accesslog
 
 logger = get_logger("bea.web.server")
 
@@ -51,17 +53,15 @@ async def run_server(brain, host: str = "127.0.0.1", port: int = 8000,
                      on_shutdown=None, graceful_timeout: int = GRACEFUL_TIMEOUT):
     """Serves the dashboard + brain API.
 
-    Binds to loopback by default: no endpoint is authenticated, so exposing the
-    port on the LAN hands over full control of Bea. `--host 0.0.0.0` is a
-    deliberate opt-in.
+    Binds to loopback by default. Who may reach her was decided before this by
+    `security.prepare`; an app nobody configured asks for sign-in.
 
     `on_shutdown` runs while the server is shutting down rather than after it:
     the skills (the discord supervisor especially) have to go down together
     with the server, not once it has already gone.
     """
     set_brain(brain)
-    if host not in ("127.0.0.1", "localhost", "::1"):
-        logger.warning(f"Binding on {host}: the brain API has no authentication.")
+    security.current().announce(logger)
 
     @asynccontextmanager
     async def lifespan(_app):
@@ -74,8 +74,12 @@ async def run_server(brain, host: str = "127.0.0.1", port: int = 8000,
     previous = app.router.lifespan_context
     app.router.lifespan_context = lifespan
     try:
+        # proxy headers are read by the security layer alone, from trusted proxies only
         config = uvicorn.Config(app, host=host, port=port, log_level="info",
+                                proxy_headers=False, server_header=False,
                                 timeout_graceful_shutdown=graceful_timeout)
+        # after the config, which sets uvicorn's loggers up
+        accesslog.install()
         server = uvicorn.Server(config)
         # uvicorn only runs the lifespan shutdown after it has drained its
         # connections: hook the signal itself so the bot and the streams go

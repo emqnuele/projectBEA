@@ -65,6 +65,8 @@ def parse_args(argv=None):
     parser.add_argument("--install-node", action="store_true",
                         help="Install the dashboard and the discord bot (needs Node 20+)")
     parser.add_argument("--web", action="store_true", help="Start Web Interface (FastAPI + React)")
+    parser.add_argument("--reset-password", action="store_true",
+                        help="Forget the dashboard password and sign every browser out")
     parser.add_argument("--host", default="127.0.0.1",
                         help="Bind address for the web interface (default: loopback only)")
     parser.add_argument("--port", type=int, default=8000, help="Port for the web interface")
@@ -179,6 +181,17 @@ def apply_cli_overrides(config: BrainConfig, args) -> None:
         logger.info(f"CLI override: {name} = {value}")
 
 
+def _prepare_sign_in(config: BrainConfig, args) -> None:
+    """Decides who may reach the web server, or refuses to start with the reason."""
+    from src.web import security
+
+    try:
+        security.configure(security.prepare(config, args.host, args.port))
+    except (security.StartupRefused, security.WeakPassword) as e:
+        logger.error(str(e))
+        raise SystemExit(1) from e
+
+
 # what each shutdown step may hold the exit for. The save talks to an LLM, so
 # it gets the longer one; stopping the skills is local work that kills
 # subprocesses, and that has to happen even when she is asked to leave now.
@@ -254,6 +267,14 @@ async def main(args=None):
         apply_cli_address(config, args.host, args.port)
     except Exception as e:
         logger.debug(f"Could not derive the discord callback URL: {e}")
+
+    # before any model loads: an unsafe way to serve her stops here, in seconds
+    if args.web:
+        _prepare_sign_in(config, args)
+    else:
+        # nothing will serve her, and no child process should inherit it
+        for name in ("BEA_OWNER_PASSWORD", "BEA_OWNER_PASSWORD_FILE"):
+            os.environ.pop(name, None)
 
     # 2. modules
     #
@@ -347,6 +368,14 @@ def run():
     if args.install_node:
         from src.setup.node import install_all
         raise SystemExit(install_all())
+    # works while she is running too: the live server re-reads the sign-in files
+    if args.reset_password:
+        from src.web import security
+        existed = security.reset_owner()
+        print("The dashboard password is forgotten and every browser is signed out."
+              if existed else "No dashboard password was set.")
+        print("Restart her to get a new setup code.")
+        raise SystemExit(0)
     # and again: an update exists to repair the tree everything below is
     # imported from, so it must not import any of it
     if args.update:

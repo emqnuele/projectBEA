@@ -418,7 +418,18 @@ class BrainConfig:
     faster_whisper_download_root: str = "data/models/whisper"
     faster_whisper_vad: bool = True           # drops silence, which whisper otherwise invents words for
 
+    # who may reach the web server and how; read once at start, never writable over http
+    server: Dict[str, Any] = field(default_factory=lambda: {
+        "auth": "auto",          # auto | on | off. auto asks for sign-in when reachable from outside
+        "public_url": "",        # the https address a reverse proxy publishes her on
+        "trusted_proxies": [],   # whose X-Forwarded-For is believed
+        "allowed_hosts": [],     # extra names she answers to
+    })
+
     def __post_init__(self):
+        # not settings: facts about this run, never saved or written over http
+        self.load_error: Optional[str] = None
+        self.guarded_bind: Optional[str] = None
         self.load_from_file()
 
     # the top-level secrets, derived from the one map
@@ -538,6 +549,8 @@ class BrainConfig:
                             setattr(self, key, value)
 
             except Exception as e:
+                # a file that may have asked for sign-in and cannot be read must not open her up
+                self.load_error = str(e)
                 logger.error(f"Error loading config.json: {e}")
 
     def save_to_file(self):

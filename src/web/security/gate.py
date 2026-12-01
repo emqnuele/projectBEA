@@ -13,10 +13,15 @@ from pathlib import Path
 from typing import Any, Callable, Iterable, MutableMapping, Optional, Tuple
 
 from src.web.security.credential import OwnerCredential, check_strength, take_env_password
-from src.web.security.policy import ServerPolicy, resolve
+from src.web.security.policy import ServerPolicy, StartupRefused, resolve
 from src.web.security.sessions import SessionStore, StageKey
 from src.web.security.storage import AUTH_DIR
 from src.web.security.throttle import Throttle
+
+
+def _say(text: str) -> None:
+    # flushed: a container's stdout is a pipe, and the setup code must show now
+    print(text, flush=True)
 
 
 class Gate:
@@ -35,6 +40,8 @@ class Gate:
         self.stage_attempts = Throttle(global_limit=None, clock=monotonic)
         self.webhook_attempts = Throttle(global_limit=None, clock=monotonic)
         self.setup_code: Optional[str] = None
+        # the environment owns the password: changing it here would be undone at the next start
+        self.env_password = False
         self.setup_lock = threading.Lock()
 
     # --- first run -----------------------------------------------------------
@@ -61,7 +68,7 @@ class Gate:
 
     # --- what gets said at start ---------------------------------------------
 
-    def announce(self, logger, out: Callable[[str], None] = print) -> None:
+    def announce(self, logger, out: Callable[[str], None] = _say) -> None:
         for warning in self.policy.warnings:
             logger.warning(warning)
         if not self.policy.auth_required:
@@ -80,7 +87,9 @@ def prepare(config: Any, host: str, port: int, env: Optional[MutableMapping[str,
     # taken out of the environment first, so a refusal cannot leave it behind either
     password = take_env_password(env)
     block = getattr(config, "server", None)
-    policy = resolve(block if isinstance(block, dict) else {}, env, host, port,
+    if block is not None and not isinstance(block, dict):
+        raise StartupRefused("server in config.json must be an object.")
+    policy = resolve(block or {}, env, host, port,
                      config_unreadable=getattr(config, "load_error", None) is not None)
     persona = getattr(config, "persona", None)
     name = persona.get("name") if isinstance(persona, dict) else None
@@ -91,6 +100,7 @@ def prepare(config: Any, host: str, port: int, env: Optional[MutableMapping[str,
             config.guarded_bind = policy.bind
         if password is not None:
             gate.adopt_password(password)
+            gate.env_password = True
         else:
             gate.open_setup()
     return gate

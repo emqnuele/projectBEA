@@ -24,9 +24,9 @@ from src.core.settings_schema import SECTIONS, Setting, coerce
 from src.modules.tts.providers import plan_for_language
 from src.modules.tts.providers import warnings as voice_warnings
 
-# `PUT /persona` owns this one: it refuses a blank name and a soul the size of
-# a novel, and a second way in would be a way around those
-GUARDED = frozenset({"persona"})
+# `persona` belongs to `PUT /persona`, which refuses a blank name and a soul the
+# size of a novel. `server` decides who may reach her, so nothing over http writes it
+GUARDED = frozenset({"persona", "server"})
 
 # the provider object is built once at startup, so changing it needs a restart
 RESTART_FIELDS = ("tts_provider", "stt_provider")

@@ -144,6 +144,10 @@ def logout(request: Request, response: Response) -> Dict[str, str]:
 def change_password(body: PasswordChange, request: Request, response: Response) -> Dict[str, str]:
     """Ends every session, this one included, and replaces the stage key."""
     gate = _signing_in()
+    if gate.env_password:
+        raise HTTPException(
+            status_code=409,
+            detail="The password comes from BEA_OWNER_PASSWORD: change it there and restart.")
     try:
         check_strength(body.new, gate.names)
     except WeakPassword as e:
