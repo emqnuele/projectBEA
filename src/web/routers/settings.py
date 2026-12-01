@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from src.core import language
 from src.core import secrets as secret_store
+from src.core.agent.registry import BACKGROUND, MIND, ModelRegistry
 from src.core.brain import AIVtuberBrain
 from src.core.config import MASK, SECRET_ENV_VARS, SECRET_SKILL_FIELDS
 from src.core.config_write import WriteRejected, plan_config, section_secrets
@@ -122,6 +123,9 @@ def get_settings_section(key: str, brain: AIVtuberBrain = Depends(get_brain)):
     data = describe(brain.config)
     for block in data["sections"]:
         if block["key"] == key:
+            if key == "models":
+                spec = ModelRegistry(brain.config).fallback()
+                block["fallbacks"] = {MIND: spec, BACKGROUND: spec}
             return block
     raise HTTPException(status_code=404, detail=f"Unknown settings section: {key}")
 

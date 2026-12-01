@@ -1,15 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { NavLink, useParams } from 'react-router-dom';
+import { NavLink, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { RotateCcw, Save } from 'lucide-react';
 import { api } from '../api';
 import { cn } from '../lib/cn';
-import { SETTINGS_SECTIONS } from '../lib/nav';
+import { SETTINGS_GROUPS, SETTINGS_SECTIONS } from '../lib/nav';
 import { useToast } from '../state/ToastProvider';
 import { useBrain } from '../state/BrainProvider';
 import { Glass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
 import { Skeleton } from '../components/ui/feedback';
+import { Select } from '../components/ui/fields';
 import { SECTIONS } from './settings/sections';
 import { AccessSection } from './settings/AccessSection';
 import { AppearanceSection } from './settings/AppearanceSection';
@@ -24,6 +25,7 @@ import { AppearanceSection } from './settings/AppearanceSection';
  */
 export default function SettingsPage() {
     const { section = 'mind' } = useParams();
+    const navigate = useNavigate();
     const [config, setConfig] = useState(null);
     const [saved, setSaved] = useState(null);
     const [secrets, setSecrets] = useState({});
@@ -128,38 +130,44 @@ export default function SettingsPage() {
 
     return (
         <div className="flex h-full min-h-0 gap-2.5">
-            <Glass quiet className="hidden w-56 shrink-0 flex-col overflow-y-auto rounded-b3 p-2 lg:flex">
-                {SETTINGS_SECTIONS.map((item) => (
-                    <NavLink
-                        key={item.id}
-                        to={`/dashboard/settings/${item.id}`}
-                        className={({ isActive }) => cn(
-                            'rounded-b2 px-3 py-2 transition-colors',
-                            isActive ? 'bg-fill-3 text-text' : 'text-dim hover:bg-fill-2 hover:text-text',
-                        )}
-                    >
-                        <span className="block text-[13px] font-medium">{item.label}</span>
-                        <span className="mt-0.5 block text-[11px] leading-snug text-faint">{item.hint}</span>
-                    </NavLink>
-                ))}
+            <Glass quiet className="hidden w-52 shrink-0 flex-col overflow-y-auto rounded-b3 p-2 lg:flex">
+                <nav aria-label="Settings">
+                    {SETTINGS_GROUPS.map((group) => (
+                        <div key={group.label} className="mt-3 first:mt-0">
+                            <p className="px-3 pb-1 text-[11px] font-semibold text-faint">{group.label}</p>
+                            {group.sections.map((item) => (
+                                <NavLink
+                                    key={item.id}
+                                    to={`/dashboard/settings/${item.id}`}
+                                    title={item.hint}
+                                    className={({ isActive }) => cn(
+                                        'block rounded-b2 px-3 py-1 text-[13px] font-medium transition-colors',
+                                        isActive || item.id === current.id
+                                            ? 'bg-fill-3 text-text'
+                                            : 'text-dim hover:bg-fill-2 hover:text-text',
+                                    )}
+                                >
+                                    {item.label}
+                                </NavLink>
+                            ))}
+                        </div>
+                    ))}
+                </nav>
             </Glass>
 
             <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-                <Glass quiet className="shrink-0 rounded-b3 px-4 py-3 lg:hidden">
-                    <div className="flex gap-1.5 overflow-x-auto pb-1">
-                        {SETTINGS_SECTIONS.map((item) => (
-                            <NavLink
-                                key={item.id}
-                                to={`/dashboard/settings/${item.id}`}
-                                className={({ isActive }) => cn(
-                                    'shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                                    isActive ? 'border-line-strong bg-fill-3 text-text' : 'border-line text-dim',
-                                )}
-                            >
-                                {item.label}
-                            </NavLink>
+                <Glass quiet className="shrink-0 rounded-b3 p-2 lg:hidden">
+                    <Select
+                        aria-label="Settings section"
+                        value={current.id}
+                        onChange={(e) => navigate(`/dashboard/settings/${e.target.value}`)}
+                    >
+                        {SETTINGS_GROUPS.map((group) => (
+                            <optgroup key={group.label} label={group.label}>
+                                {group.sections.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                            </optgroup>
                         ))}
-                    </div>
+                    </Select>
                 </Glass>
 
                 <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">

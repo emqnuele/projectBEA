@@ -34,7 +34,7 @@ function asList(value) {
     return Array.isArray(value) ? value.join(', ') : (value ?? '');
 }
 
-function Control({ setting, value, saved, onChange, error }) {
+function Control({ setting, value, saved, fallback, onChange, error }) {
     const common = { id: setting.key, 'aria-invalid': error ? true : undefined };
 
     switch (setting.type) {
@@ -108,7 +108,7 @@ function Control({ setting, value, saved, onChange, error }) {
                 <TextInput
                     {...common}
                     value={asList(value)}
-                    placeholder="comma separated"
+                    placeholder={fallback ? `Empty: uses ${fallback}` : 'comma separated'}
                     onChange={(e) => onChange(e.target.value)}
                 />
             );
@@ -256,6 +256,7 @@ export function createSchemaSection(sectionKey) {
                         setting={setting}
                         value={values[setting.key]}
                         saved={savedValues[setting.key]}
+                        fallback={schema.fallbacks?.[setting.key]}
                         onChange={(v) => set(setting.key, v)}
                         error={errors[setting.key]}
                     />
@@ -284,6 +285,7 @@ export function createSchemaSection(sectionKey) {
                         setting={setting}
                         value={values[setting.key]}
                         saved={savedValues[setting.key]}
+                        fallback={schema.fallbacks?.[setting.key]}
                         onChange={(v) => set(setting.key, v)}
                         error={errors[setting.key]}
                     />
@@ -302,7 +304,7 @@ export function createSchemaSection(sectionKey) {
                     />
                 )}
 
-                <Group title="Settings" description={schema.blurb}>
+                <Group description={schema.blurb}>
                     {plain.map(renderField)}
                 </Group>
 

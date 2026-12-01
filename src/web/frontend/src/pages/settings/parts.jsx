@@ -11,9 +11,9 @@ import { useToast } from '../../state/ToastProvider';
 export function Group({ title, description, children, className }) {
     return (
         <Glass quiet className={cn('mb-2.5 rounded-b3 p-4 sm:p-5', className)}>
-            {title && (
+            {(title || description) && (
                 <div className="mb-4">
-                    <h2 className="font-display text-[13px] font-semibold text-text">{title}</h2>
+                    {title && <h2 className="font-display text-[13px] font-semibold text-text">{title}</h2>}
                     {description && <p className="mt-1 text-[11px] leading-snug text-faint">{description}</p>}
                 </div>
             )}

@@ -210,7 +210,7 @@ def test_every_schema_screen_in_the_dashboard_exists_on_the_engine():
 
 def test_every_screen_in_the_menu_has_something_to_render():
     menu = set(re.findall(r"id: '([a-z_]+)'", _block(
-        FRONTEND / "lib/nav.js", r"SETTINGS_SECTIONS = \[(.*?)\];",
+        FRONTEND / "lib/nav.js", r"SETTINGS_GROUPS = \[(.*?)\n\];",
     )))
     hand_built = set(re.findall(r"^\s{4}([a-z_]+):", _block(
         FRONTEND / "pages/settings/sections.jsx",
@@ -226,7 +226,7 @@ def test_every_screen_in_the_menu_has_something_to_render():
 
 def test_the_menu_offers_every_platform():
     menu = set(re.findall(r"id: '([a-z_]+)'", _block(
-        FRONTEND / "lib/nav.js", r"SETTINGS_SECTIONS = \[(.*?)\];",
+        FRONTEND / "lib/nav.js", r"SETTINGS_GROUPS = \[(.*?)\n\];",
     )))
     assert {"discord", "telegram", "twitch"} <= menu
 
@@ -423,3 +423,13 @@ def test_an_unwritable_env_file_fails_the_whole_save(client, tmp_path, monkeypat
     assert res.status_code == 500
     assert stub.config.language == "auto"
     assert stub.reloads == 0
+
+
+def test_the_models_section_says_what_an_empty_pool_uses(client):
+    api, stub = client
+    stub.config.llm_provider = "groq"
+    stub.config.groq_model = "some-model"
+
+    body = api.get("/settings/models").json()
+
+    assert body["fallbacks"] == {"mind": "groq:some-model", "background": "groq:some-model"}
