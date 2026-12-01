@@ -9,6 +9,7 @@ from src.core.floor import FloorController
 from src.core.perception.types import Author, Perception, PerceptionKind
 from src.core.skills.platform import PlatformSkill
 from src.core.skills.voice.channel import VoiceChannel
+from src.core.skills.voice.early import TurnPieces
 from src.core.skills.voice.echo import is_echo
 from src.core.skills.voice.latency import TRANSPORT, VoiceLatency
 from src.core.skills.voice.transport import DiscordTransport
@@ -55,6 +56,8 @@ class VoiceSurface(PlatformSkill):
     def initialize(self) -> None:
         super().initialize()
         self.transport = DiscordTransport(self.config)
+        # turns that arrive in pieces, one per silence, joined once they are over
+        self.pieces = TurnPieces()
         self._monitor: Optional[asyncio.Task] = None
         self.voice_channel: Optional[str] = None
         self._alone_since: Optional[float] = None

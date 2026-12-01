@@ -147,6 +147,7 @@
             "admin_id": "",
             "duck_threshold_ms": 400,
             "interrupt_threshold_ms": 4000,
+            "early_stt_ms": -1,
             "fill_silences": true,
             "silence_seconds": 6.0,
             "silence_jitter_seconds": 2.0,

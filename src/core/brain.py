@@ -569,31 +569,54 @@ class AIVtuberBrain:
                                           user_id: Optional[str] = None,
                                           whitelisted: bool = True,
                                           listeners: Optional[int] = None,
-                                          ended_ms_ago: Optional[float] = None) -> str:
+                                          ended_ms_ago: Optional[float] = None,
+                                          early_id: Optional[str] = None,
+                                          follows: Optional[str] = None) -> str:
         """Discord voice: transcribe and hand the mind a perception; returns the transcript.
 
         Nothing is awaited: her voice reaches the call over the push channel, when
         she decides to open her mouth rather than only when she is asked something.
         `ended_ms_ago` is how long ago the bot heard them stop, which is where the
-        stopwatch of the turn starts.
+        stopwatch of the turn starts. `early_id` marks a piece of a turn sent
+        before the turn was over, and `follows` the piece before this one: each
+        is transcribed at once, and the mind hears the joined line when the bot
+        says the turn ended (see `src/core/skills/voice/early.py`).
         """
         voice = self._surface("voice:discord")
         latency = getattr(voice, "latency", None)
-        if latency is not None:
-            latency.open(username, ended_ms_ago)
+        clock = latency.open(username, ended_ms_ago) if latency is not None else None
+        pieces = getattr(voice, "pieces", None) if (early_id or follows) else None
+        piece = early_id or f"{follows}+rest"
+        if pieces is not None:
+            pieces.begin(piece, follows)
 
         transcript = ""
         try:
-            if self.stt:
-                # blocking HTTP: on the loop it froze the whole brain for the length
-                # of every transcription, and worst exactly when several people talk
-                transcript = await asyncio.to_thread(self.stt.transcribe, audio_path)
-                logger.info(f"Transcript from {username}: '{transcript}'")
-            if latency is not None:
+            try:
+                if self.stt:
+                    # blocking HTTP: on the loop it froze the whole brain for the length
+                    # of every transcription, and worst exactly when several people talk
+                    transcript = await asyncio.to_thread(self.stt.transcribe, audio_path)
+                    logger.info(f"Transcript from {username}: '{transcript}'")
+            finally:
+                # at once, failed or not: the piece after this one may be waiting on it
+                if pieces is not None:
+                    pieces.heard(piece, transcript)
+            # only on its own clock: a piece may have been overtaken by the next
+            if latency is not None and latency.turn is clock:
                 latency.mark(STT)
 
             if not voice or not self.consciousness:
                 return transcript
+            if pieces is not None:
+                whole = await pieces.finish(piece, wait=bool(early_id))
+                if whole is None:
+                    # not the end of the turn: the clock running may be the next piece's
+                    if latency is not None and latency.turn is clock:
+                        latency.abandon()
+                    return ""
+                transcript = whole
+
             voice.perceive(transcript or "[Unintelligible]", username, user_id=user_id,
                            whitelisted=whitelisted, listeners=listeners)
             return transcript

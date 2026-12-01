@@ -308,6 +308,10 @@ class BrainConfig:
             "admin_id": "",
             "duck_threshold_ms": 400,
             "interrupt_threshold_ms": 4000,
+            # a turn goes to be transcribed in pieces this far into each silence,
+            # while the hangover still decides whether it is over; 0 waits it out,
+            # -1 picks by transcriber (see transport.early_stt_ms)
+            "early_stt_ms": -1,
             # the reflex: when she may open her mouth without being asked
             "fill_silences": True,
             "silence_seconds": 6.0,          # quiet for this long and the door opens

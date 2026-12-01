@@ -64,6 +64,22 @@ const MAX_TURN_MS = 30000;
  */
 const GAP_MS = 3 * FRAME_MS;
 
+/**
+ * How far into a silence what was said since the last one is handed over, to
+ * be transcribed while the hangover is still deciding whether they are done.
+ *
+ * The hangover is the only way to tell a breath from the end of a turn, and
+ * it is a wait nobody can see through: half a second, every turn, before the
+ * transcriber is even asked. The decision does not have to move for the work
+ * to start sooner. The words before a silence are the same words whether the
+ * silence turns out to be a breath or the end, so each stretch between two
+ * silences goes out as a piece of the turn while it is being decided, and the
+ * pieces are joined once it is. A breath costs nothing: the piece before it is
+ * the start of the turn, not a guess to be thrown away. Zero is off: nothing
+ * leaves before the turn is over.
+ */
+const EARLY_MS = 150;
+
 // what a sweep between two packets has to say about it: nothing
 const NOTHING = Object.freeze({ duck: false, interrupt: false, released: false, ended: false });
 
@@ -74,6 +90,7 @@ function createSpeechBuffer(options = {}) {
         minSpeechMs = MIN_SPEECH_MS,
         maxTurnMs = MAX_TURN_MS,
         hangoverMs = HANGOVER_MS,
+        earlyMs = 0,
     } = options;
 
     const activity = createVoiceActivity({ hangoverMs });
@@ -111,11 +128,35 @@ function createSpeechBuffer(options = {}) {
     let counted = 0;
     // when a frame of theirs last held a voice: where the wait for her starts
     let lastVoiceAt = null;
+    // where the next piece of the turn starts, and how much voice came before it
+    let cutAt = 0;
+    let cutMs = 0;
+    let cutVoicedMs = 0;
+    // a piece is out and nothing has been said since: the turn may end on it
+    let pieceOut = false;
 
     function clearTurn() {
         chunks = [];
         heldMs = 0;
         voicedMs = 0;
+        cutAt = 0;
+        cutMs = 0;
+        cutVoicedMs = 0;
+        pieceOut = false;
+    }
+
+    // what a turn sent in pieces still has to send, once it is over
+    function rest() {
+        if (cutAt === 0) return { pieces: false };
+        const covered = voicedMs - cutVoicedMs < minSpeechMs;
+        return {
+            pieces: true,
+            covered,
+            rest: covered ? null : {
+                pcm: Buffer.concat(chunks.slice(cutAt)), ms: Math.round(heldMs - cutMs),
+                voicedMs: voicedMs - cutVoicedMs, lastVoiceAt,
+            },
+        };
     }
 
     function clearPreroll() {
@@ -247,13 +288,44 @@ function createSpeechBuffer(options = {}) {
         },
 
         /**
+         * What was said since the last piece, handed over `earlyMs` into the
+         * silence after it, once per silence and only when it holds enough
+         * voice to be words. Null otherwise. The turn itself stays here.
+         */
+        early(now) {
+            if (earlyMs <= 0 || pieceOut || lastVoiceAt === null || !started) return null;
+            if (voicedMs - cutVoicedMs < minSpeechMs || now - lastVoiceAt < earlyMs) return null;
+            const piece = {
+                pcm: Buffer.concat(chunks.slice(cutAt)), ms: Math.round(heldMs - cutMs),
+                voicedMs: voicedMs - cutVoicedMs, first: cutAt === 0, overheard, interrupted, lastVoiceAt,
+            };
+            cutAt = chunks.length;
+            cutMs = heldMs;
+            cutVoicedMs = voicedMs;
+            pieceOut = true;
+            return piece;
+        },
+
+        /**
+         * Whether they went on after the last piece went out, which makes it
+         * not the last. True once per piece.
+         */
+        resumed() {
+            if (!pieceOut || voicedMs <= cutVoicedMs) return false;
+            pieceOut = false;
+            return true;
+        },
+
+        /**
          * Everything said, ready to send — or null when it was never speech.
-         * Either way the turn is over and the next one starts clean.
+         * Either way the turn is over and the next one starts clean. A turn
+         * that went out in pieces also says whether anything worth sending
+         * came after the last one (`covered` when not), and carries that rest.
          */
         take() {
             const turn = voicedMs >= minSpeechMs
                 ? { pcm: Buffer.concat(chunks), ms: Math.round(heldMs), voicedMs, overheard, interrupted,
-                    lastVoiceAt }
+                    lastVoiceAt, ...rest() }
                 : null;
             clearTurn();
             // they may still be mid-sentence: this turn was cut for length, and
@@ -275,4 +347,4 @@ function createSpeechBuffer(options = {}) {
     };
 }
 
-module.exports = { createSpeechBuffer, MIN_SPEECH_MS, MAX_TURN_MS, PREROLL_MS, GAP_MS };
+module.exports = { createSpeechBuffer, MIN_SPEECH_MS, MAX_TURN_MS, PREROLL_MS, GAP_MS, EARLY_MS };

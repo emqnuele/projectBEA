@@ -787,7 +787,10 @@ function sweepAsked(isSpeaking, heardMs, playedAt, playbackDuration) {
     mgr.link.send = () => true;
 
     const asked = [];
-    const buffer = { gap: (now, opts) => { asked.push(opts); return { duck: false, interrupt: false, released: false, ended: false }; } };
+    const buffer = {
+        gap: (now, opts) => { asked.push(opts); return { duck: false, interrupt: false, released: false, ended: false }; },
+        early: () => null,
+    };
     mgr.connections.set('g', {
         isSpeaking, heardMs, playedAt,
         speech: { resource: { playbackDuration }, playedBefore: 0 },

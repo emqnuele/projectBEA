@@ -87,6 +87,15 @@ function playerOptions(gapMs = MAX_GAP_MS) {
     return { behaviors: { maxMissedFrames: Math.ceil(gapMs / 20) } };
 }
 
+// something said over her that never took the floor is something she
+// overheard, and overhearing must not start the clock on an answer
+function routeOf(turn) {
+    return turn.overheard && !turn.interrupted ? '/voice/transcript' : '/discord/audio';
+}
+
+// makes two pieces of one speaker in the same millisecond distinct
+let pieceCount = 0;
+
 class VoiceManager {
     constructor(client) {
         this.client = client;
@@ -96,6 +105,7 @@ class VoiceManager {
         // two stages of being talked over: turn down, then stop
         this.DUCK_THRESHOLD_MS = config.DUCK_THRESHOLD_MS;
         this.INTERRUPT_THRESHOLD_MS = config.INTERRUPT_THRESHOLD_MS;
+        this.EARLY_STT_MS = config.EARLY_STT_MS;
 
         // everyone currently leaning on her. She comes back up when it empties,
         // not when the first of them stops — in a call with three people the
@@ -306,6 +316,7 @@ class VoiceManager {
             // whatever anybody was halfway through saying was said to a call
             // that no longer exists
             for (const speaker of data.speakers.values()) {
+                this.dropPieces(speaker);
                 speaker.buffer.abandon();
             }
             data.speakers.clear();
@@ -345,7 +356,11 @@ class VoiceManager {
                 buffer: createSpeechBuffer({
                     duckMs: this.DUCK_THRESHOLD_MS,
                     interruptMs: this.INTERRUPT_THRESHOLD_MS,
+                    earlyMs: this.EARLY_STT_MS,
                 }),
+                // the turn going out in pieces: the last one's id, and whether
+                // the brain has been told more follows it
+                pieces: null,
             };
             data.speakers.set(userId, speaker);
         }
@@ -364,6 +379,7 @@ class VoiceManager {
         const beaSpeaking = this.audible(data, now);
         for (const [userId, speaker] of data.speakers) {
             this.act(guildId, userId, speaker.buffer.gap(now, { beaSpeaking }));
+            this.sendEarly(guildId, userId, speaker, now);
         }
     }
 
@@ -408,6 +424,8 @@ class VoiceManager {
             // turn reaches the brain seconds later, and by then she may already
             // be answering the half of the sentence that came before it
             if (!opened && speaker.buffer.open) this.hearing(userId, 'start');
+            // they went on after a piece went out: it was a breath, not the end
+            if (speaker.buffer.resumed()) this.morePieces(speaker);
             this.act(guildId, userId, report);
         });
 
@@ -464,6 +482,26 @@ class VoiceManager {
         if (!speaker) return;
 
         const turn = speaker.buffer.take();
+        const pieces = speaker.pieces;
+        speaker.pieces = null;
+        // the turn already went out in pieces: what is left is to say it is over
+        if (pieces && turn && turn.pieces && routeOf(turn) === pieces.route) {
+            if (turn.covered) {
+                this.settlePiece(pieces.last, 'end');
+                if (!speaker.buffer.open) this.hearing(userId, 'end');
+                console.log(`[VoiceManager] ${userId}: ${turn.voicedMs}ms of speech, sent in pieces`);
+                return;
+            }
+            if (!pieces.told) this.settlePiece(pieces.last, 'more');
+            this.hearing(userId, 'sent');
+            if (!speaker.buffer.open) this.hearing(userId, 'end');
+            await this.upload(guildId, userId, { ...turn.rest, overheard: turn.overheard,
+                interrupted: turn.interrupted }, { follows: pieces.last });
+            return;
+        }
+        // whatever was sent in pieces is not this turn after all: it goes whole
+        if (pieces) this.settlePiece(pieces.last, 'drop');
+
         // before anything is awaited: the brain must know a turn is on its way
         // before it can possibly have arrived
         if (turn) this.hearing(userId, 'sent');
@@ -473,19 +511,63 @@ class VoiceManager {
             console.log(`[VoiceManager] Nothing said by ${userId} — dropping the noise`);
             return;
         }
+        await this.upload(guildId, userId, turn);
+    }
 
+    /**
+     * What was said since the last silence, sent while the hangover still
+     * judges whether this one is the end. The brain transcribes each piece at
+     * once and joins them when it is told the turn is over; the decision of
+     * when a turn ends does not move.
+     */
+    sendEarly(guildId, userId, speaker, now) {
+        const piece = speaker.buffer.early(now);
+        if (!piece) return;
+        pieceCount += 1;
+        const id = `${userId}-${now}-${pieceCount}`;
+        const follows = speaker.pieces ? speaker.pieces.last : null;
+        const route = speaker.pieces ? speaker.pieces.route : routeOf(piece);
+        speaker.pieces = { last: id, route, told: false };
+        this.hearing(userId, 'sent');
+        this.upload(guildId, userId, piece, { earlyId: id, follows }).catch((e) => {
+            console.error('[VoiceManager] Could not send a piece of a turn:', e.message);
+        });
+    }
+
+    /** They went on: the last piece is not the end of the turn. */
+    morePieces(speaker) {
+        if (!speaker.pieces || speaker.pieces.told) return;
+        speaker.pieces.told = true;
+        this.settlePiece(speaker.pieces.last, 'more');
+    }
+
+    /** The turn going out in pieces will never be finished. */
+    dropPieces(speaker) {
+        if (!speaker.pieces) return;
+        const { last } = speaker.pieces;
+        speaker.pieces = null;
+        this.settlePiece(last, 'drop');
+    }
+
+    settlePiece(id, verdict) {
+        axios.post(`${this.apiBaseUrl}/voice/early`, { id, verdict }).catch((e) => {
+            console.error('[VoiceManager] /voice/early failed:', e.message);
+        });
+    }
+
+    async upload(guildId, userId, turn, { earlyId = null, follows = null } = {}) {
         const username = await this.displayNameOf(guildId, userId);
         const wav = pcmToWav(turn.pcm);
-
-        // something said over her that never took the floor is something she
-        // overheard, and overhearing must not start the clock on an answer
-        const route = turn.overheard && !turn.interrupted ? '/voice/transcript' : '/discord/audio';
-        console.log(`[VoiceManager] ${username}: ${turn.voicedMs}ms of speech -> ${route}`);
+        const route = routeOf(turn);
+        console.log(`[VoiceManager] ${username}: ${turn.voicedMs}ms of speech -> ${route}`
+            + `${earlyId ? ' (a piece)' : ''}${follows ? ' (the rest)' : ''}`);
 
         try {
             const form = this.speechForm(wav, guildId, userId, username);
             // how long ago they stopped: the brain's stopwatch starts there, not at the upload
             if (turn.lastVoiceAt) form.append('ended_ms_ago', String(Math.max(0, Date.now() - turn.lastVoiceAt)));
+            if (earlyId) form.append('early_id', earlyId);
+            if (follows) form.append('follows', follows);
             await axios.post(`${this.apiBaseUrl}${route}`, form, { headers: form.getHeaders() });
         } catch (error) {
             console.error(`[VoiceManager] ${route} failed:`, error.message);

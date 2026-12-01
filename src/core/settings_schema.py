@@ -203,6 +203,11 @@ DISCORD = Section(
         Setting("interrupt_threshold_ms", "Interrupt after", "int",
                 "How long someone must keep talking before she stops to listen.",
                 4000, minimum=200, maximum=10000),
+        Setting("early_stt_ms", "Start listening early", "int",
+                "How far into a pause what someone said starts being transcribed, "
+                "while the bot still waits to be sure they are done. 0 waits first; "
+                "-1 picks what measured best for your transcriber.",
+                -1, minimum=-1, maximum=500, restart=True),
         Setting("fill_silences", "Break silences", "bool",
                 "Whether she may speak into a quiet call without being asked. "
                 "She still decides there is something worth saying.",

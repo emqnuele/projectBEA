@@ -79,7 +79,7 @@ def _free_port() -> int:
 
 
 @contextlib.asynccontextmanager
-async def serving(monkeypatch, tmp_path, script: str = "", brain=None):
+async def serving(monkeypatch, tmp_path, script: str = "", brain=None, bot_env=None):
     """A live call: the brain's socket served here, the bot's half in node.
 
     `script` is somebody in the call talking, as "talk ms, pause ms, ...", and
@@ -95,7 +95,7 @@ async def serving(monkeypatch, tmp_path, script: str = "", brain=None):
     channel = VoiceChannel()
     surface = SimpleNamespace(channel=channel, transport=SimpleNamespace(api_token="tok"))
     stub = brain(channel) if brain is not None else SimpleNamespace()
-    stub.skill_registry = {"voice:discord": surface}
+    stub.skill_registry = {"voice:discord": getattr(stub, "voice", surface)}
     monkeypatch.setattr(voice_router, "get_brain", lambda: stub)
     app = FastAPI()
     app.include_router(voice_router.router)
@@ -105,7 +105,7 @@ async def serving(monkeypatch, tmp_path, script: str = "", brain=None):
     served = asyncio.create_task(server.serve())
 
     env = dict(os.environ, BRAIN_API_URL=f"http://127.0.0.1:{port}", API_TOKEN="tok",
-               BEA_DATA_DIR=str(tmp_path))
+               BEA_DATA_DIR=str(tmp_path), **(bot_env or {}))
     bot = subprocess.Popen(["node", "test/support/call.js", str(GAP_MS), script], cwd=BOT, env=env,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
@@ -316,3 +316,46 @@ async def test_the_real_bot_reports_the_first_sound_before_the_line_closes(call,
     assert reports[-1][2] == "done"
     assert avatar.shown[-1] == ("neutral", "listening"), "the face stayed on after the room heard the end"
     assert avatar.envelopes == [], "a reported line was mimed a second time"
+
+
+class PiecesBrain:
+    """The real route and the real joining, with a transcriber that says which half it heard."""
+
+    def __init__(self, channel):
+        from src.core.skills.voice.early import TurnPieces
+
+        halves = ["la prima metà", "e la seconda"]
+        self.stt = SimpleNamespace(transcribe=lambda path: halves.pop(0) if halves else "")
+        self.consciousness = object()
+        self.perceived = []
+        self.voice = SimpleNamespace(
+            channel=channel, transport=SimpleNamespace(api_token="tok"),
+            pieces=TurnPieces(), latency=None, transcribed=channel.transcribed,
+            perceive=lambda text, user, **kw: self.perceived.append(text))
+
+    def _surface(self, name):
+        return self.voice
+
+    async def process_discord_interaction(self, *args, **kwargs):
+        from src.core.brain import AIVtuberBrain
+
+        return await AIVtuberBrain.process_discord_interaction(self, *args, **kwargs)
+
+
+async def test_a_sentence_with_a_breath_reaches_her_whole_when_sent_in_pieces(monkeypatch, tmp_path):
+    """A breath shorter than the hangover, with early transcription on: each half
+    goes to be transcribed the moment its silence starts, and she hears the
+    sentence once, joined, only after the bot says it is over."""
+    heard = []
+    async with serving(monkeypatch, tmp_path, script="700,300,700", brain=PiecesBrain,
+                       bot_env={"EARLY_STT_MS": "150"}) as (call, brain):
+        call.on_hearing = lambda user, state: heard.append(state)
+        for _ in range(200):
+            if brain.perceived:
+                break
+            await asyncio.sleep(0.05)
+        await asyncio.sleep(0.5)
+
+    assert brain.perceived == ["la prima metà e la seconda"], brain.perceived
+    assert heard == ["start", "sent", "sent", "end"], heard
+    assert brain.voice.pieces.pending() == 0, "a piece of the turn was left behind"

@@ -37,6 +37,29 @@ def _dial_host(host: str) -> str:
     return host
 
 
+# how far into a silence a piece of a turn goes out, when left to the engine.
+# Local whisper transcribes one clip at a time, so a piece sent at every short
+# pause queues in front of the one that ends the turn: 300 ms beat waiting on
+# every percentile there, 150 did not. A remote transcriber takes them side by
+# side, and 150 is the better of the two (docs/performance.md#voice-turn).
+EARLY_STT_MS_LOCAL = 300
+EARLY_STT_MS_REMOTE = 150
+LOCAL_TRANSCRIBERS = ("faster_whisper",)
+
+
+def early_stt_ms(config) -> int:
+    """`skills.discord.early_stt_ms`, with -1 resolved for the transcriber in use."""
+    dcfg = (getattr(config, "skills", None) or {}).get("discord", {}) or {}
+    try:
+        chosen = int(dcfg.get("early_stt_ms", -1))
+    except (TypeError, ValueError):
+        chosen = -1
+    if chosen >= 0:
+        return chosen
+    local = str(getattr(config, "stt_provider", "") or "").lower() in LOCAL_TRANSCRIBERS
+    return EARLY_STT_MS_LOCAL if local else EARLY_STT_MS_REMOTE
+
+
 def effective_brain_api_url(config: BrainConfig, host: str, port: int) -> str:
     """The engine URL the bot should call, without writing anything down.
 
@@ -143,6 +166,7 @@ class DiscordTransport:
         env["ACCESS_MODE"] = str(dcfg.get("access_mode", "strict"))
         env["DUCK_THRESHOLD_MS"] = str(dcfg.get("duck_threshold_ms", 400))
         env["INTERRUPT_THRESHOLD_MS"] = str(dcfg.get("interrupt_threshold_ms", 4000))
+        env["EARLY_STT_MS"] = str(early_stt_ms(self.config))
         env["INVITE_MAX_AGE"] = str(dcfg.get("invite_max_age_seconds", 3600))
         env["INVITE_MAX_USES"] = str(dcfg.get("invite_max_uses", 1))
         return env

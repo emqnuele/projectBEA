@@ -1,0 +1,268 @@
+"""A turn from the call transcribed in pieces while the bot still decides whether it is over.
+
+The bot sends what was said since the last silence a moment into each one, and
+settles every piece once the hangover has decided: more follows, the turn ended
+on it, or the turn is dropped. The mind must hear a finished turn exactly once,
+as one line, and never an unfinished one.
+"""
+
+import asyncio
+from types import SimpleNamespace
+
+import pytest
+
+from src.core.skills.voice.early import DROP, END, MORE, TurnPieces
+from src.core.skills.voice.latency import STT, VoiceLatency
+
+# --- the pieces ------------------------------------------------------------------
+
+
+async def test_a_turn_in_one_piece_is_its_own_words():
+    pieces = TurnPieces()
+    pieces.begin("a", None)
+    pieces.heard("a", "ciao bea")
+    pieces.settle("a", END)
+    assert await pieces.finish("a", wait=True) == "ciao bea"
+    assert pieces.pending() == 0
+
+
+async def test_the_pieces_of_a_turn_are_joined_in_the_order_they_were_said():
+    pieces = TurnPieces()
+    pieces.begin("a", None)
+    pieces.begin("b", "a")
+    pieces.heard("b", "il server")
+    pieces.settle("a", MORE)
+    assert await pieces.finish("a", wait=True) is None
+    pieces.settle("b", END)
+    ending = asyncio.ensure_future(pieces.finish("b", wait=True))
+    await asyncio.sleep(0)
+    assert not ending.done(), "joined before the first piece was transcribed"
+    pieces.heard("a", "e poi")
+    assert await ending == "e poi il server"
+    assert pieces.pending() == 0
+
+
+async def test_a_piece_waits_for_its_verdict():
+    pieces = TurnPieces()
+    pieces.begin("a", None)
+    pieces.heard("a", "sì")
+    waiting = asyncio.ensure_future(pieces.finish("a", wait=True))
+    await asyncio.sleep(0)
+    assert not waiting.done()
+    pieces.settle("a", END)
+    assert await waiting == "sì"
+
+
+async def test_a_verdict_that_arrives_before_its_piece_is_kept_for_it():
+    pieces = TurnPieces()
+    pieces.settle("a", END)
+    pieces.begin("a", None)
+    pieces.heard("a", "sì")
+    assert await pieces.finish("a", wait=True) == "sì"
+
+
+async def test_the_rest_of_a_turn_ends_it_by_arriving():
+    pieces = TurnPieces()
+    pieces.begin("a", None)
+    pieces.heard("a", "allora")
+    pieces.settle("a", MORE)
+    await pieces.finish("a", wait=True)
+    pieces.begin("a+rest", "a")
+    pieces.heard("a+rest", "ascolta")
+    assert await pieces.finish("a+rest", wait=False) == "allora ascolta"
+
+
+async def test_a_dropped_turn_forgets_every_piece_of_it():
+    pieces = TurnPieces()
+    pieces.begin("a", None)
+    pieces.heard("a", "allora")
+    pieces.settle("a", MORE)
+    await pieces.finish("a", wait=True)
+    pieces.settle("a", DROP)
+    assert pieces.pending() == 0
+    assert pieces.counts[DROP] == 1
+
+
+async def test_a_piece_nobody_settles_drops_the_turn():
+    pieces = TurnPieces(patience=0.05)
+    pieces.begin("a", None)
+    pieces.heard("a", "sì")
+    assert await pieces.finish("a", wait=True) is None
+    assert pieces.pending() == 0
+
+
+async def test_a_piece_with_nothing_in_it_leaves_no_gap_in_the_line():
+    pieces = TurnPieces()
+    pieces.begin("a", None)
+    pieces.begin("b", "a")
+    pieces.heard("a", "[Unintelligible]")
+    pieces.heard("b", "ok")
+    pieces.settle("a", MORE)
+    await pieces.finish("a", wait=True)
+    pieces.settle("b", END)
+    assert await pieces.finish("b", wait=True) == "ok"
+
+
+def test_only_the_three_verdicts_are_taken():
+    with pytest.raises(ValueError):
+        TurnPieces().settle("a", "keep")
+
+
+# --- what the brain does with them -----------------------------------------------
+
+
+class VoiceStub:
+    def __init__(self):
+        self.log = []
+        self.pieces = TurnPieces()
+        self.latency = VoiceLatency()
+
+    def perceive(self, transcript, user, **kw):
+        self.log.append(("perceive", transcript))
+
+    def transcribed(self, user_id):
+        self.log.append(("transcribed", user_id))
+
+
+class BrainStub:
+    def __init__(self, heard=("e poi il server",)):
+        said = list(heard)
+        self.stt = SimpleNamespace(transcribe=lambda path: said.pop(0))
+        self.consciousness = object()
+        self.voice = VoiceStub()
+
+    def _surface(self, name):
+        return self.voice if name == "voice:discord" else None
+
+
+async def _interaction(brain, early_id, follows=None):
+    from src.core.brain import AIVtuberBrain
+
+    return await AIVtuberBrain.process_discord_interaction(
+        brain, "clip.wav", "guest", user_id="u", ended_ms_ago=150, early_id=early_id,
+        follows=follows)
+
+
+async def test_a_turn_sent_early_is_perceived_once_the_bot_says_it_ended():
+    brain = BrainStub()
+    turn = asyncio.ensure_future(_interaction(brain, "t1"))
+    await asyncio.sleep(0.05)
+    assert brain.voice.log == [], "perceived before the bot knew they were done"
+    brain.voice.pieces.settle("t1", END)
+    assert await turn == "e poi il server"
+    assert brain.voice.log == [("perceive", "e poi il server"), ("transcribed", "u")]
+
+
+async def test_a_turn_in_two_pieces_reaches_her_as_one_line():
+    brain = BrainStub(heard=("e poi", "il server"))
+    brain.voice.pieces.settle("t1", MORE)
+    assert await _interaction(brain, "t1") == ""
+    brain.voice.pieces.settle("t2", END)
+    assert await _interaction(brain, "t2", follows="t1") == "e poi il server"
+    perceived = [entry for entry in brain.voice.log if entry[0] == "perceive"]
+    assert perceived == [("perceive", "e poi il server")], "a breath split her line in two"
+    # every piece released the floor it held
+    assert brain.voice.log.count(("transcribed", "u")) == 2
+
+
+async def test_a_piece_they_went_on_after_leaves_the_clock_of_the_next_running():
+    brain = BrainStub(heard=("e poi", "il server"))
+    first = asyncio.ensure_future(_interaction(brain, "t1"))
+    await asyncio.sleep(0.05)
+    # the next piece arrived while the first waited for its verdict
+    brain.voice.pieces.settle("t2", END)
+    second = asyncio.ensure_future(_interaction(brain, "t2", follows="t1"))
+    await asyncio.sleep(0.05)
+    clock = brain.voice.latency.turn
+    brain.voice.pieces.settle("t1", MORE)
+    await first
+    assert await second == "e poi il server"
+    assert brain.voice.latency.turn is clock, "the first piece stopped the clock of the next"
+    assert STT in clock.stages
+
+
+async def test_a_turn_not_sent_early_is_perceived_as_it_always_was():
+    brain = BrainStub()
+    assert await _interaction(brain, None) == "e poi il server"
+    assert brain.voice.log[0] == ("perceive", "e poi il server")
+
+
+async def test_a_dropped_turn_never_reaches_her():
+    brain = BrainStub()
+    brain.voice.pieces.settle("t1", DROP)
+    assert await _interaction(brain, "t1") == ""
+    assert brain.voice.log == [("transcribed", "u")]
+
+
+# --- the route the bot settles them on ----------------------------------------------
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from src.core import config as config_module
+    from src.core.config import BrainConfig
+    from src.web import deps
+    from src.web.app import app
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(config_module, "CONFIG_FILE", "config.json")
+    voice = SimpleNamespace(pieces=TurnPieces())
+    stub = SimpleNamespace(config=BrainConfig(), stt=None,
+                           skill_registry={"voice:discord": voice})
+    previous = deps.brain_instance
+    deps.brain_instance = stub
+    try:
+        yield TestClient(app, raise_server_exceptions=False), voice
+    finally:
+        deps.brain_instance = previous
+
+
+def test_the_bot_settles_a_piece_over_http(client):
+    http, voice = client
+    assert http.post("/voice/early", json={"id": "t1", "verdict": "end"}).status_code == 200
+    assert voice.pieces._settled["t1"][0] == END
+
+
+def test_a_verdict_that_is_not_one_is_refused(client):
+    http, _ = client
+    assert http.post("/voice/early", json={"id": "t1", "verdict": "keep"}).status_code == 422
+
+
+def test_a_verdict_with_no_call_to_settle_it_in_is_refused(client):
+    from src.web import deps
+
+    http, _ = client
+    deps.brain_instance.skill_registry = None
+    assert http.post("/voice/early", json={"id": "t1", "verdict": "end"}).status_code == 409
+
+
+# --- what the bot is started with -----------------------------------------------
+
+
+def _transport(stt_provider, early=None):
+    from src.core.config import BrainConfig
+    from src.core.skills.voice.transport import DiscordTransport
+
+    config = BrainConfig()
+    config.stt_provider = stt_provider
+    if early is not None:
+        config.skills["discord"]["early_stt_ms"] = early
+    return DiscordTransport(config).subprocess_env("t")["EARLY_STT_MS"]
+
+
+def test_local_whisper_waits_out_a_short_pause_before_sending_a_piece():
+    assert _transport("faster_whisper") == "300"
+
+
+def test_a_remote_transcriber_gets_its_pieces_sooner():
+    assert _transport("openrouter") == "150"
+
+
+def test_a_chosen_value_wins_over_the_transcriber():
+    assert _transport("faster_whisper", early=200) == "200"
+
+
+def test_early_transcription_can_be_switched_off():
+    assert _transport("openrouter", early=0) == "0"
