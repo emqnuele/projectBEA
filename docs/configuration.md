@@ -297,6 +297,11 @@ rate limits and fall back down the list on failure.
 | `mind` | the consciousness | **must support tool calling** |
 | `background` | diary, dreamer, profiler | anything |
 
+| Key | Default | What it does |
+|---|---|---|
+| `reasoning` | `"off"` | How much the model thinks before it answers: `off`, `low`, `medium`, `high`, or `auto` for each model's own default. Off is what keeps a voice reply quick |
+| `openrouter_sort` | `"latency"` | Which host OpenRouter routes a request to when several serve the same model: `latency`, `throughput`, `price`, or `default` for OpenRouter's default balancing (by price). Measured on `deepseek/deepseek-v4-flash`: the median first token is the same, the slowest tenth roughly halves with `latency` (`tools/llm_ttft.py`). A faster host can cost a little more per token |
+
 An empty pool falls back to `llm_provider` + `<provider>_model`, so a
 pre-pool config keeps working. If a role ends up with no usable client the
 engine refuses to start and says which key is missing.

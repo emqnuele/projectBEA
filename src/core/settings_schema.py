@@ -147,6 +147,7 @@ def _bounded(setting: Setting, value):
 # --- the schema -------------------------------------------------------------
 
 _REASONING = ("off", "low", "medium", "high", "auto")
+_OPENROUTER_SORT = ("latency", "throughput", "price", "default")
 
 TELEGRAM = Section(
     key="telegram", label="Telegram", scope="skills", toggleable=True,
@@ -449,6 +450,10 @@ MODELS = Section(
                 "Off is what makes her quick enough for a voice call. Auto leaves each "
                 "model's default alone.",
                 "off", options=_REASONING, restart=True),
+        Setting("openrouter_sort", "OpenRouter host", "select",
+                "Which host OpenRouter picks for a model. Latency keeps her slowest "
+                "answers short; default is OpenRouter's own choice, by price.",
+                "latency", options=_OPENROUTER_SORT, restart=True),
     ],
 )
 

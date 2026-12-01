@@ -357,6 +357,9 @@ class BrainConfig:
         "mind": [],
         "background": [],
         "reasoning": "off",   # off | low | medium | high | auto
+        # which openrouter host serves the request: "default" leaves openrouter's own
+        # price balancing, latency halved the slow tail of the first token
+        "openrouter_sort": "latency",   # latency | throughput | price | default
     })
 
     # a day, not an event loop: when she starts something on her own, and when
