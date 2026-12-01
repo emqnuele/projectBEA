@@ -174,12 +174,12 @@ def cer(reference: str, heard: str) -> float:
 # --- the run ------------------------------------------------------------------
 
 
-def load(model: str, threads: int, root: str):
+def load(model: str, threads: int, root: str, compute: str = "int8"):
     from faster_whisper import WhisperModel
 
     from src.modules.STT.faster_whisper_stt import normalize_model
 
-    return WhisperModel(normalize_model(model), device="cpu", compute_type="int8",
+    return WhisperModel(normalize_model(model), device="cpu", compute_type=compute,
                         cpu_threads=threads, num_workers=1, download_root=root)
 
 
@@ -221,6 +221,7 @@ async def main() -> int:
     parser.add_argument("--root", default="data/models/whisper")
     parser.add_argument("--cache", default="data/vad_bench/tts")
     parser.add_argument("--decodes", default="engine", help=f"any of {','.join(DECODES)}")
+    parser.add_argument("--computes", default="int8", help="ctranslate2 precisions, e.g. int8,float32")
     parser.add_argument("--pins", default="auto,pinned", help="auto, pinned, or both")
     parser.add_argument("--json", default="", help="write every row here")
     parser.add_argument("--verbose", action="store_true", help="print every transcript")
@@ -244,13 +245,13 @@ async def main() -> int:
                 clips[spoken].append((line, name, condition(audio, name, rng)))
 
     every: List[dict] = []
-    header = (f"{'model':<8}{'thr':>4}  {'decode':<13}{'spoken':<6}{'pin':<6}{'condition':<11}"
+    header = (f"{'model':<8}{'thr':>4}  {'compute':<9}{'decode':<13}{'spoken':<6}{'pin':<6}{'condition':<11}"
               f"{'lang ok':>8}{'p>=.85':>8}{'cer':>7}{'p50 ms':>8}{'max ms':>8}")
     print(header)
     print("-" * len(header))
-    for model_name in _csv(args.models):
+    for model_name, compute in [(m, c) for m in _csv(args.models) for c in _csv(args.computes)]:
         for thread_count in threads:
-            model = load(model_name, thread_count, args.root)
+            model = load(model_name, thread_count, args.root, compute)
             # the first decode pays for allocations nothing after it does
             run_one(model, np.zeros(RATE, dtype=np.float32), None)
             for decode, spoken, pin in [(d, lang, p) for d in _csv(args.decodes)
@@ -265,7 +266,7 @@ async def main() -> int:
                             continue
                         row = run_one(model, audio, pin, decode)
                         row.update({"model": model_name, "threads": thread_count,
-                                    "decode": decode,
+                                    "decode": decode, "compute": compute,
                                     "spoken": spoken, "pin": pin or "auto",
                                     "condition": cond, "line": line,
                                     "seconds": len(audio) / RATE,
@@ -276,7 +277,7 @@ async def main() -> int:
                                   f"p={row['p']:.2f} {line!r} -> {row['text']!r}")
                     every += rows
                     s = summarize(rows, spoken)
-                    print(f"{model_name:<8}{thread_count:>4}  {decode:<13}{spoken:<6}{pin or 'auto':<6}"
+                    print(f"{model_name:<8}{thread_count:>4}  {compute:<9}{decode:<13}{spoken:<6}{pin or 'auto':<6}"
                           f"{name:<11}{s['lang_ok']:>8.0%}{s['confident']:>8.0%}"
                           f"{s['cer']:>7.2f}{s['ms_p50']:>8.0f}{s['ms_max']:>8.0f}")
             del model
