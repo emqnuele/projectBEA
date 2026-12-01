@@ -70,6 +70,8 @@ class ServerPolicy:
     public_url: str = ""
     trusted_proxies: Tuple[Network, ...] = ()
     allowed_hosts: frozenset = frozenset()
+    # whether the update button may run code on this machine while sign-in is on
+    remote_update: bool = False
     extra_origins: Tuple[str, ...] = ()
     warnings: Tuple[str, ...] = ()
 
@@ -215,8 +217,12 @@ def resolve(block: Mapping[str, Any], env: Mapping[str, str], host: str, port: i
     if required and any(not origin.startswith("https://") for origin in extra):
         raise StartupRefused("With sign-in on, BEA_ALLOWED_ORIGINS entries must be https.")
 
+    remote = env.get("BEA_ALLOW_REMOTE_UPDATE", "").strip()
+    if remote not in ("", "0", "1"):
+        raise StartupRefused("BEA_ALLOW_REMOTE_UPDATE takes 1 or nothing.")
+
     return ServerPolicy(
-        auth_required=required, bind=host, port=int(port), public_url=public_url,
+        auth_required=required, remote_update=remote == "1", bind=host, port=int(port), public_url=public_url,
         trusted_proxies=tuple(networks), allowed_hosts=names, extra_origins=extra,
         warnings=tuple(warnings),
     )
