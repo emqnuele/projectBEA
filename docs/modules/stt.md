@@ -77,7 +77,7 @@ Discord call with people who did not agree to be sent anywhere.
 | Field | Default | What it does |
 |---|---|---|
 | `faster_whisper_device` | `"auto"` | `auto`, `cpu` or `cuda`. Auto takes the GPU when there is one |
-| `faster_whisper_compute_type` | `"auto"` | Auto is `int8` on a CPU and `float16` on a GPU. `int8_float16` and `float32` also work |
+| `faster_whisper_compute_type` | `"auto"` | Auto is `float16` on a GPU, `float32` on an Apple Silicon Mac (faster there than `int8`, about 500 MB more memory), `int8` on other CPUs. `int8_float16` also works |
 | `faster_whisper_download_root` | `"data/models/whisper"` | Where the weights are cached. Gitignored |
 | `faster_whisper_vad` | `true` | Drops silence before transcribing. Whisper invents words for silence, so leave it on |
 

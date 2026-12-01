@@ -224,6 +224,22 @@ token of the tool call:
 The median does not move; the slowest tenth halves. A second run of 8 rounds
 agreed (p90 1836 by price, 1521 by latency). `latency` is the default.
 
+**Full precision whisper on Apple Silicon.** `auto` used to mean int8 on any
+CPU. On an M5 (`tools/stt_bench.py --computes`, `small`, italian pinned), full
+precision transcribes faster at the same error rate:
+
+| `faster_whisper_compute_type` | clean p50 | fan p50 | far p50 | cer | model memory |
+|---|---|---|---|---|---|
+| `int8` | 1365 | 1124 | 1575 | 0.01–0.02 | +796 MB |
+| `float32` | 893 | 1016 | 949 | 0.01–0.06 | +1300 MB |
+| `int8_float32` | 1095 | 1100 | 1124 | 0.01–0.02 | |
+
+In the call (`--stt real`, 16 turns) the transcription stage went from 936 to
+839 ms p50 and first sound from 3634 / 4278 to 3530 / 3815 (p50 / p95). The
+worst turn is the english one above in both runs, missed once and late once.
+`auto` is now float32 on an Apple Silicon Mac, int8 on every other CPU, and
+`int8` still saves the memory for whoever needs it.
+
 ### Rejected, with numbers
 
 **Retracting an early turn.** The first version of early transcription sent

@@ -86,7 +86,21 @@ def test_a_language_whisper_does_not_know_becomes_detection():
 # --- how it runs -----------------------------------------------------------
 
 
-def test_auto_means_int8_on_a_cpu_and_float16_on_a_gpu(tmp_path, monkeypatch, loaded):
+@pytest.fixture
+def machine(monkeypatch):
+    """Pretends to be another computer, for the precision auto picks."""
+    import platform
+
+    def pretend(system: str, arch: str) -> None:
+        monkeypatch.setattr(sys, "platform", system)
+        monkeypatch.setattr(platform, "machine", lambda: arch)
+
+    return pretend
+
+
+def test_auto_means_int8_on_a_cpu_and_float16_on_a_gpu(tmp_path, monkeypatch, loaded,
+                                                       machine):
+    machine("linux", "x86_64")
     FasterWhisperSTT(config(tmp_path, monkeypatch, stt_model="base"))
     # model constructions only: the boot probe transcribes, it never rebuilds
     builds = [call for call in loaded if "name" in call]
@@ -96,6 +110,27 @@ def test_auto_means_int8_on_a_cpu_and_float16_on_a_gpu(tmp_path, monkeypatch, lo
                             faster_whisper_device="cuda"))
     builds = [call for call in loaded if "name" in call]
     assert builds[1]["compute_type"] == "float16"
+
+
+def test_auto_means_full_precision_on_apple_silicon(tmp_path, monkeypatch, loaded, machine):
+    """Measured faster there than int8, at the same error rate."""
+    machine("darwin", "arm64")
+    stt = FasterWhisperSTT(config(tmp_path, monkeypatch, stt_model="base"))
+    assert (stt.device, stt.compute_type) == ("cpu", "float32")
+
+
+def test_an_intel_mac_keeps_int8(tmp_path, monkeypatch, loaded, machine):
+    machine("darwin", "x86_64")
+    stt = FasterWhisperSTT(config(tmp_path, monkeypatch, stt_model="base"))
+    assert stt.compute_type == "int8"
+
+
+def test_int8_can_still_be_chosen_on_apple_silicon_to_save_memory(tmp_path, monkeypatch,
+                                                                  loaded, machine):
+    machine("darwin", "arm64")
+    stt = FasterWhisperSTT(config(tmp_path, monkeypatch, stt_model="base",
+                                  faster_whisper_compute_type="int8"))
+    assert stt.compute_type == "int8"
 
 
 def test_a_chosen_precision_is_not_second_guessed(tmp_path, monkeypatch, loaded):

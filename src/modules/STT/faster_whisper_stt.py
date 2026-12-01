@@ -7,6 +7,7 @@ model, and a CPU that is busy while she listens.
 """
 
 import os
+import platform
 import sys
 import threading
 from contextlib import contextmanager
@@ -212,9 +213,14 @@ def _resolve_device(config: BrainConfig) -> tuple:
         device = "cuda" if _cuda_count() > 0 else "cpu"
     if want_compute != "auto":
         return device, want_compute
-    # ctranslate2's own `default` keeps full precision, several times slower
-    # on a cpu for no accuracy anyone can hear
-    return device, "float16" if device == "cuda" else "int8"
+    if device == "cuda":
+        return device, "float16"
+    # measured: full precision transcribes faster than int8 on apple silicon
+    return device, "float32" if _apple_silicon() else "int8"
+
+
+def _apple_silicon() -> bool:
+    return sys.platform == "darwin" and platform.machine() == "arm64"
 
 
 def _cuda_count() -> int:
