@@ -1,0 +1,190 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowDown, Check, Copy } from 'lucide-react';
+import { cn } from '../lib/cn';
+import { clockTime } from '../lib/format';
+import { EmptyState, Spinner } from '../components/ui/feedback';
+import { cutParts } from './talk';
+
+const OPENERS = [
+    'What are you doing right now?',
+    'Who have you been talking to today?',
+    'What do you want to do on stream?',
+];
+
+const NEAR_BOTTOM = 120;
+
+export default function Transcript({ items, loaded, name, thinking, onOpener, onRetry }) {
+    const scroller = useRef(null);
+    const [pinned, setPinned] = useState(true);
+
+    useEffect(() => {
+        // streamed words arrive many times a second, so no smooth scrolling here
+        if (pinned && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+    }, [items, thinking, pinned]);
+
+    const onScroll = () => {
+        const node = scroller.current;
+        setPinned(node.scrollHeight - node.scrollTop - node.clientHeight < NEAR_BOTTOM);
+    };
+
+    const waitingOnHer = thinking && items[items.length - 1]?.who === 'you';
+
+    return (
+        <div className="relative min-h-0 flex-1">
+            <div ref={scroller} onScroll={onScroll} className="h-full overflow-y-auto px-3 py-4 sm:px-4">
+                {!loaded && <div className="flex justify-center py-10"><Spinner /></div>}
+
+                {loaded && items.length === 0 && (
+                    <EmptyState
+                        title="Nothing said yet"
+                        className="py-8"
+                        action={(
+                            <div className="flex flex-col items-stretch gap-2">
+                                {OPENERS.map((opener) => (
+                                    <button
+                                        key={opener}
+                                        onClick={() => onOpener(opener)}
+                                        className="rounded-b2 border border-line px-3 py-2 text-xs text-dim transition-colors hover:border-line-strong hover:text-text"
+                                    >
+                                        {opener}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
+                    >
+                        This is your private line to {name}. Type, or hold the microphone.
+                    </EmptyState>
+                )}
+
+                <ol className="flex flex-col gap-3" aria-live="polite" aria-relevant="additions">
+                    {items.map((item, index) => {
+                        const before = items[index - 1];
+                        const newSitting = item.sessionId && before?.sessionId && item.sessionId !== before.sessionId;
+                        return (
+                            <React.Fragment key={item.key}>
+                                {newSitting && (
+                                    <li className="flex items-center gap-3 py-1 text-[11px] text-faint">
+                                        <span className="h-px flex-1 bg-line" />
+                                        New conversation
+                                        <span className="h-px flex-1 bg-line" />
+                                    </li>
+                                )}
+                                <li className={cn('flex flex-col', item.who === 'you' ? 'items-end' : item.who === 'her' ? 'items-start' : 'items-center')}>
+                                    {item.who === 'note'
+                                        ? <Note item={item} name={name} />
+                                        : <Bubble item={item} name={name} onRetry={onRetry} />}
+                                </li>
+                            </React.Fragment>
+                        );
+                    })}
+                </ol>
+
+                {waitingOnHer && (
+                    <p role="status" className="mt-3 flex items-end gap-[3px] px-1" aria-label={`${name} is thinking`}>
+                        {[0, 1, 2].map((i) => (
+                            <span
+                                key={i}
+                                className="h-3 w-[3px] origin-bottom rounded-full"
+                                style={{ background: 'var(--flux-think)', animation: `bea-bar 1s ease-in-out ${i * 0.14}s infinite` }}
+                            />
+                        ))}
+                    </p>
+                )}
+            </div>
+
+            {!pinned && (
+                <button
+                    onClick={() => setPinned(true)}
+                    className="glass-quiet absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-dim"
+                >
+                    <ArrowDown size={12} /> Jump to the latest
+                </button>
+            )}
+        </div>
+    );
+}
+
+function Note({ item, name }) {
+    if (item.kind === 'trouble') {
+        return (
+            <p
+                className="w-full rounded-b2 border px-3 py-2 text-[12px]"
+                style={{ color: 'var(--flux-err)', borderColor: 'color-mix(in srgb, var(--flux-err) 34%, transparent)' }}
+            >
+                {item.text}{' '}
+                <Link to="/dashboard/maintenance" className="font-semibold underline underline-offset-2">Check the engine</Link>
+            </p>
+        );
+    }
+    return (
+        <p className="rounded-full border border-line px-3 py-1 text-[11px] text-faint">
+            {item.kind === 'asleep' ? `${name} is asleep and did not hear that.`
+                : item.kind === 'silence' ? `${name} heard it and chose not to answer.`
+                    : item.text}
+        </p>
+    );
+}
+
+function Bubble({ item, name, onRetry }) {
+    const [copied, setCopied] = useState(false);
+    const mine = item.who === 'you';
+    const failed = item.phase === 'failed';
+    const cut = item.phase === 'cut' ? cutParts(item) : null;
+
+    const copy = async () => {
+        await navigator.clipboard?.writeText(item.text || '');
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1600);
+    };
+
+    return (
+        <div className={cn('group flex max-w-[88%] flex-col gap-1', mine ? 'items-end' : 'items-start')}>
+            <div
+                className={cn(
+                    'rounded-b3 px-3.5 py-2 text-[13.5px] leading-relaxed',
+                    mine ? 'rounded-br-md bg-text text-bg' : 'rounded-bl-md border border-line bg-fill-2 text-text',
+                    (item.phase === 'sending' || item.phase === 'transcribing') && 'opacity-60',
+                )}
+                style={failed ? { background: 'color-mix(in srgb, var(--flux-err) 12%, transparent)', color: 'var(--flux-err)' } : undefined}
+            >
+                <p className="whitespace-pre-wrap break-words">
+                    {item.phase === 'transcribing' ? 'Writing down what you said'
+                        : cut ? <>{cut.heard}<span className="text-faint">{cut.unheard}</span></>
+                            : item.text}
+                    {item.phase === 'writing' && (
+                        <span aria-hidden="true" className="ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] animate-pulse bg-current" />
+                    )}
+                </p>
+            </div>
+
+            <div className={cn('flex items-center gap-2 px-1 text-[10.5px] text-faint', mine && 'flex-row-reverse')}>
+                {failed && (
+                    <>
+                        <span style={{ color: 'var(--flux-err)' }}>Not sent: {item.error}</span>
+                        {item.text && <button onClick={() => onRetry(item.text)} className="font-semibold text-text">Try again</button>}
+                    </>
+                )}
+                {cut && <span>Cut off here. The faded part was not heard.</span>}
+                {item.voiced === false && (
+                    <span>
+                        No sound came out. <Link to="/dashboard/settings/voice" className="underline underline-offset-2">Check {name}&apos;s voice</Link>
+                    </span>
+                )}
+                <span className="tnum opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+                    {clockTime(item.ts)}
+                    {item.mood ? `, ${item.mood}` : ''}
+                </span>
+                {item.text && !failed && (
+                    <button
+                        onClick={copy}
+                        aria-label="Copy this message"
+                        className="opacity-0 transition-opacity hover:text-text focus-visible:opacity-100 group-hover:opacity-100"
+                    >
+                        {copied ? <Check size={11} /> : <Copy size={11} />}
+                    </button>
+                )}
+            </div>
+        </div>
+    );
+}

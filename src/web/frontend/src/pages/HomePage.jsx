@@ -113,7 +113,7 @@ export default function HomePage() {
                                 {isSleeping ? 'Wake her up' : 'Sleep and consolidate'}
                             </Button>
                             <Link
-                                to="/dashboard/chat"
+                                to="/dashboard/companion"
                                 className="inline-flex h-8 items-center gap-1.5 rounded-b1 px-3 text-xs font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
                             >
                                 Talk to her <ArrowUpRight size={13} />

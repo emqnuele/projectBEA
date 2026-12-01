@@ -49,7 +49,7 @@ export function CommandPalette({ open, onClose }) {
                 run: async () => {
                     await api.createSession();
                     await refreshOverview();
-                    navigate('/dashboard/chat');
+                    navigate('/dashboard/companion');
                     toast.success('New conversation started');
                 },
             },

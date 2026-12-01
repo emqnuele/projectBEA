@@ -1,0 +1,198 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { MessageSquarePlus, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { api } from '../api';
+import { cn } from '../lib/cn';
+import { useBrain } from '../state/BrainProvider';
+import { useDialog } from '../state/DialogProvider';
+import { useToast } from '../state/ToastProvider';
+import { useVoice } from '../state/VoiceProvider';
+import { Glass } from '../components/glass/Glass';
+import { Button, IconButton } from '../components/ui/controls';
+import Composer from '../companion/Composer';
+import Room from '../companion/Room';
+import Transcript from '../companion/Transcript';
+import { isPageKey } from '../companion/keys';
+import { presenceOf } from '../companion/presence';
+import { useMic } from '../companion/useMic';
+import { useTalk } from '../companion/useTalk';
+
+/** Whether the machine the engine runs on has anything to play through. */
+function useNoSpeakers() {
+    const [none, setNone] = useState(false);
+    useEffect(() => {
+        let current = true;
+        api.audioDevices()
+            .then((devices) => { if (current) setNone(Array.isArray(devices) && devices.length === 0); })
+            .catch(() => {});
+        return () => { current = false; };
+    }, []);
+    return none;
+}
+
+export default function CompanionPage() {
+    const { name, status, connection, isSpeaking, isSleeping, interrupt, toggleSleep, overview, refreshOverview } = useBrain();
+    const voice = useVoice();
+    const toast = useToast();
+    const dialog = useDialog();
+    const { items, loaded, waiting, send, sendTake } = useTalk();
+    const noSpeakers = useNoSpeakers();
+
+    const [text, setText] = useState('');
+    const [conversationShown, setConversationShown] = useState(true);
+    const [typing, setTyping] = useState(false);
+    const field = useRef(null);
+
+    const speaking = isSpeaking || voice.playing;
+    const stop = useCallback(
+        () => interrupt().catch((e) => toast.error(`Could not stop ${name}`, e.message)),
+        [interrupt, toast, name],
+    );
+    const mic = useMic({ onTake: sendTake, speaking, onInterrupt: stop });
+
+    const presence = presenceOf({
+        offline: connection === 'offline',
+        asleep: isSleeping,
+        hearing: mic.hearing,
+        speaking,
+        thinking: waiting,
+        handsFree: mic.handsFree,
+    });
+
+    const submit = () => {
+        const message = text.trim();
+        if (!message) return;
+        setText('');
+        send(message);
+    };
+
+    const { press, release, cancel, blocked, handsFree } = mic;
+    useEffect(() => {
+        const down = (event) => {
+            if (event.key === 'Escape' && speaking && !event.defaultPrevented) stop();
+            if (event.code !== 'Space' || blocked || handsFree || !isPageKey(event.target)) return;
+            event.preventDefault();
+            if (!event.repeat) press();
+        };
+        const up = (event) => {
+            if (event.code === 'Space' && isPageKey(event.target)) release();
+        };
+        window.addEventListener('keydown', down);
+        window.addEventListener('keyup', up);
+        // a window that loses focus never hears the key come back up
+        window.addEventListener('blur', cancel);
+        return () => {
+            window.removeEventListener('keydown', down);
+            window.removeEventListener('keyup', up);
+            window.removeEventListener('blur', cancel);
+        };
+    }, [press, release, cancel, blocked, handsFree, speaking, stop]);
+
+    const newConversation = async () => {
+        const ok = await dialog.confirm({
+            title: 'Start a new conversation?',
+            message: `The current one is saved and closed. ${name} keeps what was learned from it.`,
+            confirmLabel: 'Start new',
+        });
+        if (!ok) return;
+        try {
+            await api.createSession();
+            await refreshOverview();
+        } catch (e) {
+            toast.error('Could not start a conversation', e.message);
+        }
+    };
+
+    const inCall = status?.voice?.output === 'call';
+
+    return (
+        <div className="flex h-full flex-col gap-2.5 lg:flex-row">
+            <Room
+                name={name}
+                presence={presence}
+                voice={voice}
+                onClaim={() => voice.claim().catch((e) => toast.error('Could not start audio', e.message))}
+                compact={typing && conversationShown}
+                className={cn(
+                    'shrink-0 transition-[height] duration-300 lg:h-full lg:min-w-0 lg:flex-1',
+                    !conversationShown ? 'flex-1' : typing ? 'h-28' : 'h-[40dvh]',
+                )}
+            />
+
+            <Glass
+                quiet
+                className={cn(
+                    'flex min-h-0 flex-col overflow-hidden rounded-b4',
+                    conversationShown ? 'flex-1 lg:w-[26rem] lg:flex-none xl:w-[30rem]' : 'shrink-0 lg:max-w-xs lg:self-start',
+                )}
+            >
+                <header className="flex shrink-0 items-center gap-2 border-b border-line py-1.5 pl-4 pr-2">
+                    <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold">
+                        {overview?.session?.title || 'This conversation'}
+                    </h2>
+                    <IconButton label="New conversation" onClick={newConversation}>
+                        <MessageSquarePlus size={16} />
+                    </IconButton>
+                    <IconButton
+                        label={conversationShown ? `Just ${name}: hide the conversation` : 'Show the conversation'}
+                        aria-pressed={!conversationShown}
+                        onClick={() => setConversationShown((v) => !v)}
+                    >
+                        {conversationShown ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
+                    </IconButton>
+                </header>
+
+                {isSleeping && (
+                    <Notice>
+                        <span className="flex-1">{name} is asleep and will not answer.</span>
+                        <Button size="sm" variant="outline" onClick={() => toggleSleep().catch((e) => toast.error(`Could not wake ${name}`, e.message))}>
+                            Wake {name}
+                        </Button>
+                    </Notice>
+                )}
+                {inCall && <Notice>{name} is in a Discord call, so you hear {name} there.</Notice>}
+                {noSpeakers && voice.status === 'off' && !inCall && (
+                    <Notice>
+                        The engine has no speakers. Press “Hear her here” to hear {name} in this window.
+                    </Notice>
+                )}
+
+                {conversationShown && (
+                    <>
+                        <Transcript
+                            items={items}
+                            loaded={loaded}
+                            name={name}
+                            thinking={waiting}
+                            onOpener={(opener) => { setText(opener); field.current?.focus(); }}
+                            onRetry={send}
+                        />
+                        <Composer
+                            value={text}
+                            onChange={setText}
+                            onSend={submit}
+                            name={name}
+                            textareaRef={field}
+                            mic={mic}
+                            speaking={speaking}
+                            onStop={stop}
+                            onFocusChange={setTyping}
+                        />
+                        <p className="hidden px-4 pb-2 text-[11px] text-faint lg:block">
+                            Enter sends, Shift and Enter starts a line, Escape stops {name}.{' '}
+                            <Link to="/dashboard/settings/hearing" className="underline underline-offset-2">Microphone trouble?</Link>
+                        </p>
+                    </>
+                )}
+            </Glass>
+        </div>
+    );
+}
+
+function Notice({ children }) {
+    return (
+        <div role="status" className="flex shrink-0 items-center gap-2 border-b border-line bg-fill px-4 py-2 text-[12px] text-dim">
+            {children}
+        </div>
+    );
+}

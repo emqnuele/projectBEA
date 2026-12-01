@@ -4,7 +4,7 @@ import {
 
 export const NAV = [
     { to: '/dashboard', end: true, label: 'Overview', icon: Gauge, hint: 'Everything at a glance' },
-    { to: '/dashboard/chat', label: 'Talk', icon: MessageSquare, hint: 'Your own conversation with her' },
+    { to: '/dashboard/companion', label: 'Companion', icon: MessageSquare, hint: 'See her, hear her, talk to her' },
     { to: '/dashboard/plan', label: 'Today', icon: ListChecks, hint: "The stream's objectives" },
     { to: '/dashboard/activity', label: 'Activity', icon: Activity, hint: 'What she is perceiving and doing' },
     { to: '/dashboard/memory', label: 'Memory', icon: Users, hint: 'Who she knows and what she remembers' },

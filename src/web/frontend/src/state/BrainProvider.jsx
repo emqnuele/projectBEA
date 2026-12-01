@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { API_BASE, api } from '../api';
+import { api, openEvents } from '../api';
 
 const BrainContext = createContext(null);
 
@@ -37,6 +37,15 @@ export function BrainProvider({ children }) {
     const [now, setNow] = useState(() => Date.now() / 1000);
 
     const seen = useRef(new Set());
+    // her words arrive on the same stream; whoever shows a conversation listens here
+    const talkListeners = useRef(new Set());
+    // how many times the stream has opened: what was said while it was down is in history
+    const [streamOpened, setStreamOpened] = useState(0);
+
+    const subscribeTalk = useCallback((listener) => {
+        talkListeners.current.add(listener);
+        return () => talkListeners.current.delete(listener);
+    }, []);
 
     const pushEvent = useCallback((event) => {
         if (!event || seen.current.has(event.id)) return;
@@ -57,8 +66,7 @@ export function BrainProvider({ children }) {
             if (pollTimer) return;
             const tick = async () => {
                 try {
-                    const res = await fetch(`${API_BASE}/events?limit=${EVENT_LIMIT}`);
-                    if (res.ok) (await res.json()).forEach(pushEvent);
+                    (await api.events(EVENT_LIMIT)).forEach(pushEvent);
                 } catch { /* the connection banner already says it */ }
             };
             tick();
@@ -66,9 +74,16 @@ export function BrainProvider({ children }) {
         };
 
         try {
-            source = new EventSource(`${API_BASE}/events/stream?backlog=200`);
-            source.onopen = () => setStreaming(true);
+            source = openEvents('/events/stream?backlog=200');
+            source.onopen = () => {
+                setStreaming(true);
+                setStreamOpened((n) => n + 1);
+            };
             source.onmessage = (message) => pushEvent(JSON.parse(message.data));
+            source.addEventListener('talk', (message) => {
+                const event = JSON.parse(message.data);
+                talkListeners.current.forEach((listener) => listener(event));
+            });
             source.onerror = () => {
                 setStreaming(false);
                 // EventSource retries by itself; only fall back if it never opened
@@ -151,6 +166,8 @@ export function BrainProvider({ children }) {
         persona,
         name: persona?.name || 'Bea',
         refreshPersona,
+        subscribeTalk,
+        streamOpened,
         isSpeaking: Boolean(status?.is_speaking),
         isSleeping: Boolean(status?.is_sleeping),
         activeSkills: status?.active_skills || [],
@@ -159,7 +176,7 @@ export function BrainProvider({ children }) {
         interrupt,
         toggleSleep,
     }), [events, streaming, status, overview, connection, persona, now, refreshStatus,
-        refreshOverview, refreshPersona, interrupt, toggleSleep]);
+        refreshOverview, refreshPersona, interrupt, toggleSleep, subscribeTalk, streamOpened]);
 
     return <BrainContext.Provider value={value}>{children}</BrainContext.Provider>;
 }

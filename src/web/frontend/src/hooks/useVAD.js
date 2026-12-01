@@ -15,16 +15,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { extensionFor, recordingType } from '../companion/recorder.js';
 import { createMicSession } from './micSession.js';
-
-// MediaRecorder does not produce WAV; take whatever this browser can make
-const PREFERRED = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
-
-function extensionFor(mimeType) {
-    if (mimeType.includes('ogg')) return 'ogg';
-    if (mimeType.includes('mp4')) return 'm4a';
-    return 'webm';
-}
 import { createVoiceActivity } from './voiceActivity.js';
 
 // how often the spectrum is read. Well under the shortest thing worth hearing.
@@ -68,7 +60,7 @@ export const useVAD = ({ onSpeechStart, onSpeechEnd } = {}) => {
     const startRecordingInternal = useCallback((stream) => {
         if (mediaRecorderRef.current?.state === 'recording') return;
 
-        const mimeType = PREFERRED.find((type) => MediaRecorder.isTypeSupported(type)) || '';
+        const mimeType = recordingType();
         const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
         mediaRecorderRef.current = recorder;
         audioChunksRef.current = [];

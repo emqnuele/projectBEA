@@ -437,3 +437,13 @@ textarea.bare:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+@keyframes bea-breathe {
+  0%,
+  100% {
+    filter: brightness(0.82);
+  }
+  50% {
+    filter: brightness(1.18);
+  }
+}

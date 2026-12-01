@@ -63,7 +63,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
             await api.createSession();
             await loadSessions();
             await refreshOverview();
-            navigate('/dashboard/chat');
+            navigate('/dashboard/companion');
             toast.success('New conversation started');
         } catch (e) {
             toast.error('Could not start a conversation', e.message);
@@ -74,7 +74,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         try {
             await api.activateSession(id);
             await loadSessions();
-            navigate('/dashboard/chat');
+            navigate('/dashboard/companion');
         } catch (e) {
             toast.error('Could not open that conversation', e.message);
         }
@@ -195,7 +195,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                 <div className="mt-4 flex min-h-0 flex-1 flex-col">
                     <div className={cn('mb-2 flex shrink-0 items-center', rail ? 'justify-center' : 'gap-2 px-2.5')}>
                         {!rail && (
-                            <span className="text-[10px] font-semibold uppercase tracking-widest text-faint" title="Saved transcripts. Talk always shows the live room.">
+                            <span className="text-[10px] font-semibold uppercase tracking-widest text-faint" title="Saved transcripts. The companion screen always shows the live room.">
                                 Conversations
                             </span>
                         )}
