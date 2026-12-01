@@ -8,10 +8,17 @@ a provider's slow minute lands on every row alike.
 
     uv run python tools/llm_ttft.py --provider openrouter --model deepseek/deepseek-v4-flash
     uv run python tools/llm_ttft.py --provider openrouter --sorts ,latency,throughput --rounds 10
+    uv run python tools/llm_ttft.py --sorts latency --context 8000 --cache warm,cold
+
+`--context` puts that many tokens of earlier conversation in front of the
+heard line, as a call several minutes in has. `--cache cold` changes the first
+line of the prompt on every request, so nothing of it can come from the
+provider's prompt cache; `warm` sends the same prefix every time.
 """
 
 import argparse
 import asyncio
+import itertools
 import statistics
 import sys
 import time
@@ -54,7 +61,33 @@ def _config(provider: str, model: str, sort: str) -> Any:
     return SimpleNamespace(**fields)
 
 
-async def one(client) -> Dict[str, float]:
+# what a minute of a call looks like in her history, repeated to the length asked
+EXCHANGE = [
+    ("user", "[guest] (voice): no ma dai, davvero hai perso contro quello lì? racconta."),
+    ("assistant", "Perso è una parola grossa. Diciamo che il lag ha deciso per me, come sempre."),
+    ("user", "[guest] (voice): sì sì, il lag. E la partita di ieri sera allora?"),
+    ("assistant", "Quella l'ho vinta io, ovviamente. Tre a zero, senza nemmeno sudare."),
+]
+CHARS_PER_TOKEN = 4
+
+
+def conversation(context_tokens: int, cold: bool) -> List[Dict[str, str]]:
+    """The mind's request: persona, `context_tokens` of history, the heard line."""
+    head = f"[request {time.time_ns()}]\n" if cold else ""
+    messages = [{"role": "system", "content": head + SYSTEM}]
+    budget = context_tokens * CHARS_PER_TOKEN
+    for role, content in itertools.cycle(EXCHANGE):
+        if budget <= 0:
+            break
+        messages.append({"role": role, "content": content})
+        budget -= len(content)
+    if messages[-1]["role"] == "user":
+        messages.append({"role": "assistant", "content": EXCHANGE[-1][1]})
+    messages.append({"role": "user", "content": HEARD})
+    return messages
+
+
+async def one(client, context_tokens: int = 0, cold: bool = False) -> Dict[str, float]:
     started = time.perf_counter()
     first: List[float] = []
 
@@ -62,9 +95,8 @@ async def one(client) -> Dict[str, float]:
         if not first:
             first.append(time.perf_counter())
 
-    await client.stream_complete(
-        [{"role": "system", "content": SYSTEM}, {"role": "user", "content": HEARD}],
-        tools=[SPEAK], on_tool_delta=delta)
+    await client.stream_complete(conversation(context_tokens, cold), tools=[SPEAK],
+                                 on_tool_delta=delta)
     done = time.perf_counter()
     return {"first_ms": ((first[0] if first else done) - started) * 1000,
             "total_ms": (done - started) * 1000}
@@ -75,26 +107,29 @@ async def run(args) -> int:
     sorts = [s.strip() for s in args.sorts.split(",")]
     clients = {s: build_client(args.provider, args.model, _config(args.provider, args.model, s))
                for s in sorts}
-    rows: Dict[str, List[Dict[str, float]]] = {s: [] for s in sorts}
-    # one warm call each, so no row pays for a cold connection the others do not
-    for client in clients.values():
-        await one(client)
+    caches = [c.strip() for c in args.cache.split(",")]
+    combos = [(s, c) for s in sorts for c in caches]
+    rows: Dict[tuple, List[Dict[str, float]]] = {combo: [] for combo in combos}
+    # one call each first, so no row pays for a cold connection, or an unprimed
+    # cache, that the others do not
+    for sort, cache in combos:
+        await one(clients[sort], args.context, cache == "cold")
     for _ in range(args.rounds):
-        for sort in sorts:
+        for sort, cache in combos:
             try:
-                rows[sort].append(await one(clients[sort]))
+                rows[(sort, cache)].append(await one(clients[sort], args.context, cache == "cold"))
             except Exception as e:
-                print(f"  {sort or 'default'}: failed ({e})")
+                print(f"  {sort or 'default'} {cache}: failed ({e})")
 
-    print(f"{args.provider} {args.model}, {args.rounds} rounds")
-    print("sort         first p50  first p90   total p50")
-    for sort in sorts:
-        firsts = sorted(r["first_ms"] for r in rows[sort])
-        totals = sorted(r["total_ms"] for r in rows[sort])
+    print(f"{args.provider} {args.model}, {args.rounds} rounds, {args.context} tokens of context")
+    print("sort         cache  first p50  first p90   total p50")
+    for sort, cache in combos:
+        firsts = sorted(r["first_ms"] for r in rows[(sort, cache)])
+        totals = sorted(r["total_ms"] for r in rows[(sort, cache)])
         if not firsts:
             continue
         p90 = firsts[min(len(firsts) - 1, int(0.9 * len(firsts)))]
-        print(f"{sort or 'default':<12} {statistics.median(firsts):>8.0f}  {p90:>9.0f}  "
+        print(f"{sort or 'default':<12} {cache:<5} {statistics.median(firsts):>9.0f}  {p90:>9.0f}  "
               f"{statistics.median(totals):>10.0f}")
     await close_sessions()
     return 0
@@ -107,6 +142,9 @@ def main() -> int:
     parser.add_argument("--sorts", default=",latency,throughput",
                         help="openrouter host preference per row; empty is the default")
     parser.add_argument("--rounds", type=int, default=10)
+    parser.add_argument("--context", type=int, default=0,
+                        help="tokens of earlier conversation in front of the heard line")
+    parser.add_argument("--cache", default="warm", help="warm, cold, or both")
     return asyncio.run(run(parser.parse_args()))
 
 
