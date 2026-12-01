@@ -39,6 +39,7 @@ REQUEST_HEADER = "x-bea-request"
 SECRET_HEADER = "x-bea-secret"
 # scope key holding "is the credential that let this in still good", for long streams
 RECHECK = "bea.recheck"
+RECHECK_EVERY_S = 15.0
 
 _SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
@@ -108,7 +109,10 @@ class Enforcement:
             else:
                 refusal = await self._http(gate, connection)
         if refusal is None:
-            await self.app(scope, receive, send)
+            if scope["type"] == "websocket" and RECHECK in scope:
+                await self._while_signed_in(scope, receive, send)
+            else:
+                await self.app(scope, receive, send)
             return
 
         status, detail, headers = refusal
@@ -117,6 +121,25 @@ class Enforcement:
             await send({"type": "websocket.close", "code": 1008})
             return
         await JSONResponse({"detail": detail}, status, headers=headers)(scope, receive, send)
+
+    async def _while_signed_in(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Runs a socket until the session that opened it ends, whatever the handler does."""
+        handler = asyncio.ensure_future(self.app(scope, receive, send))
+        try:
+            while True:
+                done, _ = await asyncio.wait({handler}, timeout=RECHECK_EVERY_S)
+                if done:
+                    return handler.result()
+                if not scope[RECHECK]():
+                    break
+        finally:
+            if not handler.done():
+                handler.cancel()
+                await asyncio.wait({handler})
+        try:
+            await send({"type": "websocket.close", "code": 1008})
+        except RuntimeError as e:
+            logger.debug(f"The socket was already closed: {e}")
 
     def _wrong_address(self, gate: Gate, connection: HTTPConnection):
         hosts = connection.headers.getlist("host")
