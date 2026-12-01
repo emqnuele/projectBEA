@@ -31,6 +31,7 @@ import { latestOnly } from './latest.js';
 import { createLife } from './life.js';
 import { lightPreset } from './lights.js';
 import { clipFormat } from './motion.js';
+import { fitShot } from './framing.js';
 import { addSegment, emptyMouth, frameAt, startMouth, syncMouth } from './mouth.js';
 
 // The mouth shapes, dark to bright. This order is a contract with
@@ -51,6 +52,8 @@ const MOUTH_EASING = 22;
 // the bust shot, as a height in metres to fit in frame. The other two are
 // measured off the model's own bones rather than fixed here.
 const BUST_SPAN = 0.52;
+// her head and hair side to side, for a view that must not crop them
+const BUST_WIDTH = 0.46;
 
 function setBackground(renderer, colour) {
     if (colour) renderer.setClearColor(new THREE.Color(colour), 1);
@@ -210,7 +213,10 @@ export async function createAvatar(root, config = {}) {
         return built;
     }
 
+    let framed = 'bust';
+
     function frame(shot) {
+        framed = shot;
         const { vrm } = rig;
         const bone = (name) => vrm.humanoid?.getNormalizedBoneNode(name)
             || vrm.humanoid?.getRawBoneNode(name);
@@ -239,6 +245,9 @@ export async function createAvatar(root, config = {}) {
             centre = headY - 0.06;        // a little headroom, the way a shot is framed
             span = BUST_SPAN;
         }
+
+        const minWidth = config.fit_width && shot !== 'full' ? BUST_WIDTH : 0;
+        ({ centre, span } = fitShot({ centre, span, aspect: camera.aspect, minWidth }));
 
         const distance = span / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
         camera.position.set(0, centre, distance);
@@ -331,6 +340,7 @@ export async function createAvatar(root, config = {}) {
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
+        frame(framed);
     };
     window.addEventListener('resize', onResize);
 

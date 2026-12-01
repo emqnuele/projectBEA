@@ -114,6 +114,13 @@ export default function CompanionPage() {
     };
 
     const inCall = status?.voice?.output === 'call';
+    // under an empty conversation it scrolls with the way in; over a running one it is pinned
+    const checks = (
+        <Checklist
+            name={name} items={items} blocked={mic.blocked} companionBody={stage?.companion_body}
+            className={items.length > 0 ? 'max-h-[55%] shrink overflow-y-auto border-b px-4' : 'border-t'}
+        />
+    );
 
     return (
         <div className="flex h-full flex-col gap-2.5 lg:flex-row">
@@ -178,16 +185,15 @@ export default function CompanionPage() {
 
                 {conversationShown && (
                     <>
-                        {checklistShown && (
-                            <Checklist name={name} items={items} blocked={mic.blocked} companionBody={stage?.companion_body} />
-                        )}
+                        {checklistShown && items.length > 0 && checks}
                         <Transcript
                             items={items}
                             loaded={loaded}
                             name={name}
                             thinking={waiting}
                             work={work}
-                            onOpener={(opener) => { setText(opener); field.current?.focus(); }}
+                            onOpener={send}
+                            below={checklistShown ? checks : null}
                             onRetry={send}
                         />
                         <Composer

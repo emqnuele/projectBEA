@@ -48,7 +48,7 @@ export default function BodyPicker({ name, config, onChanged }) {
     };
 
     return (
-        <div className="absolute inset-x-0 bottom-24 top-20 flex flex-col items-center gap-3 overflow-y-auto px-6 text-center [justify-content:safe_center]">
+        <div className="absolute inset-x-0 bottom-2 top-20 flex flex-col items-center gap-3 overflow-y-auto px-6 text-center [justify-content:safe_center]">
             <span className="grid h-24 w-24 shrink-0 place-items-center max-lg:hidden rounded-full border border-line-strong bg-fill-2 font-display text-4xl font-extrabold text-text">
                 {name.slice(0, 1).toUpperCase()}
             </span>

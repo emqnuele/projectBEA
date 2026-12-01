@@ -15,7 +15,7 @@ const OPENERS = [
 
 const NEAR_BOTTOM = 120;
 
-export default function Transcript({ items, loaded, name, thinking, onOpener, onRetry, empty, work }) {
+export default function Transcript({ items, loaded, name, thinking, onOpener, onRetry, empty, below, work }) {
     const scroller = useRef(null);
     const [pinned, setPinned] = useState(true);
 
@@ -39,14 +39,14 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, on
                 {loaded && items.length === 0 && (empty || (
                     <EmptyState
                         title="Nothing said yet"
-                        className="py-8"
+                        className="py-6"
                         action={(
-                            <div className="flex flex-col items-stretch gap-2">
+                            <div className="flex flex-wrap justify-center gap-2">
                                 {OPENERS.map((opener) => (
                                     <button
                                         key={opener}
                                         onClick={() => onOpener(opener)}
-                                        className="rounded-b2 border border-line px-3 py-2 text-xs text-dim transition-colors hover:border-line-strong hover:text-text"
+                                        className="rounded-full border border-line px-3 py-1.5 text-xs text-dim transition-colors hover:border-line-strong hover:text-text"
                                     >
                                         {opener}
                                     </button>
@@ -57,6 +57,8 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, on
                         This is your private line to {name}. Type, or hold the microphone.
                     </EmptyState>
                 ))}
+
+                {loaded && items.length === 0 && below}
 
                 <ol className="flex flex-col gap-3" aria-live="polite" aria-relevant="additions">
                     {items.map((item, index) => {

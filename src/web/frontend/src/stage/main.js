@@ -70,7 +70,9 @@ if (preview) {
 } else if (body === 'model') {
     try {
         const { createAvatar } = await import('./avatar.js');
-        avatar = await createAvatar(root, { ...config, model_url: modelUrl(config.model_id) });
+        avatar = await createAvatar(root, {
+            ...config, model_url: modelUrl(config.model_id), fit_width: view === 'companion',
+        });
     } catch (error) {
         console.error('[stage] the 3D renderer did not start', error);
         warn(`3D renderer: ${error.message}`);

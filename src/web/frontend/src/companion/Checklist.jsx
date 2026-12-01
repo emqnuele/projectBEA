@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, CircleDashed, TriangleAlert } from 'lucide-react';
 import { api } from '../api';
+import { cn } from '../lib/cn';
 import { Button } from '../components/ui/controls';
 import { Spinner } from '../components/ui/feedback';
 import { readiness } from './readiness';
@@ -15,7 +16,7 @@ const MARK = {
     checking: <Spinner size={14} />,
 };
 
-export default function Checklist({ name, items, blocked, companionBody }) {
+export default function Checklist({ name, items, blocked, companionBody, className }) {
     const [results, setResults] = useState({});
     const [busy, setBusy] = useState({});
 
@@ -32,7 +33,7 @@ export default function Checklist({ name, items, blocked, companionBody }) {
     };
 
     return (
-        <section aria-label={`What ${name} needs`} className="max-h-[55%] min-h-0 shrink overflow-y-auto border-b border-line px-4 py-3">
+        <section aria-label={`What ${name} needs`} className={cn('min-h-0 border-line py-3', className)}>
             <h3 className="text-[12px] font-semibold">What {name} needs to talk, hear and be seen</h3>
             <ul className="mt-2 flex flex-col">
                 {readiness({ results, busy, items, blocked, companionBody }).map((row) => (
