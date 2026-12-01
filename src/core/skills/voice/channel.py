@@ -9,28 +9,26 @@ This is the missing pipe, and it is deliberately dumb: it moves frames and
 reports what was actually played. Every decision — whether to speak, when to
 stop, what to say — stays above it.
 
-Wire format, brain -> bot:
-  binary  [uint32 header length][header json][pcm payload]
+Wire format, brain -> bot (frames as in `expression/wire.py`):
+  binary  one frame of header and pcm
   text    {"type": "stop" | "duck" | "cancel", ...}
 
 bot -> brain:
   text    {"type": "joined" | "left" | "members" | "playback" | "hearing", ...}
-
-The header travels with its payload in one frame on purpose: a reconnect in the
-middle of an utterance then loses that utterance, not the parser's mind.
 """
 
 import asyncio
 import json
-import struct
 import time
 from collections import OrderedDict
-from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
 from src.core.expression.pcm import duration_ms
+from src.core.expression.wire import Utterance, frame, unframe
 from src.utils import aio
 from src.utils.logger import get_logger
+
+__all__ = ["Utterance", "VoiceChannel", "frame", "unframe"]
 
 logger = get_logger("bea.skills.voice.channel")
 
@@ -48,50 +46,6 @@ TALKING_MAX_S = 35.0
 
 # how long a turn can be on its way to the transcriber before it is given up on
 TRANSCRIPT_MAX_S = 15.0
-
-
-def frame(header: Dict[str, Any], payload: bytes = b"") -> bytes:
-    """One self-contained binary frame. Pure: the socket is somebody else's job."""
-    blob = json.dumps(header, separators=(",", ":")).encode("utf-8")
-    return struct.pack(">I", len(blob)) + blob + payload
-
-
-def unframe(data: bytes) -> "tuple[Dict[str, Any], bytes]":
-    """The inverse, for the tests and for anyone reading a capture."""
-    if len(data) < 4:
-        raise ValueError("frame too short to hold a header length")
-    (size,) = struct.unpack(">I", data[:4])
-    if len(data) < 4 + size:
-        raise ValueError("frame shorter than its declared header")
-    return json.loads(data[4:4 + size].decode("utf-8")), data[4 + size:]
-
-
-@dataclass
-class Utterance:
-    """One thing she said out loud, and how much of it the room actually got."""
-
-    id: str
-    text: str = ""
-    sent_ms: int = 0
-    played_ms: int = 0
-    # how many times the bot had to resume this line on a fresh stream. Purely
-    # for the record: a resume is when the player ran dry and the count could
-    # have started over, so it is worth seeing in production
-    resumed: int = 0
-    state: str = "pending"  # pending | playing | done | stopped
-    done: asyncio.Event = field(default_factory=asyncio.Event)
-    # monotonic: this is only ever used to ask "how long ago", and a wall clock
-    # that steps backwards would answer that with a negative number
-    at: float = field(default_factory=time.monotonic)
-
-    @property
-    def complete(self) -> bool:
-        """Whether the room heard essentially all of it.
-
-        The tolerance is one player frame: the bot reports what it has pushed,
-        and demanding an exact match would report a clean finish as a cut-off.
-        """
-        return self.state == "done" or self.played_ms >= self.sent_ms - 60
 
 
 class VoiceChannel:
