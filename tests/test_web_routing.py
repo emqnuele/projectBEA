@@ -36,7 +36,7 @@ EXPECTED_PATHS = {
     "/persona", "/onboarding", "/onboarding/draft", "/onboarding/skip",
     "/history", "/sessions", "/sessions/{session_id}",
     "/sessions/{session_id}/activate", "/chat", "/interrupt",
-    "/voice/ws", "/audio", "/voice/transcript", "/discord/chat", "/discord/audio",
+    "/voice/ws", "/companion/voice", "/audio", "/voice/transcript", "/discord/chat", "/discord/audio",
     "/webhook/donation",
     "/status", "/dream/run", "/dream/wake", "/context", "/skills", "/skills/{name}/toggle",
     "/skills/logs", "/events", "/events/stream", "/overview", "/health",
