@@ -74,3 +74,16 @@ async def test_a_name_resolving_to_loopback_is_refused_at_connect_time():
     finally:
         await fetcher.close()
 
+
+
+@pytest.mark.parametrize("url", [
+    "http://127.0.0.1:8000/config", "http://localhost:8000/config",
+    "http://[::1]:8000/config", "http://0.0.0.0:8000/config",
+])
+async def test_the_web_fetch_guard_refuses_the_brain_api(url):
+    fetcher = Fetcher(timeout=5)
+    try:
+        with pytest.raises((BlockedURL, FetchError), match="private network"):
+            await fetcher.fetch(url)
+    finally:
+        await fetcher.close()
