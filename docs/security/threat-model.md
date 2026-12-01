@@ -615,15 +615,19 @@ Required frontend changes:
   the echo of `POST /settings/{key}`. Fields are write-only: the UI learns
   "set / not set" from `/secrets`.
 - URLs with a username or password are refused on write and masked on read.
-- One `redact()` replaces every known secret value, applied to everything
-  free-text that leaves: events (at publish), probe details, doctor findings,
-  STT status, update step output.
+- One `redact()` replaces every known secret value, credentials inside URLs and
+  key-shaped strings. It runs once, on the way out: every JSON, text, event
+  stream and websocket message, so events, probe details, doctor findings, STT
+  status and update output are covered without any route having to remember.
+- A secret an older `config.json` carries (`obs_password`, `donations.secret`)
+  is moved to `.env` by the next save, and stays where it is if that write fails.
 - A canary test plants a unique value in every secret slot, crawls every `GET`
   route, and asserts none appears in any body.
 
 **A key only goes where it was entered for.** When a write changes the URL paired
 with a stored key (the base URL and endpoint fields, `obs_host`), the stored key
-is cleared unless the same request provides it.
+is cleared unless the same request provides it. A key provided by the process
+environment would come back at the next start, so for it the write is refused.
 
 **Paths written from the web stay inside their folder.** One validator, applied
 by `POST /config` and `POST /settings/{key}`; an unchanged value passes, so a
@@ -646,7 +650,8 @@ messages name no path.
 `str(e)` at `routers/voice.py:203` goes. Probe and doctor details stay, since
 they are the point, but pass through `redact()`.
 
-**Docs.** `/docs`, `/redoc`, `/openapi.json` answer 404 when auth is on.
+**Docs.** The app is built without `/docs`, `/redoc` or `/openapi.json` in any
+mode: they load scripts from a CDN, which the policy below forbids.
 
 **Size limits**, enforced while the body streams, not only on `content-length`:
 1 MiB by default; 25 MiB for `/audio`, `/discord/audio`, `/voice/transcript`;

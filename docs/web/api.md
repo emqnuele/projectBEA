@@ -71,6 +71,43 @@ Refusals are `401` (nobody), `403` (the wrong somebody) and `429` with
 `Retry-After` (too many failed attempts). A websocket is closed with `1008`, also
 when its session ends while it is open; event streams end the same way.
 
+### What never leaves
+
+No answer carries a secret. The settings views drop or mask them, a saved token
+is echoed back masked, and every text answer, event stream and socket message is
+scanned for the value of every key, token and password the process knows, for
+credentials inside an address and for strings shaped like a provider key. Secret
+fields are write only: `GET /secrets` says which are set.
+
+### What a save may not do
+
+`POST /config` and `POST /settings/{key}` refuse, with `422`:
+
+- the `server` and `updates` blocks, the memory database, the turn log, the
+  embedding and whisper caches and the Kokoro files: edit `config.json` on the
+  machine;
+- a path outside its folder: prompts are `.md` files in `data/prompts/`, avatar
+  pictures live in `data/pngs/`, the stage model is a `.vrm` in `data/models/`,
+  the library folders stay under `data/models/` and `data/clips/`;
+- an address with a user or a password in it.
+
+A value left as it is always passes. Changing an endpoint (`*_base_url`,
+`orpheus_endpoint`, `obs_host`) forgets the key stored for it unless the same
+save brings one, and is refused when that key comes from the environment.
+
+### Headers, errors and sizes
+
+Every answer carries a Content-Security-Policy (own scripts only, framed only by
+itself), `nosniff`, `Referrer-Policy: no-referrer`, a Permissions-Policy that
+allows the microphone to this origin alone, and HSTS when the public URL is
+`https`. API answers are `Cache-Control: no-store`. An unexpected failure is
+`500` with `{"detail": "Internal error", "id": "..."}`; the id is in the log.
+There are no generated API docs (`/docs`, `/redoc`, `/openapi.json`).
+
+A body may be 1 MiB, 25 MiB for audio and 200 MiB for a library upload, counted
+as it arrives (`413`), and only after the caller has been allowed. One library
+upload runs at a time (`409`).
+
 ### Sign-in routes
 
 | Route | Body | Does |
@@ -119,10 +156,10 @@ only version string in the system; the dashboard renders what it is told.
 Returns the full current config as a JSON object (all `BrainConfig` fields).
 
 > **Secrets:** the response is `BrainConfig.public_dict()`. Top-level secret
-> fields (`openrouter_key`, `openai_key`, `groq_key`, `orpheus_key`,
-> `orpheus_endpoint`) are removed outright, and nested skill secrets
-> (`discord.token`, `telegram.token`, `twitch.oauth_token`) come back masked as
-> `********` so the UI can show that one is stored. Use `GET /secrets` to learn
+> fields (the provider keys, `orpheus_endpoint`, `obs_password`) are removed
+> outright, and nested skill secrets (`discord.token`, `telegram.token`,
+> `twitch.oauth_token`, the web search keys, `donations.secret`) come back masked
+> as `********` so the UI can show that one is stored. Use `GET /secrets` to learn
 > *which* are set. Posting a masked value back is ignored rather than applied.
 
 ---
@@ -751,7 +788,10 @@ Starts the run on a worker thread and returns the initial step list. `409` while
 one is in flight, `403` when `updates.allow_web_apply` is false.
 
 > This endpoint runs `git pull`, `uv sync` and `npm install`, which is to say it
-> executes code. It is owner only, the run refuses to touch any tracked file
+> executes code. With sign-in on it answers `403` unless the machine's
+> environment has `BEA_ALLOW_REMOTE_UPDATE=1`, and then wants
+> `{"password": "..."}` in the body; `GET /update` reports `needs_password`.
+> `POST /update/reviews/{name}` follows the same rule. It is owner only, the run refuses to touch any tracked file
 > modified outside `data/prompts/`, and the config flag closes it entirely.
 
 #### `GET /update/run`
@@ -858,8 +898,8 @@ What the page needs to draw her: the two backends, the shot, the lip sync rate
 and the caption's typography. Never a key, a token or a password.
 
 #### `GET /stage/model`
-The configured `.vrm`. `404` when none is set, or when it is set and missing —
-the message names the path.
+The configured `.vrm`. `404` when none is set, or when what it names is not a
+`.vrm` on disk. `GET /stage/preview` likewise serves only real images and clips.
 
 #### `GET /stage/clips` · `GET /stage/clips/{name}`
 The clips installed, as `[{"name": "idle_loop", "role": "base"}, {"name": "wave", "role": "gesture"}]`,

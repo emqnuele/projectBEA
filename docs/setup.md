@@ -130,7 +130,7 @@ TELEGRAM_TOKEN=...
 # Twitch — only needed to WRITE in chat; reading works anonymously
 TWITCH_OAUTH_TOKEN=oauth:...
 
-# Donations — shared secret checked on the webhook. Set this before exposing the server
+# Donations — shared secret checked on the webhook. Required once sign-in is on
 DONATION_SECRET=...
 
 # Hugging Face — optional, and no account is needed to run anything here. The
@@ -431,10 +431,10 @@ uv run bea --web    # or: make web  (also builds the javascript)
 Opens the FastAPI server at `http://localhost:8000`. The React frontend (built
 in step 8) is served from the same port at `/`.
 
-> The API has **no authentication**, so the server binds to `127.0.0.1` by
-> default. Exposing it on the network is an explicit opt-in:
-> `uv run bea --web --host 0.0.0.0`. Do that only behind something that
-> authenticates, and set `DONATION_SECRET` first.
+> The server binds to `127.0.0.1` by default and asks for no password there.
+> Binding anything else, or setting a public URL, turns sign-in on, and it
+> refuses to send a password over plain http unless you say so. To use her from
+> elsewhere, follow [putting her online](security/online.md).
 
 ### CLI argument overrides
 
