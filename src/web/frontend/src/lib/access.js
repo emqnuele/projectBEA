@@ -1,0 +1,43 @@
+/** What the sign-in answers mean, kept apart from the screens so it can be tested. */
+
+export const MASK = '********';
+
+/** Which of the four front doors to draw for what `/auth/session` said. */
+export function gateView(session) {
+    if (!session) return 'checking';
+    // nobody answering is the boot screen's to explain; the first refusal brings us back
+    if (session.unreachable || session.authenticated) return 'app';
+    return session.setup_required ? 'setup' : 'login';
+}
+
+/** Closed until the brain says sign-in is off. */
+export function signInRequired(session) {
+    return session?.auth_required !== false;
+}
+
+export function signInProblem(error, mode) {
+    if (error.status === 429) return 'Too many attempts.';
+    if (error.status === 401) {
+        return mode === 'setup'
+            ? 'That setup code was not accepted. It is printed in the console she was started from.'
+            : 'That password was not accepted.';
+    }
+    return error.message;
+}
+
+export function maskStageUrl(url) {
+    return String(url || '').replace(/#key=.*$/, '#key=••••••••');
+}
+
+/**
+ * A secret is written and never read back, so the box holds only a draft:
+ * `undefined` leaves what is stored alone, '' forgets it, anything else replaces it.
+ */
+export function secretDraft(value) {
+    return value === undefined || value === MASK ? undefined : value;
+}
+
+export function typedSecret(text) {
+    // erasing what was just typed is a change of mind, not an order to forget the key
+    return text === '' ? undefined : text;
+}

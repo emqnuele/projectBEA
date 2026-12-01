@@ -1,5 +1,6 @@
 import React, { forwardRef, useId } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
+import { secretDraft, typedSecret } from '../../lib/access';
 import { cn } from '../../lib/cn';
 
 const BASE =
@@ -50,21 +51,21 @@ export const Select = forwardRef(function Select({ className, children, ...props
     );
 });
 
-/** A secret already stored comes back masked; typing over it replaces it. */
-export function SecretInput({ value, onChange, placeholder, configured, ...props }) {
+/** A masked box with a reveal button. What it reveals is only what was typed here. */
+export function SecretInput({ value, onChange, placeholder, id, className, ...props }) {
     const [revealed, setRevealed] = React.useState(false);
-    const id = useId();
+    const fallback = useId();
     return (
         <div className="relative">
             <input
-                id={id}
+                id={id || fallback}
                 type={revealed ? 'text' : 'password'}
                 value={value ?? ''}
                 onChange={onChange}
                 placeholder={placeholder}
                 autoComplete="off"
                 spellCheck="false"
-                className={cn(BASE, 'pr-10 font-mono')}
+                className={cn(BASE, 'pr-10 font-mono', className)}
                 {...props}
             />
             <button
@@ -75,10 +76,34 @@ export function SecretInput({ value, onChange, placeholder, configured, ...props
             >
                 {revealed ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
-            {configured && (
-                <span className="mt-1.5 block text-[11px] text-faint">
-                    A key is already stored. Type a new one to replace it.
-                </span>
+        </div>
+    );
+}
+
+/**
+ * A key the engine keeps and never sends back: typing replaces it, and
+ * forgetting it takes a button, because an empty box is how it always looks.
+ */
+export function StoredSecret({ value, onChange, stored, placeholder, ...props }) {
+    const draft = secretDraft(value);
+    const forgetting = stored && draft === '';
+    return (
+        <div>
+            <SecretInput
+                {...props}
+                value={draft ?? ''}
+                onChange={(e) => onChange(typedSecret(e.target.value))}
+                placeholder={forgetting ? 'Forgotten when you save'
+                    : stored ? 'Stored. Type to replace it' : placeholder}
+            />
+            {stored && (
+                <button
+                    type="button"
+                    onClick={() => onChange(forgetting ? undefined : '')}
+                    className="mt-1.5 text-[11px] font-semibold text-faint transition-colors hover:text-text"
+                >
+                    {forgetting ? 'Keep the stored one' : 'Forget the stored one'}
+                </button>
             )}
         </div>
     );
