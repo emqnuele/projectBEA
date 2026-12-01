@@ -8,6 +8,7 @@ import types
 from unittest.mock import MagicMock
 
 import pytest
+from dotenv import dotenv_values
 from fastapi import APIRouter
 from fastapi.routing import iter_route_contexts
 
@@ -22,6 +23,7 @@ from src.core.memory import embedder as embedder_module
 from src.core.settings_schema import ValidationError, plan_section
 from src.core.stage import StageChannel
 from src.core.update.runner import Availability
+from src.setup.env_file import parse_env
 from src.web import deps, security
 from src.web.app import app
 from src.web.routers import updates
@@ -258,6 +260,36 @@ def test_a_secret_that_cannot_be_moved_stays_in_the_config(config, tmp_path, mon
     config.save_to_file()
 
     assert "an-obs-password" in open(config_module.CONFIG_FILE).read()
+
+
+@pytest.mark.parametrize("value", [
+    "x\nBEA_ALLOW_REMOTE_UPDATE=1",
+    'a\\"\nBEA_ALLOW_REMOTE_UPDATE=1\n#',
+    "x\rBEA_ALLOW_REMOTE_UPDATE=1",
+    "x BEA_ALLOW_REMOTE_UPDATE=1",
+    "${OPENAI_API_KEY}",
+])
+def test_a_saved_key_cannot_write_or_read_another_variable(brain, tmp_path, value):
+    client = local(tmp_path)
+
+    whole = client.post("/config", json={"config": {"groq_key": value}})
+    section = client.post("/settings/donations", json={"secret": value})
+
+    assert whole.status_code == 422 and section.status_code == 422
+    assert value not in whole.text + section.text
+    assert not os.path.exists(secret_store.ENV_FILE)
+    assert not brain.config.groq_key
+
+
+@pytest.mark.parametrize("value", [
+    "plain-key", "two words", 'pa"ss', "pa ss\\", 'a\\"b c', "'quoted'", "a#b", "$HOME", "città",
+])
+def test_a_saved_key_reads_back_as_it_was_typed(config, value):
+    secret_store.persist({"groq_key": value})
+    secret_store.persist({"openai_key": "another"})
+
+    assert dotenv_values(secret_store.ENV_FILE)["GROQ_API_KEY"] == value
+    assert parse_env(open(secret_store.ENV_FILE, encoding="utf-8").read())["GROQ_API_KEY"] == value
 
 
 # --- a key goes only where it was entered for -----------------------------------

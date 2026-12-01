@@ -202,7 +202,8 @@ its own.
 Secrets are written to `.env`, never to config.json, and
 `secrets_written_to_env` names the variables that were written. Posting the
 mask the UI reads them back as leaves the stored value alone; posting an empty
-string clears it.
+string clears it. A secret must be one line of printable characters without
+`${`, or the whole save answers 422.
 
 ---
 

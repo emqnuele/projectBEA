@@ -612,7 +612,7 @@ class BrainConfig:
                 continue
             try:
                 secret_store.persist({path: str(value)})
-            except OSError:
+            except (OSError, ValueError):
                 kept.append(path)
         return kept
 

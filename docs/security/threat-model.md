@@ -627,6 +627,11 @@ Required frontend changes:
 - A canary test plants a unique value in every secret slot, crawls every `GET`
   route, and asserts none appears in any body.
 
+**A key is one line, and only itself.** `.env` refuses a value with a line break
+or any other unprintable character, which would add a variable such as
+`BEA_ALLOW_REMOTE_UPDATE`, and one containing `${`, which the loader would expand
+into another stored key and so carry it to wherever this one is sent.
+
 **A key only goes where it was entered for.** When a write changes the URL paired
 with a stored key (the base URL and endpoint fields, `obs_host`), the stored key
 is cleared unless the same request provides it. A key provided by the process
@@ -748,6 +753,7 @@ Each test is in the suite: Python under `tests/`, the page ones under
 | 30 | Eavesdropping | network | vulnerable if exposed over http | 6.10, 6.12 | `test_hsts_is_sent_for_an_https_public_url`, `test_compose_publishes_only_the_proxy` |
 | 31 | Prompt injection reaching tools | chat participant; memory, reputation | partly: SSRF guarded, no file tools; memory can be messaged or put in a fetched URL | residual, section 8 | existing web guard tests; `test_the_web_fetch_guard_refuses_the_brain_api` |
 | 32 | Escape from the build script check | chat participant via her; host | not demonstrated; no OS sandbox | residual | existing build script tests |
+| 33 | A saved key adds or reads another variable in `.env` | session or page; keys, switches | **vulnerable** (run) | 6.11 | `test_a_saved_key_cannot_write_or_read_another_variable` |
 
 ## 8. Residual risks and out of scope
 
