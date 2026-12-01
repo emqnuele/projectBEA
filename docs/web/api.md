@@ -12,10 +12,80 @@ both the REST API and the compiled React frontend from the same origin.
 
 Base URL: `http://localhost:8000`
 
-**There is no authentication.** The server binds to `127.0.0.1` by default;
-`--host 0.0.0.0` is an explicit opt-in. CORS carries an allowlist (localhost on
-8000 and 5173, plus anything in `BEA_ALLOWED_ORIGINS`) rather than a wildcard,
-and `GET /config` drops or masks every secret.
+Every request passes one layer (`src/web/security/`) that refuses by default.
+
+---
+
+## Who may call
+
+Sign-in is decided once, at start, from the bind address and the configuration,
+never from where a request comes from. `auto` (the default) asks for it when the
+server binds anything but loopback, or a public URL is set. The settings live in
+the `server` block of `config.json` or the environment, which wins, and no route
+can write them.
+
+| Setting | Environment | Meaning |
+|---|---|---|
+| `server.auth` | `BEA_AUTH` | `auto`, `on` or `off`. `off` only with a loopback bind and no public URL |
+| `server.public_url` | `BEA_PUBLIC_URL` | the address a reverse proxy publishes her on, `https://host` |
+| `server.trusted_proxies` | `BEA_TRUSTED_PROXIES` | networks whose `X-Forwarded-For` is believed |
+| `server.allowed_hosts` | `BEA_ALLOWED_HOSTS` | extra names she answers to |
+| | `BEA_ALLOW_PLAIN_HTTP=1` | accept sign-in over plain http beyond loopback. Without it the start is refused |
+| | `BEA_OWNER_PASSWORD_FILE`, `BEA_OWNER_PASSWORD` | the owner's password; the file wins |
+| | `BEA_ALLOWED_ORIGINS` | extra CORS origins; must be `https` with sign-in on, ignored with a public URL |
+
+Without a password in the environment, the first start prints a one-time setup
+code to the console, and `POST /auth/setup` needs it. `bea --reset-password`
+forgets the password, every session and the stage key.
+
+### Principals
+
+| Caller | Proof | May call |
+|---|---|---|
+| Owner | the session cookie | everything not listed below as bot only or public |
+| Discord bot | `Authorization: Bearer <per-process token>` | `POST /discord/chat`, `/discord/audio`, `/voice/transcript`, `/interrupt`, `WS /voice/ws` |
+| OBS stage | the cookie `POST /stage/session` gives for the stage key | `GET /stage/config`, `/stage/model`, `/stage/clips`, `/stage/clips/{name}`, `/stage/stream`, `/stage/preview` |
+| Donation provider | the donation secret | `POST /webhook/donation` |
+| Anyone | nothing | `GET /health`, `/auth/session`, `/stage`, `/assets/*`, the dashboard shell; `POST /auth/login`, `/auth/setup`, `/stage/session` |
+
+With sign-in off, the owner rows are open to local callers. Bot routes ask for
+the bot's token in every mode. A route that is not in the table is owner only.
+
+### What every request must carry
+
+- A `Host` the server answers to: `localhost`, `127.0.0.1`, `::1`, the public
+  URL's host, `allowed_hosts`, and any IP address when the bind is not
+  loopback. Anything else is `400`.
+- On `POST`, `PUT`, `PATCH` and `DELETE`: the header `X-Bea-Request: 1`, and an
+  `Origin`, if the browser sends one, that is on the list. Otherwise `403`. This
+  holds with sign-in off too, so a script calling a local engine adds it:
+
+```bash
+curl -X POST -H 'X-Bea-Request: 1' http://127.0.0.1:8000/interrupt
+```
+
+- With sign-in off, a request carrying `Forwarded` or `X-Forwarded-*` is `403`:
+  something is publishing a local bind.
+
+Refusals are `401` (nobody), `403` (the wrong somebody) and `429` with
+`Retry-After` (too many failed attempts). A websocket is closed with `1008`, also
+when its session ends while it is open; event streams end the same way.
+
+### Sign-in routes
+
+| Route | Body | Does |
+|---|---|---|
+| `GET /auth/session` | | `{auth_required, authenticated, setup_required}` |
+| `POST /auth/setup` | `{code, password}` | first password, then signs in |
+| `POST /auth/login` | `{password}` | sets the session cookie |
+| `POST /auth/logout` | | revokes it |
+| `POST /auth/password` | `{current, new}` | ends every session and replaces the stage key; `409` when the environment owns the password |
+| `GET /auth/stage-key` | | `{key, url}`, the address for an OBS browser source |
+| `POST /auth/stage-key` | | rotates it and ends every stage cookie |
+| `POST /stage/session` | `{key}` | trades the key for a cookie scoped to `/stage` |
+
+A session lasts 12 hours idle and 7 days at most. Five failed attempts from one
+address lock it for a minute, doubling up to an hour.
 
 ---
 
@@ -681,9 +751,8 @@ Starts the run on a worker thread and returns the initial step list. `409` while
 one is in flight, `403` when `updates.allow_web_apply` is false.
 
 > This endpoint runs `git pull`, `uv sync` and `npm install`, which is to say it
-> executes code. It is loopback-only like the rest of the API, the run refuses
-> to touch any tracked file modified outside `data/prompts/`, and the config
-> flag closes it entirely.
+> executes code. It is owner only, the run refuses to touch any tracked file
+> modified outside `data/prompts/`, and the config flag closes it entirely.
 
 #### `GET /update/run`
 Progress while it runs, the finished report afterwards.
@@ -765,7 +834,8 @@ Filters the event buffer and returns only events in the `skill`, `thought`, and 
 ### The stage
 
 What the OBS browser source reads, and what the dashboard asks about the avatar.
-None of it is authenticated, so none of it ever carries a secret.
+The reads below take the owner's session or the stage cookie, and none of them
+ever carries a secret.
 
 #### `GET /stage`
 The page to point an OBS **Browser Source** at. `404` with "run `uv run bea --install-node`"

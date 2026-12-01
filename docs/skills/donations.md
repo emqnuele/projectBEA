@@ -79,12 +79,15 @@ POST /webhook/donation?secret=<shared secret>
 ```
 
 Returns `{"status": "perceived"}`, or `{"status": "duplicate"}` when `eventId`
-has already been handled. `503` if the skill is off, `403` on a bad secret.
+has already been handled. `503` if the skill is off, `401` on a bad secret,
+`429` after repeated bad ones.
 
 **Anyone who can reach this endpoint can fake a donation.** A shared secret is
-checked whenever one is configured; with none set the endpoint is open, which is
-acceptable on loopback and nowhere else. Set `DONATION_SECRET` before exposing
-the server.
+checked whenever one is configured, from the `X-Bea-Secret` header or, for a
+provider that can only be given a URL, the `?secret=` query parameter (masked in
+the access log). With sign-in on a secret is mandatory: without `DONATION_SECRET`
+the endpoint answers `403`. With sign-in off and no secret it is open to local
+callers that send `X-Bea-Request: 1`.
 
 ---
 
@@ -99,4 +102,4 @@ the server.
 
 | Key | Description |
 |---|---|
-| `secret` | Shared secret checked against the `?secret=` query param. Read from the `DONATION_SECRET` env var |
+| `secret` | Shared secret checked against the `X-Bea-Secret` header or `?secret=`. Read from the `DONATION_SECRET` env var |

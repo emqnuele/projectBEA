@@ -395,6 +395,10 @@ per-tenant quotas. Running one instance per person already gives all of that.
 - `bea --web --host 0.0.0.0` therefore starts with auth on and prints the setup
   code if no owner exists. The Docker image binds `0.0.0.0`, so it always has
   auth on, even when published on `127.0.0.1` only.
+- With auth on and a bind or public URL that is not loopback, the server
+  **refuses to start** over plain http: `public_url` must be `https`, or
+  `BEA_ALLOW_PLAIN_HTTP=1` must say the owner accepts that the password and the
+  cookie cross the network in clear, with a warning at every start.
 
 ### 6.2 Owner credential
 
@@ -756,8 +760,8 @@ Test names are the names the tests will have; none exists yet.
   encrypted at rest.
 - **Cookies ignore ports.** Another web service on the same host name receives
   the session cookie. Give her a host name of her own.
-- **Plain http on a LAN** (`--host 0.0.0.0` with no `https` public URL) has auth
-  but sends the password and cookie in clear. The server warns; use the proxy.
+- **Plain http accepted** with `BEA_ALLOW_PLAIN_HTTP=1` sends the password and
+  cookie in clear to anyone on the network path. Use the proxy.
 - **A proxy that rewrites `Host` and adds no forwarding header**, in front of a
   loopback bind with auth off, defeats 6.1. Set `public_url` whenever anything
   publishes the dashboard.
