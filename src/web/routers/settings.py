@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from src.core import language
 from src.core import secrets as secret_store
 from src.core.brain import AIVtuberBrain
-from src.core.config import SECRET_SKILL_FIELDS
+from src.core.config import MASK, SECRET_ENV_VARS, SECRET_SKILL_FIELDS
 from src.core.config_write import WriteRejected, plan_config, section_secrets
 from src.core.settings_schema import ValidationError, describe, plan_section, write_section
 from src.core.settings_schema import restart_needed as _restart_needed
@@ -153,7 +153,9 @@ async def update_settings_section(
 
     return {
         "status": "success",
-        "changed": changed,
+        # write only: what was typed is not read back
+        "changed": {name: MASK if f"{key}.{name}" in SECRET_ENV_VARS and value else value
+                    for name, value in changed.items()},
         "secrets_written_to_env": stored,
         "restart_required": _restart_needed(key, changed),
     }

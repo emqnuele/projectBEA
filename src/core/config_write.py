@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Tuple, Union, get_args, get_origin, get_type_hints
 
 from src.core.config import MASK, SECRET_ENV_VARS, BrainConfig, deep_merge
+from src.core.config_policy import as_current, check_values, forget_orphaned_keys
 from src.core.settings_schema import SECTIONS, Setting, coerce
 from src.modules.tts.providers import plan_for_language
 from src.modules.tts.providers import warnings as voice_warnings
@@ -151,6 +152,16 @@ def _fit_block(
     return clean
 
 
+def _without_masked_secrets(skills: Dict[str, Any]) -> Dict[str, Any]:
+    """A masked secret read back is not a new one, declared in the schema or not."""
+    return {
+        skill: ({name: value for name, value in block.items()
+                 if not (value == MASK and f"{skill}.{name}" in SECRET_ENV_VARS)}
+                if isinstance(block, dict) else block)
+        for skill, block in skills.items()
+    }
+
+
 def _fit_skills(
     incoming: Dict[str, Any], errors: Dict[str, str]
 ) -> Dict[str, Any]:
@@ -220,6 +231,9 @@ def plan_config(config: BrainConfig, payload: Dict[str, Any]) -> Plan:
 
         if key in SECRET_ENV_VARS and raw == MASK:
             continue
+        if key == "skills" and isinstance(raw, dict):
+            raw = _without_masked_secrets(raw)
+        raw = as_current(raw, getattr(config, key, None))
 
         try:
             fitted = _fit(raw, declared_type)
@@ -234,6 +248,9 @@ def plan_config(config: BrainConfig, payload: Dict[str, Any]) -> Plan:
 
         staged[key] = fitted
 
+    check_values(staged, config, errors)
+    dropped = forget_orphaned_keys(config, staged, errors)
+
     if errors:
         detail = "; ".join(f"{k}: {v}" for k, v in sorted(errors.items()))
         raise WriteRejected(detail)
@@ -246,7 +263,9 @@ def plan_config(config: BrainConfig, payload: Dict[str, Any]) -> Plan:
             name in staged and staged[name] != getattr(config, name)
             for name in RESTART_FIELDS
         ),
-        warnings=voice_warnings(after),
+        warnings=tuple(voice_warnings(after)) + tuple(
+            f"The {key} was for the old address and has been forgotten: enter it again."
+            for key in dropped),
         suggested=plan_for_language(after, getattr(after, "language", "")),
     )
 

@@ -12,7 +12,7 @@ rebuilt in this same process sees what the file says.
 """
 
 import os
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, FrozenSet, List, Mapping, Optional, Tuple
 
 from src.core.config import SECRET_ENV_VARS
 from src.setup.env_file import update_env
@@ -21,6 +21,20 @@ from src.utils.logger import get_logger
 logger = get_logger("bea.secrets")
 
 ENV_FILE = ".env"
+
+# the secret variables that were already set before `.env` was read
+_outside: FrozenSet[str] = frozenset()
+
+
+def remember_outside(env: Mapping[str, str]) -> None:
+    """Notes which secrets the surrounding environment provides, before `.env` is loaded."""
+    global _outside
+    _outside = frozenset(name for name in SECRET_ENV_VARS.values() if env.get(name))
+
+
+def set_outside(path: str) -> bool:
+    """Whether `path` is provided by the environment, which wins at every start."""
+    return SECRET_ENV_VARS.get(path) in _outside
 
 
 def env_var(path: str) -> Optional[str]:

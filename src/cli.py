@@ -48,6 +48,9 @@ def bootstrap() -> None:
         sys.setswitchinterval(VOICE_SWITCH_INTERVAL_S)
     # segfaults and access violations get a traceback instead of a silent exit
     faulthandler.enable()
+    from src.core import secrets as secret_store
+
+    secret_store.remember_outside(os.environ)
     load_dotenv()
 
 
