@@ -11,6 +11,7 @@ import { Glass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
 import { Skeleton } from '../components/ui/feedback';
 import { SECTIONS } from './settings/sections';
+import { AccessSection } from './settings/AccessSection';
 import { AppearanceSection } from './settings/AppearanceSection';
 
 /**
@@ -33,6 +34,10 @@ export default function SettingsPage() {
     const { refreshOverview } = useBrain();
     const loadedOnce = useRef(false);
 
+    const loadSecrets = useCallback(() => {
+        api.secrets().then(setSecrets).catch(() => { });
+    }, []);
+
     const load = useCallback(async () => {
         try {
             const data = await api.config();
@@ -43,9 +48,9 @@ export default function SettingsPage() {
             setConfig({});
             setSaved('{}');
         }
-        api.secrets?.().then(setSecrets).catch(() => { });
+        loadSecrets();
         api.audioDevices().then(setDevices).catch(() => setDevices([]));
-    }, [toast]);
+    }, [toast, loadSecrets]);
 
     useEffect(() => {
         if (loadedOnce.current) return;
@@ -86,6 +91,8 @@ export default function SettingsPage() {
             } else {
                 toast.success('Settings saved', 'She is already using them.');
             }
+            (result.warnings || []).forEach((warning) => toast.info('Worth checking', warning));
+            loadSecrets();
             await refreshOverview();
             // the page holds one object while embedded sections save their own:
             // read back what the server holds so the next save cannot write
@@ -115,7 +122,9 @@ export default function SettingsPage() {
     };
 
     const current = SETTINGS_SECTIONS.find((s) => s.id === section) || SETTINGS_SECTIONS[0];
-    const Section = section === 'appearance' ? AppearanceSection : SECTIONS[section];
+    // the two that save nothing into the config
+    const own = { access: AccessSection, appearance: AppearanceSection };
+    const Section = own[section] || SECTIONS[section];
 
     return (
         <div className="flex h-full min-h-0 gap-2.5">
