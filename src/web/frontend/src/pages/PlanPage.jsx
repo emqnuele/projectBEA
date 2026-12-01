@@ -172,7 +172,7 @@ export default function PlanPage() {
                         onChange={(e) => { dirty.current = true; setDirective(e.target.value); }}
                         onBlur={saveDirective}
                         rows={2}
-                        placeholder="Today you're playing Minecraft on the survival server…"
+                        placeholder="What is today about?"
                         aria-label="Today's orders"
                         className="bare w-full resize-none bg-transparent font-display text-2xl font-bold leading-snug
                                    tracking-tight text-text outline-none placeholder:text-faint sm:text-3xl"

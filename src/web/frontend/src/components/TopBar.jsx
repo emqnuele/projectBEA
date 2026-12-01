@@ -99,10 +99,13 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                     </Button>
                 )}
 
-                {sessionTokens !== null && (
-                    <span className="hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1 font-mono text-[10px] text-dim md:inline-flex">
+                {sessionTokens > 0 && (
+                    <span
+                        title="Tokens used by her model since the engine started"
+                        className="hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1 font-mono text-[10px] text-dim md:inline-flex"
+                    >
                         <CountUp value={sessionTokens} format={compact} />
-                        <span className="text-faint">tokens</span>
+                        <span className="text-faint">tokens this run</span>
                     </span>
                 )}
 

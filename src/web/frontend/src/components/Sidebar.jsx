@@ -33,7 +33,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
     const dialog = useDialog();
     const { required, signOut } = useAuth();
     const isDesktop = useMediaQuery(DESKTOP);
-    const { status, refreshOverview, name } = useBrain();
+    const { status, overview, refreshOverview, name } = useBrain();
     const activeSession = status?.session_id;
 
     // the rail only narrows on desktop: on a phone this is a drawer that slides
@@ -52,7 +52,10 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         }
     }, []);
 
-    useEffect(() => { loadSessions(); }, [loadSessions, activeSession]);
+    // the list carries each count and title, so it is read again as the open one grows
+    const said = overview?.session?.message_count;
+    const title = overview?.session?.title;
+    useEffect(() => { loadSessions(); }, [loadSessions, activeSession, said, title]);
 
     const startNewChat = async () => {
         const ok = await dialog.confirm({
@@ -267,7 +270,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                                 {sessionLabel(session)}
                                             </span>
                                             <span className="block truncate text-[10px] text-faint">
-                                                {relativeTime(session.timestamp)} · {session.message_count} messages
+                                                {relativeTime(session.timestamp)} · {session.message_count} {session.message_count === 1 ? 'message' : 'messages'}
                                             </span>
                                         </button>
                                         <span className="flex shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
