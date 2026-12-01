@@ -14,9 +14,12 @@ import pytest
 
 from src.core.events import EventCategory
 from src.core.expression.browser import BrowserVoice
+from src.core.expression.voice import Expression
 from src.core.expression.wire import unframe
+from src.core.skills.voice.channel import VoiceChannel
+from src.interfaces.base_interfaces import TTSInterface
 from src.utils.aio import wait_for
-from tests.fakes import RecordingEvents
+from tests.fakes import FakeAvatar, FakeCaption, RecordingEvents
 
 RATE = 24000
 
@@ -324,3 +327,274 @@ async def test_what_she_said_through_a_page_is_known_to_the_echo_guard():
     assert voice.recent_texts() == ["second", "first line"]
     assert voice.recent_texts(within=-1) == []
     voice.close()
+
+
+# --- through the rest of her ------------------------------------------------------
+
+
+class Config:
+    text_font_size = 40
+    text_line_width = 30
+    text_lines = 3
+    text_min_font_size = 20
+    text_font_step = 2
+    typing_delay = 0.0
+    text_min_duration = 0.0
+    obs_text_source = ""
+    obs_source_type = "image"
+    audio_device = ""
+    audio_device_id = None
+    audio_buffer_ms = 100
+    audio_idle_close_s = 30.0
+
+
+class Speech(TTSInterface):
+    def __init__(self, seconds=0.3):
+        self.seconds = seconds
+
+    async def generate_audio(self, text, prosody=None):
+        return tone(self.seconds), RATE
+
+    def reload_config(self, config):
+        pass
+
+
+class Avatar(FakeAvatar):
+    def __init__(self):
+        super().__init__()
+        self.mouths = 0
+
+    def mouth(self, envelope, fps):
+        self.mouths += 1
+
+    def faces(self):
+        return [mood for mood, _ in self.shown]
+
+
+class Listener(Page):
+    """A page that plays what it is sent, as fast as the test lets it."""
+
+    def __init__(self, voice, *, reports=True):
+        super().__init__()
+        self.voice = voice
+        self.reports = reports
+        self.sent_ms = {}
+
+    async def send_bytes(self, data):
+        await super().send_bytes(data)
+        header, pcm = self.frames[-1]
+        uid = header["utterance_id"]
+        start = self.sent_ms.get(uid, 0)
+        self.sent_ms[uid] = start + round(len(pcm) / 2 * 1000 / header["sample_rate"])
+        if self.reports:
+            for played in (start, self.sent_ms[uid]):
+                self._later(uid, played, "playing")
+
+    async def send_text(self, data):
+        await super().send_text(data)
+        message = self.texts[-1]
+        if self.reports and message["type"] == "end":
+            uid = message["utterance_id"]
+            self._later(uid, self.sent_ms[uid], "done")
+
+    def _later(self, uid, played, state):
+        asyncio.get_running_loop().call_soon(report, self.voice, self, played, state, uid)
+
+
+def expression(seconds=0.3):
+    avatar = Avatar()
+    e = Expression(Config(), Speech(seconds), avatar, FakeCaption(), RecordingEvents())
+    e.player._sd = None
+    return e, avatar
+
+
+async def listening(e, page=None):
+    page = page or Listener(e.browser)
+    e.browser.attach(page)
+    e.browser.on_message(page, {"type": "claim"})
+    await sockets_written()
+    return page
+
+
+LINE = "Prima frase abbastanza lunga. Seconda frase abbastanza lunga."
+
+
+async def test_a_line_goes_to_the_browser_once_a_page_claims_her_voice(silent_audio):
+    e, _ = expression()
+    page = await listening(e)
+
+    await wait_for(e.speak("neutral", LINE), 3)
+
+    assert len(page.frames) == 2
+    assert page.kinds()[-1] == "end"
+    assert silent_audio.streams == []
+    e.close()
+
+
+async def test_a_line_goes_to_the_sound_card_when_no_page_claims_it(silent_audio):
+    e, _ = expression(0.1)
+    page = Listener(e.browser)
+    e.browser.attach(page)
+
+    await wait_for(e.speak("neutral", "Una frase abbastanza lunga."), 3)
+    await sockets_written()
+
+    assert page.frames == [] and page.texts == []
+    assert silent_audio.streams and silent_audio.streams[0].frames > 0
+    e.close()
+
+
+async def test_a_line_never_changes_output_halfway(silent_audio):
+    e, _ = expression(0.1)
+    line = e.open_line("neutral")
+    line.say("Prima frase abbastanza lunga. ")
+    page = await listening(e)
+    line.say("Seconda frase abbastanza lunga.")
+    await wait_for(line.close(), 3)
+
+    assert page.frames == []
+
+    await wait_for(e.speak("neutral", "Terza frase abbastanza lunga."), 3)
+    assert len(page.frames) == 1
+    e.close()
+
+
+async def test_a_live_call_wins_over_the_browser(silent_audio):
+    e, _ = expression()
+    page = await listening(e)
+    channel = VoiceChannel()
+    in_room = Page()
+    channel.attach(in_room)
+    channel.on_message({"type": "joined", "channel_id": "c1", "listeners": 1})
+    e.set_call(channel)
+
+    await wait_for(e.speak("neutral", LINE, route="call"), 3)
+    await sockets_written()
+
+    assert in_room.frames
+    assert page.frames == []
+    e.close()
+
+
+async def test_the_sound_card_stays_closed_while_the_browser_listens(silent_audio):
+    e, _ = expression()
+    await listening(e)
+
+    e.warm_up()
+    await wait_for(e.speak("neutral", LINE), 3)
+    await asyncio.sleep(0.05)
+
+    assert silent_audio.streams == []
+    e.close()
+
+
+async def test_the_mouth_moves_when_the_page_says_it_started_playing(silent_audio):
+    e, avatar = expression()
+    page = await listening(e, Listener(e.browser, reports=False))
+    line = e.open_line("neutral")
+    line.say("Una frase abbastanza lunga.")
+    line.close_input()
+    while not page.frames:
+        await asyncio.sleep(0.01)
+    uid = page.frames[0][0]["utterance_id"]
+    assert avatar.mouths == 0
+
+    report(e.browser, page, 0, utterance_id=uid)
+
+    assert avatar.mouths == 1
+    report(e.browser, page, 300, "done", utterance_id=uid)
+    await wait_for(line.close(), 3)
+    e.close()
+
+
+async def test_direction_inside_a_line_waits_for_the_page_to_reach_it(silent_audio):
+    e, avatar = expression()
+    page = await listening(e, Listener(e.browser, reports=False))
+    line = e.open_line("neutral")
+    line.say("Prima frase abbastanza lunga. <mood:happy> Seconda frase abbastanza lunga.")
+    line.close_input()
+    while len(page.frames) < 2:
+        await asyncio.sleep(0.01)
+    uid = page.frames[0][0]["utterance_id"]
+
+    report(e.browser, page, 150, utterance_id=uid)
+    assert "happy" not in avatar.faces()
+    report(e.browser, page, 300, utterance_id=uid)
+    assert "happy" in avatar.faces()
+
+    report(e.browser, page, 600, "done", utterance_id=uid)
+    await wait_for(line.close(), 3)
+    e.close()
+
+
+async def test_she_stops_speaking_only_when_the_page_has_heard_the_end(silent_audio):
+    e, _ = expression()
+    page = await listening(e, Listener(e.browser, reports=False))
+    speaking = asyncio.create_task(e.speak("neutral", "Una frase abbastanza lunga."))
+    while not page.kinds()[-1] == "end":
+        await asyncio.sleep(0.01)
+    uid = page.frames[0][0]["utterance_id"]
+    report(e.browser, page, 200, utterance_id=uid)
+    await sockets_written()
+    assert e.is_speaking and not speaking.done()
+
+    report(e.browser, page, 300, "done", utterance_id=uid)
+
+    await wait_for(speaking, 3)
+    assert not e.is_speaking
+    e.close()
+
+
+async def test_an_interruption_tells_her_how_far_the_page_got(silent_audio):
+    e, _ = expression(2.0)
+    page = await listening(e, Listener(e.browser, reports=False))
+    speaking = asyncio.create_task(e.speak("neutral", "<mood:happy> Una frase abbastanza lunga."))
+    while not page.frames:
+        await asyncio.sleep(0.01)
+    uid = page.frames[0][0]["utterance_id"]
+    report(e.browser, page, 500, utterance_id=uid)
+
+    interrupting = asyncio.create_task(e.interrupt(ramp_ms=150))
+    await sockets_written()
+    assert {"type": "stop", "utterance_id": uid, "ramp_ms": 150} in page.texts
+    report(e.browser, page, 700, "stopped", utterance_id=uid)
+    await wait_for(interrupting, 3)
+
+    cut = e.interrupted
+    assert (cut.id, cut.played_ms, cut.sent_ms, cut.complete) == (uid, 700, 2000, False)
+    assert cut.text == "<mood:happy> Una frase abbastanza lunga."
+    assert not e.is_speaking
+    await asyncio.gather(speaking, return_exceptions=True)
+    assert "end" not in page.kinds()
+    e.close()
+
+
+async def test_a_line_dropped_halfway_is_ended_in_the_page(silent_audio):
+    e, _ = expression(0.2)
+    page = await listening(e)
+    line = e.open_line("neutral")
+    line.say("Prima frase abbastanza lunga. ")
+    while not page.frames:
+        await asyncio.sleep(0.01)
+
+    await line.cancel()
+    await sockets_written()
+
+    assert "end" in page.kinds()
+    e.close()
+
+
+async def test_a_page_that_leaves_mid_line_is_not_replayed_on_the_speakers(silent_audio):
+    e, _ = expression(0.3)
+    page = await listening(e, Listener(e.browser, reports=False))
+    speaking = asyncio.create_task(e.speak("neutral", LINE))
+    while not page.frames:
+        await asyncio.sleep(0.01)
+
+    e.browser.detach(page)
+    await wait_for(speaking, 3)
+
+    assert silent_audio.streams == []
+    await wait_for(e.speak("neutral", "Terza frase abbastanza lunga."), 3)
+    assert silent_audio.streams and silent_audio.streams[0].frames > 0
+    e.close()

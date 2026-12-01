@@ -301,8 +301,9 @@ class BrowserVoice:
 
     async def drained(self) -> None:
         """Returns when the owner has heard the end of everything sent, or it was stopped."""
-        line = next((x for x in reversed(self._lines.values()) if not x.finished), None)
-        if line is None or line.stopped or not line.record.sent_ms:
+        line = next((x for x in reversed(self._lines.values())
+                     if x.record.sent_ms and not x.finished), None)
+        if line is None or line.stopped:
             return
         done = asyncio.get_running_loop().create_future()
 

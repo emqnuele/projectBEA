@@ -30,6 +30,7 @@ about ordering and nothing else.
 """
 
 import asyncio
+import uuid
 from dataclasses import dataclass, field
 from typing import Any, List, Optional, Tuple
 
@@ -72,6 +73,8 @@ class LiveLine:
 
     def __init__(self, sink, mood: str, *, route: str = "local", feeling=None):
         self.sink = sink
+        # what everything outside the pipeline calls this line by
+        self.line_id = uuid.uuid4().hex
         self.mood = mood
         self.route = route
         self.feeling = feeling
