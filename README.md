@@ -165,6 +165,27 @@ server sees a normal player. Nothing is needed server-side.
 
 ---
 
+## Talk to her
+
+`uv run bea --web`, open **Companion**, and she is there.
+
+- **See her.** Her model or her pictures, beside the conversation, with the face
+  she is wearing and her mouth moving while she talks. No OBS needed.
+- **Read her as she writes.** Replies appear line by line. Interrupt her and the
+  screen shows how far you actually heard.
+- **Hear her here.** One click moves her voice into the browser, so a headless
+  box or a container can be heard too.
+- **Just talk.** Hold a button, or go hands-free with headphones on.
+- **Know why not.** A checklist tests the model and the voice, hands her a sample
+  body in two clicks, and a quiet turn can say why it was quiet.
+
+It is the same mind as everywhere else: what you tell her there she remembers in
+the call and in the game.
+
+**[How the screen works →](docs/web/frontend.md#the-companion-screen)**
+
+---
+
 ## How she looks on stream
 
 Three ways to put her on screen. Pick one in **Settings → Stream**, with a live
@@ -304,7 +325,7 @@ https://github.com/user-attachments/assets/00991f61-5eed-48cc-aefb-f2f6460120d7
 <p align="center"><em>The control room: everything she is perceiving, thinking and doing, on one screen.</em></p>
 
 - **Overview.** Is she awake, what she last said, today's progress, the attention gate, spend, abilities and the live feed, on one screen
-- **Talk.** The private line to her: streams voice in and out, and shows it plainly when she hears you and chooses not to answer
+- **Companion.** Her and your private line to her: streamed text, her voice in the browser, push-to-talk, and a plain note when she hears you and chooses not to answer
 - **Today.** The orders she reads every turn, plus objectives you can reorder, edit and close; she closes them herself as she goes
 - **Activity.** The attention gate drawn live, over a filterable, freezable event stream, plus a full Turn Log of every decision she makes
 - **Memory.** Who she knows, everyone she has met, a search over what she remembers, and the things she has worked out about herself
@@ -428,6 +449,9 @@ cp config.example.json config.json && touch .env && docker compose run --rm setu
 
 **What runs in a container:** the dashboard, her memory, Discord (voice
 included, since it travels over the network), Telegram, Twitch and Minecraft.
+
+**Her voice:** press **Hear her here** on the Companion screen and it plays in
+your browser.
 
 **What does not:** her speaking out of your computer's speakers. That needs a
 real audio device. On Linux, uncomment the `devices:` block in

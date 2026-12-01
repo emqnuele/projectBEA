@@ -23,9 +23,9 @@ def begin_shutdown(brain) -> None:
     anything that only stops there outlives the server by the whole graceful
     wait: the discord bot kept retrying a dead address, and the event streams
     held their connections open until they were force-cancelled. This drops
-    all three up front — the supervisor stands down, the bot is asked to
-    leave, and every stream returns on its own — so the wait finds nothing
-    left to wait for. Sync and best-effort: it runs in the signal handler and
+    all of them up front — the supervisor stands down, the bot is asked to
+    leave, every stream returns on its own and a page playing her voice is
+    closed — so the wait finds nothing left to wait for. Sync and best-effort: it runs in the signal handler and
     must never raise.
     """
     try:
@@ -35,6 +35,12 @@ def begin_shutdown(brain) -> None:
             voice.begin_shutdown()
     except Exception as e:
         logger.debug(f"Early voice shutdown failed: {e}")
+    try:
+        expression = getattr(brain, "expression", None)
+        if expression is not None:
+            expression.browser.disconnect()
+    except Exception as e:
+        logger.debug(f"Early page voice close failed: {e}")
     try:
         brain.stage.close()
     except Exception as e:

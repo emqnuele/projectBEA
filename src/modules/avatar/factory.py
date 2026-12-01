@@ -77,8 +77,8 @@ def backend_key(config) -> str:
 def build_avatar(config, obs: OBSInterface, publisher=None) -> AvatarInterface:
     """The avatar described by `stage.avatar_backend`.
 
-    `publisher` is how a backend reaches the browser source; the backends that
-    do not need one ignore it.
+    `publisher` is how a backend reaches the browser source. A backend that is
+    drawn elsewhere is mirrored to it, so the dashboard can show her too.
     """
     name = backend_name(config)
     if name in NEEDS_PUBLISHER and publisher is None:
@@ -86,4 +86,7 @@ def build_avatar(config, obs: OBSInterface, publisher=None) -> AvatarInterface:
         name = DEFAULT_BACKEND
     avatar = BUILDERS[name](config, obs, publisher)
     logger.info(f"Avatar backend: {name}")
+    if publisher is not None and backend_key(config) not in ("model", "png:stage"):
+        from src.modules.avatar.mirror import MirroredAvatar
+        return MirroredAvatar(avatar, config, publisher)
     return avatar

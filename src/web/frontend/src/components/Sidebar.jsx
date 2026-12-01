@@ -63,21 +63,17 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
             await api.createSession();
             await loadSessions();
             await refreshOverview();
-            navigate('/dashboard/chat');
+            navigate('/dashboard/companion');
             toast.success('New conversation started');
         } catch (e) {
             toast.error('Could not start a conversation', e.message);
         }
     };
 
-    const openSession = async (id) => {
-        try {
-            await api.activateSession(id);
-            await loadSessions();
-            navigate('/dashboard/chat');
-        } catch (e) {
-            toast.error('Could not open that conversation', e.message);
-        }
+    // the open one is talked in on the companion screen, the others are only read
+    const openSession = (id) => {
+        navigate(id === activeSession ? '/dashboard/companion' : `/dashboard/conversations/${id}`);
+        onCloseMobile?.();
     };
 
     const saveTitle = async (id) => {
@@ -126,6 +122,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                 aria-label="Sections"
                 className={cn(
                     'fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col overflow-hidden rounded-none border-y-0 border-l-0 p-3',
+                    'max-lg:pt-[max(0.75rem,env(safe-area-inset-top))] max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]',
                     'transition-transform duration-300 lg:static lg:z-auto lg:h-full lg:rounded-b4 lg:border',
                     'lg:translate-x-0 lg:transition-[width] lg:duration-300',
                     rail ? 'lg:w-[76px]' : 'lg:w-[248px]',
@@ -195,7 +192,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                 <div className="mt-4 flex min-h-0 flex-1 flex-col">
                     <div className={cn('mb-2 flex shrink-0 items-center', rail ? 'justify-center' : 'gap-2 px-2.5')}>
                         {!rail && (
-                            <span className="text-[10px] font-semibold uppercase tracking-widest text-faint" title="Saved transcripts. Talk always shows the live room.">
+                            <span className="text-[10px] font-semibold uppercase tracking-widest text-faint" title="Saved transcripts. The companion screen always shows the live room.">
                                 Conversations
                             </span>
                         )}
@@ -263,7 +260,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                                 {relativeTime(session.timestamp)} · {session.message_count} messages
                                             </span>
                                         </button>
-                                        <span className="flex shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                                        <span className="flex shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
                                             <IconButton
                                                 label="Rename"
                                                 size="sm"

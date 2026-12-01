@@ -3,6 +3,7 @@
 from src.core.config import BrainConfig
 from src.core.stage import StageChannel, public_config
 from src.modules.avatar.factory import backend_key, build_avatar
+from src.modules.avatar.mirror import MirroredAvatar
 from src.modules.avatar.png import PngAvatar
 from src.modules.avatar.png_stage import PngStageAvatar, frames_for
 
@@ -70,7 +71,8 @@ def test_it_publishes_keys_and_an_envelope_and_never_calls_obs():
 
 
 def test_the_obs_picture_is_still_the_default():
-    assert isinstance(build_avatar(config(), Obs(), StageChannel()), PngAvatar)
+    avatar = build_avatar(config(), Obs(), StageChannel())
+    assert isinstance(avatar, MirroredAvatar) and isinstance(avatar.primary, PngAvatar)
     assert backend_key(config()) == "png"
 
 

@@ -1,9 +1,12 @@
 """What reaches the audience: nothing raw from the model, ever."""
 
+import asyncio
+
 from src.core.attention.gate import Attention
 from src.core.consciousness import Consciousness
 from src.core.memory.store import MemoryStore
 from src.core.perception.bus import PerceptionBus
+from src.core.perception.types import Perception, PerceptionKind
 from src.core.skills.base import SkillRegistry
 from tests.fakes import FakeExpression, FakeHistory, FakeLLMClient, RecordingEvents, settle
 
@@ -68,6 +71,35 @@ async def test_only_what_was_really_said_enters_the_history():
     assert [m["content"] for m in c.history.messages] == ["ciao"]
 
 
+async def test_direction_tags_never_reach_history_or_memory():
+    c = mind()
+    waiting, answer = c.correlations.register()
+    c.correlations.start_batch([Perception(PerceptionKind.CHAT, "chat:ui", "[user] ciao",
+                                           meta={"correlation_id": waiting})])
+    written = "<mood:smug> nice try. <do:shrug> well done."
+
+    await speak(c, "neutral", written)
+
+    clean = "nice try. well done."
+    assert [m["content"] for m in c.history.messages] == [clean]
+    assert [r["content"] for r in c.memory.conversations.dashboard_history()] == [clean]
+    assert (await answer)["message"] == clean
+    assert [e[2] for e in c.events.events if e[1] == "consciousness"] == [clean]
+    # the voice and her own window still get the direction
+    assert c.expression.spoken == [("neutral", written, "local")]
+    assert c._said["message"] == written
+
+
+async def test_a_line_that_is_only_direction_is_not_written_down():
+    c = mind()
+
+    await speak(c, "neutral", "<do:wave>")
+
+    assert c.history.messages == []
+    assert c.memory.conversations.dashboard_history() == []
+    assert c.expression.spoken == [("neutral", "<do:wave>", "local")]
+
+
 async def test_a_missing_mood_falls_back_to_normal():
     c = mind()
     await speak(c, "", "eccomi")
@@ -77,10 +109,9 @@ async def test_a_missing_mood_falls_back_to_normal():
 async def test_her_context_is_built_while_she_fades_out_not_after():
     """A barge-in waits for the call to say how far she got; nothing before the
     frame needs that answer, so nothing before the frame waits for it."""
-    import asyncio
     from types import SimpleNamespace
 
-    from src.core.perception.types import Author, Perception, PerceptionKind
+    from src.core.perception.types import Author
     from tests.fakes import speaks
 
     c = mind()

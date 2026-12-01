@@ -277,3 +277,10 @@ def _config(**kwargs) -> BrainConfig:
     for key, value in kwargs.items():
         setattr(settings, key, value)
     return settings
+
+
+async def test_the_words_on_screen_never_show_direction(card):
+    e, _, caption = expression(0.05)
+    await e.speak("neutral", "<mood:smug> Una frase abbastanza lunga.")
+    assert caption.said == ["Una frase abbastanza lunga."]
+    e.close()

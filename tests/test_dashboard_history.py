@@ -112,6 +112,26 @@ def test_she_is_heard_in_the_dashboard_wherever_she_said_it(memory):
         "user", "assistant"]
 
 
+def test_history_rows_carry_their_id_and_session(memory):
+    row = memory.conversations.add(conversation_key="stage", role="bea", kind="voice",
+                                   content="ei", surface="stage", session_id="s7")
+
+    (shown,) = memory.conversations.dashboard_history()
+
+    assert (shown["id"], shown["session_id"]) == (row, "s7")
+
+
+def test_direction_written_into_an_old_row_is_not_shown(memory):
+    memory.conversations.add(conversation_key="stage", role="bea", kind="voice",
+                             content="<mood:happy> ei <do:wave> ciao", surface="stage")
+    memory.conversations.add(conversation_key="stage", role="user", kind="chat",
+                             content="[user] <b> is a tag", surface="chat:ui")
+
+    rows = memory.conversations.dashboard_history()
+
+    assert [r["content"] for r in rows] == ["ei ciao", "[user] <b> is a tag"]
+
+
 def test_the_route_falls_back_to_the_session_file_when_the_db_fails():
     from types import SimpleNamespace
 

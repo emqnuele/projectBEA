@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 
 from src.core.expression.player import FIRST_FORMAT, LocalPlayer, _post_at, candidates, resolve, selector_of
+from src.utils.aio import wait_for
 
 RATE = 24000
 
@@ -137,6 +138,52 @@ async def test_no_device_at_all_still_takes_as_long_as_the_line(card, caplog):
 
 
 # --- keeping time ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize("breaks", ["loading", "listing"])
+async def test_a_broken_audio_library_never_leaves_a_line_waiting(card, monkeypatch, breaks):
+    def no_portaudio(*args):
+        raise OSError("PortAudio library not found")
+
+    if breaks == "loading":
+        monkeypatch.setattr("src.core.expression.player._backend", no_portaudio)
+        p = LocalPlayer()
+    else:
+        monkeypatch.setattr(card, "query_devices", no_portaudio)
+        p = player(card)
+    heard = []
+
+    p.prepare()
+    await wait_for(p.play(tone(0.05), RATE, lambda: heard.append("first")), 2)
+    await wait_for(p.play(tone(0.05), RATE, lambda: heard.append("second")), 2)
+    await wait_for(p.drained(), 2)
+
+    assert heard == ["first", "second"]
+    p.close()
+
+
+async def test_a_writer_that_fails_leaves_nobody_waiting(card, monkeypatch):
+    p = player(card)
+
+    def fails(piece):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(p, "_write_piece", fails)
+    await wait_for(p.play(tone(0.05), RATE), 2)
+    p.close()
+
+
+async def test_a_machine_with_no_sound_card_still_moves_her_mouth(card):
+    card.devices.clear()
+    p = player(card)
+    heard = []
+    started = time.monotonic()
+
+    await wait_for(p.play(tone(0.2), RATE, lambda: heard.append(time.monotonic() - started)), 2)
+
+    assert len(heard) == 1
+    assert heard[0] < 0.1
+    p.close()
 
 
 async def test_the_sentences_of_a_line_play_back_to_back_without_a_hole(card):

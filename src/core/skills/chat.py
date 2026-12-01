@@ -1,5 +1,6 @@
 from typing import Any, Dict, Optional
 
+from src.core import talk
 from src.core.perception.types import Author, Perception, PerceptionKind
 from src.core.skills.base import Skill
 
@@ -23,9 +24,10 @@ class ChatSurface(Skill):
             surface=self.name,
             content=f"[{user}] {text}",
             salience=0.8,  # someone is talking to you directly
-            meta={**(meta or {}), "user": user},
+            meta={**(meta or {}), "user": user, "text": text},
             author=self._author(user),
         )
+        self._show(p, text, spoken=False)
         self.bus.put(p)
         return p
 
@@ -45,9 +47,16 @@ class ChatSurface(Skill):
             content=f"[{user}] (spoken): {transcript}",
             # she is being spoken to directly, with nobody else in the room
             salience=0.9,
-            meta={**(meta or {}), "user": user, "listeners": 1,
+            meta={**(meta or {}), "user": user, "text": transcript, "listeners": 1,
                   "alone_with_speaker": True},
             author=self._author(user),
         )
+        self._show(p, transcript, spoken=True)
         self.bus.put(p)
         return p
+
+    def _show(self, p: Perception, text: str, *, spoken: bool) -> None:
+        """The owner's own line, on screen before she has read it."""
+        extra = {"client_id": p.meta["client_id"]} if p.meta.get("client_id") else {}
+        talk.publish_talk(getattr(self.context, "event_manager", None), "heard",
+                          id=p.id, text=text, spoken=spoken, ts=p.ts, **extra)

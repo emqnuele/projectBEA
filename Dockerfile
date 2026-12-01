@@ -5,9 +5,10 @@
 #
 # What works in a container: the dashboard, memory, Discord (voice included, it
 # travels over the network), Telegram, Twitch, Minecraft.
-# What does not: her speaking out of the host's speakers. That needs a real audio
-# device — on Linux, uncomment the `devices:` block in compose; on macOS and
-# Windows, Docker Desktop cannot pass one through, so run natively for streaming.
+# Her voice: the dashboard's companion screen can play it in the browser. Speaking
+# out of the host's speakers needs a real audio device — on Linux, uncomment the
+# `devices:` block in compose; on macOS and Windows, Docker Desktop cannot pass
+# one through, so run natively for streaming.
 
 # --- 1. the dashboard -------------------------------------------------------
 

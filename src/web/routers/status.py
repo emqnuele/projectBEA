@@ -53,6 +53,7 @@ def _status(brain: AIVtuberBrain) -> Dict[str, Any]:
         "active_skills": active_skills,
         "session_id": brain.history_manager.session_id,
         "uptime": time.time() - STARTED_AT,
+        "voice": {"output": getattr(getattr(brain, "expression", None), "output_name", "device")},
         "version": current_version(),
     }
 
@@ -138,6 +139,10 @@ async def stream_events(
                     continue
                 if event.get("shutdown"):
                     break
+                # a named message passes by whoever only reads the unnamed ones
+                if "live" in event:
+                    yield f"event: {event['live']}\ndata: {json.dumps(event['data'])}\n\n"
+                    continue
                 yield f"data: {json.dumps(event)}\n\n"
         finally:
             brain.event_manager.unsubscribe(queue)

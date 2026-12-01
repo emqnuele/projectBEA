@@ -49,6 +49,15 @@ export async function request(path, { method = 'GET', body, signal, raw } = {}) 
     return res.json();
 }
 
+// every stream and socket is opened here, so there is one place that knows how to reach the brain
+export const openEvents = (path) => new EventSource(`${API_BASE}${path}`);
+
+export function openSocket(path) {
+    const url = new URL(`${API_BASE}${path}`, window.location.href);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    return new WebSocket(url);
+}
+
 // the file is the body: no multipart parser between the browser and the disk
 async function upload(path, file) {
     const url = `${API_BASE}${path}`;
@@ -96,16 +105,20 @@ export const api = {
         request(`/settings/${encodeURIComponent(key)}`, { method: 'POST', body: values }),
 
     history: () => request('/history'),
-    chat: (message) => request('/chat', { method: 'POST', body: { message } }),
-    audio: (blob, filename) => {
+    events: (limit) => request(`/events?limit=${limit}`),
+    chat: (message, clientId) => request('/chat', { method: 'POST', body: { message, client_id: clientId } }),
+    audio: (blob, filename, clientId) => {
         const form = new FormData();
         form.append('file', blob, filename);
+        if (clientId) form.append('client_id', clientId);
         return request('/audio', { method: 'POST', body: form });
     },
     interrupt: () => request('/interrupt', { method: 'POST' }),
+    listening: (active) => request('/companion/listening', { method: 'POST', body: { active } }),
 
     sessions: () => request('/sessions'),
     createSession: () => request('/sessions', { method: 'POST' }),
+    sessionMessages: (id) => request(`/sessions/${encodeURIComponent(id)}/messages`),
     activateSession: (id) => request(`/sessions/${encodeURIComponent(id)}/activate`, { method: 'POST' }),
     renameSession: (id, title) => request(`/sessions/${encodeURIComponent(id)}`, { method: 'PATCH', body: { title } }),
     deleteSession: (id) => request(`/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
@@ -159,6 +172,7 @@ export const api = {
     runDoctor: () => request('/doctor/run', { method: 'POST' }),
 
     // the stage: what she is drawn with
+    stageConfig: () => request('/stage/config'),
     stageClips: () => request('/stage/clips'),
     library: () => request('/stage/library'),
     libraryDownloads: () => request('/stage/library/downloads'),

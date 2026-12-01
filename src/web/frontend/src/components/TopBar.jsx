@@ -1,11 +1,12 @@
 import React, { useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Menu, Moon, Radio, Search, Square, Sun, SunMoon, Zap } from 'lucide-react';
+import { Headphones, Menu, Moon, Radio, Search, Square, Sun, SunMoon, Zap } from 'lucide-react';
 import { cn } from '../lib/cn';
 import { compact } from '../lib/format';
 import { useBrain } from '../state/BrainProvider';
 import { useAppearance } from '../state/AppearanceProvider';
 import { useToast } from '../state/ToastProvider';
+import { useVoice } from '../state/VoiceProvider';
 import { Glass } from './glass/Glass';
 import { Button, IconButton } from './ui/controls';
 import { AnimatedIcon, CountUp } from './motion/effects';
@@ -33,6 +34,7 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
     const { settings, toggleTheme } = useAppearance();
     const toast = useToast();
     const presence = usePresence();
+    const voice = useVoice();
 
     const sessionTokens = useMemo(() => {
         const cost = events.find((e) => e.source === 'cost');
@@ -83,6 +85,20 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
             <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
                 <UpdatePill />
 
+                {(voice.status === 'here' || voice.status === 'connecting') && (
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={voice.release}
+                        title="Her voice plays in this window instead of the engine's speakers. Click to send it back."
+                    >
+                        <Headphones size={13} />
+                        <span className="hidden md:inline">
+                            {voice.status === 'here' ? 'Heard here' : 'Reconnecting voice'}
+                        </span>
+                    </Button>
+                )}
+
                 {sessionTokens !== null && (
                     <span className="hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1 font-mono text-[10px] text-dim md:inline-flex">
                         <CountUp value={sessionTokens} format={compact} />
@@ -130,6 +146,8 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                 <IconButton
                     label={settings.theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'}
                     onClick={toggleTheme}
+                    // the command palette has it, and a phone bar has no room to spare
+                    className="max-sm:hidden"
                 >
                     <SunMoon size={16} />
                 </IconButton>

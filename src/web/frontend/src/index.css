@@ -153,6 +153,13 @@ body,
   padding: 0;
 }
 
+/* a phone's address bar comes and goes: follow the part that is really visible */
+@supports (height: 100dvh) {
+  #root {
+    height: 100dvh;
+  }
+}
+
 body {
   background: var(--bg);
   color: var(--text);
@@ -435,5 +442,15 @@ textarea.bare:focus-visible {
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@keyframes bea-breathe {
+  0%,
+  100% {
+    filter: brightness(0.82);
+  }
+  50% {
+    filter: brightness(1.18);
   }
 }

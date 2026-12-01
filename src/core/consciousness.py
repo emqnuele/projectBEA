@@ -1,17 +1,21 @@
 import asyncio
 import threading
 import time
+import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
+from src.core import talk
 from src.core.agent.llm_client import LLMClient
 from src.core.agent.messages import assistant_to_message, tool_result_message
 from src.core.agent.streaming import SpokenCall, spoken_call
 from src.core.agent.tools import Tool
 from src.core.agent.types import AssistantMessage, ToolCall, Usage
 from src.core.events import EventCategory
+from src.core.expression import tags
 from src.core.expression.chunking import spoken_prefix
 from src.core.expression.live import LiveLine
 from src.core.language import directive, speaks_first
+from src.core.memory.store import DASHBOARD_SURFACE
 from src.core.mind.correlation import CorrelationRegistry
 from src.core.mind.handoff import HandoffWorker
 from src.core.mind.moods import DEFAULT_MOOD, normalize_mood
@@ -604,7 +608,8 @@ class Consciousness:
                     EventCategory.ERROR, "consciousness",
                     "A turn ended with words nobody heard, even after the one rescue.",
                     metadata={"thought": (self._thought or [""])[-1][:300],
-                              "tools": [c["tool"] for c in self._acted]},
+                              "tools": [c["tool"] for c in self._acted],
+                              "page": self._answering_page()},
                 )
 
         if not is_idle:
@@ -702,6 +707,10 @@ class Consciousness:
                         return
                     spoken = index
                 line.say(words)
+                shown = talk.live_text(line.written)
+                if shown:
+                    talk.publish_talk(self.events, "writing", line_id=line.line_id,
+                                      text=shown, mood=line.mood)
             # the closing quote is the end of the line. Waiting for the response
             # to finish as well held her last sentence — on a one-sentence
             # answer, all of it — behind the usage block and any tool after it
@@ -732,9 +741,22 @@ class Consciousness:
             return
         logger.info("A line was started and never spoken; dropping it.")
         try:
-            await line.cancel()
+            await self._discard(line)
         except Exception as e:
             logger.error(f"Could not drop the unspoken line: {e}")
+
+    async def _discard(self, line: LiveLine) -> None:
+        """Calls off a line that will never be said, and takes it back off the dashboard."""
+        await line.cancel()
+        # an interruption that knew how far she got has already said so
+        if line.cut_reported:
+            return
+        heard = tags.strip(line.spoken)
+        if heard:
+            # part of it did reach the room: it stays, as far as it got
+            talk.publish_talk(self.events, "cut", line_id=line.line_id, heard=heard)
+        else:
+            talk.publish_talk(self.events, "dropped", line_id=line.line_id)
 
     async def _steering(self) -> List[Perception]:
         """What arrived mid-turn and still belongs to this turn.
@@ -1204,9 +1226,14 @@ class Consciousness:
             EventCategory.ERROR if failed else EventCategory.TOOL, "consciousness",
             f"{call.name}({call.arguments}) → {result}" if failed
             else f"{call.name}({call.arguments})",
-            metadata={"tool": call.name, "arguments": call.arguments, "result": result},
+            metadata={"tool": call.name, "arguments": call.arguments, "result": result,
+                      "page": self._answering_page()},
         )
         return result
+
+    def _answering_page(self) -> bool:
+        """Whether this turn is about something the owner said on the dashboard."""
+        return any(p.surface == "chat:ui" for p in self._batch)
 
     async def _run_tool(self, call: ToolCall, registry=None) -> str:
         registry = registry if registry is not None else self.tools.registry()
@@ -1277,7 +1304,7 @@ class Consciousness:
         if line is not None and line.spoiled:
             # she met her own scaffolding before a word was heard: throw the
             # line away and say the finished message, which cleans whole
-            await line.cancel()
+            await self._discard(line)
             line = None
         if line is not None and not line.tainted and line.written != message:
             # a model that died mid-line was answered for by another; a tainted line is short on purpose.
@@ -1297,7 +1324,7 @@ class Consciousness:
                 logger.warning(
                     "The line on its way out is not the one she settled on; saying hers "
                     f"(streamed {line.written[:60]!r}, settled {message[:60]!r}).")
-                await line.cancel()
+                await self._discard(line)
                 line = None
 
         # nothing of it has reached the room yet: while somebody is still
@@ -1309,7 +1336,7 @@ class Consciousness:
                 await self.expression.wait_for_floor()
             except asyncio.CancelledError:
                 if line is not None:
-                    await line.cancel()
+                    await self._discard(line)
                 raise
 
         # the model invents moods; an avatar that silently fails to change is
@@ -1326,13 +1353,21 @@ class Consciousness:
         if not message:
             logger.warning("speak() had nothing left after sanitizing; staying silent.")
             if line is not None:
-                await line.cancel()
+                await self._discard(line)
             return await self._stay_silent("nothing sayable")
         if self.attention:
             self.attention.mark_spoke()
-        self.history.add_message("assistant", message, mood=mood, source="consciousness")
-        self._remember_spoken(message)
-        self.events.publish(EventCategory.OUTPUT, "consciousness", message, metadata={"mood": mood})
+        # what is read or remembered carries no direction; the window keeps it, so she goes on writing it
+        shown = tags.strip(message)
+        line_id = line.line_id if line is not None else uuid.uuid4().hex
+        if shown:
+            self.history.add_message("assistant", shown, mood=mood, source="consciousness")
+            row = self._remember_spoken(shown)
+            talk.publish_talk(
+                self.events, "said", line_id=line_id, id=row, text=shown, mood=mood,
+                route=line.route if line is not None else
+                ("call" if self.expression.call_is_live else "local"), ts=time.time())
+            self.events.publish(EventCategory.OUTPUT, "consciousness", shown, metadata={"mood": mood})
         self._said = {"mood": mood, "message": message}
         self._owed.discard(STAGE)
 
@@ -1349,13 +1384,13 @@ class Consciousness:
         elif self.expression.call_is_live:
             # every sentence of a turn goes to the room, not just the first: the
             # call is a sink she pushes into, not one reply she hands back
-            await self.expression.speak(mood, message, route="call", feeling=feeling)
+            await self.expression.speak(mood, message, route="call", feeling=feeling, line_id=line_id)
         else:
             # fire-and-forget so reasoning keeps going
-            self._in_background(self._speak_local_safe(mood, message, feeling))
+            self._in_background(self._speak_local_safe(mood, message, feeling, line_id))
 
         # whoever is blocked on a written answer gets one either way
-        self.correlations.resolve(lambda r: True, {"mood": mood, "message": message})
+        self.correlations.resolve(lambda r: True, {"mood": mood, "message": shown})
 
         # after the voice, not before: this line is already coloured by its own
         # mood, and counting it twice would make the first sharp remark shout
@@ -1376,10 +1411,11 @@ class Consciousness:
         except Exception as e:
             logger.error(f"Local speech failed: {e}")
 
-    async def _speak_local_safe(self, mood: str, message: str, feeling=None) -> None:
+    async def _speak_local_safe(self, mood: str, message: str, feeling=None,
+                                line_id: Optional[str] = None) -> None:
         """Local speech in a task: a playback error must not go unretrieved."""
         try:
-            await self.expression.speak(mood, message, route="local", feeling=feeling)
+            await self.expression.speak(mood, message, route="local", feeling=feeling, line_id=line_id)
         except Exception as e:
             logger.error(f"Local speech failed: {e}")
 
@@ -1536,14 +1572,25 @@ class Consciousness:
                 self._stream_ids[p.id] = None
         except Exception as e:
             logger.warning(f"Could not write the stream down: {e}")
+        else:
+            self._keep_in_session(fresh)
         if len(self._stream_ids) > _STREAM_ID_CAP:
             for old in list(self._stream_ids)[: len(self._stream_ids) - _STREAM_ID_CAP]:
                 del self._stream_ids[old]
 
-    def _remember_spoken(self, message: str) -> None:
-        """Her voice belongs in the same stream as everything she heard."""
+    def _keep_in_session(self, batch: List[Perception]) -> None:
+        """The owner's side of the session file, which is what titles and counts a conversation."""
         try:
-            self.memory.conversations.add(
+            for p in batch:
+                if p.surface == DASHBOARD_SURFACE and p.meta.get("text"):
+                    self.history.add_message("user", p.meta["text"], source=DASHBOARD_SURFACE)
+        except Exception as e:
+            logger.warning(f"Could not add the owner's line to the session: {e}")
+
+    def _remember_spoken(self, message: str) -> Optional[int]:
+        """Her voice belongs in the same stream as everything she heard. Returns its row."""
+        try:
+            return self.memory.conversations.add(
                 conversation_key=STAGE, role="bea", kind="voice", surface="stage",
                 content=message, display_name="bea",
                 addressee_identity=self._addressee_for(STAGE),
@@ -1551,6 +1598,7 @@ class Consciousness:
             )
         except Exception as e:
             logger.warning(f"Could not write down what she said: {e}")
+            return None
 
     def _log_outgoing(self, key: str, platform: str, channel: str, text: str) -> None:
         """Her written lines, next to what she was answering."""
