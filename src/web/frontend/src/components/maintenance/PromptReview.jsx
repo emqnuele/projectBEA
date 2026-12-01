@@ -5,6 +5,8 @@ import { cn } from '../../lib/cn';
 import { alignLines, countChanges } from '../../lib/diff';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/controls';
+import { SecretInput } from '../ui/fields';
+import { useToast } from '../../state/ToastProvider';
 import { Spinner } from '../ui/feedback';
 
 const TONE = {
@@ -22,7 +24,9 @@ const TONE = {
  * are being asked is which of two paragraphs she should be reading from
  * tonight, and the left column is the one she is using right now.
  */
-export function PromptReview({ name, open, onClose, onResolve }) {
+export function PromptReview({ name, open, onClose, onResolve, needsPassword, locked }) {
+    const [password, setPassword] = useState('');
+    const toast = useToast();
     const [review, setReview] = useState(null);
     const [busy, setBusy] = useState(false);
 
@@ -44,14 +48,18 @@ export function PromptReview({ name, open, onClose, onResolve }) {
     const settle = (choice) => async () => {
         setBusy(true);
         try {
-            await onResolve(name, choice);
+            await onResolve(name, choice, password);
+            setPassword('');
             onClose();
+        } catch (e) {
+            toast.error('Nothing was changed', e.message);
         } finally {
             setBusy(false);
         }
     };
 
     const changes = diff ? countChanges(diff.rows) : 0;
+    const refused = locked || (needsPassword && !password);
 
     return (
         <Modal
@@ -66,11 +74,26 @@ export function PromptReview({ name, open, onClose, onResolve }) {
             }
             footer={
                 <>
+                    {locked && (
+                        <span className="mr-auto text-[11px] text-faint">
+                            Off while she is reachable from elsewhere. To settle it here, start her
+                            with <code className="font-mono">BEA_ALLOW_REMOTE_UPDATE=1</code>.
+                        </span>
+                    )}
+                    {needsPassword && !locked && (
+                        <div className="mr-auto min-w-0 flex-1 sm:max-w-xs">
+                            <SecretInput
+                                aria-label="Your password" placeholder="Your password"
+                                autoComplete="current-password"
+                                value={password} onChange={(e) => setPassword(e.target.value)}
+                            />
+                        </div>
+                    )}
                     <Button variant="ghost" onClick={onClose} disabled={busy}>Decide later</Button>
-                    <Button variant="outline" onClick={settle('theirs')} loading={busy}>
+                    <Button variant="outline" onClick={settle('theirs')} loading={busy} disabled={refused}>
                         Use the new version
                     </Button>
-                    <Button variant="primary" onClick={settle('mine')} loading={busy}>
+                    <Button variant="primary" onClick={settle('mine')} loading={busy} disabled={refused}>
                         Keep mine
                     </Button>
                 </>

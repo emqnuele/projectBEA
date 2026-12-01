@@ -73,18 +73,19 @@ def _reload() -> None:
 @router.get("")
 def update_status(force: bool = False) -> Dict[str, Any]:
     """Everything the update screens need: what is new, what is running, what needs a look."""
+    allowed, needs_password = remote_update_state()
     if not _config_flag("check"):
         return {
             "supported": False,
             "available": False,
             "reason": "Update checks are switched off in your settings.",
             "can_apply": False,
+            "needs_password": needs_password,
             "reviews": _reviews(),
             "run": _snapshot_run(),
         }
 
     status = runner.check(root=ROOT, force=force)
-    allowed, needs_password = remote_update_state()
     return {
         **status.describe(),
         "can_apply": status.supported and _config_flag("allow_web_apply") and allowed,

@@ -567,5 +567,13 @@ def test_an_allowed_remote_update_asks_for_the_password_again(brain, tmp_path, n
     wait_for(no_update_run)
 
 
+def test_the_update_screen_asks_for_the_password_with_checks_off(brain, config, tmp_path):
+    config.updates = {**config.updates, "check": False}
+
+    answer = owner(tmp_path, BEA_ALLOW_REMOTE_UPDATE="1").get("/update").json()
+
+    assert answer["needs_password"] is True
+
+
 def test_a_local_update_needs_no_password(brain, tmp_path, no_update_run):
     assert local(tmp_path).post("/update/apply").status_code == 202
