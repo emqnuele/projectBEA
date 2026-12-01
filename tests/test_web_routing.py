@@ -60,8 +60,6 @@ EXPECTED_PATHS = {
     "/auth/session", "/auth/login", "/auth/logout", "/auth/setup", "/auth/password",
     "/auth/stage-key", "/stage/session",
     "/{full_path:path}",
-    # fastapi's own
-    "/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc",
 }
 
 
