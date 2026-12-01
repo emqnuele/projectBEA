@@ -7,6 +7,7 @@
  */
 
 import './stage.css';
+import { signInStage } from './access.js';
 import { createCaption } from './caption.js';
 import { connect, stageConfig } from './connection.js';
 
@@ -20,6 +21,8 @@ const debug = params.get('debug') === '1';
 // ?preview=<model id> draws a model from the library for the dashboard to try on, and never goes live
 const preview = params.get('preview');
 
+const signIn = () => signInStage(window.location.hash);
+await signIn();
 const config = await stageConfig();
 const caption = createCaption(root, config);
 
@@ -95,7 +98,11 @@ function applyConfig(next) {
     }
 }
 
-if (preview) {
+if (config.refused) {
+    // nothing to draw without her settings: try again from the top, key and all
+    warn('This stage link no longer works: copy it again from the dashboard');
+    setTimeout(() => window.location.reload(), 60000);
+} else if (preview) {
     // only the dashboard that opened this page may drive it
     window.addEventListener('message', (event) => {
         if (event.origin !== window.location.origin || event.data?.type !== 'bea-preview') return;
@@ -120,5 +127,5 @@ if (preview) {
             if ('caption' in patch) caption.say(patch.caption, patch.caption_id);
             avatar?.apply(patch, { animate: true });
         },
-    });
+    }, { resume: signIn });
 }
