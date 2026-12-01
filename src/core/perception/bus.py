@@ -151,7 +151,9 @@ class PerceptionBus:
             last = max(last, arrived)
             if window is None:
                 gap = min(gap, self._gap([perception]))
-        if gap <= 0:
+        # nothing to wait for, unless a sense says more of this batch is coming:
+        # a gap of zero is "do not wait for luck", not "do not wait for a sentence"
+        if gap <= 0 and not self._held(items):
             items.sort(key=lambda p: p.ts)
             return items
 
@@ -210,9 +212,24 @@ class PerceptionBus:
 
     def _gap(self, items: List[Perception]) -> float:
         """How long this batch waits for one more thing to arrive."""
-        gaps = [self.text_window if p.kind is PerceptionKind.CHAT else self.window
-                for p in items]
+        gaps = [self._gap_of(p) for p in items]
         return min(gaps) if gaps else self.window
+
+    def _gap_of(self, perception: Perception) -> float:
+        """The quiet gap one perception asks for.
+
+        A sense that knows when more of its own is coming says so itself
+        (`meta["window"]`): a voice call is told the moment somebody starts
+        talking, so waiting on the off chance is only dead air. Everything
+        else waits the gap of its kind.
+        """
+        own = (perception.meta or {}).get("window")
+        if own is not None:
+            try:
+                return max(0.0, float(own))
+            except (TypeError, ValueError):
+                pass
+        return self.text_window if perception.kind is PerceptionKind.CHAT else self.window
 
     async def wait_or_idle(self, idle_after: float) -> List[Perception]:
         """Drains perceptions; if `idle_after` seconds pass with none, emits an IDLE.

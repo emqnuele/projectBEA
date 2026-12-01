@@ -114,3 +114,23 @@ def style_for(provider: str, level: str = DEFAULT_LEVEL) -> ReasoningStyle:
         return NO_STYLE
     translate = _TRANSLATORS.get((provider or "").strip().lower())
     return translate(level) if translate else NO_STYLE
+
+
+# how openrouter may choose among the hosts that serve one model
+SORTS = ("price", "throughput", "latency")
+
+
+def routed(style: ReasoningStyle, provider: str, sort: str) -> ReasoningStyle:
+    """`style`, plus which upstream host openrouter should prefer.
+
+    One model id on openrouter is several hosts, picked per request and by
+    price unless told otherwise, and they are not the same speed: measured on
+    one model, the same request answered in 1.2 s from one and 8.4 s from
+    another. Only openrouter has this knob, and it is negotiable like the
+    reasoning hint: a request refused over it goes out again without it.
+    """
+    sort = (sort or "").strip().lower()
+    if (provider or "").strip().lower() != "openrouter" or sort not in SORTS:
+        return style
+    return ReasoningStyle({**style.extra_body, "provider": {"sort": sort}},
+                          (*style.optional_keys, "provider"))

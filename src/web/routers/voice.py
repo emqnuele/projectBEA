@@ -6,7 +6,7 @@ import shutil
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator, Optional
+from typing import Any, Iterator, Literal, Optional
 
 from fastapi import (
     APIRouter,
@@ -143,6 +143,9 @@ async def discord_audio_interaction(
     user_id: Optional[str] = Form(default=None),
     whitelisted: bool = Form(default=True),
     listeners: Optional[int] = Form(default=None),
+    ended_ms_ago: Optional[float] = Form(default=None),
+    early_id: Optional[str] = Form(default=None, max_length=128),
+    follows: Optional[str] = Form(default=None, max_length=128),
     brain: AIVtuberBrain = Depends(get_brain),
 ):
     """Speech from the call: transcribe it and hand it to the mind.
@@ -155,6 +158,7 @@ async def discord_audio_interaction(
             transcript = await brain.process_discord_interaction(
                 str(path), username, user_id=user_id,
                 whitelisted=whitelisted, listeners=listeners,
+                ended_ms_ago=ended_ms_ago, early_id=early_id, follows=follows,
             )
         return {"status": "perceived", "transcript": transcript}
     except Exception as e:
@@ -167,6 +171,22 @@ async def discord_audio_interaction(
         ) from e
 
 
+class PieceVerdict(BaseModel):
+    id: str = Field(..., min_length=1, max_length=128)
+    verdict: Literal["more", "end", "drop"]
+
+
+@router.post("/voice/early")
+async def settle_turn_piece(verdict: PieceVerdict, brain: AIVtuberBrain = Depends(get_brain)):
+    """The bot's verdict on a piece of a turn it sent before the turn was over."""
+    voice: Any = brain.skill_registry.get("voice:discord") if brain.skill_registry else None
+    pieces = getattr(voice, "pieces", None)
+    if pieces is None:
+        raise HTTPException(status_code=409, detail="No voice call to settle a turn in.")
+    pieces.settle(verdict.id, verdict.verdict)
+    return {"status": "settled"}
+
+
 @router.post("/voice/transcript")
 async def buffer_voice_transcript(
     file: UploadFile = File(...),
@@ -174,25 +194,42 @@ async def buffer_voice_transcript(
     user_id: Optional[str] = Form(default=None),
     whitelisted: bool = Form(default=True),
     listeners: Optional[int] = Form(default=None),
+    early_id: Optional[str] = Form(default=None, max_length=128),
+    follows: Optional[str] = Form(default=None, max_length=128),
     brain: AIVtuberBrain = Depends(get_brain),
 ):
     """
     Overheard speech: transcribes a short snippet and feeds it to the
     consciousness as a VOICE perception (steering), without waiting for a reply.
-    Bea decides on her own whether it's worth reacting to.
+    Bea decides on her own whether it's worth reacting to. A turn sent in
+    pieces (`early_id`, `follows`) is joined first, as on /discord/audio.
     """
+    # the registry is keyed by name, and each name has its own interface:
+    # what this one perceives is not what the others do
+    voice: Any = brain.skill_registry.get("voice:discord") if brain.skill_registry else None
+    pieces = getattr(voice, "pieces", None) if (early_id or follows) else None
+    piece = early_id or f"{follows}+rest"
+    if pieces is not None:
+        pieces.begin(piece, follows)
     transcript = ""
     try:
-        with _saved(file, "temp_discord") as path:
-            if brain.stt:
-                # off the loop: a transcription here froze every other channel too
-                transcript = await asyncio.to_thread(brain.stt.transcribe, str(path))
-                logger.info(f"Overheard: [{username}] '{transcript}'")
+        try:
+            with _saved(file, "temp_discord") as path:
+                if brain.stt:
+                    # off the loop: a transcription here froze every other channel too
+                    transcript = await asyncio.to_thread(brain.stt.transcribe, str(path))
+                    logger.info(f"Overheard: [{username}] '{transcript}'")
+        finally:
+            if pieces is not None:
+                pieces.heard(piece, transcript)
+
+        if pieces is not None:
+            whole = await pieces.finish(piece, wait=bool(early_id))
+            if whole is None:
+                return {"status": "pending", "transcript": transcript}
+            transcript = whole
 
         if transcript and transcript.strip() and transcript != "[Unintelligible]":
-            # the registry is keyed by name, and each name has its own
-            # interface: what this one perceives is not what the others do
-            voice: Any = brain.skill_registry.get("voice:discord") if brain.skill_registry else None
             if voice is not None and hasattr(voice, "perceive"):
                 voice.perceive(transcript, username, user_id=user_id,
                                whitelisted=whitelisted, listeners=listeners)

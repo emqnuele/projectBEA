@@ -337,6 +337,94 @@ def test_the_call_only_holds_what_it_is_part_of():
     assert not surface.holds([chat_line("[mario]: ciao")])
 
 
+# --- nobody is talking: the batch does not wait on the off chance -------------
+
+
+async def test_a_line_from_a_quiet_call_does_not_wait_for_another():
+    """The bus waits a third of a second for one more of a live sense. In a call
+    that wait caught nothing the hold does not already catch, and whoever spoke
+    sat through it in front of every answer."""
+    import time
+
+    from src.core.perception.bus import PerceptionBus
+    from src.core.perception.types import Perception, PerceptionKind
+
+    bus = PerceptionBus(window=0.3, max_window=2.0)
+    bus.put(Perception(kind=PerceptionKind.VOICE, surface="voice:discord",
+                       content="[ema] (voice): ci sei?", meta={"window": 0.0}))
+    started = time.monotonic()
+    batch = await asyncio.wait_for(bus.drain(), timeout=1.0)
+
+    assert [p.content for p in batch] == ["[ema] (voice): ci sei?"]
+    assert time.monotonic() - started < 0.15, "the batch waited for a window it had opted out of"
+
+
+async def test_a_line_from_the_call_still_waits_for_whoever_is_talking():
+    """No window is not no hold: with somebody still talking the rest of the
+    sentence is on its way, and the batch closes when it has arrived."""
+    from src.core.perception.bus import PerceptionBus
+    from src.core.perception.types import Perception, PerceptionKind
+
+    def line(text):
+        return Perception(kind=PerceptionKind.VOICE, surface="voice:discord",
+                          content=text, meta={"window": 0.0})
+
+    bus = PerceptionBus(window=0.3, max_window=2.0)
+    talking = {"on": True}
+    bus.holds.append(lambda items: talking["on"])
+
+    bus.put(line("[ema] (voice): allora ascolta"))
+    drained = asyncio.create_task(bus.drain())
+    await asyncio.sleep(0.2)
+    assert not drained.done(), "the batch closed on half a sentence"
+
+    bus.put(line("[ema] (voice): ieri il server è crashato"))
+    talking["on"] = False
+    batch = await asyncio.wait_for(drained, timeout=1.0)
+    assert len(batch) == 2
+
+
+async def test_something_typed_beside_a_call_line_still_closes_at_voice_speed():
+    import time
+
+    from src.core.perception.bus import PerceptionBus
+    from src.core.perception.types import Perception, PerceptionKind
+
+    bus = PerceptionBus(window=0.3, text_window=1.2, max_window=3.0)
+    bus.put(chat_line("[mario]: ciao"))
+    bus.put(Perception(kind=PerceptionKind.VOICE, surface="voice:discord",
+                       content="[ema] (voice): ci sei?", meta={"window": 0.0}))
+    started = time.monotonic()
+    batch = await asyncio.wait_for(bus.drain(), timeout=2.0)
+
+    assert len(batch) == 2
+    assert time.monotonic() - started < 0.15
+
+
+def _call_surface(consciousness=None):
+    from src.core.perception.bus import PerceptionBus
+    from src.core.skills.voice.surface import VoiceSurface
+
+    class Cfg:
+        skills = {"discord": {"enabled": True}}
+        attention = {}
+
+    Cfg.consciousness = consciousness if consciousness is not None else {}
+    surface = VoiceSurface(Cfg(), bus=PerceptionBus(window=0.3), expression=None)
+    surface.initialize()
+    return surface
+
+
+def test_what_is_heard_in_the_call_asks_for_no_window():
+    p = _call_surface().perceive("ci sei?", "Ema", user_id="1", listeners=1)
+    assert p.meta["window"] == 0.0
+
+
+def test_the_old_wait_is_one_setting_away():
+    p = _call_surface({"call_window": 0.3}).perceive("ci sei?", "Ema", user_id="1")
+    assert p.meta["window"] == 0.3
+
+
 # --- her line waits for them, and is called off if they carry on -------------
 
 

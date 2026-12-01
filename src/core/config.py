@@ -308,6 +308,10 @@ class BrainConfig:
             "admin_id": "",
             "duck_threshold_ms": 400,
             "interrupt_threshold_ms": 4000,
+            # a turn goes to be transcribed in pieces this far into each silence,
+            # while the hangover still decides whether it is over; 0 waits it out,
+            # -1 picks by transcriber (see transport.early_stt_ms)
+            "early_stt_ms": -1,
             # the reflex: when she may open her mouth without being asked
             "fill_silences": True,
             "silence_seconds": 6.0,          # quiet for this long and the door opens
@@ -323,6 +327,9 @@ class BrainConfig:
         # the batch closes when the senses go quiet for this long, not this
         # long after the first thing arrived
         "window": 0.3,             # quiet gap for a live sense (voice, game)
+        # the same for a line heard in a voice call. Zero, because the call says when
+        # somebody is still talking and the batch is held for them; 0.3 is what it was
+        "call_window": 0.0,
         "text_window": 1.2,        # quiet gap for written text: a person is still typing
         "max_window": 8.0,         # ceiling on one batch, so a busy chat cannot hold the turn
         "burst_steps": 6,          # max reasoning steps per perception batch
@@ -354,6 +361,9 @@ class BrainConfig:
         "mind": [],
         "background": [],
         "reasoning": "off",   # off | low | medium | high | auto
+        # which openrouter host serves the request: "default" leaves openrouter's own
+        # price balancing, latency halved the slow tail of the first token
+        "openrouter_sort": "latency",   # latency | throughput | price | default
     })
 
     # a day, not an event loop: when she starts something on her own, and when

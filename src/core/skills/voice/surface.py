@@ -9,6 +9,7 @@ from src.core.floor import FloorController
 from src.core.perception.types import Author, Perception, PerceptionKind
 from src.core.skills.platform import PlatformSkill
 from src.core.skills.voice.channel import VoiceChannel
+from src.core.skills.voice.early import TurnPieces
 from src.core.skills.voice.echo import is_echo
 from src.core.skills.voice.latency import TRANSPORT, VoiceLatency
 from src.core.skills.voice.transport import DiscordTransport
@@ -55,6 +56,8 @@ class VoiceSurface(PlatformSkill):
     def initialize(self) -> None:
         super().initialize()
         self.transport = DiscordTransport(self.config)
+        # turns that arrive in pieces, one per silence, joined once they are over
+        self.pieces = TurnPieces()
         self._monitor: Optional[asyncio.Task] = None
         self.voice_channel: Optional[str] = None
         self._alone_since: Optional[float] = None
@@ -67,6 +70,7 @@ class VoiceSurface(PlatformSkill):
         self.channel.on_first_sound = self._on_first_sound
         if self.expression is not None:
             self.expression.set_call(self.channel)
+            self.expression.latency = self.latency
             # her face and mouth keep time by what the room has actually heard
             self.channel.on_progress = getattr(self.expression, "call_progress", None)
 
@@ -80,6 +84,20 @@ class VoiceSurface(PlatformSkill):
         # a batch from the call waits while somebody in it is still talking
         if self.bus is not None and self.holds not in self.bus.holds:
             self.bus.holds.append(self.holds)
+
+    @property
+    def call_window(self) -> float:
+        """How long a line heard in the call waits for another before she thinks.
+
+        Zero by default: the bot says the moment anybody starts talking, and a
+        batch from the call is held while they do (`holds`), so there is
+        nothing left for a blind wait to catch.
+        """
+        cc = getattr(self.config, "consciousness", None) or {}
+        try:
+            return max(0.0, float(cc.get("call_window", 0.0)))
+        except (TypeError, ValueError):
+            return 0.0
 
     def holds(self, items) -> bool:
         """Whether this batch from the call has more of it on its way."""
@@ -324,7 +342,7 @@ class VoiceSurface(PlatformSkill):
             # just not loudly enough to pull her out of what she is doing
             salience=0.85 * (1.0 if whitelisted else STRANGER_DAMPING),
             meta={**(meta or {}), "user": user, "user_id": user_id,
-                  "whitelisted": whitelisted, **extra},
+                  "whitelisted": whitelisted, "window": self.call_window, **extra},
             author=self._author(user, user_id),
         )
         self.floor.heard()

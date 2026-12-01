@@ -161,6 +161,7 @@ This is `config.example.json` verbatim; it matches the dataclass defaults in
             "admin_id": "",
             "duck_threshold_ms": 400,
             "interrupt_threshold_ms": 4000,
+            "early_stt_ms": -1,
             "fill_silences": true,
             "silence_seconds": 6.0,
             "silence_jitter_seconds": 2.0,
@@ -296,6 +297,11 @@ rate limits and fall back down the list on failure.
 |---|---|---|
 | `mind` | the consciousness | **must support tool calling** |
 | `background` | diary, dreamer, profiler | anything |
+
+| Key | Default | What it does |
+|---|---|---|
+| `reasoning` | `"off"` | How much the model thinks before it answers: `off`, `low`, `medium`, `high`, or `auto` for each model's own default. Off is what keeps a voice reply quick |
+| `openrouter_sort` | `"latency"` | Which host OpenRouter routes a request to when several serve the same model: `latency`, `throughput`, `price`, or `default` for OpenRouter's default balancing (by price). Measured on `deepseek/deepseek-v4-flash`: the median first token is the same, the slowest tenth roughly halves with `latency` (`tools/llm_ttft.py`). A faster host can cost a little more per token |
 
 An empty pool falls back to `llm_provider` + `<provider>_model`, so a
 pre-pool config keeps working. If a role ends up with no usable client the
@@ -433,7 +439,7 @@ knobs are only read when it is the chosen provider:
 | Key | Default | Description |
 |---|---|---|
 | `faster_whisper_device` | `"auto"` | `auto`, `cpu` or `cuda` |
-| `faster_whisper_compute_type` | `"auto"` | Auto is `int8` on a CPU, `float16` on a GPU |
+| `faster_whisper_compute_type` | `"auto"` | Auto is `float16` on a GPU, `float32` on an Apple Silicon Mac, `int8` on other CPUs. Set `int8` on a Mac to save about 500 MB |
 | `faster_whisper_download_root` | `"data/models/whisper"` | Where the weights are cached. Gitignored |
 | `faster_whisper_vad` | `true` | Drops silence, which Whisper otherwise invents words for |
 
@@ -538,7 +544,7 @@ the single source of truth** — Bea can never arm a capability herself.
 | `dream` | `hour` | [dream](skills/dream.md) |
 | `monologue` | `prompt_path` — the timer is `consciousness.idle_after` | [monologue](skills/monologue.md) |
 | `minecraft` | `server_url`, `idle_nudge_seconds`, `commentary_seconds`, `build_scripts`, `system_prompt_path` | [minecraft](skills/minecraft.md) |
-| `discord` | `api_port`, `brain_api_url`, `admin_id`, `duck_threshold_ms`, `interrupt_threshold_ms`, `fill_silences`, `silence_seconds`, `silence_jitter_seconds`, `silence_min_gap_seconds`, `unprompted_per_minute`, `token` | [discord](skills/discord.md) |
+| `discord` | `api_port`, `brain_api_url`, `admin_id`, `duck_threshold_ms`, `interrupt_threshold_ms`, `early_stt_ms`, `fill_silences`, `silence_seconds`, `silence_jitter_seconds`, `silence_min_gap_seconds`, `unprompted_per_minute`, `token` | [discord](skills/discord.md) |
 | `telegram` | `owner_id`, `allowed_chats`, `group_salience`, `token` | [telegram](skills/telegram.md) |
 | `twitch` | `channel`, `nick`, `oauth_token` | [twitch](skills/twitch.md) |
 | `donations` | `secret` | [donations](skills/donations.md) |

@@ -2,7 +2,7 @@ from src.core.agent.llm_client import LLMClient
 from src.modules.llm.anthropic import AnthropicClient
 from src.modules.llm.chat import ChatCompletionsClient
 from src.modules.llm.providers import ANTHROPIC, CHAT, RESPONSES, get
-from src.modules.llm.reasoning import DEFAULT_LEVEL, style_for
+from src.modules.llm.reasoning import DEFAULT_LEVEL, routed, style_for
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.llm.factory")
@@ -45,8 +45,9 @@ def build_client(provider: str, model: str, config) -> LLMClient:
             raise LLMConfigError(f"{preset.api_choice_field} must be 'chat' or 'responses'.")
         transport = choice
 
-    level = (getattr(config, "models", None) or {}).get("reasoning", DEFAULT_LEVEL)
-    reasoning = style_for(preset.id, level)
+    models = getattr(config, "models", None) or {}
+    reasoning = routed(style_for(preset.id, models.get("reasoning", DEFAULT_LEVEL)),
+                       preset.id, models.get("openrouter_sort", ""))
 
     fields = {"key_field": preset.key_field, "model_field": preset.model_field,
               "url_field": preset.url_field}

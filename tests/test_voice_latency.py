@@ -7,7 +7,7 @@ off, so it gets tested like a feature, not like a log line.
 import pytest
 
 from src.core.perception.bus import PerceptionBus
-from src.core.skills.voice.latency import MIND, STT, TRANSPORT, TTS, VoiceLatency
+from src.core.skills.voice.latency import HEARD, MIND, STT, TRANSPORT, TTS, VoiceLatency
 from src.core.skills.voice.surface import VoiceSurface
 
 
@@ -49,7 +49,34 @@ def test_the_breakdown_says_which_stage_to_blame():
 
     turn = latency.close()
     assert turn.breakdown() == {STT: 400, MIND: 900, TTS: 700}
-    assert turn.ttft_ms == pytest.approx(2000)
+    assert turn.first_sound_ms == pytest.approx(2000)
+
+
+def test_the_clock_starts_where_they_stopped_not_where_the_audio_landed():
+    """The detector waits out a silence before it sends anything, and whoever
+    spoke sat through that too. A stopwatch started at the upload left it out."""
+    clock = Clock()
+    clock.advance(5000)
+    latency = VoiceLatency(clock=clock)
+
+    latency.open("ema", ended_ms_ago=480)
+    clock.advance(300)
+    latency.mark(STT)
+
+    turn = latency.close()
+    assert turn.breakdown() == {HEARD: 480, STT: 300}
+    assert turn.first_sound_ms == pytest.approx(780)
+
+
+def test_a_bot_that_does_not_say_when_they_stopped_starts_the_clock_at_the_upload():
+    clock = Clock()
+    latency = VoiceLatency(clock=clock)
+
+    latency.open("ema")
+    clock.advance(300)
+    latency.mark(STT)
+
+    assert latency.close().breakdown() == {STT: 300}
 
 
 def test_the_number_reaches_the_dashboard():
@@ -63,13 +90,16 @@ def test_the_number_reaches_the_dashboard():
 
     source, message, metadata = events.published[0]
     assert source == "voice.latency"
-    assert "ttft 250ms" in message
+    assert "first sound 250ms" in message
+    assert metadata["first_sound_ms"] == 250
     assert metadata["ttft_ms"] == 250
     assert metadata["speaker"] == "ema"
 
 
-def test_a_turn_with_two_sentences_pays_the_tts_twice():
-    """Hiding the second synthesis would flatter the number."""
+def test_what_she_makes_after_her_first_piece_is_not_time_anybody_waited():
+    """The clock is to her first sound. The second sentence is synthesised
+    while the room is already hearing the first, and adding it in made a long
+    answer look like a slow one."""
     clock = Clock()
     latency = VoiceLatency(clock=clock)
 
@@ -79,7 +109,19 @@ def test_a_turn_with_two_sentences_pays_the_tts_twice():
     clock.advance(300)
     latency.mark(TTS)
 
-    assert latency.close().breakdown() == {TTS: 400}
+    assert latency.close().breakdown() == {TTS: 100}
+
+
+def test_finished_turns_stay_readable():
+    clock = Clock()
+    latency = VoiceLatency(clock=clock)
+    for speaker in ("ema", "luca"):
+        latency.open(speaker)
+        clock.advance(100)
+        latency.mark(STT)
+        latency.close()
+
+    assert [turn.speaker for turn in latency.recent] == ["ema", "luca"]
 
 
 def test_staying_silent_reports_no_time_to_first_sound():
@@ -90,6 +132,7 @@ def test_staying_silent_reports_no_time_to_first_sound():
 
     assert latency.turn is None
     assert latency.close() is None
+    assert not latency.recent
 
 
 def test_marking_without_an_open_turn_is_harmless():
@@ -157,3 +200,66 @@ def test_a_stranger_in_the_call_is_heard_more_faintly():
     assert known.salience == 0.85
     assert 0 < stranger.salience < known.salience
     assert stranger.meta["whitelisted"] is False
+
+
+# --- the stages of a real line ------------------------------------------------
+
+
+class Socket:
+    def __init__(self):
+        self.sent = []
+
+    async def send_bytes(self, data):
+        self.sent.append(data)
+
+    async def send_text(self, data):
+        self.sent.append(data)
+
+
+class OnePiece:
+    """A voice that makes a quarter of a second of sound per piece."""
+
+    async def generate_audio(self, text, prosody=None):
+        import numpy as np
+
+        return (np.sin(np.arange(6000) / 7) * 0.2).astype(np.float32), 24000
+
+    async def generate_stream(self, text, prosody=None):
+        yield await self.generate_audio(text, prosody)
+
+    def reload_config(self, config):
+        pass
+
+
+async def test_a_line_in_the_call_is_clocked_from_its_first_piece_to_the_room():
+    """Mind, voice, floor, room: each ends where the next one starts, and the
+    report that the room hears her is what stops the clock."""
+    from src.core.expression.voice import Expression
+    from src.core.skills.voice.latency import FLOOR
+    from tests.fakes import FakeAvatar, FakeCaption
+
+    class Config:
+        typing_delay = 0.0
+        text_min_duration = 0.0
+        audio_device_id = None
+
+    surface = _surface()
+    expression = Expression(Config(), OnePiece(), FakeAvatar(), FakeCaption(), Events())
+    expression.set_call(surface.channel)
+    expression.latency = surface.latency
+    surface.channel.attach(Socket())
+    surface.channel.on_message({"type": "joined", "channel_id": "c", "listeners": 1})
+
+    surface.latency.open("ema", ended_ms_ago=500)
+    surface.latency.mark(STT)
+    line = expression.open_line("neutral", route="call")
+    line.say("Una frase sola, abbastanza lunga.")
+    utterance = await line.close()
+    assert surface.latency.turn is not None, "the clock stopped before the room heard her"
+
+    surface.channel.on_message({"type": "playback", "utterance_id": utterance.id,
+                                "played_ms": 0, "state": "playing"})
+
+    assert surface.latency.turn is None
+    turn = surface.latency.recent[-1]
+    assert turn.order == [HEARD, STT, MIND, TTS, FLOOR, TRANSPORT]
