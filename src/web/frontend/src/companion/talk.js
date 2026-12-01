@@ -154,10 +154,16 @@ function answered(state, { clientId, content, transcript, mood, asleep }) {
             key: `reply:${next.counter}`, who: 'her', text: content, mood, phase: 'said', ts: new Date().toISOString(),
         });
     }
-    if (after.some((i) => i.who === 'her')) return next;
+    // a turn that failed already says why, and silence was not her choice
+    if (after.some((i) => i.who === 'her' || i.kind === 'trouble')) return next;
     return append(next, {
         key: `quiet:${next.counter}`, who: 'note', kind: asleep ? 'asleep' : 'silence', ts: new Date().toISOString(),
     });
+}
+
+function withoutLastSilence(state) {
+    if (state.items.at(-1)?.kind !== 'silence') return state;
+    return { ...state, items: state.items.slice(0, -1) };
 }
 
 export function talkReducer(state, action) {
@@ -181,7 +187,8 @@ export function talkReducer(state, action) {
         }
         case 'trouble':
             if (state.items.some((i) => i.key === `trouble:${action.id}`)) return state;
-            return append(state, {
+            // the request can come back before the stream says what went wrong
+            return append(withoutLastSilence(state), {
                 key: `trouble:${action.id}`, who: 'note', kind: 'trouble', text: action.message,
                 ts: new Date(action.ts * 1000).toISOString(),
             });

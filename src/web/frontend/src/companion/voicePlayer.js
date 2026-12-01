@@ -13,6 +13,9 @@ import { createVoiceQueue } from './voiceQueue.js';
 const TICK_MS = 50;
 const RETRY_MS = 2000;
 const OPEN = 1;
+const CHIME_HZ = [660, 880];
+const CHIME_NOTE_S = 0.12;
+const CHIME_LEVEL = 0.12;
 
 export function createVoicePlayer({ openSocket, createContext, onChange, timers = globalThis }) {
     let socket = null;
@@ -21,6 +24,7 @@ export function createVoicePlayer({ openSocket, createContext, onChange, timers 
     let ticker = null;
     let retry = null;
     let wanted = false;
+    let greet = false;
     let state = { status: 'off', muted: false, playing: false };
 
     const update = (patch) => {
@@ -62,6 +66,20 @@ export function createVoicePlayer({ openSocket, createContext, onChange, timers 
         update({ playing: queue.playing });
     }
 
+    // she may not speak for a while, so a click that worked has to be heard to have worked
+    const chime = () => CHIME_HZ.forEach((frequency, index) => {
+        const start = context.currentTime + index * CHIME_NOTE_S;
+        const tone = context.createOscillator();
+        const fade = context.createGain();
+        tone.frequency.value = frequency;
+        fade.gain.setValueAtTime(CHIME_LEVEL, start);
+        fade.gain.linearRampToValueAtTime(0, start + CHIME_NOTE_S);
+        tone.connect(fade);
+        fade.connect(output);
+        tone.start(start);
+        tone.stop(start + CHIME_NOTE_S);
+    });
+
     const silence = () => {
         queue.clear();
         update({ playing: false });
@@ -80,8 +98,11 @@ export function createVoicePlayer({ openSocket, createContext, onChange, timers 
         } catch {
             return;
         }
-        if (message.type === 'claimed') update({ status: 'here' });
-        else if (message.type === 'released') {
+        if (message.type === 'claimed') {
+            if (greet) chime();
+            greet = false;
+            update({ status: 'here' });
+        } else if (message.type === 'released') {
             wanted = false;
             silence();
             update({ status: 'elsewhere' });
@@ -134,6 +155,7 @@ export function createVoicePlayer({ openSocket, createContext, onChange, timers 
                 update({ status: 'blocked' });
                 return;
             }
+            greet = true;
             ticker ??= timers.setInterval(tick, TICK_MS);
             if (socket?.readyState === OPEN) say({ type: 'claim' });
             else {

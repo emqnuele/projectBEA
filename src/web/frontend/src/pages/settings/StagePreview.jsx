@@ -4,6 +4,7 @@ import { api } from '../../api';
 import { testEnvelope } from '../../lib/testLine';
 import { Group } from './parts';
 import { Button, IconButton, Segmented } from '../../components/ui/controls';
+import { STAGE_FRAME } from '../../lib/stageFrame';
 
 /**
  * What the audience will actually see, without opening OBS.
@@ -236,7 +237,7 @@ function ModelPreview({ hasModel, modelPath, previewId, onStopPreview, stage, ge
                     title={target ? 'Model preview' : 'The browser source'}
                     src={target ? `/stage?hud=0&preview=${encodeURIComponent(target)}` : '/stage?hud=0'}
                     className="block h-[420px] w-full border-0"
-                    style={{ background: 'transparent', colorScheme: 'normal' }}
+                    style={STAGE_FRAME}
                 />
             </div>
             {target ? (

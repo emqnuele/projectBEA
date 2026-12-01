@@ -4,6 +4,7 @@ import { API_BASE } from '../api';
 import { cn } from '../lib/cn';
 import { Button, IconButton } from '../components/ui/controls';
 import BodyPicker from './BodyPicker';
+import { STAGE_FRAME } from '../lib/stageFrame';
 
 
 /** Where she is: her body, the light she is in, and the controls for hearing her. */
@@ -33,7 +34,7 @@ export default function Room({ name, presence, voice, onClaim, compact, classNam
                     title={`${name}'s avatar`}
                     src={`${API_BASE}/stage?view=companion`}
                     className="absolute inset-0 h-full w-full border-0"
-                    style={{ background: 'transparent', colorScheme: 'normal' }}
+                    style={STAGE_FRAME}
                 />
             )}
             {body === 'none' && !compact && <BodyPicker name={name} config={config} onChanged={onBodyChanged} />}

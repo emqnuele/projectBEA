@@ -18,6 +18,7 @@ import { Button } from '../components/ui/controls';
 import { Badge, EmptyState, Skeleton } from '../components/ui/feedback';
 import { useStageConfig } from '../companion/useStageConfig';
 import { AnimatedIcon, CountUp, ProgressRing } from '../components/motion/effects';
+import { STAGE_FRAME } from '../lib/stageFrame';
 
 export default function HomePage() {
     const { overview, events, isSpeaking, isSleeping, status, connection, interrupt, toggleSleep, refreshOverview } = useBrain();
@@ -340,7 +341,7 @@ function HeroBody() {
                 src={`${API_BASE}/stage?view=companion`}
                 tabIndex={-1}
                 className="pointer-events-none absolute inset-0 h-full w-full border-0"
-                style={{ background: 'transparent', colorScheme: 'normal' }}
+                style={STAGE_FRAME}
             />
         </Link>
     );

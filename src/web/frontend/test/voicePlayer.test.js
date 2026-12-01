@@ -7,14 +7,22 @@ function rig({ resumes = true } = {}) {
     const sockets = [];
     const timeouts = [];
     const gains = [];
+    const tones = [];
     const context = {
+        createOscillator() {
+            const tone = { frequency: { value: 0 }, connect() {}, start() { tones.push(tone); }, stop() {} };
+            return tone;
+        },
         state: 'suspended',
         currentTime: 0,
         destination: {},
         async resume() { if (resumes) this.state = 'running'; },
         close() {},
         createGain() {
-            const gain = { gain: { value: 1 }, connect() {} };
+            const gain = {
+                gain: { value: 1, setValueAtTime() {}, linearRampToValueAtTime() {} },
+                connect() {},
+            };
             gains.push(gain);
             return gain;
         },
@@ -40,7 +48,7 @@ function rig({ resumes = true } = {}) {
             clearTimeout: () => {},
         },
     });
-    return { player, sockets, timeouts, gains };
+    return { player, sockets, timeouts, gains, tones };
 }
 
 async function claimed(r) {
@@ -64,6 +72,20 @@ describe('her voice in this window', () => {
 
         assert.deepEqual(r.sockets[0].sent, [{ type: 'claim' }]);
         assert.equal(r.player.state.status, 'here');
+    });
+
+    it('chimes when a click moves her voice here, and not on a reconnect', async () => {
+        const r = rig();
+        await claimed(r);
+        const afterClick = r.tones.length;
+        assert.ok(afterClick > 0);
+
+        r.sockets[0].close();
+        r.timeouts[0]();
+        r.sockets[1].open();
+        r.sockets[1].receive({ type: 'claimed' });
+
+        assert.equal(r.tones.length, afterClick);
     });
 
     it('takes the voice back after the connection drops', async () => {

@@ -99,6 +99,16 @@ describe('the conversation on screen', () => {
         assert.deepEqual(nothing.items, []);
     });
 
+    it('a turn that failed is never also called silence, whichever arrives first', () => {
+        const trouble = { type: 'trouble', id: 4, message: 'no tokens left', ts: 100 };
+        const answered = { type: 'answered', clientId: 'c1', content: '' };
+
+        for (const order of [[trouble, answered], [answered, trouble]]) {
+            const state = run(send('ciao'), ...order);
+            assert.deepEqual(state.items.map((i) => i.kind), [undefined, 'trouble']);
+        }
+    });
+
     it('silence is said only when no line of hers arrived', () => {
         const quiet = run(send('ciao'), { type: 'answered', clientId: 'c1', content: '' });
         assert.equal(quiet.items[1].kind, 'silence');
