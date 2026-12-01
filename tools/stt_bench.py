@@ -77,6 +77,15 @@ LINES = {
 # under it, and someone sitting far from a cheap mic
 CONDITIONS = ("clean", "fan_15db", "far_quiet")
 
+# how the model is asked to decode: what the engine does today first, then the
+# cheaper searches worth weighing against it
+DECODES = {
+    "engine": {"vad_filter": True},
+    "greedy": {"vad_filter": True, "beam_size": 1},
+    "greedy-nots": {"vad_filter": True, "beam_size": 1, "without_timestamps": True},
+    "greedy-novad": {"vad_filter": False, "beam_size": 1, "without_timestamps": True},
+}
+
 
 # --- the audio ----------------------------------------------------------------
 
@@ -174,12 +183,12 @@ def load(model: str, threads: int, root: str):
                         cpu_threads=threads, num_workers=1, download_root=root)
 
 
-def run_one(model, audio: np.ndarray, pin: Optional[str]) -> dict:
+def run_one(model, audio: np.ndarray, pin: Optional[str], decode: str = "engine") -> dict:
     from src.modules.STT.faster_whisper_stt import TEMPERATURES
 
     started = time.perf_counter()
     segments, info = model.transcribe(audio, language=pin, temperature=TEMPERATURES,
-                                      vad_filter=True)
+                                      **DECODES[decode])
     text = "".join(s.text for s in segments).strip()
     return {"text": text, "language": info.language,
             "p": float(info.language_probability),
@@ -211,6 +220,8 @@ async def main() -> int:
     parser.add_argument("--threads", default="", help="cpu_threads to try; default physical cores")
     parser.add_argument("--root", default="data/models/whisper")
     parser.add_argument("--cache", default="data/vad_bench/tts")
+    parser.add_argument("--decodes", default="engine", help=f"any of {','.join(DECODES)}")
+    parser.add_argument("--pins", default="auto,pinned", help="auto, pinned, or both")
     parser.add_argument("--json", default="", help="write every row here")
     parser.add_argument("--verbose", action="store_true", help="print every transcript")
     args = parser.parse_args()
@@ -233,7 +244,7 @@ async def main() -> int:
                 clips[spoken].append((line, name, condition(audio, name, rng)))
 
     every: List[dict] = []
-    header = (f"{'model':<8}{'thr':>4}  {'spoken':<6}{'pin':<6}{'condition':<11}"
+    header = (f"{'model':<8}{'thr':>4}  {'decode':<13}{'spoken':<6}{'pin':<6}{'condition':<11}"
               f"{'lang ok':>8}{'p>=.85':>8}{'cer':>7}{'p50 ms':>8}{'max ms':>8}")
     print(header)
     print("-" * len(header))
@@ -242,28 +253,32 @@ async def main() -> int:
             model = load(model_name, thread_count, args.root)
             # the first decode pays for allocations nothing after it does
             run_one(model, np.zeros(RATE, dtype=np.float32), None)
-            for spoken, items in clips.items():
-                for pin in (None, spoken):
-                    for name in _csv(args.conditions):
-                        rows = []
-                        for line, cond, audio in items:
-                            if cond != name:
-                                continue
-                            row = run_one(model, audio, pin)
-                            row.update({"model": model_name, "threads": thread_count,
-                                        "spoken": spoken, "pin": pin or "auto",
-                                        "condition": cond, "line": line,
-                                        "seconds": len(audio) / RATE,
-                                        "cer": cer(line, row["text"])})
-                            rows.append(row)
-                            if args.verbose:
-                                print(f"    {row['seconds']:.1f}s {row['language']} "
-                                      f"p={row['p']:.2f} {line!r} -> {row['text']!r}")
-                        every += rows
-                        s = summarize(rows, spoken)
-                        print(f"{model_name:<8}{thread_count:>4}  {spoken:<6}{pin or 'auto':<6}"
-                              f"{name:<11}{s['lang_ok']:>8.0%}{s['confident']:>8.0%}"
-                              f"{s['cer']:>7.2f}{s['ms_p50']:>8.0f}{s['ms_max']:>8.0f}")
+            for decode, spoken, pin in [(d, lang, p) for d in _csv(args.decodes)
+                                        for lang in clips
+                                        for p in ((None,) if args.pins == "auto" else
+                                                  (lang,) if args.pins == "pinned" else (None, lang))]:
+                items = clips[spoken]
+                for name in _csv(args.conditions):
+                    rows = []
+                    for line, cond, audio in items:
+                        if cond != name:
+                            continue
+                        row = run_one(model, audio, pin, decode)
+                        row.update({"model": model_name, "threads": thread_count,
+                                    "decode": decode,
+                                    "spoken": spoken, "pin": pin or "auto",
+                                    "condition": cond, "line": line,
+                                    "seconds": len(audio) / RATE,
+                                    "cer": cer(line, row["text"])})
+                        rows.append(row)
+                        if args.verbose:
+                            print(f"    {row['seconds']:.1f}s {row['language']} "
+                                  f"p={row['p']:.2f} {line!r} -> {row['text']!r}")
+                    every += rows
+                    s = summarize(rows, spoken)
+                    print(f"{model_name:<8}{thread_count:>4}  {decode:<13}{spoken:<6}{pin or 'auto':<6}"
+                          f"{name:<11}{s['lang_ok']:>8.0%}{s['confident']:>8.0%}"
+                          f"{s['cer']:>7.2f}{s['ms_p50']:>8.0f}{s['ms_max']:>8.0f}")
             del model
 
     short = [r for r in every if r["pin"] == "auto" and r["seconds"] < 1.2]
