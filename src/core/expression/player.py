@@ -347,8 +347,10 @@ class LocalPlayer:
         return runner != self._runner
 
     def _run(self, runner: int) -> None:
+        item: Union[_Piece, _Mark, None] = None
         try:
             while True:
+                item = None
                 with self._wake:
                     while not self._queue and not self._want_prepare and not self._stopped(runner):
                         if self._open is None:
@@ -378,6 +380,9 @@ class LocalPlayer:
                     self._write_piece(item)
         except Exception as e:
             logger.error(f"the voice output stopped: {type(e).__name__}: {e}")
+            # already off the queue, so nothing else would ever wake whoever waits on it
+            if item is not None:
+                _let_go([item])
             with self._wake:
                 if self._thread is threading.current_thread():
                     self._thread = None
@@ -511,6 +516,8 @@ class LocalPlayer:
     def _pace_silently(self, piece: _Piece) -> None:
         # no device at all: the line still takes as long as it would have, so everything timed on it holds
         duration = len(piece.audio) / max(1, piece.rate)
+        if piece.on_heard is not None and piece.generation == self._generation:
+            _post_at(piece.loop, piece.on_heard, self._heard_at(), self, piece.generation)
         deadline = self._clock() + duration
         while self._clock() < deadline:
             if piece.generation != self._generation or self._thread is not threading.current_thread():
@@ -562,11 +569,15 @@ class LocalPlayer:
             time.sleep(0.005)
 
     def _open_best(self, rate: int, channels: int) -> Optional[_Open]:
-        sd = self._sd or _backend()
-        self._sd = sd
-        with PORTAUDIO_LOCK:
-            _restart(sd)
-            devices = output_devices(sd)
+        try:
+            sd = self._sd or _backend()
+            self._sd = sd
+            with PORTAUDIO_LOCK:
+                _restart(sd)
+                devices = output_devices(sd)
+        except Exception as e:
+            self._say_silent(f"the audio library is not usable ({type(e).__name__}: {e})")
+            return None
         wanted = resolve(self._selector, devices)
         for device in candidates(self._selector, devices):
             try:
@@ -585,10 +596,13 @@ class LocalPlayer:
             self._open = opened
             self._silent_warned = False
             return opened
+        self._say_silent("no usable audio output device found")
+        return None
+
+    def _say_silent(self, why: str) -> None:
         if not self._silent_warned:
             self._silent_warned = True
-            logger.error("no usable audio output device found; her voice is silent here")
-        return None
+            logger.error(f"{why}; her voice is silent here")
 
     def _open_on(self, sd, device: Dict[str, Any], rate: int, channels: int) -> _Open:
         fitted = max(1, min(channels, device["channels"]))
