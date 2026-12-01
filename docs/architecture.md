@@ -31,6 +31,7 @@ reactive chat path — the consciousness is the only mind.
 | `HandoffWorker` | `src/core/mind/handoff.py` | background handoff: cold past to prose, hot ongoing verbatim |
 | `SpontaneousPresence` | `src/core/mind/spontaneous.py` | occasionally opens a conversation herself |
 | `Expression` | `src/core/expression/voice.py` | the **only** voice/visual output sink |
+| `LocalPlayer` · `BrowserVoice` | `src/core/expression/player.py` · `browser.py` | where a local line is heard: the sound card, or a dashboard page that claimed her voice |
 | `TextHumanizer` | `src/core/expression/humanizer.py` | written output: one line = one message, with typing |
 | `Attention` | `src/core/attention/` | the gate: what wakes the mind vs what she merely notices |
 | `AffectState` | `src/core/affect/` | how she feels, and who put her there |
@@ -111,6 +112,31 @@ ProjectBEA/
             ├── stage.html  # the OBS browser source (separate bundle)
             └── src/stage/  # caption + the VRM renderer
 ```
+
+---
+
+## Where she is heard
+
+`Expression` picks one output per line, at the moment the line starts, and the
+line stays there:
+
+1. a live call, if there is one;
+2. else a dashboard page that holds her voice (`WS /companion/voice`);
+3. else the sound card of the machine the engine runs on.
+
+`BrowserVoice` answers to the same calls as `LocalPlayer`, so line order, the
+mouth, captions and direction inside a line behave the same on both. What differs
+is the clock: the page reports how many milliseconds it has played, and an
+interruption uses that figure to tell the mind how far she got. While a page
+holds her voice the sound card stays closed. A page that stops reporting for two
+seconds loses it, and the rest of that line passes silently rather than moving to
+the speakers.
+
+The companion screen is not a second chat path. What is typed or recorded there
+arrives on the `chat:ui` surface like any other perception, and what comes back is
+ordinary `Expression` output. The only addition is a set of live `talk` messages
+on the event stream (`src/core/talk.py`) so the page can show a line while it is
+being written and say what became of it.
 
 ---
 

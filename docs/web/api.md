@@ -34,9 +34,14 @@ Returns the current brain state.
   "active_skills": ["memory", "discord"],
   "session_id": "session_1750000000",
   "uptime": 1832.4,
-  "version": "2.6.0"
+  "voice": { "output": "device" },
+  "version": "2.10.0"
 }
 ```
+
+`voice.output` is where her **next** line would be heard: `call` (a live voice
+call, which always wins), `browser` (a dashboard page claimed her voice) or
+`device` (the sound card of the machine the engine runs on).
 
 `uptime` is seconds since the web process started, not since she was created.
 `version` comes from `src/core/update/version.py` — the installed package
@@ -162,8 +167,12 @@ a no-op while the brain is alive.
 
 **Request:**
 ```json
-{ "message": "Hello Bea!" }
+{ "message": "Hello Bea!", "client_id": "m2x9-1-ab12cd" }
 ```
+
+`client_id` is optional, at most 64 characters, and comes back on the `heard`
+message of the event stream, so a page can tell its own bubble apart from a new
+line.
 
 > **Validation:** `message` must be between 1 and 4000 characters and must not be empty or whitespace-only. Leading/trailing whitespace is stripped automatically. A malformed request returns `422 Unprocessable Entity` with field-level error details.
 
@@ -179,12 +188,21 @@ a no-op while the brain is alive.
 }
 ```
 
+`content` never carries `<mood:…>` or `<do:…>` direction.
+
 ---
 
 #### `POST /audio`
-Sends an audio file (WAV) for STT transcription and response.
+Sends a recording for transcription and response. The dashboard sends whatever
+`MediaRecorder` produced (WebM, Ogg or MP4); the speech-to-text provider has to
+accept it.
 
-**Request:** `multipart/form-data`, field `file` = WAV file
+**Request:** `multipart/form-data`, field `file` = the recording, optional field
+`client_id` as for `/chat`.
+
+A take with no words in it, or one that is only her own recent speech coming back
+through the microphone, is not perceived: `content` is empty, and so is
+`user_transcript`.
 
 **Response:**
 ```json
@@ -208,6 +226,51 @@ Immediately stops current speech and typing.
 ```json
 { "status": "success", "message": "Interrupted" }
 ```
+
+---
+
+#### `POST /companion/listening`
+**Body:** `{ "active": true }`. Shows her listening face while the owner talks
+into the dashboard, and puts back her resting face on `false`. It does nothing
+while she is speaking or asleep, and lets go by itself after 60 seconds, so a
+closed tab does not leave her listening.
+
+---
+
+#### `WS /companion/voice`
+Her voice in a dashboard page. The handshake checks `Origin`: no origin (a local
+program), an allowed origin, or a page served by this server on `localhost` or a
+bare IP address. A host name that is not in `BEA_ALLOWED_ORIGINS` is refused with
+close code `1008`.
+
+Connecting changes nothing. A page takes her voice by sending `claim`, which the
+dashboard does only from a click, once its audio context is running. The newest
+claim wins and the previous page is told `released`. The output is chosen once
+per line: a line never moves between sinks halfway, and a live call always wins.
+
+**Brain → page.** Audio is the same framing as `/voice/ws`,
+`[uint32 big-endian header length][header json][pcm]`, with mono signed-16
+little-endian samples. The header is
+`{ "type": "audio", "utterance_id", "seq", "sample_rate" }`. Control messages are
+JSON text:
+
+| type | payload | meaning |
+|---|---|---|
+| `claimed` | | this page now holds her voice |
+| `released` | | it no longer does |
+| `end` | `utterance_id` | the last piece of that line has been sent |
+| `stop` | `utterance_id, ramp_ms` | fade out and stop; report `played_ms` |
+
+**Page → brain**, JSON text:
+
+| type | payload |
+|---|---|
+| `claim` / `release` | |
+| `playback` | `utterance_id, played_ms, state` where state is `playing`, `done` or `stopped` |
+
+Her mouth, captions and in-line direction follow these reports. If audio is
+outstanding for 2 seconds with no progress, the page loses her voice and the line
+finishes silently against the clock; it is not replayed on the speakers.
 
 ---
 
@@ -320,25 +383,24 @@ reacting to — she may answer a moment later on her own, or ignore it.
 ### Sessions & History
 
 #### `GET /history`
-The live room stream: the last 50 spoken lines on the stage — user rows from
-the dashboard and her own stage replies, oldest first. It is not one saved
-session: switching sessions never changes what this returns. Saved
-transcripts live under `/sessions`.
+The dashboard's side of the live room: the last 50 lines typed or spoken on the
+dashboard and her stage replies, oldest first. It is not one saved session:
+switching sessions never changes what this returns.
 
-**Response:** Array of message objects:
+**Response:**
 ```json
 [
-  { "role": "user", "content": "hi", "timestamp": "..." },
-  { "role": "assistant", "content": "...", "mood": "neutral", "timestamp": "..." }
+  { "id": 41, "session_id": "session_1700000000", "role": "user", "content": "[user] hi", "timestamp": "..." },
+  { "id": 42, "session_id": "session_1700000000", "role": "assistant", "content": "oh, hi", "timestamp": "..." }
 ]
 ```
 
-Returned: incoming lines that arrived on the `chat:ui` surface, and every
-line she spoke. The filter is by surface as well as by conversation key,
-because a voice call, a player talking in the game and a donation also route
-to `stage` — they belong to the stream, not to the owner's chat. World rows
-stay stored without taking a speaker seat, and other conversations never
-appear.
+Her lines are returned without direction tags. The filter is by surface as well
+as by conversation key, because a voice call, a player talking in the game and a
+donation also route to `stage` — they belong to the stream, not to the owner's
+chat. World rows stay stored without taking a speaker seat, and other
+conversations never appear. If the database cannot be read, the open session file
+is returned instead, without `id` and `session_id`.
 
 ---
 
@@ -381,6 +443,12 @@ what she already remembers from it is untouched either way.
 #### `POST /sessions/{session_id}/activate`
 Loads a past session, restoring its history as the current context.
 
+#### `GET /sessions/{session_id}/messages`
+One conversation to read, without switching to it: the same rows as `/history`,
+at most the last 500. A session with no rows in the database is read from its
+file, and those rows have no `id`. `404` if there is no such session, `400` for
+an id that is not a plain file name.
+
 ---
 
 ### Memory
@@ -412,6 +480,26 @@ Returns the last N events from the `EventManager` buffer.
 ```
 
 Event categories: `system`, `input`, `output`, `thought`, `skill`, `tool`, `error`.
+
+Tool events, and the error for a turn nobody heard, carry `metadata.page`: `true`
+when the turn was answering something said on the dashboard.
+
+#### `GET /events/stream`
+The same events as server-sent events, `?backlog=50` first.
+
+It also carries named `talk` messages (`event: talk`): her conversation while it
+happens. They are sent to whoever is connected and kept nowhere, so they are
+absent from `/events`, never replayed, and may be dropped for a client that falls
+behind. Each has a `phase`:
+
+| phase | payload | meaning |
+|---|---|---|
+| `heard` | `id, text, spoken, ts, client_id?` | the owner said something |
+| `writing` | `line_id, text, mood` | her line so far, without direction tags |
+| `said` | `line_id, id, text, mood, route, ts` | the line she settled on; `id` is its history row |
+| `voiced` | `line_id, voiced` | whether any sound came of it |
+| `cut` | `line_id, heard` | interrupted: the part that reached the room |
+| `dropped` | `line_id` | a line she never said |
 
 ---
 
@@ -769,7 +857,8 @@ None of it is authenticated, so none of it ever carries a secret.
 
 #### `GET /stage`
 The page to point an OBS **Browser Source** at. `404` with "run `uv run bea --install-node`"
-when the frontend has not been built.
+when the frontend has not been built. `?view=companion` is the dashboard's frame:
+it draws the body named by `companion_body` and no caption.
 
 #### `GET /stage/stream`
 Server-sent events for the browser source. **One snapshot first**, then patches:
@@ -785,7 +874,8 @@ the stream again.
 
 #### `GET /stage/config`
 What the page needs to draw her: the two backends, the shot, the lip sync rate
-and the caption's typography. Never a key, a token or a password.
+and the caption's typography. `companion_body` is `model`, `png` or `none`: what
+the companion screen can draw. Never a key, a token or a password.
 
 #### `GET /stage/model`
 The configured `.vrm`. `404` when none is set, or when it is set and missing —

@@ -22,7 +22,8 @@ services:
       - "host.docker.internal:host-gateway"
 
     # Linux only — lets her speak through the host's speakers. Docker Desktop on
-    # macOS and Windows cannot pass an audio device through; run natively there.
+    # macOS and Windows cannot pass an audio device through; run natively there, or
+    # hear her in the browser from the dashboard's companion screen.
     # devices:
     #   - "/dev/snd:/dev/snd"
 

@@ -28,7 +28,9 @@ Design decisions worth knowing before changing anything:
   category missing from either is invisible rather than obvious, so
   `test/flux.test.js` checks both against the list in `src/core/events.py`.
 - **One connection.** `BrainProvider` opens a single `EventSource` and polls the
-  two snapshot endpoints in one place. Pages never fetch status themselves.
+  two snapshot endpoints in one place. Pages never fetch status themselves. Live
+  `talk` messages from the same stream reach the companion through
+  `subscribeTalk`.
 - **Nothing fails quietly.** Every request goes through `api.js`, which turns a
   failure into an `ApiError` that reaches a toast or an inline error.
 
@@ -56,7 +58,8 @@ src/web/frontend/
     │   ├── AppearanceProvider  theme and the liquid-glass parameters
     │   ├── ToastProvider.jsx   non-blocking feedback
     │   ├── DialogProvider.jsx  confirmations only
-    │   └── UpdateProvider.jsx  is there a new version, and the run installing it
+    │   ├── UpdateProvider.jsx  is there a new version, and the run installing it
+    │   └── VoiceProvider.jsx   whether this window is where she is heard
     ├── layouts/
     │   └── AppShell.jsx        sidebar + status bar + outlet + ⌘K
     ├── components/
@@ -70,10 +73,12 @@ src/web/frontend/
     │   ├── Sidebar.jsx
     │   ├── TopBar.jsx          presence + global controls, on every page
     │   └── CommandPalette.jsx
+    ├── companion/              the companion screen: pure logic beside its parts
     ├── pages/
     │   ├── BootPage.jsx        the way in: health check, then it opens itself
     │   ├── HomePage.jsx        the bento overview
-    │   ├── ChatPage.jsx
+    │   ├── CompanionPage.jsx   her, and your private line to her
+    │   ├── ConversationPage.jsx a saved conversation, read-only
     │   ├── PlanPage.jsx
     │   ├── ActivityPage.jsx
     │   ├── MemoryPage.jsx
@@ -82,7 +87,8 @@ src/web/frontend/
     │   ├── SettingsPage.jsx
     │   └── settings/           one component per settings section
     └── hooks/
-        └── useVAD.js           voice activity detection
+        ├── useVAD.js           voice activity detection
+        └── micSession.js       which opening of the microphone is the current one
 ```
 
 ---
@@ -93,7 +99,8 @@ src/web/frontend/
 |---|---|
 | `/` | Boot screen — probes the brain, then enters on its own |
 | `/dashboard` | Overview (bento) |
-| `/dashboard/chat` | The live room stream — the stage, not one saved transcript |
+| `/dashboard/companion` | Her and your private line to her; `/dashboard/chat` redirects here |
+| `/dashboard/conversations/:sessionId` | A saved conversation, read-only, with a button to continue it |
 | `/dashboard/plan` | Today's orders and objectives |
 | `/dashboard/activity` | Attention gate and the event stream |
 | `/dashboard/memory` | People, roster, diary, recall, her self-lore |
@@ -103,6 +110,36 @@ src/web/frontend/
 
 Every screen is a real URL: refreshing keeps you where you were, and the back
 button works.
+
+---
+
+## The companion screen
+
+Her stage on one side, the conversation on the other; on a phone, stage above and
+conversation below, and the stage shrinks to a strip while you type. A button
+hides the conversation altogether.
+
+- **Her body** is `/stage?view=companion` in a frame. With nothing to draw, the
+  frame is replaced by a picker that can download the sample model and put it on
+  stage ([what counts as a body](../modules/avatar.md)).
+- **Text** appears while she writes it. A line that was interrupted shows what was
+  heard and fades the rest; a line that produced no sound says so. Tools she ran
+  and messages she sent elsewhere while answering appear as small collapsed notes.
+- **Her voice** stays on the engine's speakers until you press *Hear her here*. It
+  then plays in this window, on every page, until you hand it back. A browser only
+  starts audio after a click, which is why it is never automatic.
+- **Talking** is either holding the microphone button (or Space when nothing else
+  has focus), or hands-free. Talking over her to stop her is a separate switch,
+  off by default, because without headphones the microphone hears the speakers.
+- **The checklist** says what she needs to think, speak, hear and be seen. The
+  model and the voice are only marked ready after a test you run.
+
+A browser gives a page the microphone only on `localhost` or over https; opened by
+address over the LAN, the screen says so and typing still works.
+
+The logic that can be wrong without a browser lives in plain modules
+(`companion/talk.js`, `voiceQueue.js`, `voicePlayer.js`, `pushToTalk.js`,
+`readiness.js`, `work.js` and friends) and is tested with `node --test`.
 
 ---
 

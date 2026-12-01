@@ -535,7 +535,7 @@ costs a handful of provider requests and never runs on its own.
 | Problem | Solution |
 |---|---|
 | `OBS not connected` warning on start | OBS is not running or WebSocket creds are wrong — the engine continues without it |
-| `no usable audio output device found` | No output is visible to PortAudio. Plug one in, check `uv run bea --doctor`, and on Linux that PulseAudio or PipeWire is running |
+| `no usable audio output device found` | No output is visible to PortAudio. Plug one in, check `uv run bea --doctor`, and on Linux that PulseAudio or PipeWire is running. On a machine with no speakers at all (a server, a container) open the dashboard's Companion screen and press **Hear her here** |
 | Her voice comes out of the wrong device | Pick it by name in Settings → Voice; the doctor warns when it is still picked by position |
 | Local Whisper: `Could not load local whisper` | `stt_model` is not a size it knows or a Hugging Face repo that exists, or `faster_whisper_download_root` is not writable. She keeps running; only voice input is lost |
 | Local Whisper: the first voice line takes minutes | The weights are being downloaded, once. Watch `data/models/whisper` grow |

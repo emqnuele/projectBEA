@@ -130,6 +130,23 @@ Both are hot-reloadable. `AIVtuberBrain._reload_stage` rebuilds only the port
 whose backend changed, so switching the caption does not drop a loaded model or
 an authenticated socket.
 
+### The body the companion screen draws
+
+The dashboard's companion screen frames `/stage?view=companion`, which can only
+draw what is published to the stage channel. `src/modules/avatar/body.py` decides
+what that is, and `GET /stage/config` reports it as `companion_body`:
+
+| avatar backend | `companion_body` |
+|---|---|
+| `model` | `model` when `model_path` is a file, else `none` |
+| `png` with `png_render: "stage"` | `png` when a mood has its idle and talking pictures, else `none` |
+| `png` in OBS, `vtube_studio` | `model` if there is one, else `png` if there are pictures, else `none` |
+
+The last row works through `MirroredAvatar` (`mirror.py`): the configured backend
+is wrapped, and every face, gesture and mouth frame goes to a stage backend as
+well. The OBS browser source still draws nothing for those setups, and changing
+the mirror never rebuilds the configured avatar.
+
 ---
 
 ## `png`
