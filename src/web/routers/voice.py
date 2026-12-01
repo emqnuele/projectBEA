@@ -1,4 +1,4 @@
-"""What reaches her ears: uploaded audio, the call, and the bot's audio link."""
+"""What reaches her ears, and the sockets her voice leaves through: the bot's and a page's."""
 
 import asyncio
 import json
@@ -22,7 +22,8 @@ from pydantic import BaseModel, Field, field_validator
 
 from src.core.brain import AIVtuberBrain
 from src.utils.logger import get_logger
-from src.web.deps import get_brain
+from src.web.deps import current_brain, get_brain
+from src.web.origins import socket_origin_allowed
 
 logger = get_logger("bea.web.voice")
 
@@ -101,6 +102,39 @@ async def voice_push_channel(ws: WebSocket):
         logger.warning(f"Voice channel closed: {e}")
     finally:
         channel.detach(ws)
+
+
+@router.websocket("/companion/voice")
+async def companion_voice(ws: WebSocket):
+    """A dashboard page asking to be where she is heard: audio out, playback reports back.
+
+    Attaching changes nothing; the page says `claim` once it can really play.
+    """
+    if not socket_origin_allowed(ws.headers.get("origin"), ws.headers.get("host")):
+        logger.warning(f"Refused her voice to a page from {ws.headers.get('origin')!r}")
+        await ws.close(code=1008)
+        return
+    expression = getattr(current_brain(), "expression", None)
+    if expression is None:
+        await ws.close(code=1011)
+        return
+
+    voice = expression.browser
+    await ws.accept()
+    voice.attach(ws)
+    try:
+        while True:
+            try:
+                voice.on_message(ws, json.loads(await ws.receive_text()))
+            except (ValueError, KeyError):
+                # not json, or not text at all
+                logger.debug("ignoring a malformed frame from a page")
+    except WebSocketDisconnect:
+        pass
+    except Exception as e:
+        logger.warning(f"Page voice socket closed: {e}")
+    finally:
+        voice.detach(ws)
 
 
 @router.post("/audio")
