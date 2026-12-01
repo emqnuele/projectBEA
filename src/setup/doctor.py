@@ -47,7 +47,7 @@ from src.utils.text_match import overlap, plain
 ENV_FILE = Path(paths.ENV_FILE)
 
 # the built dashboard, which is also the page her 3D body is drawn on
-DASHBOARD = Path("src/web/frontend/dist/index.html")
+DASHBOARD = Path(__file__).resolve().parents[1] / "web/frontend/dist/index.html"
 
 # a line short enough to synthesise quickly and distinctive enough that hearing
 # it back is evidence rather than a coincidence. Words, not numbers: whisper

@@ -134,7 +134,7 @@ export default function CompanionPage() {
                 onBodyChanged={refreshStage}
                 className={cn(
                     'shrink-0 transition-[height] duration-300 lg:h-full lg:min-w-0 lg:flex-1',
-                    !conversationShown ? 'flex-1' : typing ? 'h-28' : 'h-[40dvh]',
+                    !conversationShown ? 'flex-1' : typing ? 'h-28' : 'h-[40dvh] max-lg:[@media(max-height:700px)]:h-[30dvh]',
                 )}
             />
 

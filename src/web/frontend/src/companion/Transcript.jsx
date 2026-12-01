@@ -21,12 +21,13 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, on
 
     useEffect(() => {
         // streamed words arrive many times a second, so no smooth scrolling here
-        if (pinned && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
+        // with nothing said, the way in is at the top and stays in view
+        if (pinned && items.length && scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight;
     }, [items, thinking, pinned]);
 
     const onScroll = () => {
         const node = scroller.current;
-        setPinned(node.scrollHeight - node.scrollTop - node.clientHeight < NEAR_BOTTOM);
+        setPinned(!items.length || node.scrollHeight - node.scrollTop - node.clientHeight < NEAR_BOTTOM);
     };
 
     const waitingOnHer = thinking && items[items.length - 1]?.who === 'you';
@@ -39,7 +40,7 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, on
                 {loaded && items.length === 0 && (empty || (
                     <EmptyState
                         title="Nothing said yet"
-                        className="py-6"
+                        className="!py-3"
                         action={(
                             <div className="flex flex-wrap justify-center gap-2">
                                 {OPENERS.map((opener) => (

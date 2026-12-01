@@ -228,7 +228,7 @@ function EventRow({ event }) {
                     {line}
                 </span>
                 {metadata.length > 0 && (
-                    <span className="shrink-0 font-mono text-[9px] text-faint">{metadata.length} fields</span>
+                    <span className="shrink-0 font-mono text-[9px] text-faint">{metadata.length} {metadata.length === 1 ? 'field' : 'fields'}</span>
                 )}
             </button>
 
