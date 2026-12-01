@@ -15,6 +15,7 @@ from src.core.expression import tags
 from src.core.expression.chunking import spoken_prefix
 from src.core.expression.live import LiveLine
 from src.core.language import directive, speaks_first
+from src.core.memory.store import DASHBOARD_SURFACE
 from src.core.mind.correlation import CorrelationRegistry
 from src.core.mind.handoff import HandoffWorker
 from src.core.mind.moods import DEFAULT_MOOD, normalize_mood
@@ -1556,9 +1557,20 @@ class Consciousness:
                 self._stream_ids[p.id] = None
         except Exception as e:
             logger.warning(f"Could not write the stream down: {e}")
+        else:
+            self._keep_in_session(fresh)
         if len(self._stream_ids) > _STREAM_ID_CAP:
             for old in list(self._stream_ids)[: len(self._stream_ids) - _STREAM_ID_CAP]:
                 del self._stream_ids[old]
+
+    def _keep_in_session(self, batch: List[Perception]) -> None:
+        """The owner's side of the session file, which is what titles and counts a conversation."""
+        try:
+            for p in batch:
+                if p.surface == DASHBOARD_SURFACE and p.meta.get("text"):
+                    self.history.add_message("user", p.meta["text"], source=DASHBOARD_SURFACE)
+        except Exception as e:
+            logger.warning(f"Could not add the owner's line to the session: {e}")
 
     def _remember_spoken(self, message: str) -> Optional[int]:
         """Her voice belongs in the same stream as everything she heard. Returns its row."""

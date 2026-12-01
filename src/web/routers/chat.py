@@ -1,6 +1,7 @@
 """Talking to her from the dashboard, and the sessions that hold it."""
 
 from pathlib import Path
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
@@ -13,6 +14,8 @@ router = APIRouter(tags=["chat"])
 
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4000)
+    # the page's own name for the bubble it already drew, echoed on the event stream
+    client_id: Optional[str] = Field(None, max_length=64)
 
     @field_validator("message")
     @classmethod
@@ -83,7 +86,7 @@ def delete_session(session_id: str, brain: AIVtuberBrain = Depends(get_brain)):
 @router.post("/chat")
 async def chat(request: ChatRequest, brain: AIVtuberBrain = Depends(get_brain)):
     # she speaks it herself; this only waits to hand the words back
-    mood, message = await brain.generate_response(request.message)
+    mood, message = await brain.generate_response(request.message, client_id=request.client_id)
     return {
         "status": "success",
         "response": {

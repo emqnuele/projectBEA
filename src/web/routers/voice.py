@@ -140,10 +140,11 @@ async def companion_voice(ws: WebSocket):
 @router.post("/audio")
 async def upload_audio(
     file: UploadFile = File(...),
+    client_id: Optional[str] = Form(None, max_length=64),
     brain: AIVtuberBrain = Depends(get_brain),
 ):
     with _saved(file, "temp") as path:
-        mood, message, transcript = await brain.generate_audio_response(str(path))
+        mood, message, transcript = await brain.generate_audio_response(str(path), client_id=client_id)
 
     return {
         "status": "success",

@@ -24,7 +24,7 @@ class ChatSurface(Skill):
             surface=self.name,
             content=f"[{user}] {text}",
             salience=0.8,  # someone is talking to you directly
-            meta={**(meta or {}), "user": user},
+            meta={**(meta or {}), "user": user, "text": text},
             author=self._author(user),
         )
         self._show(p, text, spoken=False)
@@ -47,7 +47,7 @@ class ChatSurface(Skill):
             content=f"[{user}] (spoken): {transcript}",
             # she is being spoken to directly, with nobody else in the room
             salience=0.9,
-            meta={**(meta or {}), "user": user, "listeners": 1,
+            meta={**(meta or {}), "user": user, "text": transcript, "listeners": 1,
                   "alone_with_speaker": True},
             author=self._author(user),
         )

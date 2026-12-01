@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
 from src.core.affect.rules import PERSON_HALF_LIFE_SECONDS, clamp, faded, warmth_phrase
+from src.core.expression import tags
 from src.core.memory.db import Database
 from src.core.memory.plan import StreamPlan
 from src.core.social.agenda import Agenda
@@ -630,7 +631,7 @@ class Conversations:
         follow the history shape the frontend already reads (`assistant`).
         """
         rows = self.db.query(
-            "SELECT role, content, ts FROM messages "
+            "SELECT id, session_id, role, content, ts FROM messages "
             "WHERE conversation_key = 'stage' "
             "  AND (role = 'bea' OR (role = 'user' AND surface = ?)) "
             "ORDER BY id DESC LIMIT ?", (DASHBOARD_SURFACE, limit),
@@ -643,9 +644,13 @@ class Conversations:
                     float(ts), tz=datetime.timezone.utc).isoformat()
             except (TypeError, ValueError, OverflowError, OSError):
                 stamp = ""
+            mine = r["role"] == "bea"
             out.append({
-                "role": "assistant" if r["role"] == "bea" else "user",
-                "content": r["content"],
+                "id": r["id"],
+                "session_id": r["session_id"],
+                "role": "assistant" if mine else "user",
+                # rows written before direction was stripped on the way in still carry it
+                "content": tags.strip(r["content"]) if mine else r["content"],
                 "timestamp": stamp,
             })
         return out

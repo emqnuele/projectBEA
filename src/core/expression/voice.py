@@ -2,7 +2,7 @@ import asyncio
 import contextlib
 import threading
 import time
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from dataclasses import dataclass, field
 from typing import Any, List, Optional, Tuple
 
@@ -18,6 +18,7 @@ from src.core.expression.live import LiveLine, Rendered
 from src.core.expression.pcm import ENVELOPE_FPS, CallResampler, duration_ms, envelope
 from src.core.expression.player import DEFAULT_BUFFER_MS, DEFAULT_IDLE_CLOSE_S, LocalPlayer, selector_of
 from src.core.expression.prosody import for_mood
+from src.core.expression.wire import RECENT_SECONDS
 from src.core.mind.moods import DEFAULT_MOOD, normalize_mood
 from src.interfaces.base_interfaces import AvatarInterface, CaptionInterface, TTSInterface
 from src.utils import aio
@@ -110,6 +111,8 @@ class Expression:
         self.interrupted = None
         # the line being said right now, when there is one
         self._line: Optional[LiveLine] = None
+        # lines heard outside the call, with when each was last in the air
+        self._recent_lines: "deque[list]" = deque(maxlen=8)
         # how a word she wrote inline becomes something she actually has. The
         # brain swaps these for ones that match by meaning; on their own they
         # only recognise what is already spelled correctly.
@@ -254,6 +257,20 @@ class Expression:
         """Whether sound she makes right now would be heard in a room."""
         return bool(self.call is not None and self.call.live)
 
+    @property
+    def output_name(self) -> str:
+        """Where a line started now would be heard: `call`, `browser` or `device`."""
+        if self.call_is_live:
+            return "call"
+        return "browser" if self.browser.listening else "device"
+
+    def recent_texts(self, within: float = RECENT_SECONDS) -> List[str]:
+        """What she said outside the call in the last few seconds, for the echo guard."""
+        now = time.monotonic()
+        here = [tags.strip(line.caption or line.written)
+                for line, at in reversed(self._recent_lines) if now - at <= within]
+        return [text for text in here if text]
+
     async def wait_for_floor(self) -> bool:
         """Waits while somebody in the call is talking. False if they never stopped.
 
@@ -326,6 +343,8 @@ class Expression:
         """She has started saying something: dress the stage for it."""
         self._line = line
         self._mood = line.mood
+        if line.route != "call":
+            self._recent_lines.append([line, time.monotonic()])
         words = tags.strip(line.caption or "")
         preview = words[:50]
 
@@ -534,6 +553,10 @@ class Expression:
         mine = self._line is line
         if mine:
             self._line = None
+        for recent in self._recent_lines:
+            if recent[0] is line:
+                # a long line is still coming back at the mic when it ends, not when it starts
+                recent[1] = time.monotonic()
         if not (line.cancelled or line.abandoned):
             talk.publish_talk(self.event_manager, "voiced", line_id=line.line_id, voiced=line.voiced)
 

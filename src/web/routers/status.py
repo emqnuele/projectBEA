@@ -53,6 +53,7 @@ def _status(brain: AIVtuberBrain) -> Dict[str, Any]:
         "active_skills": active_skills,
         "session_id": brain.history_manager.session_id,
         "uptime": time.time() - STARTED_AT,
+        "voice": {"output": getattr(getattr(brain, "expression", None), "output_name", "device")},
         "version": current_version(),
     }
 
