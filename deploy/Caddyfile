@@ -1,0 +1,11 @@
+# https in front of her. Caddy gets and renews the certificate, redirects http,
+# and replaces any X-Forwarded-For a client sends with the address it sees.
+{
+	admin off
+	# the trust store inside a read-only container is nobody's to write
+	skip_install_trust
+}
+
+{$BEA_DOMAIN} {
+	reverse_proxy bea:8000
+}

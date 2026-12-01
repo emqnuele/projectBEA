@@ -1,6 +1,7 @@
 """What reaches her ears, and the sockets her voice leaves through: the bot's and a page's."""
 
 import asyncio
+import hmac
 import json
 import shutil
 import uuid
@@ -23,7 +24,6 @@ from pydantic import BaseModel, Field, field_validator
 from src.core.brain import AIVtuberBrain
 from src.utils.logger import get_logger
 from src.web.deps import current_brain, get_brain
-from src.web.origins import socket_origin_allowed
 
 logger = get_logger("bea.web.voice")
 
@@ -80,7 +80,8 @@ async def voice_push_channel(ws: WebSocket):
     if channel is None or not expected:
         await ws.close(code=1011)
         return
-    if ws.headers.get("authorization") != f"Bearer {expected}":
+    if not hmac.compare_digest(ws.headers.get("authorization", "").encode(),
+                               f"Bearer {expected}".encode()):
         # the usual sender is a bot left over from a previous run: it holds the
         # token that process minted, and nothing on this one will take it
         logger.warning("Refused an unauthenticated connection to the voice channel "
@@ -110,10 +111,6 @@ async def companion_voice(ws: WebSocket):
 
     Attaching changes nothing; the page says `claim` once it can really play.
     """
-    if not socket_origin_allowed(ws.headers.get("origin"), ws.headers.get("host")):
-        logger.warning(f"Refused her voice to a page from {ws.headers.get('origin')!r}")
-        await ws.close(code=1008)
-        return
     expression = getattr(current_brain(), "expression", None)
     if expression is None:
         await ws.close(code=1011)
@@ -283,7 +280,8 @@ async def buffer_voice_transcript(
         return {"status": "perceived", "transcript": transcript}
     except Exception as e:
         logger.error(f"Overheard transcript error: {e}")
-        return {"status": "error", "transcript": "", "error": str(e)}
+        return {"status": "error", "transcript": "",
+                "error": "Could not transcribe that. Check the engine log."}
     finally:
         # after the perception is on the bus: the mind may be waiting for it
         voice_surface: Any = brain.skill_registry.get("voice:discord") if brain.skill_registry else None

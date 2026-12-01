@@ -14,12 +14,11 @@ import pytest
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    from fastapi.testclient import TestClient
-
     from src.core import config as config_module
     from src.core.config import BrainConfig
     from src.web import deps
     from src.web.app import app
+    from tests.web import BOT, BOT_TOKEN, local_client
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(config_module, "CONFIG_FILE", "config.json")
@@ -28,7 +27,8 @@ def client(tmp_path, monkeypatch):
         def __init__(self):
             self.config = BrainConfig()
             self.stt = None
-            self.skill_registry = None
+            transport = SimpleNamespace(api_token=BOT_TOKEN)
+            self.skill_registry = {"voice:discord": SimpleNamespace(transport=transport)}
             self.perceived = []
 
         async def process_discord_interaction(self, path, username, **kw):
@@ -41,7 +41,7 @@ def client(tmp_path, monkeypatch):
     previous = deps.brain_instance
     deps.brain_instance = stub
     try:
-        yield TestClient(app, raise_server_exceptions=False), stub
+        yield local_client(app, headers=BOT, raise_server_exceptions=False), stub
     finally:
         deps.brain_instance = previous
 

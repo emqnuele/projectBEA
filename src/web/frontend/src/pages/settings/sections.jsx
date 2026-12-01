@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../../api';
-import { Field, SecretInput, Select, Slider, TextInput, CheckRow } from '../../components/ui/fields';
+import { Field, Select, Slider, StoredSecret, TextInput, CheckRow } from '../../components/ui/fields';
 import { Button } from '../../components/ui/controls';
-import { AudioTuning, CopyField, Group, OutputDevice, ProviderChoice, SecretState, TestButton } from './parts';
+import { AudioTuning, Group, OutputDevice, ProviderChoice, SecretState, TestButton } from './parts';
 import { StagePreview } from './StagePreview';
 import { ModelLibrary } from './ModelLibrary';
 import { PromptEditor } from './PromptEditor';
 import { createSchemaSection } from './SchemaSection';
 import GamePanel from '../../components/console/GamePanel';
 import { PersonalitySection } from './PersonalitySection';
+import { StageLink } from './StageLink';
 
 // What the engine can speak, asked of the engine. The copy that used to live
 // here offered `jp`, which no transcriber has ever accepted.
@@ -173,11 +174,13 @@ function EngineSection({ config, update, secrets }) {
                 <Field
                     label={provider === 'local' || urlField ? 'API key (optional)' : 'API key'}
                     action={<SecretState configured={secrets[keyField]} envHint="saved to .env" />}
-                    help="Saved to .env, which is the only file keys are kept in — config.json never carries one. Empty the box to forget the key."
+                    help="Saved to .env, the only file keys are kept in. It is never sent back to this page."
                 >
-                    <SecretInput
-                        value={config[keyField] || ''}
-                        onChange={(e) => update(keyField, e.target.value)}
+                    <StoredSecret
+                        key={keyField}
+                        value={config[keyField]}
+                        stored={secrets[keyField]}
+                        onChange={(next) => update(keyField, next)}
                         placeholder={LLM_KEY_PLACEHOLDERS[provider]}
                     />
                 </Field>
@@ -279,10 +282,10 @@ function VoiceSection({ config, update, secrets, devices }) {
             {provider === 'orpheus' && (
                 <Group title="Orpheus voice">
                     <Field label="API key" action={<SecretState configured={secrets.orpheus_key} />}>
-                        <SecretInput value={config.orpheus_key || ''} onChange={(e) => update('orpheus_key', e.target.value)} />
+                        <StoredSecret value={config.orpheus_key} stored={secrets.orpheus_key} onChange={(next) => update('orpheus_key', next)} />
                     </Field>
                     <Field label="Endpoint" action={<SecretState configured={secrets.orpheus_endpoint} />}>
-                        <SecretInput value={config.orpheus_endpoint || ''} onChange={(e) => update('orpheus_endpoint', e.target.value)} placeholder="https://model-…" />
+                        <StoredSecret value={config.orpheus_endpoint} stored={secrets.orpheus_endpoint} onChange={(next) => update('orpheus_endpoint', next)} placeholder="https://model-…" />
                     </Field>
                     <Field label="Voice">
                         <Select value={config.orpheus_voice || ''} onChange={(e) => update('orpheus_voice', e.target.value)}>
@@ -298,7 +301,7 @@ function VoiceSection({ config, update, secrets, devices }) {
                         <TextInput value={config.tts_compat_base_url || ''} onChange={(e) => update('tts_compat_base_url', e.target.value)} placeholder="http://localhost:8880/v1" className="font-mono" />
                     </Field>
                     <Field label="API key" action={<SecretState configured={secrets.tts_compat_key} />}>
-                        <SecretInput value={config.tts_compat_key || ''} onChange={(e) => update('tts_compat_key', e.target.value)} placeholder="if the endpoint wants one" />
+                        <StoredSecret value={config.tts_compat_key} stored={secrets.tts_compat_key} onChange={(next) => update('tts_compat_key', next)} placeholder="if the endpoint wants one" />
                     </Field>
                     <div className="grid gap-3 sm:grid-cols-3">
                         <Field label="Model"><TextInput value={config.tts_compat_model || ''} onChange={(e) => update('tts_compat_model', e.target.value)} placeholder="tts-1" className="font-mono" /></Field>
@@ -359,7 +362,7 @@ function HearingSection({ config, update, secrets }) {
                             <TextInput value={config.stt_compat_base_url || ''} onChange={(e) => update('stt_compat_base_url', e.target.value)} placeholder="http://localhost:8000/v1" className="font-mono" />
                         </Field>
                         <Field label="API key" action={<SecretState configured={secrets.stt_compat_key} />}>
-                            <SecretInput value={config.stt_compat_key || ''} onChange={(e) => update('stt_compat_key', e.target.value)} placeholder="if the endpoint wants one" />
+                            <StoredSecret value={config.stt_compat_key} stored={secrets.stt_compat_key} onChange={(next) => update('stt_compat_key', next)} placeholder="if the endpoint wants one" />
                         </Field>
                     </>
                 )}
@@ -533,7 +536,7 @@ const CAPTION_BACKENDS = [
     { id: 'off', label: 'Off', blurb: 'She speaks, nothing is written.' },
 ];
 
-function StreamSection({ config, update, setConfig, adoptSaved }) {
+function StreamSection({ config, update, secrets, setConfig, adoptSaved }) {
     const stage = config.stage || {};
     const avatarBackend = stage.avatar_backend || 'png';
     const captionBackend = stage.caption_backend || 'obs';
@@ -556,7 +559,6 @@ function StreamSection({ config, update, setConfig, adoptSaved }) {
     // read from the settings being edited, not the saved ones, so the lists agree before saving
     const baseClips = new Set([stage.idle_clip, ...Object.values(stage.state_clips || {})].filter(Boolean));
     const moods = Object.keys(config.avatar_map || {});
-    const stageUrl = `${window.location.origin}/stage`;
 
     // what is actually installed in the clips folder, so the picker offers real
     // names instead of a text box where a typo is silent until you are live
@@ -610,7 +612,7 @@ function StreamSection({ config, update, setConfig, adoptSaved }) {
 
             {(avatarBackend === 'model' || pngInPage || captionBackend === 'stage') && (
                 <Group title="The browser source" description="Add this URL to OBS as a Browser Source. Tick 'Shutdown source when not visible' off, so she keeps her pose.">
-                    <CopyField value={stageUrl} />
+                    <StageLink />
                 </Group>
             )}
 
@@ -626,8 +628,8 @@ function StreamSection({ config, update, setConfig, adoptSaved }) {
                             />
                         </Field>
                     </div>
-                    <Field label="Password">
-                        <SecretInput value={config.obs_password || ''} onChange={(e) => update('obs_password', e.target.value)} />
+                    <Field label="Password" action={<SecretState configured={secrets.obs_password} />}>
+                        <StoredSecret value={config.obs_password} stored={secrets.obs_password} onChange={(next) => update('obs_password', next)} />
                     </Field>
                     <TestButton label="Connect to OBS" run={api.testObs} />
                 </Group>

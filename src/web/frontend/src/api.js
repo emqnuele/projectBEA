@@ -1,15 +1,45 @@
 // The dashboard is served by the brain itself, so calls go to its own origin.
 // In `npm run dev` there is no backend on the vite origin, so point at the default.
-export const API_BASE =
-    import.meta.env.VITE_API_BASE ?? (import.meta.env.DEV ? 'http://localhost:8000' : '');
+// no vite env under the test runner
+const env = import.meta.env || {};
+export const API_BASE = env.VITE_API_BASE ?? (env.DEV ? 'http://localhost:8000' : '');
 
 export class ApiError extends Error {
-    constructor(message, { status = 0, url = '' } = {}) {
+    constructor(message, { status = 0, url = '', retryAfter = 0 } = {}) {
         super(message);
         this.name = 'ApiError';
         this.status = status;
         this.url = url;
+        this.retryAfter = retryAfter;
     }
+}
+
+// the brain refuses a write without it: a foreign page cannot add it unasked
+const GUARD = { 'X-Bea-Request': '1' };
+
+// a refused sign-in answers the form; any other 401 means the session is over
+const SIGN_IN = new Set(['/auth/login', '/auth/setup']);
+
+let signedOut = null;
+
+export function whenSignedOut(listener) {
+    signedOut = listener;
+    return () => { if (signedOut === listener) signedOut = null; };
+}
+
+async function failure(res, path, url) {
+    let detail = `${res.status} ${res.statusText}`;
+    try {
+        const payload = await res.json();
+        if (payload?.detail) {
+            detail = Array.isArray(payload.detail)
+                ? payload.detail.map(d => d.msg || d).join(', ')
+                : payload.detail;
+        }
+    } catch { /* a non-JSON error body is still an error */ }
+    if (res.status === 401 && !SIGN_IN.has(path)) signedOut?.();
+    const retryAfter = Number(res.headers.get('Retry-After')) || 0;
+    return new ApiError(detail, { status: res.status, url, retryAfter });
 }
 
 // Every failure used to end in console.error and a screen that kept lying.
@@ -22,8 +52,8 @@ export async function request(path, { method = 'GET', body, signal, raw } = {}) 
             method,
             signal,
             headers: body instanceof FormData || body === undefined
-                ? undefined
-                : { 'Content-Type': 'application/json' },
+                ? GUARD
+                : { ...GUARD, 'Content-Type': 'application/json' },
             body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
         });
     } catch (e) {
@@ -31,18 +61,7 @@ export async function request(path, { method = 'GET', body, signal, raw } = {}) 
         throw new ApiError('The brain is not answering', { url });
     }
 
-    if (!res.ok) {
-        let detail = `${res.status} ${res.statusText}`;
-        try {
-            const payload = await res.json();
-            if (payload?.detail) {
-                detail = Array.isArray(payload.detail)
-                    ? payload.detail.map(d => d.msg || d).join(', ')
-                    : payload.detail;
-            }
-        } catch { /* a non-JSON error body is still an error */ }
-        throw new ApiError(detail, { status: res.status, url });
-    }
+    if (!res.ok) throw await failure(res, path, url);
 
     if (raw) return res;
     if (res.status === 204) return null;
@@ -63,23 +82,25 @@ async function upload(path, file) {
     const url = `${API_BASE}${path}`;
     let res;
     try {
-        res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+        res = await fetch(url, { method: 'POST', headers: { ...GUARD, 'Content-Type': 'application/octet-stream' }, body: file });
     } catch {
         throw new ApiError('The brain is not answering', { url });
     }
-    if (!res.ok) {
-        let detail = `${res.status} ${res.statusText}`;
-        try {
-            const payload = await res.json();
-            if (payload?.detail) detail = payload.detail;
-        } catch { /* a non-JSON error body is still an error */ }
-        throw new ApiError(detail, { status: res.status, url });
-    }
+    if (!res.ok) throw await failure(res, path, url);
     return res.json();
 }
 
 export const api = {
     health: () => request('/health'),
+
+    authSession: () => request('/auth/session'),
+    login: (password) => request('/auth/login', { method: 'POST', body: { password } }),
+    setupOwner: (code, password) => request('/auth/setup', { method: 'POST', body: { code, password } }),
+    logout: () => request('/auth/logout', { method: 'POST' }),
+    changePassword: (current, next) =>
+        request('/auth/password', { method: 'POST', body: { current, new: next } }),
+    stageKey: () => request('/auth/stage-key'),
+    rotateStageKey: () => request('/auth/stage-key', { method: 'POST' }),
     status: (signal) => request('/status', { signal }),
     overview: (signal) => request('/overview', { signal }),
 
@@ -161,11 +182,13 @@ export const api = {
     // staying current: what is new, applying it, and settling a prompt the
     // merge could not decide on its own
     updateStatus: (force = false) => request(`/update${force ? '?force=true' : ''}`),
-    startUpdate: () => request('/update/apply', { method: 'POST' }),
+    // exposed to the network, running new code asks for the password again
+    startUpdate: (password) =>
+        request('/update/apply', { method: 'POST', body: password ? { password } : undefined }),
     updateRun: () => request('/update/run'),
     review: (name) => request(`/update/reviews/${encodeURIComponent(name)}`),
-    resolveReview: (name, choice) =>
-        request(`/update/reviews/${encodeURIComponent(name)}`, { method: 'POST', body: { choice } }),
+    resolveReview: (name, choice, password = '') =>
+        request(`/update/reviews/${encodeURIComponent(name)}`, { method: 'POST', body: { choice, password } }),
 
     // the same checks `bea --doctor` runs
     doctor: () => request('/doctor'),

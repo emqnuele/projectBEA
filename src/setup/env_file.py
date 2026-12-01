@@ -17,17 +17,32 @@ _LINE = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$"
 
 HEADER = "# --- written by `bea --setup` ---"
 
+_ESCAPED = re.compile(r"""\\([\\"'])""")
+
+
+class UnwritableValue(ValueError):
+    """A value `.env` could not hand back exactly as it was given."""
+
+
+def _check(key: str, value: str) -> None:
+    # a line break would add a variable of the writer's choosing
+    if not isinstance(value, str) or not value.isprintable():
+        raise UnwritableValue(f"{key} must be one line of printable characters")
+    # the loader expands these, quoted or not, into another variable's value
+    if "${" in value:
+        raise UnwritableValue(f"{key} cannot contain '${{'")
+
 
 def _unquote(raw: str) -> str:
     if len(raw) >= 2 and raw[0] == raw[-1] and raw[0] in "\"'":
-        return raw[1:-1]
+        return _ESCAPED.sub(r"\1", raw[1:-1])
     return raw
 
 
 def _quote(value: str) -> str:
     # anything a shell-style parse would mangle gets quoted; keys are left bare
     if re.search(r"[\s#\"']", value):
-        return '"' + value.replace('"', '\\"') + '"'
+        return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
     return value
 
 
@@ -54,6 +69,8 @@ def merge_env(text: str, updates: Dict[str, str], *, empty_clears: bool = False)
     was never in the file is not added just to say it is empty.
     """
     pending = dict(updates) if empty_clears else {k: v for k, v in updates.items() if v}
+    for key, value in pending.items():
+        _check(key, value)
     lines = text.splitlines()
     rewritten = set()
 

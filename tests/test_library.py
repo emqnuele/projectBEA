@@ -236,10 +236,9 @@ class BrainStub:
 
 @pytest.fixture
 def api(tmp_path, monkeypatch):
-    from fastapi.testclient import TestClient
-
     from src.web import app as web
     from src.web import deps
+    from tests.web import local_client
 
     monkeypatch.chdir(tmp_path)
     cfg = config(tmp_path)
@@ -247,7 +246,7 @@ def api(tmp_path, monkeypatch):
     previous = deps.brain_instance
     deps.brain_instance = stub
     try:
-        yield TestClient(web.app), stub, tmp_path
+        yield local_client(web.app), stub, tmp_path
     finally:
         deps.brain_instance = previous
 

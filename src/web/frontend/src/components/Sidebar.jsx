@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-    Check, ChevronLeft, MessageSquarePlus, PanelLeft, Pencil, Settings, Trash2, X,
+    Check, ChevronLeft, LogOut, MessageSquarePlus, PanelLeft, Pencil, Settings, Trash2, X,
 } from 'lucide-react';
 import { api } from '../api';
 import { cn } from '../lib/cn';
@@ -12,6 +12,7 @@ import { relativeTime } from '../lib/format';
 import { DESKTOP, useMediaQuery } from '../hooks/useMediaQuery';
 import { useToast } from '../state/ToastProvider';
 import { useDialog } from '../state/DialogProvider';
+import { useAuth } from '../state/AuthProvider';
 import { useBrain } from '../state/BrainProvider';
 import { Glass } from './glass/Glass';
 import { IconButton } from './ui/controls';
@@ -30,6 +31,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
     const navigate = useNavigate();
     const toast = useToast();
     const dialog = useDialog();
+    const { required, signOut } = useAuth();
     const isDesktop = useMediaQuery(DESKTOP);
     const { status, refreshOverview, name } = useBrain();
     const activeSession = status?.session_id;
@@ -85,6 +87,14 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
             await loadSessions();
         } catch (e) {
             toast.error('Could not rename it', e.message);
+        }
+    };
+
+    const leave = async () => {
+        try {
+            await signOut();
+        } catch (e) {
+            toast.error('You are still signed in', e.message);
         }
     };
 
@@ -305,6 +315,21 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                         <Settings size={17} className="shrink-0" />
                         {!rail && <span>Settings</span>}
                     </NavLink>
+                    {required && (
+                        <button
+                            type="button"
+                            onClick={leave}
+                            title={rail ? 'Sign out' : undefined}
+                            aria-label="Sign out"
+                            className={cn(
+                                'flex w-full items-center rounded-b2 py-2 text-[13px] font-medium text-dim transition-colors hover:bg-fill-2 hover:text-text',
+                                rail ? 'justify-center px-0' : 'gap-3 px-2.5',
+                            )}
+                        >
+                            <LogOut size={17} className="shrink-0" />
+                            {!rail && <span>Sign out</span>}
+                        </button>
+                    )}
                     {!rail && (
                         <>
                             <p className="truncate px-2.5 pt-2 font-mono text-[10px] tracking-wider text-faint">

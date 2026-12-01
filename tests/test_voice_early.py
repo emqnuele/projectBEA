@@ -199,22 +199,22 @@ async def test_a_dropped_turn_never_reaches_her():
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    from fastapi.testclient import TestClient
-
     from src.core import config as config_module
     from src.core.config import BrainConfig
     from src.web import deps
     from src.web.app import app
+    from tests.web import BOT, BOT_TOKEN, local_client
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(config_module, "CONFIG_FILE", "config.json")
-    voice = SimpleNamespace(pieces=TurnPieces())
+    voice = SimpleNamespace(pieces=TurnPieces(),
+                            transport=SimpleNamespace(api_token=BOT_TOKEN))
     stub = SimpleNamespace(config=BrainConfig(), stt=None,
                            skill_registry={"voice:discord": voice})
     previous = deps.brain_instance
     deps.brain_instance = stub
     try:
-        yield TestClient(app, raise_server_exceptions=False), voice
+        yield local_client(app, headers=BOT, raise_server_exceptions=False), voice
     finally:
         deps.brain_instance = previous
 
@@ -231,10 +231,8 @@ def test_a_verdict_that_is_not_one_is_refused(client):
 
 
 def test_a_verdict_with_no_call_to_settle_it_in_is_refused(client):
-    from src.web import deps
-
-    http, _ = client
-    deps.brain_instance.skill_registry = None
+    http, voice = client
+    voice.pieces = None
     assert http.post("/voice/early", json={"id": "t1", "verdict": "end"}).status_code == 409
 
 

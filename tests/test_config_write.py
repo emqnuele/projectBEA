@@ -192,9 +192,9 @@ def test_a_skill_the_payload_never_mentions_survives(config):
 def test_a_map_keyed_by_mood_is_merged_one_mood_at_a_time(config):
     config.avatar_map = {"happy": {"idle": "a.png"}, "angry": {"idle": "b.png"}}
 
-    apply_config(config, {"avatar_map": {"happy": {"talking": "c.png"}}})
+    apply_config(config, {"avatar_map": {"happy": {"talking": "data/pngs/c.png"}}})
 
-    assert config.avatar_map["happy"] == {"idle": "a.png", "talking": "c.png"}
+    assert config.avatar_map["happy"] == {"idle": "a.png", "talking": "data/pngs/c.png"}
     assert config.avatar_map["angry"] == {"idle": "b.png"}
 
 

@@ -16,11 +16,10 @@ from src.core.settings_schema import SECTIONS
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    from fastapi.testclient import TestClient
-
     from src.core import config as config_module
     from src.web import app as web
     from src.web import deps
+    from tests.web import local_client
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(config_module, "CONFIG_FILE", "config.json")
@@ -41,7 +40,7 @@ def client(tmp_path, monkeypatch):
     previous = deps.brain_instance
     deps.brain_instance = stub
     try:
-        yield TestClient(web.app), stub
+        yield local_client(web.app), stub
     finally:
         deps.brain_instance = previous
 
@@ -217,8 +216,11 @@ def test_every_screen_in_the_menu_has_something_to_render():
         FRONTEND / "pages/settings/sections.jsx",
         r"export const SECTIONS = \{(.*?)\.\.\.Object",
     ), re.M))
-    # appearance is its own component, wired in the page rather than the registry
-    known = {s.key for s in SECTIONS} | hand_built | {"appearance"}
+    # the screens that save nothing are wired in the page rather than the registry
+    in_page = set(re.findall(r"([a-z_]+): \w+Section", _block(
+        FRONTEND / "pages/SettingsPage.jsx", r"const own = \{(.*?)\};",
+    )))
+    known = {s.key for s in SECTIONS} | hand_built | in_page
     assert not (menu - known), f"menu entries with nothing behind them: {sorted(menu - known)}"
 
 

@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Callable, List, Optional, Tuple
 
 from src.core import config as config_module
-from src.core import language
+from src.core import language, paths
 from src.core.agent.registry import BACKGROUND, MIND, looks_like_missing_tool_support
 from src.core.config import BrainConfig
 from src.core.expression.tags import DIRECTIONS
@@ -44,7 +44,7 @@ from src.modules.tts.providers import warnings as voice_warnings
 from src.utils import aio
 from src.utils.text_match import overlap, plain
 
-ENV_FILE = Path(".env")
+ENV_FILE = Path(paths.ENV_FILE)
 
 # the built dashboard, which is also the page her 3D body is drawn on
 DASHBOARD = Path("src/web/frontend/dist/index.html")
@@ -875,7 +875,9 @@ def _ears_fix(config: BrainConfig) -> str:
 
 def _voice_fix(config: BrainConfig) -> str:
     if config.tts_provider == "kokoro":
-        return (f"Delete ./{config.kokoro_model} and ./{config.kokoro_voices_file} "
+        from src.modules.tts.kokoro_tts_wrapper import placed
+
+        return (f"Delete {placed(config.kokoro_model)} and {placed(config.kokoro_voices_file)} "
                 "and check internet access to github releases — kokoro downloads "
                 "them on first run, and silence means the download or the load failed.")
     if config.tts_provider == "orpheus":

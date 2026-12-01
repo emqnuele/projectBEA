@@ -67,14 +67,14 @@ export function UpdateProvider({ children }) {
         return () => clearInterval(timer);
     }, [run?.state, refresh]);
 
-    const start = useCallback(async () => {
-        const started = await api.startUpdate();
+    const start = useCallback(async (password) => {
+        const started = await api.startUpdate(password);
         setRun(started);
         return started;
     }, []);
 
-    const resolve = useCallback(async (name, choice) => {
-        const result = await api.resolveReview(name, choice);
+    const resolve = useCallback(async (name, choice, password) => {
+        const result = await api.resolveReview(name, choice, password);
         setStatus((prev) => (prev ? { ...prev, reviews: result.reviews } : prev));
         return result;
     }, []);

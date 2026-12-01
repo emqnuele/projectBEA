@@ -1,5 +1,6 @@
 import errno
 import os
+import re
 import secrets
 import socket
 import subprocess
@@ -12,6 +13,7 @@ import aiohttp
 from src.core.config import BrainConfig
 from src.setup.node import executable
 from src.utils.logger import get_logger
+from src.web.security.policy import is_loopback
 
 logger = get_logger("bea.skills.voice.transport")
 
@@ -25,6 +27,29 @@ LOOPBACK = "127.0.0.1"
 DEFAULT_BRAIN_API_URL = "http://127.0.0.1:8000"
 
 
+# what node needs to run and reach discord; no provider key is on it
+_PASSED_ON = frozenset({
+    "PATH", "HOME", "USER", "LOGNAME", "LANG", "LANGUAGE", "TZ", "TMPDIR", "TEMP", "TMP",
+    "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "USERPROFILE", "HOMEDRIVE",
+    "HOMEPATH", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)",
+    "NUMBER_OF_PROCESSORS", "NODE_ENV", "NODE_OPTIONS", "NODE_EXTRA_CA_CERTS", "NODE_PATH",
+    "NODE_USE_ENV_PROXY", "SSL_CERT_FILE", "SSL_CERT_DIR", "HTTP_PROXY", "HTTPS_PROXY",
+    "NO_PROXY", "ALL_PROXY", "FFMPEG_PATH", "BEA_DATA_DIR", "WHITELIST_FILE", "DEBUG",
+})
+
+# strict on purpose: python and node read a looser url differently
+_LOCAL_URL = re.compile(r"http://(\[[0-9a-fA-F:.]+\]|[A-Za-z0-9.\-]+)(:[0-9]{1,5})?/?")
+
+
+def calls_back_here(url: str, bind: str) -> bool:
+    """Whether `url` is this machine: loopback, or the very address she is bound to."""
+    match = _LOCAL_URL.fullmatch(url)
+    if match is None:
+        return False
+    host = match.group(1).strip("[]")
+    return is_loopback(host) or (host == bind and host not in ("0.0.0.0", "::"))
+
+
 def _dial_host(host: str) -> str:
     """The host the bot can actually call back on.
 
@@ -32,9 +57,9 @@ def _dial_host(host: str) -> str:
     address — the bot lives on this machine, so it calls back on loopback.
     """
     host = (host or "").strip() or LOOPBACK
-    if host == "0.0.0.0":
+    if host in ("0.0.0.0", "::"):
         return LOOPBACK
-    return host
+    return f"[{host}]" if ":" in host and not host.startswith("[") else host
 
 
 # how far into a silence a piece of a turn goes out, when left to the engine.
@@ -152,7 +177,8 @@ class DiscordTransport:
     def subprocess_env(self, token: str) -> Dict[str, str]:
         """The environment the node bot is started with."""
         dcfg = self.config.skills.get("discord", {})
-        env = os.environ.copy()
+        env = {key: value for key, value in os.environ.items() if
+               key.upper() in _PASSED_ON or key.upper().startswith("LC_")}
         env["DISCORD_TOKEN"] = token
         # where the bot keeps its runtime state (whitelist): outside the
         # source tree, so it never reads as local changes to the updater
@@ -178,6 +204,13 @@ class DiscordTransport:
         token = os.getenv("DISCORD_TOKEN", "") or self.config.skills.get("discord", {}).get("token", "")
         if not token:
             logger.error("Discord token not configured (env DISCORD_TOKEN or config).")
+            return False
+
+        bind = getattr(self.config, "guarded_bind", None)
+        if bind is not None and not calls_back_here(str(self._brain_api_url()), bind):
+            logger.error("Sign-in is on, so the discord bot may only call back into this "
+                         "machine: set discord.brain_api_url to a loopback address such as "
+                         f"{DEFAULT_BRAIN_API_URL}.")
             return False
 
         if not (self.bot_dir / "node_modules").exists():

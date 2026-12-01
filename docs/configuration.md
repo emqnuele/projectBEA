@@ -391,7 +391,7 @@ soul's job, and the soul is a file you write.
 | Key | Default | Description |
 |---|---|---|
 | `obs_host` / `obs_port` | `localhost` / `4455` | obs-websocket 5.x |
-| `obs_password` | `""` | Empty if authentication is disabled |
+| `obs_password` | `""` | Empty if authentication is disabled. Read from `OBS_PASSWORD`; saved to `.env`, never to `config.json` |
 | `obs_timeout` | `2.0` | Seconds one request may take. Past it the socket is closed and reopened, so an OBS that hangs is never waited on for longer. |
 | `obs_avatar_source` | `"BeaPNG"` | Source name for the avatar |
 | `obs_source_type` | `"image"` | `image` for PNG, `media` for MP4/GIF/WebM |
@@ -416,7 +416,7 @@ continues. [OBS module →](modules/obs.md)
 | `orpheus_voice` | `"zoe"` | Orpheus. Key and endpoint come from the environment |
 | `tts_compat_base_url` | `""` | Any server speaking OpenAI's `/audio/speech`, up to and including `/v1`. Its key is `TTS_COMPAT_API_KEY`, its own and not the mind's |
 | `tts_compat_model` / `tts_compat_voice` / `tts_compat_speed` | `tts-1`, `alloy`, `1.0` | Whatever that server calls them. Every language is allowed: the voices are the server's |
-| `kokoro_model` / `kokoro_voices_file` | `kokoro-v0_19.onnx`, `voices.json` | Downloaded on first run if missing, each from the release asset of the same basename. The voice pack must be the `.json` form; a path ending in `voices.bin` is read as `voices.json` |
+| `kokoro_model` / `kokoro_voices_file` | `kokoro-v0_19.onnx`, `voices.json` | Downloaded on first run if missing, each from the release asset of the same basename. A bare name is kept in `data/models/`, unless the file is already in the working directory. The voice pack must be the `.json` form; a path ending in `voices.bin` is read as `voices.json` |
 | `kokoro_voice` / `kokoro_speed` | `af_bella`, `1.0` | Kokoro |
 | `kokoro_lang` | `en-us` | Derived from the chosen voice, then from `language`. Only read as a last fallback — see [Languages](languages.md) |
 
@@ -570,7 +570,12 @@ everywhere.
 | `DISCORD_ADMIN_ID` | Fallback for `skills.discord.admin_id` |
 | `TELEGRAM_TOKEN` | The Telegram bot |
 | `TWITCH_OAUTH_TOKEN` | Writing in Twitch chat. Reading needs nothing |
-| `DONATION_SECRET` | Shared secret on the donation webhook |
+| `DONATION_SECRET` | Shared secret on the donation webhook. Required once sign-in is on |
+| `OBS_PASSWORD` | obs-websocket password |
+| `BEA_AUTH`, `BEA_PUBLIC_URL`, `BEA_TRUSTED_PROXIES`, `BEA_ALLOWED_HOSTS` | Who may reach the dashboard, over the `server` block. [Web API](web/api.md#who-may-call) |
+| `BEA_OWNER_PASSWORD_FILE`, `BEA_OWNER_PASSWORD` | The dashboard password |
+| `BEA_ALLOW_PLAIN_HTTP`, `BEA_ALLOW_REMOTE_UPDATE` | Explicit opt-ins, `1`. [What they cost](security/online.md#the-switches) |
+| `BEA_CONFIG_FILE`, `BEA_ENV_FILE` | Where `config.json` and `.env` live, when not in the working directory. Set in the container |
 | `BRAVE_API_KEY` | Optional. Brave Search, tried before the free search |
 | `TAVILY_API_KEY` | Optional. Tavily, tried before the free search |
 | `HF_TOKEN` | Optional, and no account is needed to run anything here — the whisper and embedding models are public. It buys a higher Hugging Face rate limit, which is what makes the first download crawl, or get refused, on a shared IP |
@@ -633,9 +638,18 @@ connects again on the next launch.
 `obs_avatar_source` silently. Delete the old key from your `config.json` to
 avoid ambiguity.
 
-**Network exposure.** The API has no authentication, so the server binds to
-`127.0.0.1` unless `--host` says otherwise. Binding to `0.0.0.0` hands anyone on
-the network the ability to read the config, drive the brain and post donations.
-Put it behind something that authenticates, and set `DONATION_SECRET`.
+## Server
+
+Who may reach the web server, read once at start and never writable from the
+dashboard.
+
+```json
+"server": { "auth": "auto", "public_url": "", "trusted_proxies": [], "allowed_hosts": [] }
+```
+
+The server binds `127.0.0.1` unless `--host` says otherwise, and asks for no
+password there. Binding anything else, or setting `public_url`, turns sign-in
+on. See [Web API](web/api.md#who-may-call) and
+[putting her online](security/online.md).
 
 [Web API →](web/api.md)

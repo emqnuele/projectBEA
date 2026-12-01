@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
 
 from src.core.config import MASK
+from src.core.config_policy import as_current, check_values
 from src.core.mind.token_budget import (
     HOT_RATIO,
     TRIGGER_RATIO,
@@ -586,6 +587,8 @@ def plan_section(config, key: str, payload: Dict[str, Any]) -> Dict[str, Any]:
     errors: Dict[str, str] = {}
     staged: Dict[str, Any] = {}
 
+    stored = _block(config, sec)
+
     for field_key, raw in payload.items():
         setting = sec.get(field_key)
         if setting is None:
@@ -596,10 +599,11 @@ def plan_section(config, key: str, payload: Dict[str, Any]) -> Dict[str, Any]:
         if setting.secret and raw == MASK:
             continue
         try:
-            staged[field_key] = coerce(setting, raw)
+            staged[field_key] = coerce(setting, as_current(raw, stored.get(field_key)))
         except ValueError as e:
             errors[field_key] = str(e)
 
+    check_values(staged, stored, errors)
     errors.update(_window_shape_errors(config, sec, staged, payload))
 
     if errors:

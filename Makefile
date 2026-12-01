@@ -1,5 +1,8 @@
 .DEFAULT_GOAL := help
-.PHONY: help install setup update docker docker-up docker-down run web node lock clean test lint bench migrate model doctor
+# the container writes ./data and ./state as whoever runs make
+export BEA_UID ?= $(shell id -u)
+export BEA_GID ?= $(shell id -g)
+.PHONY: help install setup update docker docker-state docker-up docker-down run web node lock clean test lint bench migrate model doctor
 
 help: ## show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -16,16 +19,21 @@ update: ## pull the new version, keeping your prompts, config and memory
 doctor: ## check this machine: keys, voice, ears, body, and what to fix
 	uv run bea --doctor
 
-docker: ## build the image and run the setup wizard inside it
-	@# a missing bind-mount target makes docker create a directory in its place
-	@test -f config.json || cp config.example.json config.json
-	@test -f .env || touch .env
+docker-state:
+	@mkdir -p data state
+	@# an install from before state/ keeps its settings and keys
+	@test -f state/config.json || cp $$(test -f config.json && echo config.json || echo config.example.json) state/config.json
+	@test -f state/.env || { test -f .env && cp .env state/.env || touch state/.env; }
+	@chmod 600 state/.env
+
+docker: docker-state ## build the image and run the setup wizard inside it
 	docker compose build
 	docker compose run --rm setup
 
-docker-up: ## start the dashboard in docker on http://127.0.0.1:8000
+docker-up: docker-state ## start the dashboard in docker on http://127.0.0.1:8000
 	docker compose up -d
 	@echo '  dashboard: http://127.0.0.1:8000'
+	@echo '  first run: the setup code is in `docker compose logs bea`'
 
 docker-down: ## stop the container
 	docker compose down

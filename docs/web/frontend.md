@@ -36,24 +36,62 @@ Design decisions worth knowing before changing anything:
 
 ---
 
+## Sign-in
+
+`AuthProvider` sits above every provider that talks to the brain. It asks
+`/auth/session` once and draws the app, the sign-in screen or the first-run
+screen (setup code plus new password). A `401` from any request, other than a
+refused sign-in, sends it back to ask again; the app below is unmounted, which
+closes the event stream and stops every timer. A `403` never signs anybody out:
+it is how a wrong password is answered where the session is still good.
+
+With sign-in required:
+
+- Settings › Access changes the password, signs out and shows the OBS link. The
+  link is copied without being shown, because the dashboard may be on stream.
+- Installing an update or settling a prompt asks for the password, and is not
+  offered at all unless the machine allows remote updates.
+- The Minecraft console is hidden. It dials the mod from the browser, which only
+  works beside her, and the content security policy blocks it elsewhere.
+
+Secret fields are write-only (`StoredSecret`): an untouched box leaves the
+stored key alone, typing replaces it, and forgetting one takes its own button.
+
+The stage page reads `#key=` from its address, trades it for a cookie at
+`POST /stage/session`, and does so again whenever its stream is refused.
+
+## What the content security policy asks of the build
+
+Scripts and fonts come from her own origin only. So there is no inline script
+(the pre-paint theme is `public/theme.js`), the three typefaces are npm packages
+bundled by vite, and `inlining.js` keeps the build from folding a font into the
+stylesheet as a `data:` address. `test/page.test.js` holds all of it.
+
+---
+
 ## File structure
 
 ```
 src/web/frontend/
-├── index.html                  fonts, theme colour, pre-paint theme restore
+├── index.html                  theme colour, the pre-paint theme script
+├── public/                     served as they are: icon, theme.js
 ├── vite.config.js
+├── inlining.js                 what the build may inline
 ├── postcss.config.js           Tailwind v4 runs through @tailwindcss/postcss
 ├── eslint.config.js
 └── src/
     ├── main.jsx                providers, glass filters, backdrop, router
     ├── App.jsx                 routes
     ├── api.js                  fetch wrapper + every endpoint, one place
+    ├── stage/                  the OBS browser source, its own entry point
     ├── index.css               tokens, themes, the liquid-glass material
     ├── lib/
+    │   ├── access.js           what the sign-in answers mean
     │   ├── cn.js               class joiner + the event-colour map (FLUX)
     │   ├── format.js           relative time, compact numbers, durations
     │   └── nav.js              navigation and settings sections
     ├── state/
+    │   ├── AuthProvider.jsx    the gate: signed in, signing in, first run
     │   ├── BrainProvider.jsx   the single SSE + status/overview + controls
     │   ├── AppearanceProvider  theme and the liquid-glass parameters
     │   ├── ToastProvider.jsx   non-blocking feedback
@@ -75,6 +113,7 @@ src/web/frontend/
     │   └── CommandPalette.jsx
     ├── companion/              the companion screen: pure logic beside its parts
     ├── pages/
+    │   ├── SignInPage.jsx      password, or the first one
     │   ├── BootPage.jsx        the way in: health check, then it opens itself
     │   ├── HomePage.jsx        the bento overview
     │   ├── CompanionPage.jsx   her, and your private line to her
@@ -106,7 +145,7 @@ src/web/frontend/
 | `/dashboard/memory` | People, roster, diary, recall, her self-lore |
 | `/dashboard/skills` | Abilities on and off |
 | `/dashboard/maintenance` | The updater, and the `--doctor` checks |
-| `/dashboard/settings/:section` | `personality · mind · consciousness · memory · dream · affect · engine · models · attention · rhythm · discord · telegram · twitch · voice · hearing · stream · world · donations · web · appearance` |
+| `/dashboard/settings/:section` | `personality · mind · consciousness · memory · dream · affect · engine · models · attention · rhythm · discord · telegram · twitch · voice · hearing · stream · world · donations · web · access · appearance` |
 
 Every screen is a real URL: refreshing keeps you where you were, and the back
 button works.
@@ -187,6 +226,7 @@ animating through it.
 cd src/web/frontend
 npm install
 npm run dev      # vite on :5173, talking to the brain on :8000
+npm test         # no dependencies needed: only plain modules are under test
 npm run build    # emits dist/, which the FastAPI app serves
 npm run lint
 ```

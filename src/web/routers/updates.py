@@ -1,11 +1,11 @@
 """The dashboard's side of the updater: check, apply, and settle a conflict.
 
 `POST /update/apply` runs `git pull` and a build, which is to say it executes
-code, so it is the most powerful endpoint in the app. Three things keep it
-honest: the API binds to loopback and its CORS list is closed, the update
-itself refuses to touch anything the user modified outside `data/prompts`, and
-`updates.allow_web_apply` in config turns this door off entirely for anyone who
-would rather update from a terminal.
+code, so it is the most powerful endpoint in the app. It is owner only, and off
+altogether while sign-in is on unless the machine's environment allows it, and
+then asks for the password again. The update itself refuses to touch anything
+the user modified outside `data/prompts`, and `updates.allow_web_apply` in
+config turns this door off for anyone who would rather update from a terminal.
 
 The run happens on a worker thread. It shells out to git, uv and npm for
 minutes at a time, and doing that on the event loop would freeze every other
@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from src.core.update import runner
@@ -28,6 +28,7 @@ from src.core.update.reconcile import new_file_for, pending_reviews, resolve
 from src.core.update.runner import ROOT
 from src.utils.logger import get_logger
 from src.web.deps import current_brain
+from src.web.security.confirm import may_change_code, remote_update_state
 
 logger = get_logger("bea.web.update")
 
@@ -39,7 +40,11 @@ _run: Optional[Dict[str, Any]] = None
 _guard = threading.Lock()
 
 
-class Resolution(BaseModel):
+class Confirmation(BaseModel):
+    password: str = Field(default="", max_length=1024)
+
+
+class Resolution(Confirmation):
     choice: str = Field(..., pattern="^(mine|theirs)$")
 
 
@@ -68,12 +73,14 @@ def _reload() -> None:
 @router.get("")
 def update_status(force: bool = False) -> Dict[str, Any]:
     """Everything the update screens need: what is new, what is running, what needs a look."""
+    allowed, needs_password = remote_update_state()
     if not _config_flag("check"):
         return {
             "supported": False,
             "available": False,
             "reason": "Update checks are switched off in your settings.",
             "can_apply": False,
+            "needs_password": needs_password,
             "reviews": _reviews(),
             "run": _snapshot_run(),
         }
@@ -81,7 +88,8 @@ def update_status(force: bool = False) -> Dict[str, Any]:
     status = runner.check(root=ROOT, force=force)
     return {
         **status.describe(),
-        "can_apply": status.supported and _config_flag("allow_web_apply"),
+        "can_apply": status.supported and _config_flag("allow_web_apply") and allowed,
+        "needs_password": needs_password,
         "reviews": _reviews(),
         "run": _snapshot_run(),
     }
@@ -96,7 +104,10 @@ def force_check() -> Dict[str, Any]:
 
 
 @router.post("/apply", status_code=202)
-async def start_update() -> Dict[str, Any]:
+async def start_update(request: Request,
+                       confirmation: Optional[Confirmation] = None) -> Dict[str, Any]:
+    await asyncio.to_thread(may_change_code, request,
+                            confirmation.password if confirmation else "")
     if not _config_flag("allow_web_apply"):
         raise HTTPException(
             status_code=403,
@@ -187,7 +198,8 @@ def read_review(name: str) -> Dict[str, Any]:
 
 
 @router.post("/reviews/{name}")
-def settle_review(name: str, body: Resolution) -> Dict[str, Any]:
+def settle_review(name: str, body: Resolution, request: Request) -> Dict[str, Any]:
+    may_change_code(request, body.password)
     path = _review_path(name)
     repo = Repo(ROOT)
 

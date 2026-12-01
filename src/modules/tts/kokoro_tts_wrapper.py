@@ -23,6 +23,9 @@ RELEASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-f
 LEGACY_VOICES = "voices.bin"
 VOICES = "voices.json"
 
+# where a model file named without a folder is kept
+MODELS_DIR = "data/models"
+
 
 def normalize_voices_file(path: str) -> str:
     """The voice pack, under a name the pinned library can actually read."""
@@ -36,6 +39,16 @@ def normalize_voices_file(path: str) -> str:
     logger.warning(f"{LEGACY_VOICES} is not a format kokoro-onnx can read; "
                    f"using {fixed} instead.")
     return fixed
+
+
+def placed(path: str) -> str:
+    """`path`, or its place under data/ when it is a bare name nothing holds yet.
+
+    An install that already downloaded the files beside the engine keeps them.
+    """
+    if os.path.dirname(path) or os.path.exists(path):
+        return path
+    return f"{MODELS_DIR}/{path}"
 
 
 def discard_unreadable_voices(path: str) -> None:
@@ -66,8 +79,8 @@ def discard_unreadable_voices(path: str) -> None:
 
 class KokoroTTSWrapper(TTSInterface):
     def __init__(self, model_path: str, voices_path: str, voice: str = "af_bella", speed: float = 1.0, lang: str = "en-us"):
-        self.model_path = model_path
-        self.voices_path = normalize_voices_file(voices_path)
+        self.model_path = placed(model_path)
+        self.voices_path = placed(normalize_voices_file(voices_path))
         self.voice = voice
         self.speed = speed
         self.lang = lang
@@ -92,6 +105,7 @@ class KokoroTTSWrapper(TTSInterface):
         # half way used to leave a truncated file that `os.path.exists` then
         # accepted forever, which is the same silent muteness by another route
         partial = f"{filename}.part"
+        os.makedirs(os.path.dirname(filename) or ".", exist_ok=True)
         try:
             with requests.get(url, stream=True) as r:
                 r.raise_for_status()

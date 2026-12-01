@@ -13,6 +13,7 @@ from typing import Tuple
 from fastapi import APIRouter
 
 from src.web.routers import (
+    auth,
     chat,
     donations,
     health,
@@ -30,6 +31,7 @@ from src.web.routers import (
 )
 
 ALL: Tuple[APIRouter, ...] = (
+    auth.router,
     settings.router,
     persona.router,
     chat.router,

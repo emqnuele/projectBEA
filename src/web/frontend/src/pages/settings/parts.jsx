@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Copy, X } from 'lucide-react';
+import { Check, Copy, Eye, EyeOff, X } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Glass } from '../../components/glass/Glass';
 import { Button } from '../../components/ui/controls';
@@ -116,21 +116,33 @@ export function TestButton({ label, run }) {
 }
 
 /** A value you are meant to paste somewhere else, with one click to take it. */
-export function CopyField({ value, help }) {
+export function CopyField({ value, masked, help }) {
     const toast = useToast();
+    const [revealed, setRevealed] = useState(false);
+    const shown = masked && !revealed ? masked : value;
     const copy = async () => {
         try {
             await navigator.clipboard.writeText(value);
             toast.success('Copied');
         } catch {
             // a browser that refuses the clipboard still lets you select the text
-            toast.error('Could not copy — select it and copy by hand');
+            // selecting by hand needs the real thing on screen
+            setRevealed(true);
+            toast.error('Could not copy', 'Select the address and copy it by hand.');
         }
     };
     return (
         <div>
             <div className="flex items-center gap-2 rounded-b2 border border-line bg-fill px-3 py-2">
-                <code className="flex-1 truncate font-mono text-[12px] text-text">{value}</code>
+                <code className="flex-1 truncate font-mono text-[12px] text-text">{shown}</code>
+                {masked && (
+                    <Button
+                        variant="ghost" size="sm" onClick={() => setRevealed((v) => !v)}
+                        aria-label={revealed ? 'Hide' : 'Show'}
+                    >
+                        {revealed ? <EyeOff size={13} /> : <Eye size={13} />}
+                    </Button>
+                )}
                 <Button variant="ghost" size="sm" onClick={copy} aria-label="Copy">
                     <Copy size={13} />
                 </Button>

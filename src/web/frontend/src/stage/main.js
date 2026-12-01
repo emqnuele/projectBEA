@@ -7,6 +7,7 @@
  */
 
 import './stage.css';
+import { signInStage } from './access.js';
 import { createCaption } from './caption.js';
 import { bodyFor, needsReload } from './choice.js';
 import { connect, stageConfig } from './connection.js';
@@ -23,6 +24,8 @@ const preview = params.get('preview');
 // ?view=companion is the dashboard's own window on her, which writes her words itself
 const view = params.get('view');
 
+const signIn = () => signInStage(window.location.hash);
+await signIn();
 const config = await stageConfig();
 const caption = view === 'companion'
     ? { say() {}, restore() {}, update() {} }
@@ -98,7 +101,11 @@ function applyConfig(next) {
     }
 }
 
-if (preview) {
+if (config.refused) {
+    // nothing to draw without her settings: try again from the top, key and all
+    warn('This stage link no longer works: copy it again from the dashboard');
+    setTimeout(() => window.location.reload(), 60000);
+} else if (preview) {
     // only the dashboard that opened this page may drive it
     window.addEventListener('message', (event) => {
         if (event.origin !== window.location.origin || event.data?.type !== 'bea-preview') return;
@@ -123,5 +130,5 @@ if (preview) {
             if ('caption' in patch) caption.say(patch.caption, patch.caption_id);
             avatar?.apply(patch, { animate: true });
         },
-    });
+    }, { resume: signIn });
 }

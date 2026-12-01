@@ -32,6 +32,7 @@ export const SETTINGS_SECTIONS = [
     { id: 'world', label: 'Minecraft', hint: 'Her body on the server' },
     { id: 'donations', label: 'Donations', hint: 'The webhook that tells her about money' },
     { id: 'web', label: 'Web', hint: 'Search and pages she may read' },
+    { id: 'access', label: 'Access', hint: 'Password, signing out and the OBS link' },
     { id: 'appearance', label: 'Appearance', hint: 'Theme, glass and motion' },
 ];
 

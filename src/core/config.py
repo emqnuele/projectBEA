@@ -6,16 +6,17 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.core import language as language_module
+from src.core import redact
 from src.core.mind.moods import default_avatar_map, rename_legacy
+from src.core.paths import CONFIG_FILE
 from src.core.persona import DEFAULT_NAME, DEFAULT_PRONOUNS
 from src.utils.files import atomic_write_text, read_text
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.config")
 
-CONFIG_FILE = "config.json"
 
-MASK = "********"
+MASK = redact.MASK
 
 # every secret in the config, and the environment variable the engine reads it
 # from. `save_to_file` strips all of them on the way to config.json, so this is
@@ -39,7 +40,12 @@ SECRET_ENV_VARS: Dict[str, str] = {
     "twitch.oauth_token": "TWITCH_OAUTH_TOKEN",
     "web.brave_api_key": "BRAVE_API_KEY",
     "web.tavily_api_key": "TAVILY_API_KEY",
+    "obs_password": "OBS_PASSWORD",
+    "donations.secret": "DONATION_SECRET",
 }
+
+# these two used to be saved in config.json: a save moves them to `.env`
+MOVED_TO_ENV = ("obs_password", "donations.secret")
 
 # derived, so a new secret is declared once: the ones nested inside the
 # `skills` dict as (skill key, field). Top-level ones are BrainConfig.SECRET_KEYS
@@ -133,7 +139,7 @@ class BrainConfig:
     obs_source_type: str = "image" # image or media
     obs_host: str = "localhost"
     obs_port: int = 4455
-    obs_password: str = ""
+    obs_password: str = field(default_factory=lambda: os.getenv("OBS_PASSWORD", ""))
     obs_timeout: float = 2.0  # seconds one request may take before the socket is dropped and reopened
     # the output her voice plays on, by name; empty follows the system default
     audio_device: str = ""
@@ -428,8 +434,28 @@ class BrainConfig:
     faster_whisper_download_root: str = "data/models/whisper"
     faster_whisper_vad: bool = True           # drops silence, which whisper otherwise invents words for
 
+    # who may reach the web server and how; read once at start, never writable over http
+    server: Dict[str, Any] = field(default_factory=lambda: {
+        "auth": "auto",          # auto | on | off. auto asks for sign-in when reachable from outside
+        "public_url": "",        # the https address a reverse proxy publishes her on
+        "trusted_proxies": [],   # whose X-Forwarded-For is believed
+        "allowed_hosts": [],     # extra names she answers to
+    })
+
     def __post_init__(self):
+        # not settings: facts about this run, never saved or written over http
+        self.load_error: Optional[str] = None
+        self.guarded_bind: Optional[str] = None
         self.load_from_file()
+        redact.watch(self.secret_values)
+
+    def secret_values(self) -> List[str]:
+        """Every secret held in memory, for the redaction of what leaves over http."""
+        values = [getattr(self, key, None) for key in self.SECRET_KEYS]
+        for skill_key, field_name in SECRET_SKILL_FIELDS:
+            block = self.skills.get(skill_key)
+            values.append(block.get(field_name) if isinstance(block, dict) else None)
+        return [value for value in values if isinstance(value, str) and value]
 
     # the top-level secrets, derived from the one map
     SECRET_KEYS = [key for key in SECRET_ENV_VARS if "." not in key]
@@ -548,18 +574,24 @@ class BrainConfig:
                             setattr(self, key, value)
 
             except Exception as e:
+                # a file that may have asked for sign-in and cannot be read must not open her up
+                self.load_error = str(e)
                 logger.error(f"Error loading config.json: {e}")
 
     def save_to_file(self):
         """Saves current configuration to config.json, EXCLUDING secrets."""
         data = asdict(self)
+        kept = self._move_to_env()
 
         # security: strip secrets
         for secret in self.SECRET_KEYS:
-            data.pop(secret, None)
+            if secret not in kept:
+                data.pop(secret, None)
 
         skills = data.get("skills", {})
         for skill_key, field_name in SECRET_SKILL_FIELDS:
+            if f"{skill_key}.{field_name}" in kept:
+                continue
             if skills.get(skill_key, {}).pop(field_name, None):
                 logger.warning(
                     f"Not persisting skills.{skill_key}.{field_name} to {CONFIG_FILE}. "
@@ -573,12 +605,32 @@ class BrainConfig:
         except Exception as e:
             logger.error(f"Error saving config.json: {e}")
 
+    def _move_to_env(self) -> List[str]:
+        """Writes to `.env` the secrets an older config.json carried.
+
+        Returns the ones that could not be moved and so must stay where they are.
+        """
+        # imported late: the secrets module reads the map declared above
+        from src.core import secrets as secret_store
+
+        kept = []
+        for path in MOVED_TO_ENV:
+            skill, field_name = secret_store.split(path)
+            value = (self.skills.get(skill, {}).get(field_name) if skill
+                     else getattr(self, field_name, ""))
+            if not value or os.environ.get(SECRET_ENV_VARS[path]):
+                continue
+            try:
+                secret_store.persist({path: str(value)})
+            except (OSError, ValueError):
+                kept.append(path)
+        return kept
+
     def public_dict(self) -> Dict[str, Any]:
         """The config as the UI may see it: every secret removed or masked.
 
-        `GET /config` is unauthenticated and reachable from any page the browser
-        has open, so it must never carry a usable key. Masked (rather than
-        removed) nested secrets so the UI can still show 'a token is set'.
+        Masked (rather than removed) nested secrets so the UI can still show
+        'a token is set'.
         """
         data = asdict(self)
 

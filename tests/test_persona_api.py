@@ -17,11 +17,10 @@ from src.core.persona import DEFAULT_NAME
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
-    from fastapi.testclient import TestClient
-
     from src.core import config as config_module
     from src.web import app as web
     from src.web import deps
+    from tests.web import local_client
 
     prompts = tmp_path / "data" / "prompts"
     prompts.mkdir(parents=True)
@@ -63,7 +62,7 @@ def client(tmp_path, monkeypatch):
     previous = deps.brain_instance
     deps.brain_instance = stub
     try:
-        yield TestClient(web.app), stub, tmp_path
+        yield local_client(web.app), stub, tmp_path
     finally:
         deps.brain_instance = previous
 

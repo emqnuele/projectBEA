@@ -170,10 +170,9 @@ def test_the_stage_caption_refuses_to_be_built_without_somewhere_to_publish():
 
 @pytest.fixture
 def client(monkeypatch):
-    from fastapi.testclient import TestClient
-
     from src.web import app as web
     from src.web import deps
+    from tests.web import local_client
 
     class BrainStub:
         def __init__(self):
@@ -184,7 +183,7 @@ def client(monkeypatch):
     previous = deps.brain_instance
     deps.brain_instance = stub
     try:
-        yield TestClient(web.app), stub
+        yield local_client(web.app), stub
     finally:
         deps.brain_instance = previous
 
@@ -297,13 +296,13 @@ def test_asking_for_a_model_that_is_not_configured_says_so(client):
     assert "configured" in response.json()["detail"].lower()
 
 
-def test_a_configured_model_that_is_not_on_disk_names_the_path(client, tmp_path):
+def test_a_configured_model_that_is_not_on_disk_does_not_name_the_path(client, tmp_path):
     api, stub = client
     missing = tmp_path / "bea.vrm"
     stub.config.stage = {**stub.config.stage, "model_path": str(missing)}
     response = api.get("/stage/model")
     assert response.status_code == 404
-    assert str(missing) in response.json()["detail"]
+    assert str(missing) not in response.json()["detail"]
 
 
 # --- settings reaching a running page ----------------------------------------

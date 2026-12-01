@@ -7,8 +7,8 @@ written by a thread while the loop only moves bytes. Choosing a model rebuilds
 the stage alone — never the whole configuration, which would reload the
 language model, the voice and the ears for a change of clothes.
 
-Unauthenticated like the rest of the stage: the server listens on loopback and
-CORS is closed, and nothing here writes outside the models and clips folders.
+Owner only, apart from what the stage page reads, and nothing here writes
+outside the models and clips folders.
 """
 
 import asyncio
@@ -24,7 +24,7 @@ from src.core.brain import AIVtuberBrain
 from src.core.expression.face import weights_for
 from src.core.mind.moods import MOODS
 from src.core.stage import clips_dir
-from src.modules.avatar import catalog, library
+from src.modules.avatar import catalog, library, stage_files
 from src.utils.logger import get_logger
 from src.web.deps import get_brain
 
@@ -35,6 +35,8 @@ router = APIRouter(tags=["stage"])
 DOWNLOADS = library.Downloads()
 
 _END = object()
+# one at a time: each upload may take hundreds of megabytes of disk
+_uploading = threading.Lock()
 
 
 class Pick(BaseModel):
@@ -83,7 +85,7 @@ def library_thumbnail(model_id: str, brain: AIVtuberBrain = Depends(get_brain)):
 @router.get("/stage/library/models/{model_id}/file")
 def library_file(model_id: str, brain: AIVtuberBrain = Depends(get_brain)):
     path = library.resolve_model(brain.config, model_id)
-    if path is None:
+    if path is None or not stage_files.is_model(path):
         raise HTTPException(status_code=404, detail=f"No model called {model_id!r}")
     return FileResponse(path, media_type="model/gltf-binary")
 
@@ -113,6 +115,15 @@ async def library_select(pick: Pick, brain: AIVtuberBrain = Depends(get_brain)) 
 
 
 async def _upload(request: Request, name: str, folder, kind: str) -> Dict[str, Any]:
+    if not _uploading.acquire(blocking=False):
+        raise HTTPException(status_code=409, detail="Another upload is still running.")
+    try:
+        return await _receive(request, name, folder, kind)
+    finally:
+        _uploading.release()
+
+
+async def _receive(request: Request, name: str, folder, kind: str) -> Dict[str, Any]:
     declared = int(request.headers.get("content-length") or 0)
     if declared > library.UPLOAD_LIMIT:
         raise HTTPException(status_code=413, detail="That file is too large for the library.")
