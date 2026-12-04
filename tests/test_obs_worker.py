@@ -265,10 +265,15 @@ def free_port():
 
 @pytest.fixture
 def slow_obs():
-    """An obs-websocket v5 server that takes `delay` seconds over every request."""
+    """An obs-websocket v5 server that takes `delay` seconds over every request.
+
+    Clearing `gate` holds every reply until it is set again.
+    """
     import websockets.sync.server as wss
 
-    state = {"delay": 0.2, "requests": 0}
+    gate = threading.Event()
+    gate.set()
+    state = {"delay": 0.2, "requests": 0, "received": 0, "gate": gate}
 
     from websockets.exceptions import ConnectionClosed
 
@@ -286,6 +291,8 @@ def slow_obs():
             if message["op"] == 1:
                 ws.send(json.dumps({"op": 2, "d": {"negotiatedRpcVersion": 1}}))
             elif message["op"] == 6:
+                state["received"] += 1
+                gate.wait()
                 time.sleep(state["delay"])
                 state["requests"] += 1
                 d = message["d"]
@@ -299,7 +306,13 @@ def slow_obs():
     try:
         yield port, state
     finally:
+        # a reply still held would keep its handler thread waiting forever
+        gate.set()
         server.shutdown()
+
+
+# how long obs may sit on a reply before the test lets it answer anyway
+HOLD_CEILING = 5.0
 
 
 class Config:
@@ -316,38 +329,47 @@ class Config:
 
 
 async def test_the_loop_keeps_turning_while_a_slow_obs_answers(slow_obs):
-    """What `line_opened` does before her first sound: clear the caption, show her face."""
+    """What `line_opened` does before her first sound: clear the caption, show her face.
+
+    OBS holds its reply until the loop has done its own work. A loop that waited
+    on that reply would hang until the watchdog let OBS answer, so the proof is
+    that the reply was still held when the loop finished, not a stopwatch that a
+    busy runner can trip.
+    """
     port, state = slow_obs
-    obs = OBSController("127.0.0.1", port, "", "avatar")
+    gate = state["gate"]
+    # its own timeout would otherwise end a hang before the watchdog does, and hide it
+    obs = OBSController("127.0.0.1", port, "", "avatar", timeout=HOLD_CEILING * 2)
     obs.connect()
+    # long enough that no runner hiccup reaches it, short enough that a hang fails rather than stalls ci
+    watchdog = threading.Timer(HOLD_CEILING, gate.set)
     try:
         assert await asyncio.to_thread(wait_until, lambda: obs.connected)
         avatar, caption = PngAvatar(Config(), obs), ObsTextCaption(Config(), obs)
 
-        stalls = []
-
-        async def ticker():
-            while True:
-                t = time.perf_counter()
-                await asyncio.sleep(0.005)
-                stalls.append(time.perf_counter() - t - 0.005)
-
-        tick = asyncio.create_task(ticker())
-        await asyncio.sleep(0.05)
-        stalls.clear()
-
+        gate.clear()
+        watchdog.start()
         started = time.perf_counter()
         caption.clear()
         avatar.show("neutral", "talking")
         both = time.perf_counter() - started
+        assert await asyncio.to_thread(wait_until, lambda: state["received"] >= 1), "obs was never asked"
+
+        # obs is now sitting on its answer: the loop must keep turning and keep taking requests
+        for _ in range(20):
+            await asyncio.sleep(0.005)
+        avatar.show("neutral", "idle")
+        await asyncio.sleep(0)
+        held = not gate.is_set()
+        gate.set()
         # obs answers each request in 200 ms and the caption reads its font first: waited for, not guessed
         told = await asyncio.to_thread(wait_until, lambda: state["requests"] >= 2, 5.0)
-        tick.cancel()
 
         assert both < 0.005, f"the two calls took {both * 1000:.1f} ms on the loop"
-        assert max(stalls) < 0.05, f"the loop stalled {max(stalls) * 1000:.1f} ms"
+        assert held, f"the loop only got through its work once obs answered, {HOLD_CEILING:.0f} s later"
         assert told, "and obs was still told"
     finally:
+        watchdog.cancel()
         obs.disconnect()
 
 
