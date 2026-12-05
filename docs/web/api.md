@@ -757,12 +757,22 @@ out to six endpoints on load.
               "hot_tokens": 30000,
               "needs_handoff": false, "over_max": false,
               "handoff_enabled": true, "handoff_running": false,
-              "handoff_swaps": 1, "continuity_chars": 812 }
+              "handoff_swaps": 1, "continuity_chars": 812 },
+  "call_speed": { "turns": 14, "first_sound_ms": 1620,
+                  "stages": [ { "stage": "stt", "label": "hearing", "ms": 1150, "slow": true } ],
+                  "slow": [ { "stage": "stt", "label": "hearing", "ms": 1150,
+                              "advice": "Local whisper is running on the CPU. …" } ] }
 }
 ```
 
 `dream.last_night` is the date of the last consolidation pass, `""` before
 the first one.
+
+`call_speed` reads the stopwatch of the last 20 Discord call turns
+(`src/core/skills/voice/speed.py`): the p50 of each stage and of her first
+sound, and every stage past its limit (hearing 700 ms, voice 500 ms,
+thinking 1000 ms) with what to change, worded for the provider in use. It is
+`{"turns": 0}` before the first call turn, or with no Discord voice.
 
 #### `GET /context`
 The one sliding window, live: budget (`total_tokens`, `max_tokens`,

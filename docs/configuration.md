@@ -438,7 +438,7 @@ knobs are only read when it is the chosen provider:
 
 | Key | Default | Description |
 |---|---|---|
-| `faster_whisper_device` | `"auto"` | `auto`, `cpu` or `cuda` |
+| `faster_whisper_device` | `"auto"` | `auto`, `cpu`, `cuda` or `mlx` (the GPU of an Apple Silicon Mac). Auto takes CUDA when there is one, and the Mac's GPU for `medium` and `large-v3-turbo` |
 | `faster_whisper_compute_type` | `"auto"` | Auto is `float16` on a GPU, `float32` on an Apple Silicon Mac, `int8` on other CPUs. Set `int8` on a Mac to save about 500 MB |
 | `faster_whisper_download_root` | `"data/models/whisper"` | Where the weights are cached. Gitignored |
 | `faster_whisper_vad` | `true` | Drops silence, which Whisper otherwise invents words for |

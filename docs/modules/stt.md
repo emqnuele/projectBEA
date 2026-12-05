@@ -76,7 +76,7 @@ Discord call with people who did not agree to be sent anywhere.
 
 | Field | Default | What it does |
 |---|---|---|
-| `faster_whisper_device` | `"auto"` | `auto`, `cpu` or `cuda`. Auto takes the GPU when there is one |
+| `faster_whisper_device` | `"auto"` | `auto`, `cpu`, `cuda` or `mlx`. Auto takes the GPU when there is one: CUDA, or on an Apple Silicon Mac for `medium` and `large-v3-turbo` |
 | `faster_whisper_compute_type` | `"auto"` | Auto is `float16` on a GPU, `float32` on an Apple Silicon Mac (faster there than `int8`, about 500 MB more memory), `int8` on other CPUs. `int8_float16` also works |
 | `faster_whisper_download_root` | `"data/models/whisper"` | Where the weights are cached. Gitignored |
 | `faster_whisper_vad` | `true` | Drops silence before transcribing. Whisper invents words for silence, so leave it on |
@@ -95,6 +95,33 @@ turn pays for a full 30-second encoder window however short it is, so the
 floor is set by the CPU, not by the turn: on an Apple M5, `base` takes ~0.5s a
 turn and `small` ~1.1s, and an older x86 laptop is several times that. Turns
 that arrive together queue behind each other on the one model.
+
+On an Apple Silicon Mac the GPU runs the same weights through
+[MLX](https://github.com/ml-explore/mlx-examples/tree/main/whisper)
+(`mlx_engine.py`), converted by mlx-community and downloaded next to the CPU
+ones. It is a device of local whisper, not another transcriber: the language
+memory, the voice filter (faster-whisper's own, so both devices hear the same)
+and the fall back to the CPU when the GPU will not load are unchanged. Measured
+on an M5 through `tools/stt_latency.py`, 19 italian and english clips twice:
+
+| device, `stt_model` | p50 | character error rate |
+|---|---|---|
+| CPU, `small` | 1147 ms | 0.02 |
+| GPU, `small` | 213 ms | 0.05 |
+| GPU, `medium` | 451 ms | 0.01 |
+| GPU, `large-v3-turbo` | 577 ms | 0.00 |
+
+MLX decodes greedily; faster-whisper searches five beams. On the GPU `small`
+makes the same small slips as on the CPU and one more that matters: in both
+rounds it heard "Boh, non lo so." as "Buon appetito!". So `auto` moves only
+`medium` and `large-v3-turbo` to the GPU, the two measured to hear at least as
+well there as `small` does on the CPU; any model runs there with the device set
+to `mlx`. On a Mac with a GPU, `large-v3-turbo` with `auto` is the setting to
+pick: faster than `small` on the CPU, and the fewest mistakes.
+
+`auto` also needs `faster_whisper_compute_type` on `auto`: `int8` is a CPU
+precision the GPU cannot honour. A model with no MLX weights (a custom
+CTranslate2 conversion) stays on the CPU.
 
 `cpu_threads` is the number of physical cores (`src/core/perf.py`). More
 threads than cores is not free: on 10 cores, 20 threads made `small` 3x slower
