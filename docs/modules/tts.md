@@ -131,6 +131,19 @@ Gathers the MP3 from the Edge websocket in memory and decodes it with `soundfile
 
 `edge-tts` always asks the service for 48 kbps MP3 and takes no argument to ask otherwise. The service also serves the same 24 kHz voice at 96 kbps, as fast and with far fewer MP3 artefacts, so the wrapper swaps that one constant in the request `edge-tts` sends and leaves the rest of its protocol alone. If a release of `edge-tts` no longer contains the constant, the library is used as it comes, at 48 kbps, with a warning; a test fails on the installed version when that happens. The first part is measured in speech, not bytes, so the richer format starts her no sooner and no later. Every piece is its own websocket connection, which is why the wrapper sets `pieces_in_flight = 2`.
 
+Opening that connection is most of the wait: 784 ms p50 to open it against
+202 ms to synthesise once it is open. So the wrapper keeps one opened ahead
+(`edge_spare.py`). A turn that is going to speak warms it while the mind is
+still thinking; each piece takes it and opens the next one for the piece after.
+A spare older than 20 s is dropped unused, because the service closes an idle
+connection between 30 and 45 s and pings do not keep it. The spare is handed
+to `edge-tts` by giving its stream function its own `aiohttp` that answers the
+first `ws_connect` with the open socket; everything else in the request is the
+library's. If a spare turns out dead before any audio arrived, the piece is
+asked again on a fresh connection; once audio has played, it is never asked
+twice. When an installed `edge-tts` no longer opens its own session the way
+this expects, there is no spare, a warning says so once, and a test fails.
+
 That prefix invariant is a property of the service, not of this code, so it is checked twice: each longer decode is compared against the shorter one it grew from (a break is logged rather than played as a repeat or a skip), and the nightly `edge-prefix` CI job runs `tools/edge_prefix_check.py` against the real service.
 
 **Voice format:** `"it-IT-IsabellaNeural"`, `"en-US-AvaNeural"`, etc.  

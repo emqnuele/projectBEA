@@ -1,6 +1,6 @@
 [project]
 name = "projectbea"
-version = "2.10.1"
+version = "2.11.0"
 description = "ProjectBEA - AI Vtuber Engine"
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -22,6 +22,8 @@ dependencies = [
     "websocket-client",
     "kokoro-onnx",
     "faster-whisper>=1.1",
+    # whisper on the gpu of an apple silicon mac; faster-whisper has no metal backend
+    "mlx-whisper>=0.4.3; sys_platform == 'darwin' and platform_machine == 'arm64'",
     "groq",
     "aiohttp>=3.10",
     "fastembed>=0.3,<0.10",

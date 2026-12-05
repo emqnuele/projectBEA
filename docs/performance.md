@@ -240,7 +240,85 @@ worst turn is the english one above in both runs, missed once and late once.
 `auto` is now float32 on an Apple Silicon Mac, int8 on every other CPU, and
 `int8` still saves the memory for whoever needs it.
 
+**Edge's connection opened ahead.** DNS, TCP and TLS to Edge's host are only
+40–60 ms, which is why this was once rejected; but the websocket upgrade
+behind them is not. Timed apart, opening the socket took 784 ms p50 and
+synthesising once it was open 202 ms. `tools/tts_latency.py`, a socket warmed
+700 ms before the line is asked for, against none:
+
+| Edge | first audio p50 | p90 |
+|---|---|---|
+| connection opened by the request | 889 | 1167 |
+| connection opened ahead | 192 | 264 |
+
+The wrapper keeps one spare and hands it to `edge-tts` without touching its
+protocol ([how](modules/tts.md#edgetts-edge_tts_wrapperpy)). The service drops
+an idle socket after 30–45 s whatever is sent on it, so a spare lives 20 s.
+
+**Whisper on the GPU of a Mac.** faster-whisper has no Metal backend; MLX
+runs the same weights on the GPU ([numbers](modules/stt.md#local-whisper-faster_whisper_sttpy)).
+`small` went from 1147 to 213 ms p50, but MLX has no beam search and `small`
+there heard one line as something nobody said, so `auto` keeps it on the CPU.
+`large-v3-turbo`, with no character wrong across 38 clips, took 577 ms, still
+half of `small` on the CPU, and `auto` runs it there. `uv sync` installs
+`mlx-whisper` on Apple Silicon and nowhere else.
+
+**The model.** The mind's request (its real prompt, 6k tokens of context,
+reasoning off, `openrouter_sort` latency), to the first piece of her line
+(`tools/llm_ttft.py`), on OpenRouter:
+
+| model | first piece p50 |
+|---|---|
+| `deepseek/deepseek-v4-flash` | 576–718 |
+| `nvidia/nemotron-3.5-lightning` | 710 |
+| `qwen/qwen3.8-27b` | 725 |
+| `meta-llama/llama-3.1-8b-instruct` | 827 |
+| `llama-3.3-70b` | 1008 |
+| `google/gemini-3.5-flash-lite` | 1049 |
+| `openai/gpt-oss-120b` | 1165 |
+| `anthropic/claude-haiku-5.5` | 1333 |
+
+The default model is already the quickest tried. A request with a cold prompt
+cache pays about 490 ms more (1195 against 708 p50); the prompt is already laid
+out stable part first, so there is nothing to move.
+
+**End to end.** `tools/call_bench/bench.py --stt real --llm real --tts real`,
+the `clean` scenario, OpenRouter `deepseek-v4-flash`, Edge, italian pinned;
+p50 of each stage, milliseconds:
+
+| run | first sound | heard | stt | mind | tts |
+|---|---|---|---|---|---|
+| before, `small` on the CPU | 3518 | 304 | 1163 | 831 | 1242 |
+| `small` on the GPU | 2018 | 310 | 116 | 965 | 424 |
+| `large-v3-turbo` on the GPU | 2558 | 308 | 403 | 1448 | 390 |
+| `small` on the CPU, `auto` | 3224 | 313 | 1050 | 1518 | 412 |
+
+The mind is the same model and request in every row, and its p50 moved from
+831 to 1518 ms over one morning: that is the provider. Read across the other
+stages, the changes are the hearing (1163 → 403 with `large-v3-turbo` on the
+GPU) and the voice (1242 → ~400; 240 alone, the rest is the rest of the turn
+running on the same loop). With the mind at its 831, the turbo row is
+about 1950 ms. What is left is the hangover (500), the model (650–1500) and
+Edge (~250-400): under a second needs a model that starts her line in about
+300 ms, and none tried on OpenRouter does.
+
+**Where it shows.** The home screen's *Call speed* tile reads the same
+stopwatch from the last 20 call turns: her first sound p50, each stage, and
+the stage past its limit with what to change. The limits (hearing 700 ms,
+voice 500 ms, thinking 1000 ms) are what the faster choices above do comfortably.
+
 ### Rejected, with numbers
+
+**Pinning OpenRouter hosts.** Naming the three quickest hosts of
+`deepseek-v4-flash` by their last-30-minute latency (708 ms p50) did not beat
+`sort=latency` (676 ms), and a named host that slows down is not left.
+
+**Kokoro or Piper in place of Edge.** Kokoro here is english only (its
+multilingual frontend needs numpy 2, pinned below that); through sherpa-onnx,
+int8, its first audio was 641 ms at a real-time factor of 0.86, slower than
+Edge with its socket ready. Piper made its first audio in 35 ms, but
+`piper-tts` is GPL-3.0 and the italian voice's data licence is unclear: a
+licensing decision, not a speed one.
 
 **Retracting an early turn.** The first version of early transcription sent
 the turn so far and took it back when the person went on, transcribing the
@@ -249,10 +327,6 @@ than not starting early: p50 3937, p95 5122, worst 5973 against 3999 / 4078 /
 4095. 31 of 52
 transcriptions were thrown away, and each one queued in front of the one that
 mattered. Pieces throw nothing away.
-
-**Opening Edge's connection ahead of time.** Edge's first audio is 710–780 ms
-(10 requests each, short and long lines alike); DNS, TCP and TLS to its host
-are 40–60 ms of that. Not worth reimplementing its protocol for.
 
 **A cache of her opening words.** Of 421 lines in the recorded turns, 419
 began with a piece never said before: a cache would have hit 0.5% of the time.

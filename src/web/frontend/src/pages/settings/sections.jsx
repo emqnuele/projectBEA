@@ -395,14 +395,15 @@ function HearingSection({ config, update, secrets }) {
             {local && (
                 <Group title="Local Whisper" description="How it runs on this machine. Changing any of these reloads the model.">
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Device" help="Auto uses the GPU when there is one.">
+                        <Field label="Device" help="Auto uses the GPU when there is one; on an Apple Silicon Mac only for medium and large-v3-turbo, since smaller models make more mistakes on its GPU.">
                             <Select value={config.faster_whisper_device || 'auto'} onChange={(e) => update('faster_whisper_device', e.target.value)}>
                                 <option value="auto">Auto</option>
                                 <option value="cpu">CPU</option>
                                 <option value="cuda">CUDA</option>
+                                <option value="mlx">Apple GPU (MLX)</option>
                             </Select>
                         </Field>
-                        <Field label="Precision" help="Auto means int8 on a CPU and float16 on a GPU.">
+                        <Field label="Precision" help="Auto means int8 on a CPU and float16 on a GPU. Choosing one keeps a Mac on the CPU.">
                             <Select value={config.faster_whisper_compute_type || 'auto'} onChange={(e) => update('faster_whisper_compute_type', e.target.value)}>
                                 <option value="auto">Auto</option>
                                 <option value="int8">int8</option>

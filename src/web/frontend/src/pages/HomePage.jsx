@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-    ArrowUpRight, Blocks, Brain, Coins, Cpu, ListChecks, Radio, Sparkles, Square, Users,
+    ArrowUpRight, Blocks, Brain, Coins, Cpu, Gauge, ListChecks, Radio, Sparkles, Square, Users,
     Volume2, WifiOff,
 } from 'lucide-react';
 import { API_BASE, api } from '../api';
@@ -47,7 +47,7 @@ export default function HomePage() {
             : <LoadingBento />;
     }
 
-    const { plan, skills, memory, engine, session, context, dream } = overview;
+    const { plan, skills, memory, engine, session, context, dream, call_speed: callSpeed } = overview;
     const ctxPct = context?.enabled && context.max_tokens
         ? Math.min(1, context.total_tokens / context.max_tokens)
         : 0;
@@ -278,6 +278,17 @@ export default function HomePage() {
                     )}
                 </Tile>
 
+                {/* --- call speed --- */}
+                <Tile
+                    className="md:col-span-6 xl:col-span-4"
+                    title="Call speed"
+                    hint={callSpeed?.turns ? `Last ${callSpeed.turns} answers in a call` : 'From they stop to she is heard'}
+                    to="/dashboard/settings/engine"
+                    icon={Gauge}
+                >
+                    <CallSpeed speed={callSpeed} />
+                </Tile>
+
                 {/* --- abilities --- */}
                 <Tile
                     className="md:col-span-6 xl:col-span-12"
@@ -435,6 +446,73 @@ function ContextTile({ context, pct }) {
                 <p className="mt-1 truncate text-[11px] italic leading-snug text-faint" title={context.last_prose}>
                     “{bridge}”
                 </p>
+            )}
+        </div>
+    );
+}
+
+// the part of the turn each stage belongs to, in the colours the activity feed uses
+const STAGE_TONE = {
+    heard: 'var(--flux-in)',
+    stt: 'var(--flux-in)',
+    mind: 'var(--flux-think)',
+    tts: 'var(--flux-out)',
+};
+
+function CallSpeed({ speed }) {
+    if (!speed?.turns) {
+        return (
+            <p className="text-[11px] leading-snug text-faint">
+                Nothing measured yet. After she answers someone in a Discord call, this shows how long they waited and which part was slow.
+            </p>
+        );
+    }
+    const total = Math.max(1, speed.stages.reduce((sum, s) => sum + s.ms, 0));
+    const slow = speed.slow || [];
+    return (
+        <div>
+            <p className="tnum font-display text-2xl font-semibold text-text">
+                {(speed.first_sound_ms / 1000).toFixed(1)} s
+                <span className="ml-2 text-[11px] font-normal text-faint">typical wait for her first word</span>
+            </p>
+            <div
+                className="mt-3 flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full"
+                role="img"
+                aria-label={speed.stages.map((s) => `${s.label} ${s.ms} ms`).join(', ')}
+            >
+                {speed.stages.filter((s) => s.ms > 0).map((s) => (
+                    <span
+                        key={s.stage}
+                        title={`${s.label}: ${s.ms} ms`}
+                        className="h-full first:rounded-l-full last:rounded-r-full"
+                        style={{
+                            width: `${(s.ms / total) * 100}%`,
+                            background: s.slow ? 'var(--flux-err)' : (STAGE_TONE[s.stage] || 'var(--flux-mute)'),
+                            opacity: s.slow || STAGE_TONE[s.stage] ? 1 : 0.5,
+                        }}
+                    />
+                ))}
+            </div>
+            <dl className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1">
+                {speed.stages.filter((s) => STAGE_TONE[s.stage]).map((s) => (
+                    <div key={s.stage} className="flex items-baseline justify-between gap-2">
+                        <dt className="truncate text-[11px] text-faint">{s.label}</dt>
+                        <dd className="tnum font-mono text-[11px]" style={{ color: s.slow ? 'var(--flux-err)' : 'var(--text-dim)' }}>
+                            {s.ms} ms
+                        </dd>
+                    </div>
+                ))}
+            </dl>
+            {slow.length > 0 ? (
+                <ul className="mt-3 space-y-1.5">
+                    {slow.map((s) => (
+                        <li key={s.stage} className="text-[11px] leading-snug text-dim">
+                            <span className="font-medium" style={{ color: 'var(--flux-err)' }}>Slow {s.label}.</span> {s.advice}
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <p className="mt-3 text-[11px] leading-snug text-faint">No part of her answer is slower than its known fastest setup.</p>
             )}
         </div>
     );

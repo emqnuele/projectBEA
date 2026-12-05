@@ -270,6 +270,12 @@ class Expression:
         Nothing is opened while she is in a call, where she is heard through the bot.
         A remote engine that can open its connection early does so either way.
         """
+        bind = getattr(self.tts, "bind_loop", None)
+        if bind is not None:
+            try:
+                bind(asyncio.get_running_loop())
+            except RuntimeError:
+                pass
         warm = getattr(self.tts, "warm", None)
         if warm is not None:
             threading.Thread(target=warm, daemon=True, name="tts-warm").start()
@@ -883,6 +889,12 @@ class Expression:
             self.player.close()
         except Exception as e:
             logger.debug(f"Letting go of the sound card failed: {e}")
+        close_voice = getattr(self.tts, "close", None)
+        if close_voice is not None:
+            try:
+                close_voice()
+            except Exception as e:
+                logger.debug(f"Letting go of the voice's connections failed: {e}")
         try:
             self.browser.close()
         except Exception as e:

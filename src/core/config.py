@@ -429,7 +429,7 @@ class BrainConfig:
 
     # local whisper. Only read when stt_provider is "faster_whisper"; the model
     # id comes from stt_model like everywhere else, hosted spellings included
-    faster_whisper_device: str = "auto"       # auto | cpu | cuda
+    faster_whisper_device: str = "auto"       # auto | cpu | cuda | mlx (apple silicon gpu)
     faster_whisper_compute_type: str = "auto" # auto picks int8 on cpu, float16 on cuda
     faster_whisper_download_root: str = "data/models/whisper"
     faster_whisper_vad: bool = True           # drops silence, which whisper otherwise invents words for

@@ -9,6 +9,7 @@ import soundfile as sf
 
 from src.core.expression.prosody import combine_hz, combine_percent
 from src.interfaces.base_interfaces import TTSInterface
+from src.modules.tts.edge_spare import SpareSocket, can_open_like, close_socket, hand_over, open_like
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.tts.edge")
@@ -34,6 +35,22 @@ class EdgeTTSWrapper(TTSInterface):
         self.pitch = pitch
         self.rate = rate
         self.volume = volume
+        # opening the socket is most of her first sound: see edge_spare.py
+        self.spare = SpareSocket(_open_spare) if _spare_possible() else None
+
+    def bind_loop(self, loop: asyncio.AbstractEventLoop) -> None:
+        """The loop she synthesises on, so a socket can be opened there ahead."""
+        if self.spare is not None:
+            self.spare.bind(loop)
+
+    def warm(self) -> None:
+        """A turn is starting: her next socket opens while the mind thinks."""
+        if self.spare is not None:
+            self.spare.warm()
+
+    def close(self) -> None:
+        if self.spare is not None:
+            self.spare.close()
 
     def reload_config(self, config) -> None:
         # asked for rather than read off the config: which voice a setup means
@@ -73,12 +90,9 @@ class EdgeTTSWrapper(TTSInterface):
              return np.zeros(0, dtype=np.float32), 24000
 
         try:
-            pitch, rate, volume = self._voice_for(prosody)
-            communicate, _ = _communicate(text, self.voice, pitch=pitch, rate=rate, volume=volume)
             mp3 = bytearray()
-            async for chunk in communicate.stream():
-                if chunk["type"] == "audio":
-                    mp3 += chunk.get("data", b"")
+            async for part, _ in self._mp3(text, prosody):
+                mp3 += part
             data, fs = await asyncio.to_thread(_decode, bytes(mp3))
             return data, fs
 
@@ -98,18 +112,16 @@ class EdgeTTSWrapper(TTSInterface):
         if not text:
             return
         try:
-            pitch, rate, volume = self._voice_for(prosody)
-            communicate, bps = _communicate(text, self.voice, pitch=pitch, rate=rate, volume=volume)
             mp3 = bytearray()
             sent = 0
-            # counted in speech, not bytes: a richer format must not make her start any sooner or later
-            due = int(bps / 8 * FIRST_PART_SECONDS)
+            due = None
             previous = None
             broken = False
-            async for chunk in communicate.stream():
-                if chunk["type"] != "audio":
-                    continue
-                mp3 += chunk.get("data", b"")
+            async for part, bps in self._mp3(text, prosody):
+                if due is None:
+                    # counted in speech, not bytes: a richer format must not make her start any sooner or later
+                    due = int(bps / 8 * FIRST_PART_SECONDS)
+                mp3 += part
                 if len(mp3) < due:
                     continue
                 due = len(mp3) * 2
@@ -139,6 +151,80 @@ class EdgeTTSWrapper(TTSInterface):
                 yield data[sent:], fs
         except Exception as e:
             logger.error(f"generation error: {e}")
+
+    async def _mp3(self, text: str, prosody):
+        """The mp3 of `text` as it arrives, each part with the bitrate it was asked at."""
+        pitch, rate, volume = self._voice_for(prosody)
+        handed = None
+        if self.spare is not None:
+            self.spare.bind(asyncio.get_running_loop())
+            handed = await self.spare.take()
+        if handed is None:
+            async for part in _ask(text, self.voice, None, pitch=pitch, rate=rate, volume=volume):
+                yield part
+            return
+        # the next piece of the line gets its socket opening now
+        assert self.spare is not None
+        self.spare.fill()
+        got = False
+        try:
+            async for part in _ask(text, self.voice, handed, pitch=pitch, rate=rate, volume=volume):
+                got = True
+                yield part
+            return
+        except Exception as e:
+            if got:
+                raise
+            logger.info(f"the socket opened ahead was no longer usable ({e}); asking on a new one")
+        async for part in _ask(text, self.voice, None, pitch=pitch, rate=rate, volume=volume):
+            yield part
+
+
+async def _ask(text: str, voice: str, handed, **prosody):
+    """One edge request, on `handed` when there is one; yields (mp3 bytes, bitrate)."""
+    communicate, bps = _communicate(text, voice, **prosody)
+    handover = None
+    if handed is not None:
+        stream = getattr(type(communicate), "_Communicate__stream", None)
+        if isinstance(stream, types.FunctionType):
+            handover = hand_over(communicate, stream, handed)
+        if handover is None:
+            # this request opens its own, as it always did
+            await close_socket(handed)
+    try:
+        async for chunk in communicate.stream():
+            if chunk["type"] == "audio":
+                yield chunk.get("data", b""), bps
+    finally:
+        if handover is not None:
+            await handover.release()
+
+
+def _stream_function():
+    """The `__stream` edge-tts requests go through, as this module asks for them."""
+    base = edge_tts.Communicate
+    return getattr(_asking_for_better(base) or base, "_Communicate__stream", None)
+
+
+@functools.lru_cache(maxsize=None)
+def _spare_check(base: type) -> bool:
+    stream = getattr(_asking_for_better(base) or base, "_Communicate__stream", None)
+    if isinstance(stream, types.FunctionType) and can_open_like(stream):
+        return True
+    logger.warning("edge-tts no longer opens its socket the way it did; "
+                   "every line opens its own, as before")
+    return False
+
+
+def _spare_possible() -> bool:
+    return _spare_check(edge_tts.Communicate)
+
+
+async def _open_spare():
+    stream = _stream_function()
+    if not isinstance(stream, types.FunctionType):
+        raise RuntimeError("edge-tts has no __stream to open a socket like")
+    return await open_like(stream)
 
 
 def _communicate(text: str, voice: str, **prosody):

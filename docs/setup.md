@@ -329,7 +329,9 @@ that crawls and one that does not, and a refused download says the same thing.
 On a machine with an NVIDIA GPU, set `faster_whisper_device` to `cuda` — this
 needs the CUDA and cuDNN runtimes on the system, which `uv sync` does not
 install. Leave it on `auto` if you would rather not deal with that; the CPU
-path runs `int8` and is fast enough for `small`.
+path runs `int8` and is fast enough for `small`. On an Apple Silicon Mac, pick
+`large-v3-turbo`: `auto` runs it on the Mac's GPU, which `uv sync` sets up on
+its own, faster than `small` on the CPU and with fewer mistakes.
 
 [STT module →](modules/stt.md)
 
