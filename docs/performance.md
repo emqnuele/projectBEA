@@ -282,6 +282,26 @@ The default model is already the quickest tried. A request with a cold prompt
 cache pays about 490 ms more (1195 against 708 p50); the prompt is already laid
 out stable part first, so there is nothing to move.
 
+**End to end.** `tools/call_bench/bench.py --stt real --llm real --tts real`,
+the `clean` scenario, OpenRouter `deepseek-v4-flash`, Edge, italian pinned;
+p50 of each stage, milliseconds:
+
+| run | first sound | heard | stt | mind | tts |
+|---|---|---|---|---|---|
+| before, `small` on the CPU | 3518 | 304 | 1163 | 831 | 1242 |
+| `small` on the GPU | 2018 | 310 | 116 | 965 | 424 |
+| `large-v3-turbo` on the GPU | 2558 | 308 | 403 | 1448 | 390 |
+| `small` on the CPU, `auto` | 3224 | 313 | 1050 | 1518 | 412 |
+
+The mind is the same model and request in every row, and its p50 moved from
+831 to 1518 ms over one morning: that is the provider. Read across the other
+stages, the changes are the hearing (1163 → 403 with `large-v3-turbo` on the
+GPU) and the voice (1242 → ~400; 240 alone, the rest is the rest of the turn
+running on the same loop). With the mind at its 831, the turbo row is
+about 1950 ms. What is left is the hangover (500), the model (650–1500) and
+Edge (~250-400): under a second needs a model that starts her line in about
+300 ms, and none tried on OpenRouter does.
+
 **Where it shows.** The home screen's *Call speed* tile reads the same
 stopwatch from the last 20 call turns: her first sound p50, each stage, and
 the stage past its limit with what to change. The limits (hearing 700 ms,
