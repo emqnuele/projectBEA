@@ -30,48 +30,19 @@ WINDOW_STEP_TOKENS = 10_000
 TRIGGER_RATIO = 0.8
 HOT_RATIO = 0.2
 
-# fallback when no tokenizer is available: ~4 chars per token for latin text
+# ~4 chars per token for latin text. a tokenizer is deliberately not tried:
+# tiktoken arrives with mlx-whisper on macs only, and counting differently
+# per platform would move the handoff (and fetch its tables mid-turn)
 CHARS_PER_TOKEN = 4
 
 # per-message framing overhead (role, boundaries, tool envelope)
 MESSAGE_OVERHEAD_TOKENS = 8
 
-# cached encoding handle: resolved once so budgeting never pays import +
-# encoding setup per message and never blocks the loop on repeated work
-_ENCODING: Any = None
-_ENCODING_RESOLVED = False
-
-
-def _encoding() -> Optional[Any]:
-    """the cl100k encoder, or none when tiktoken is missing. resolved once."""
-    global _ENCODING, _ENCODING_RESOLVED
-    if _ENCODING_RESOLVED:
-        return _ENCODING
-    _ENCODING_RESOLVED = True
-    try:
-        import importlib
-
-        tiktoken = importlib.import_module("tiktoken")
-        _ENCODING = tiktoken.get_encoding("cl100k_base")
-    except Exception:
-        _ENCODING = None
-    return _ENCODING
-
 
 def estimate_tokens(text: str) -> int:
-    """Rough token count for budgeting, not billing.
-
-    Tries tiktoken when installed, otherwise chars/4. Deterministic either
-    way for a given input on a given machine.
-    """
+    """Rough token count for budgeting, not billing: chars/4, the same everywhere."""
     if not text:
         return 0
-    enc = _encoding()
-    if enc is not None:
-        try:
-            return len(enc.encode(text))
-        except Exception:
-            pass
     return max(1, len(text) // CHARS_PER_TOKEN)
 
 

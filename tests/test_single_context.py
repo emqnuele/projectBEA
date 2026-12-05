@@ -355,3 +355,10 @@ async def test_a_recap_is_dropped_if_the_window_was_emptied_while_it_was_written
     assert await worker.maybe_swap(ctx) == ""
     assert [m["content"] for m in ctx.messages()] == ["[EARLIER]\nwhat she dreamt"]
     assert worker.last_prose == ""
+
+
+def test_tokens_are_counted_the_same_on_every_platform():
+    """tiktoken comes with mlx-whisper on macs only: the window must not count by it there."""
+    from src.core.mind.token_budget import CHARS_PER_TOKEN, estimate_tokens
+
+    assert estimate_tokens("a" * 7200) == 7200 // CHARS_PER_TOKEN
