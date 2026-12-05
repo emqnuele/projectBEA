@@ -8,9 +8,11 @@ model loaded some other way.
     uv run python tools/stt_latency.py
     uv run python tools/stt_latency.py --backends faster_whisper:small,openrouter:openai/whisper-large-v3-turbo
     uv run python tools/stt_latency.py --backends openai_compat:gpt-4o-mini-transcribe@https://api.openai.com/v1
+    uv run python tools/stt_latency.py --backends "faster_whisper:small|faster_whisper_device=cpu,faster_whisper:small|faster_whisper_device=mlx"
 
 A backend is `provider:model`, with `@base_url` for an openai-compatible
-server, whose key is read from `--key-env`. The clips are the lines and voices
+server, whose key is read from `--key-env`, and `|field=value` for any other
+config field that row needs. The clips are the lines and voices
 of `stt_bench.py`, written as the bot writes a turn: a 48 kHz stereo wav.
 """
 
@@ -66,7 +68,8 @@ def _backend(spec: str, key_env: str) -> Tuple[str, Any]:
     from src.core.config import BrainConfig
     from src.modules.STT.factory import build_stt
 
-    provider, _, rest = spec.partition(":")
+    spec_head, *fields_asked = spec.split("|")
+    provider, _, rest = spec_head.partition(":")
     model, _, base_url = rest.partition("@")
     base = BrainConfig()
     fields = {k: getattr(base, k) for k in dir(base) if not k.startswith("_")}
@@ -74,6 +77,7 @@ def _backend(spec: str, key_env: str) -> Tuple[str, Any]:
     if base_url:
         fields.update({"stt_compat_base_url": base_url,
                        "stt_compat_key": os.getenv(key_env, "")})
+    fields.update(dict(item.split("=", 1) for item in fields_asked))
     return spec, build_stt(SimpleNamespace(**fields))
 
 
@@ -112,21 +116,21 @@ async def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         made = await clips([x.strip() for x in args.lang.split(",")], ROOT / args.cache, Path(tmp))
         print(f"{len(made)} clips x {args.rounds} rounds")
-        print(f"{'backend':<60} {'p50':>6} {'p90':>6} {'max':>6} {'short p50':>9} {'cer':>5}")
+        print(f"{'backend':<70} {'p50':>6} {'p90':>6} {'max':>6} {'short p50':>9} {'cer':>5}")
         for spec in [s.strip() for s in args.backends.split(",") if s.strip()]:
             name, stt = _backend(spec, args.key_env)
             if stt is None:
-                print(f"{name:<60} could not be built")
+                print(f"{name:<70} could not be built")
                 continue
             try:
                 rows = run(stt, made, args.rounds, args.pin)
             except Exception as e:
-                print(f"{name:<60} failed: {e}")
+                print(f"{name:<70} failed: {e}")
                 continue
             ms = [r["ms"] for r in rows]
             # the last piece of a turn is usually a few words
             short = [r["ms"] for r in rows if len(r["line"]) <= 25] or ms
-            print(f"{name:<60} {statistics.median(ms):>6.0f} {_p(ms, 0.9):>6.0f} {max(ms):>6.0f} "
+            print(f"{name:<70} {statistics.median(ms):>6.0f} {_p(ms, 0.9):>6.0f} {max(ms):>6.0f} "
                   f"{statistics.median(short):>9.0f} {statistics.mean(r['cer'] for r in rows):>5.2f}")
             if args.verbose:
                 for r in rows:

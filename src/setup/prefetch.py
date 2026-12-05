@@ -21,7 +21,14 @@ from typing import Any, Callable, List, Optional
 
 from src.core.memory.embedder import DEFAULT_CACHE_DIR, FastEmbedEmbedder, resolve_model
 from src.modules.STT.factory import LOCAL as STT_LOCAL
-from src.modules.STT.faster_whisper_stt import WEIGHTS_MB, fetch_weights, normalize_model, weights_here
+from src.modules.STT.faster_whisper_stt import (
+    WEIGHTS_MB,
+    device_for,
+    fetch_weights,
+    normalize_model,
+    weights_downloader,
+    weights_here,
+)
 from src.utils.huggingface import watched
 
 EMBEDDER_FALLBACK_MB = 220
@@ -95,11 +102,13 @@ def plan(config, answers: Optional[dict] = None) -> List[Job]:
     model = normalize_model(answers.get("stt_model") or config.stt_model)
     root = config.faster_whisper_download_root or DEFAULT_WHISPER_ROOT
     provider = answers.get("stt_provider", config.stt_provider)
-    if provider in STT_LOCAL and not weights_here(model, root):
+    # the weights of the device it will run on: the gpu of a mac reads its own
+    downloader = weights_downloader(device_for(config, model)) if provider in STT_LOCAL else None
+    if provider in STT_LOCAL and not weights_here(model, root, downloader):
         jobs.append(Job(
             f"whisper {model}", root, WEIGHTS_MB.get(model, 0),
-            lambda report, model=model, root=root: fetch_weights(model, root,
-                                                                 on_progress=report),
+            lambda report, model=model, root=root, downloader=downloader: fetch_weights(
+                model, root, downloader=downloader, on_progress=report),
         ))
 
     memory = config.skills.get("memory", {})

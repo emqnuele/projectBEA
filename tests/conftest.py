@@ -83,3 +83,16 @@ def local_gate(tmp_path):
                                      directory=tmp_path / "auth"))
     yield
     security.configure(None)
+
+
+@pytest.fixture(autouse=True)
+def whisper_stays_on_the_cpu(monkeypatch):
+    """No test runs whisper on a mac's gpu unless it asks to.
+
+    On an Apple Silicon machine with mlx installed, `auto` means the gpu, and
+    building a model there downloads real weights. A test about the gpu path
+    says so by setting `available` back itself.
+    """
+    from src.modules.STT import mlx_engine
+
+    monkeypatch.setattr(mlx_engine, "available", lambda: False)

@@ -17,6 +17,7 @@ from typing import Any, Callable, Iterator, Optional
 from src.core import language as language_module
 from src.core.config import BrainConfig
 from src.interfaces.base_interfaces import STTInterface
+from src.modules.STT import mlx_engine
 from src.modules.STT.heard import HeardLanguage
 from src.utils.huggingface import directory_bytes, download_hint, quiet, watched
 from src.utils.logger import get_logger
@@ -122,7 +123,8 @@ def stale_weights(root: str) -> int:
 @contextmanager
 def announce_download(model: str, root: str,
                       report: Optional[Callable[[str], None]] = None,
-                      tick: float = 2.0) -> Iterator[None]:
+                      tick: float = 2.0,
+                      downloader: Optional[Callable[..., Any]] = None) -> Iterator[None]:
     """Says out loud that the first start is a download, while it is happening.
 
     Her first start on a fresh machine is a few hundred megabytes arriving
@@ -131,7 +133,7 @@ def announce_download(model: str, root: str,
     builder below does that, exactly as it always has. This only watches the
     folder fill up and says so, and only when there is something to say.
     """
-    if weights_here(model, root):
+    if weights_here(model, root, downloader):
         yield
         return
 
@@ -193,7 +195,7 @@ def _wanted(config: BrainConfig) -> tuple:
             config.faster_whisper_download_root or None)
 
 
-def _resolve_device(config: BrainConfig) -> tuple:
+def _resolve_device(config: BrainConfig, model: Optional[str] = None) -> tuple:
     """A concrete device and precision, from a config that may say "auto".
 
     `auto` used to reach ctranslate2 unresolved, which picked the gpu — while
@@ -209,14 +211,43 @@ def _resolve_device(config: BrainConfig) -> tuple:
         return want_device, (want_compute if want_compute != "auto"
                              else "float16" if want_device == "cuda" else "int8")
     device = want_device
+    model = normalize_model(model or config.stt_model)
     if device == "auto":
-        device = "cuda" if _cuda_count() > 0 else "cpu"
+        if _cuda_count() > 0:
+            device = "cuda"
+        # a precision someone chose is a ctranslate2 precision: it keeps the cpu
+        elif want_compute == "auto" and _mlx_runs(model):
+            device = "mlx"
+        else:
+            device = "cpu"
+    elif device == "mlx" and not _mlx_runs(model):
+        logger.warning(f"Local whisper cannot run {model!r} on the Mac's gpu here "
+                       f"(needs an Apple Silicon Mac, mlx-whisper, and one of "
+                       f"{', '.join(mlx_engine.REPOS)}); using the cpu.")
+        device, want_compute = "cpu", "auto"
+    if device == "mlx":
+        # the weights mlx-community converts are half precision
+        return device, "float16"
     if want_compute != "auto":
         return device, want_compute
     if device == "cuda":
         return device, "float16"
     # measured: full precision transcribes faster than int8 on apple silicon
     return device, "float32" if _apple_silicon() else "int8"
+
+
+def _mlx_runs(model: str) -> bool:
+    return mlx_engine.repo_for(model) is not None and mlx_engine.available()
+
+
+def device_for(config: BrainConfig, model: Optional[str] = None) -> str:
+    """The device local whisper would run `model` on with this config."""
+    return _resolve_device(config, model)[0]
+
+
+def weights_downloader(device: str) -> Optional[Callable[..., Any]]:
+    """What fetches the weights `device` reads; None is faster-whisper's own."""
+    return mlx_engine.download if device == "mlx" else None
 
 
 def _apple_silicon() -> bool:
@@ -246,9 +277,9 @@ def device_advice() -> str:
                 "Either install them, or set `faster_whisper_device` to "
                 "\"cpu\" and stop asking for a gpu she cannot use.")
     if sys.platform == "darwin":
-        return ("Macs have no CUDA, so cpu is the only device and that is "
-                "normal — if this still fails the install itself is broken "
-                "(`uv sync`).")
+        return ("Macs have no CUDA: an Apple Silicon Mac runs whisper on its gpu "
+                "through mlx, any other Mac on the cpu, and both are normal — if "
+                "this still fails the install itself is broken (`uv sync`).")
     return ("Linux usually gets CUDA through the nvidia pip wheels; without a "
             "driver and matching CUDA libraries she runs on cpu instead. Set "
             "`faster_whisper_device` to \"cpu\" to stop retrying the gpu.")
@@ -256,6 +287,9 @@ def device_advice() -> str:
 
 def _build(stt: "FasterWhisperSTT"):
     """The model, with the thread pool sized for the cores that exist."""
+    if stt.device == "mlx":
+        return mlx_engine.MlxWhisperModel(stt.model_name, stt.download_root)
+
     from faster_whisper import WhisperModel
 
     from src.core import perf as perf_module
@@ -332,7 +366,8 @@ class FasterWhisperSTT(STTInterface):
         try:
             # the weights are fetched by the builder on a fresh machine, and
             # that is the longest silence in the whole first run
-            with announce_download(self.model_name, self.download_root or ""):
+            with announce_download(self.model_name, self.download_root or "",
+                                   downloader=weights_downloader(self.device)):
                 self.model = _build(self)
             logger.info(f"Local whisper ready: {self.model_name} on {self.device}")
         except Exception as e:
