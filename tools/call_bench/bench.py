@@ -11,13 +11,16 @@ The three things outside this machine are scripted by default: transcription,
 the model and the voice each take a fixed, stated time. That is on purpose. A
 provider varies by a second from one request to the next, and a change to the
 pipeline worth 300 ms cannot be read through that. With them fixed, a
-difference between two runs is the pipeline and nothing else. `--stt real`
-puts the configured transcriber back in, for the numbers that depend on it.
+difference between two runs is the pipeline and nothing else. `--stt real`,
+`--llm real` and `--tts real` put the configured transcriber, model and voice
+back in, for the numbers that depend on them; their keys come from `.env`.
 
     uv run python tools/vad_bench/corpus.py           # once: the people
     uv run python tools/call_bench/bench.py
     uv run python tools/call_bench/bench.py --set consciousness.window=0 --label no-window
     uv run python tools/call_bench/bench.py --turns 1,3,5 --stt real --json out.json
+    uv run python tools/call_bench/bench.py --stt real --llm real --tts real \
+        --set llm_provider=openrouter --set openrouter_model=deepseek/deepseek-v4-flash
 
 Besides the latency it counts what a faster turn must not cost: turns she
 never answered, turns she started answering while they were still talking, and
@@ -283,9 +286,19 @@ def build_brain(args, workdir: Path):
         stt = build_stt(config)
     else:
         stt = ScriptedSTT(args.stt_ms, parallel=args.stt_parallel)
-    llm = ScriptedLLM(args.llm_first_ms, args.llm_tps, args.llm_atomic)
-    tts = ScriptedTTS(args.tts_first_ms, args.tts_rtf)
-    brain = AIVtuberBrain(config, OneModel(llm), tts, stt, NoOBS())
+    if args.llm == "real":
+        from src.core.agent.registry import ModelRegistry
+
+        models: Any = ModelRegistry(config)
+    else:
+        models = OneModel(ScriptedLLM(args.llm_first_ms, args.llm_tps, args.llm_atomic))
+    if args.tts == "real":
+        from src.modules.tts.factory import build_tts
+
+        tts: TTSInterface = build_tts(config)
+    else:
+        tts = ScriptedTTS(args.tts_first_ms, args.tts_rtf)
+    brain = AIVtuberBrain(config, models, tts, stt, NoOBS())
     brain.initialize()
 
     # the call without discord: the bot is started by this harness, not by the skill
@@ -495,9 +508,11 @@ async def one_turn(args, caller: Caller, voice, stt, meta, index: int, round_: i
 def providers(args) -> Dict[str, Any]:
     return {"stt": "real" if args.stt == "real"
             else f"{args.stt_ms:.0f} ms, " + ("side by side" if args.stt_parallel else "one at a time"),
-            "llm": f"first token {args.llm_first_ms:.0f} ms, {args.llm_tps:.0f} tok/s"
+            "llm": "real" if args.llm == "real"
+            else f"first token {args.llm_first_ms:.0f} ms, {args.llm_tps:.0f} tok/s"
                    + (", whole call at once" if args.llm_atomic else ", streamed"),
-            "tts": f"first part {args.tts_first_ms:.0f} ms, rtf {args.tts_rtf}"}
+            "tts": "real" if args.tts == "real"
+            else f"first part {args.tts_first_ms:.0f} ms, rtf {args.tts_rtf}"}
 
 
 def summarize(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -570,6 +585,8 @@ def parse(argv=None):
     parser.add_argument("--stt-parallel", action="store_true",
                         help="scripted transcriptions run side by side, as a remote one does; "
                              "by default they queue, as local whisper does")
+    parser.add_argument("--llm", choices=("scripted", "real"), default="scripted")
+    parser.add_argument("--tts", choices=("scripted", "real"), default="scripted")
     parser.add_argument("--llm-first-ms", type=float, default=DEFAULTS["llm_first_ms"])
     parser.add_argument("--llm-tps", type=float, default=DEFAULTS["llm_tps"])
     parser.add_argument("--llm-atomic", action="store_true",
@@ -600,6 +617,11 @@ def main(argv=None) -> int:
         print("The bot half needs node on the path.", file=sys.stderr)
         return 2
     json_path = Path(args.json).resolve() if args.json else None
+    if "real" in (args.stt, args.llm, args.tts):
+        from dotenv import load_dotenv
+
+        # read before the brain moves into its own directory
+        load_dotenv(ROOT / ".env")
     if not args.verbose:
         import logging
 

@@ -12,6 +12,7 @@ the CPU are all `faster_whisper_stt`'s. What it hands that code is an object
 that answers `transcribe` the way faster-whisper's `WhisperModel` does.
 """
 
+import functools
 import platform
 import sys
 import threading
@@ -43,6 +44,7 @@ def apple_silicon() -> bool:
     return sys.platform == "darwin" and platform.machine() == "arm64"
 
 
+@functools.lru_cache(maxsize=1)
 def available() -> bool:
     """Whether MLX whisper can run here: an Apple Silicon Mac, with it installed."""
     if not apple_silicon():

@@ -43,6 +43,34 @@ def _engine_summary(brain: AIVtuberBrain) -> Dict[str, Any]:
     }
 
 
+def _call_speed(brain: AIVtuberBrain) -> Dict[str, Any]:
+    """Where the time of her answers in a call goes, and which provider is slow."""
+    from src.core.skills.voice.speed import Engine, summary
+    from src.modules.STT import mlx_engine
+
+    registry = brain.skill_registry
+    voice = registry.get("voice:discord") if registry is not None else None
+    latency = getattr(voice, "latency", None)
+    if latency is None:
+        return {"turns": 0}
+    config = brain.config
+    stt = getattr(brain, "stt", None)
+    stt_state = stt.status() if stt is not None and hasattr(stt, "status") else {}
+    models = config.models or {}
+    engine = Engine(
+        stt_provider=config.stt_provider or "",
+        stt_model=str(stt_state.get("model") or config.stt_model or ""),
+        stt_device=str(stt_state.get("device") or ""),
+        gpu_whisper_here=mlx_engine.available(),
+        llm_provider=config.llm_provider,
+        model=str(getattr(config, f"{config.llm_provider}_model", "") or ""),
+        reasoning=str(models.get("reasoning", "off") or "off"),
+        openrouter_sort=str(models.get("openrouter_sort", "") or ""),
+        tts_provider=config.tts_provider or "",
+    )
+    return summary(latency.recent, engine)
+
+
 def _toggleable(brain: AIVtuberBrain) -> List[Skill]:
     return brain.skill_registry.toggleable() if brain.skill_registry is not None else []
 
@@ -179,6 +207,7 @@ def overview(brain: AIVtuberBrain = Depends(get_brain)):
         "skills": skills,
         "memory": memory_counts(brain),
         "engine": _engine_summary(brain),
+        "call_speed": _call_speed(brain),
         "dream": {"last_night": last_night},
         "context": (brain.consciousness.window_status()
                     if brain.consciousness is not None else {"enabled": False}),
