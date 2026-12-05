@@ -32,22 +32,29 @@ if str(ROOT) not in sys.path:
 
 from dotenv import load_dotenv  # noqa: E402
 
+from src.core.agent.streaming import spoken_call  # noqa: E402
 from src.core.config import BrainConfig  # noqa: E402
+from src.core.expression.chunking import SpeechChunker  # noqa: E402
 from src.modules.llm.base import close_sessions  # noqa: E402
 from src.modules.llm.factory import build_client  # noqa: E402
 
 SYSTEM = ("You are Bea, a sassy streamer in a voice call. Answer by calling the "
           "speak tool with one or two short sentences.")
 HEARD = "[guest] (voice): ehi bea, com'è andata oggi la partita?"
+# the mind's own schema: the mood comes first, so the words wait behind it
 SPEAK = {
     "type": "function",
     "function": {
         "name": "speak",
-        "description": "Say something out loud.",
+        "description": "Say something out loud (with a facial expression).",
         "parameters": {
             "type": "object",
-            "properties": {"message": {"type": "string"}},
-            "required": ["message"],
+            "properties": {
+                "mood": {"type": "string", "enum": ["neutral", "happy", "sad", "angry",
+                                                   "surprised", "disgusted", "bored"]},
+                "message": {"type": "string"},
+            },
+            "required": ["mood", "message"],
         },
     },
 }
@@ -90,16 +97,28 @@ def conversation(context_tokens: int, cold: bool) -> List[Dict[str, str]]:
 async def one(client, context_tokens: int = 0, cold: bool = False) -> Dict[str, float]:
     started = time.perf_counter()
     first: List[float] = []
+    piece: List[float] = []
+    reader = spoken_call("speak")
+    chunker = SpeechChunker()
 
     def delta(index: int, name: str, chunk: str) -> None:
         if not first:
             first.append(time.perf_counter())
+        words = reader.push(chunk) if reader is not None else ""
+        if words and not piece and chunker.push(words):
+            piece.append(time.perf_counter())
 
     await client.stream_complete(conversation(context_tokens, cold), tools=[SPEAK],
                                  on_tool_delta=delta)
     done = time.perf_counter()
+    # a line shorter than one piece is spoken whole, once the call is over
     return {"first_ms": ((first[0] if first else done) - started) * 1000,
+            "piece_ms": ((piece[0] if piece else done) - started) * 1000,
             "total_ms": (done - started) * 1000}
+
+
+def _p90(values: List[float]) -> float:
+    return values[min(len(values) - 1, int(0.9 * len(values)))]
 
 
 async def run(args) -> int:
@@ -122,14 +141,15 @@ async def run(args) -> int:
                 print(f"  {sort or 'default'} {cache}: failed ({e})")
 
     print(f"{args.provider} {args.model}, {args.rounds} rounds, {args.context} tokens of context")
-    print("sort         cache  first p50  first p90   total p50")
+    print("sort         cache  first p50  first p90  piece p50  piece p90   total p50")
     for sort, cache in combos:
         firsts = sorted(r["first_ms"] for r in rows[(sort, cache)])
+        pieces = sorted(r["piece_ms"] for r in rows[(sort, cache)])
         totals = sorted(r["total_ms"] for r in rows[(sort, cache)])
         if not firsts:
             continue
-        p90 = firsts[min(len(firsts) - 1, int(0.9 * len(firsts)))]
-        print(f"{sort or 'default':<12} {cache:<5} {statistics.median(firsts):>9.0f}  {p90:>9.0f}  "
+        print(f"{sort or 'default':<12} {cache:<5} {statistics.median(firsts):>9.0f}  "
+              f"{_p90(firsts):>9.0f}  {statistics.median(pieces):>9.0f}  {_p90(pieces):>9.0f}  "
               f"{statistics.median(totals):>10.0f}")
     await close_sessions()
     return 0
