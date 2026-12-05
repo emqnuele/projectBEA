@@ -4,7 +4,8 @@ faster-whisper has no Metal backend, so on a Mac it runs on the CPU. The same
 whisper weights on the GPU, measured on an M5 on 2026-12-05 (12 italian
 clips, 2 rounds, `tools/stt_latency.py`): `small` took 1567 ms p50 through
 faster-whisper and 150 ms through MLX; `large-v3-turbo` 551 ms, with no
-mistake a listener would notice in italian or english.
+mistake a listener would notice in italian or english. MLX has no beam search,
+so a small model on it hears a little worse than on the CPU: see `AUTO_MODELS`.
 
 This is a device of local whisper, not another transcriber: the model the
 config names, the language memory, the probe at startup and the fall back to
@@ -36,6 +37,12 @@ REPOS = {
     "large-v3-turbo": "mlx-community/whisper-large-v3-turbo",
 }
 
+# what `auto` moves to the gpu: mlx decodes greedily, where faster-whisper
+# searches five beams, and only these were measured to hear at least as well
+# there as `small` on the cpu (2026-12-05, 19 clips: cer 0.01 and 0.00 against
+# 0.02). `small` on the gpu heard "boh, non lo so" as "buon appetito!" twice
+AUTO_MODELS = frozenset({"medium", "large-v3-turbo"})
+
 # under this, what the voice filter left is not speech worth a decode
 MIN_SPEECH_SAMPLES = SAMPLE_RATE // 10
 
@@ -49,11 +56,14 @@ def available() -> bool:
     """Whether MLX whisper can run here: an Apple Silicon Mac, with it installed."""
     if not apple_silicon():
         return False
+    import importlib.util
+
+    # looked up, not imported: importing takes 1.5 s, and a broken install is
+    # still caught where the model loads, which falls back to the cpu
     try:
-        import mlx_whisper  # noqa: F401
-    except Exception:
+        return all(importlib.util.find_spec(name) is not None for name in ("mlx", "mlx_whisper"))
+    except (ImportError, ValueError):
         return False
-    return True
 
 
 def repo_for(model: str) -> Optional[str]:

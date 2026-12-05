@@ -6,10 +6,11 @@ to change. This turns them into that sentence, and nothing here measures
 anything itself.
 
 A stage is called slow past `SLOW_MS`. Each limit is what a faster choice
-measured on 2026-12-05 does comfortably (docs/performance.md): whisper on an
-Apple GPU heard a turn in 213-581 ms, Edge with its socket opened ahead made
-its first sound in 192-221 ms, and the quickest OpenRouter model tried started
-its line in 576-708 ms. Past these, there is a known way to be faster.
+measured on 2026-12-05 does comfortably (docs/performance.md): whisper
+large-v3-turbo on an Apple GPU heard a turn in 577-582 ms, Edge with its
+socket opened ahead made its first sound in 192-264 ms, and the quickest
+OpenRouter model tried started its line in 576-708 ms. Past these, there is a
+known way to be faster.
 """
 
 import statistics
@@ -17,11 +18,12 @@ from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Optional
 
 from src.core.skills.voice.latency import MIND, STT, TTS, VoiceTurn
+from src.modules.STT import mlx_engine
 
 # how many of the latest turns are read: a call's worth, not the whole day
 WINDOW = 20
 
-SLOW_MS = {STT: 500, MIND: 1000, TTS: 500}
+SLOW_MS = {STT: 700, MIND: 1000, TTS: 500}
 
 LABELS = {
     "heard": "end of turn",
@@ -53,8 +55,12 @@ class Engine:
 def _hearing(engine: Engine, ms: int) -> str:
     if engine.stt_provider == "faster_whisper":
         if engine.stt_device == "cpu" and engine.gpu_whisper_here:
-            return ("Local whisper is running on the CPU. This Mac's GPU runs the same model "
-                    "several times faster: set Device to Auto or Apple GPU in Settings → Engine.")
+            if engine.stt_model in mlx_engine.AUTO_MODELS:
+                return ("Local whisper is running on the CPU. This Mac's GPU runs the same model "
+                        "several times faster: set Device to Auto or Apple GPU in Settings → Engine.")
+            return (f"Local whisper {engine.stt_model} takes {ms} ms on the CPU. On this Mac's GPU, "
+                    "large-v3-turbo hears a turn in about 0.6 s with fewer mistakes: pick it as the "
+                    "model in Settings → Engine, with Device on Auto.")
         if engine.stt_device == "cpu":
             return (f"Local whisper {engine.stt_model} takes {ms} ms on this CPU. A smaller model "
                     "(base) or a GPU hears faster.")

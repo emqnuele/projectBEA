@@ -216,7 +216,7 @@ def _resolve_device(config: BrainConfig, model: Optional[str] = None) -> tuple:
         if _cuda_count() > 0:
             device = "cuda"
         # a precision someone chose is a ctranslate2 precision: it keeps the cpu
-        elif want_compute == "auto" and _mlx_runs(model):
+        elif want_compute == "auto" and model in mlx_engine.AUTO_MODELS and _mlx_runs(model):
             device = "mlx"
         else:
             device = "cpu"

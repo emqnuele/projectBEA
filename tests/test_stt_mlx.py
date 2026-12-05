@@ -48,10 +48,23 @@ def gpu(monkeypatch):
 
 
 def test_auto_means_the_gpu_when_the_mac_has_one(tmp_path, monkeypatch, gpu):
-    stt = FasterWhisperSTT(config(tmp_path, monkeypatch, stt_model="small"))
+    stt = FasterWhisperSTT(config(tmp_path, monkeypatch, stt_model="large-v3-turbo"))
 
     assert (stt.device, stt.compute_type) == ("mlx", "float16")
-    assert gpu[0] == {"model": "small", "download_root": "data/models/whisper"}
+    assert gpu[0] == {"model": "large-v3-turbo", "download_root": "data/models/whisper"}
+
+
+def test_auto_leaves_a_model_that_hears_worse_on_the_gpu_on_the_cpu(tmp_path, monkeypatch, gpu):
+    """No beam search there: small on the gpu misheard what small on the cpu did not."""
+    for model in ("tiny", "base", "small"):
+        settings = config(tmp_path, monkeypatch, stt_model=model)
+        assert stt_module._resolve_device(settings)[0] == "cpu", model
+
+
+def test_the_gpu_asked_for_by_hand_runs_a_small_model_too(tmp_path, monkeypatch, gpu):
+    settings = config(tmp_path, monkeypatch, stt_model="small", faster_whisper_device="mlx")
+
+    assert stt_module._resolve_device(settings) == ("mlx", "float16")
 
 
 def test_the_model_asked_for_is_the_one_the_gpu_runs(tmp_path, monkeypatch, gpu):
@@ -109,7 +122,8 @@ def test_perf_off_never_picks_the_gpu(tmp_path, monkeypatch, gpu):
 
 
 def test_a_turn_on_the_gpu_is_heard_like_one_on_the_cpu(tmp_path, monkeypatch, gpu):
-    stt = FasterWhisperSTT(config(tmp_path, monkeypatch, stt_language="it"))
+    stt = FasterWhisperSTT(config(tmp_path, monkeypatch, stt_language="it",
+                                  faster_whisper_device="mlx"))
     clip = tmp_path / "turn.wav"
     with wave.open(str(clip), "wb") as w:
         w.setnchannels(1)
@@ -136,7 +150,7 @@ def test_a_gpu_that_will_not_build_falls_back_to_the_cpu(tmp_path, monkeypatch, 
             return [], None
 
     monkeypatch.setattr(faster_whisper, "WhisperModel", FakeModel)
-    stt = FasterWhisperSTT(config(tmp_path, monkeypatch))
+    stt = FasterWhisperSTT(config(tmp_path, monkeypatch, stt_model="large-v3-turbo"))
 
     assert stt.model is not None and stt.device == "cpu"
 

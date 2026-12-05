@@ -33,10 +33,18 @@ def test_a_fast_call_names_nothing_slow():
     assert [s["stage"] for s in said["stages"]] == list(FAST)
 
 
-def test_whisper_on_the_cpu_of_a_mac_that_has_a_gpu_says_where_to_switch():
+def test_small_whisper_on_the_cpu_of_a_mac_with_a_gpu_is_told_the_model_that_hears_better_there():
     said = summary([turn(**{**FAST, "stt": 1150})], WHISPER_ON_CPU)
 
     assert [s["stage"] for s in said["slow"]] == ["stt"]
+    assert "large-v3-turbo" in said["slow"][0]["advice"]
+
+
+def test_a_model_the_gpu_hears_as_well_is_told_to_move_there():
+    engine = Engine(stt_provider="faster_whisper", stt_model="large-v3-turbo", stt_device="cpu",
+                    gpu_whisper_here=True)
+    said = summary([turn(**{**FAST, "stt": 2400})], engine)
+
     assert "Apple GPU" in said["slow"][0]["advice"]
 
 
@@ -99,7 +107,7 @@ def test_the_home_screen_gets_the_calls_speed(monkeypatch):
 
     assert speed["turns"] == 1
     assert [s["stage"] for s in speed["slow"]] == ["stt"]
-    assert "Apple GPU" in speed["slow"][0]["advice"]
+    assert "large-v3-turbo" in speed["slow"][0]["advice"]
 
 
 def test_no_call_skill_is_no_call_speed():
