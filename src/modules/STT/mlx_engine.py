@@ -14,6 +14,7 @@ that answers `transcribe` the way faster-whisper's `WhisperModel` does.
 """
 
 import functools
+import importlib
 import platform
 import sys
 import threading
@@ -97,12 +98,13 @@ class MlxWhisperModel:
     """One whisper model on the GPU, answering like faster-whisper's `WhisperModel`."""
 
     def __init__(self, model: str, download_root: Optional[str] = None):
-        import mlx.core as mx
-        from mlx_whisper.load_models import load_model
+        # by name: mlx installs only on apple silicon, where the other platforms' type check cannot see it
+        mx = importlib.import_module("mlx.core")
+        load_models = importlib.import_module("mlx_whisper.load_models")
 
         self.path = download(model, download_root or "")
         # loaded now, so the first person to speak does not wait for the gpu
-        load_model(self.path, dtype=mx.float16)
+        load_models.load_model(self.path, dtype=mx.float16)
         # one transcription at a time, as the CPU engine runs with one worker
         self._lock = threading.Lock()
 
@@ -116,7 +118,7 @@ class MlxWhisperModel:
             samples = _speech_only(samples)
             if len(samples) < MIN_SPEECH_SAMPLES:
                 return [], Info(language=language or "")
-        import mlx_whisper
+        mlx_whisper = importlib.import_module("mlx_whisper")
 
         with self._lock:
             result = mlx_whisper.transcribe(
