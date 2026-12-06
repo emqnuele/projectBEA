@@ -27,6 +27,13 @@ Design decisions worth knowing before changing anything:
   category the engine publishes and the Activity page one filter each; a
   category missing from either is invisible rather than obvious, so
   `test/flux.test.js` checks both against the list in `src/core/events.py`.
+- **Pages load on demand, motion stays off the main thread.** `App.jsx` splits
+  every page into its own chunk (the shell shows a skeleton while one arrives),
+  and `vite.config.js` keeps react and framer in their own vendor chunks so an
+  update does not re-download them. Looping icon states are CSS keyframes on
+  `transform`/`opacity`, `CountUp` writes to its text node instead of
+  re-rendering, and `MotionConfig reducedMotion="user"` makes framer honour the
+  same `prefers-reduced-motion` the stylesheet already does.
 - **One connection.** `BrainProvider` opens a single `EventSource` and polls the
   two snapshot endpoints in one place. Pages never fetch status themselves. Live
   `talk` messages from the same stream reach the companion through

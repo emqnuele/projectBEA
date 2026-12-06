@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { WifiOff } from 'lucide-react';
@@ -7,6 +7,7 @@ import { TopBar } from '../components/TopBar';
 import { CommandPalette } from '../components/CommandPalette';
 import { useBrain } from '../state/BrainProvider';
 import { cn } from '../lib/cn';
+import { Skeleton } from '../components/ui/feedback';
 
 export default function AppShell() {
     const [menuOpen, setMenuOpen] = useState(false);
@@ -73,18 +74,30 @@ export default function AppShell() {
                         <motion.div
                             key={sectionKey}
                             initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            exit={{ opacity: 0, y: -6 }}
-                            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                            animate={{ opacity: 1, y: 0, transition: { duration: 0.26, ease: [0.16, 1, 0.3, 1] } }}
+                            exit={{ opacity: 0, transition: { duration: 0.09, ease: 'easeIn' } }}
                             className="h-full"
                         >
-                            <Outlet />
+                            {/* a page is its own chunk: show its shape while it arrives */}
+                            <Suspense fallback={<PageLoading />}>
+                                <Outlet />
+                            </Suspense>
                         </motion.div>
                     </AnimatePresence>
                 </main>
             </div>
 
             <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+        </div>
+    );
+}
+
+function PageLoading() {
+    return (
+        <div className="grid h-full auto-rows-min grid-cols-1 gap-2.5 md:grid-cols-6 xl:grid-cols-12" aria-busy="true">
+            <Skeleton className="h-48 md:col-span-6 xl:col-span-5 xl:row-span-2 xl:h-auto" />
+            <Skeleton className="h-28 md:col-span-3 xl:col-span-7" />
+            <Skeleton className="h-28 md:col-span-3 xl:col-span-7" />
         </div>
     );
 }

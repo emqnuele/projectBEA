@@ -34,8 +34,8 @@ export const Button = forwardRef(function Button(
             disabled={disabled || loading}
             style={TINT[variant]}
             className={cn(
-                'inline-flex shrink-0 select-none items-center justify-center font-semibold transition-all duration-150',
-                'disabled:pointer-events-none disabled:opacity-40 active:scale-[0.98]',
+                'inline-flex shrink-0 select-none items-center justify-center font-semibold transition-[background-color,border-color,color,opacity,transform,filter] duration-150 ease-out',
+                'disabled:pointer-events-none disabled:opacity-40 hover:-translate-y-px active:translate-y-0 active:scale-[0.97]',
                 VARIANTS[variant], SIZES[size], className,
             )}
             {...props}
@@ -58,7 +58,7 @@ export const IconButton = forwardRef(function IconButton(
             aria-label={label}
             style={TINT[variant]}
             className={cn(
-                'inline-grid shrink-0 place-items-center transition-all duration-150',
+                'inline-grid shrink-0 place-items-center transition-[background-color,border-color,color,opacity,transform,filter] duration-150 ease-out',
                 'disabled:pointer-events-none disabled:opacity-40 active:scale-95',
                 VARIANTS[variant], box, className,
             )}

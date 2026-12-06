@@ -1,17 +1,17 @@
-import React from 'react';
+import React, { lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import AppShell from './layouts/AppShell';
 import BootPage from './pages/BootPage';
-import HomePage from './pages/HomePage';
-import CompanionPage from './pages/CompanionPage';
-import ConversationPage from './pages/ConversationPage';
-import PlanPage from './pages/PlanPage';
-import ActivityPage from './pages/ActivityPage';
-import MemoryPage from './pages/MemoryPage';
-import SkillsPage from './pages/SkillsPage';
-import SettingsPage from './pages/SettingsPage';
-import MaintenancePage from './pages/MaintenancePage';
-import OnboardingPage from './pages/OnboardingPage';
+const HomePage = lazy(() => import('./pages/HomePage'));
+const CompanionPage = lazy(() => import('./pages/CompanionPage'));
+const ConversationPage = lazy(() => import('./pages/ConversationPage'));
+const PlanPage = lazy(() => import('./pages/PlanPage'));
+const ActivityPage = lazy(() => import('./pages/ActivityPage'));
+const MemoryPage = lazy(() => import('./pages/MemoryPage'));
+const SkillsPage = lazy(() => import('./pages/SkillsPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 
 export default function App() {
     return (

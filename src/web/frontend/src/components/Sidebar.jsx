@@ -173,7 +173,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                 onClick={onCloseMobile}
                                 title={rail ? item.label : undefined}
                                 className={({ isActive }) => cn(
-                                    'group relative flex items-center rounded-b2 py-2 text-[13px] font-medium transition-colors',
+                                    'group relative flex items-center rounded-b2 py-2 text-[13px] font-medium transition-[color,background-color,transform] active:scale-[0.985]',
                                     rail ? 'justify-center px-0' : 'gap-3 px-2.5',
                                     isActive ? 'text-text' : 'text-dim hover:bg-fill-2 hover:text-text',
                                 )}
@@ -187,7 +187,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                                 className="absolute inset-0 rounded-b2 border border-line bg-fill-3"
                                             />
                                         )}
-                                        <span className="relative shrink-0"><item.icon size={17} /></span>
+                                        <span className="relative shrink-0 transition-transform duration-200 ease-out group-hover:scale-110"><item.icon size={17} /></span>
                                         {!rail && <span className="relative truncate">{item.label}</span>}
                                         {isActive && !rail && (
                                             <span

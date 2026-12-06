@@ -78,34 +78,42 @@ export function DitherField() {
             accent = mix(light, hue, document.documentElement.dataset.theme === 'light' ? 0.1 : 0.16);
         };
 
+        // the three tones as one 32-bit word each, so a pixel is one store, not four
+        // (little-endian: every browser that runs this is)
+        const pack = ([r, g, b]) => (255 << 24) | (b << 16) | (g << 8) | r;
+        let pixels = null;
+
         const draw = (time) => {
+            if (!pixels || pixels.length !== width * height) pixels = new Uint32Array(image.data.buffer);
             const t = time / 22000;
-            const data = image.data;
             // two slow centres, so the field never reads as a static gradient
             const ax = 0.28 + Math.sin(t * 1.7) * 0.22;
             const ay = 0.22 + Math.cos(t * 1.3) * 0.18;
             const bx = 0.78 + Math.cos(t * 1.1) * 0.18;
             const by = 0.82 + Math.sin(t * 0.9) * 0.16;
+            const darkWord = pack(dark);
+            const lightWord = pack(light);
+            const accentWord = pack(accent);
 
             for (let y = 0; y < height; y++) {
                 const ny = y / height;
+                const dya = (ny - ay) * 1.35;
+                const dyb = (ny - by) * 1.35;
+                const dya2 = dya * dya;
+                const dyb2 = dyb * dyb;
+                const row = (y & 7) * 8;
+                const base = y * width;
                 for (let x = 0; x < width; x++) {
                     const nx = x / width;
-                    const da = Math.hypot(nx - ax, (ny - ay) * 1.35);
-                    const db = Math.hypot(nx - bx, (ny - by) * 1.35);
+                    const dxa = nx - ax;
+                    const dxb = nx - bx;
                     // inverse-square-ish falloff keeps the centres soft and the field dark
-                    let value = 0.62 / (1 + da * 5.2) + 0.44 / (1 + db * 6.4);
-                    value = Math.min(1, value);
+                    let value = 0.62 / (1 + Math.sqrt(dxa * dxa + dya2) * 5.2)
+                        + 0.44 / (1 + Math.sqrt(dxb * dxb + dyb2) * 6.4);
+                    if (value > 1) value = 1;
 
-                    const threshold = BAYER[(y & 7) * 8 + (x & 7)];
-                    const level = value * 1.9 - threshold;
-                    const tone = level > 0.62 ? accent : level > 0.14 ? light : dark;
-
-                    const index = (y * width + x) * 4;
-                    data[index] = tone[0];
-                    data[index + 1] = tone[1];
-                    data[index + 2] = tone[2];
-                    data[index + 3] = 255;
+                    const level = value * 1.9 - BAYER[row + (x & 7)];
+                    pixels[base + x] = level > 0.62 ? accentWord : level > 0.14 ? lightWord : darkWord;
                 }
             }
             context.putImageData(image, 0, 0);
@@ -120,11 +128,12 @@ export function DitherField() {
         };
 
         resize();
+        pixels = null;
         readTones();
         draw(0);
         if (!reduced) frame = requestAnimationFrame(loop);
 
-        const onResize = () => { resize(); draw(performance.now()); };
+        const onResize = () => { resize(); pixels = null; draw(performance.now()); };
         window.addEventListener('resize', onResize);
 
         // the accent is written onto the root's style attribute, and so are the
