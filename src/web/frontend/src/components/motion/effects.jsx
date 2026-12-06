@@ -11,6 +11,8 @@ export function CountUp({ value = 0, format = (n) => Math.round(n), duration = 0
     // where the last run ended, so the next one starts from what is on screen
     const shown = useRef(value);
     const formatRef = useRef(format);
+    // react never rewrites this text: only the effect does, so a new value cannot flash before it counts
+    const first = useRef(format(value));
     formatRef.current = format;
 
     useEffect(() => {
@@ -29,7 +31,7 @@ export function CountUp({ value = 0, format = (n) => Math.round(n), duration = 0
         return () => controls.stop();
     }, [value, duration]);
 
-    return <span ref={node} className={cn('tnum', className)}>{format(value)}</span>;
+    return <span ref={node} className={cn('tnum', className)}>{first.current}</span>;
 }
 
 /** Characters arriving one after another. Used once, on the way in. */
