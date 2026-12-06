@@ -12,6 +12,16 @@ export default defineConfig({
   build: {
     assetsInlineLimit: inlinable,
     rollupOptions: {
+      output: {
+        // the libraries change far less often than the pages: split, so an update
+        // re-downloads her code and not react, the router and framer along with it
+        manualChunks: (id) => {
+          if (!id.includes('node_modules')) return undefined
+          if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(id)) return 'react'
+          if (/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(id)) return 'motion'
+          return undefined
+        },
+      },
       // two entry points, not one app with a route: the OBS browser source runs
       // for a whole stream and must not carry React, the router or the dashboard
       input: {

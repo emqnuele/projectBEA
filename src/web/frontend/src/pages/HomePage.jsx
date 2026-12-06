@@ -61,7 +61,12 @@ export default function HomePage() {
     return (
         <div className="h-full overflow-y-auto pb-2 pr-0.5">
             <MeetHerBanner />
-            <div className="grid auto-rows-min grid-cols-1 gap-2.5 md:grid-cols-6 xl:grid-cols-12">
+            <motion.div
+                variants={TILES}
+                initial="hidden"
+                animate="show"
+                className="grid auto-rows-min grid-cols-1 gap-2.5 md:grid-cols-6 xl:grid-cols-12"
+            >
 
                 {/* --- the hero: is she alive, and what is she doing --- */}
                 <Tile className="md:col-span-6 xl:col-span-5 xl:row-span-2">
@@ -211,7 +216,7 @@ export default function HomePage() {
                             {feed.map((event) => {
                                 const flux = fluxOf(event);
                                 return (
-                                    <li key={event.id} className="flex items-start gap-3 py-2">
+                                    <li key={event.id} className="rise flex items-start gap-3 py-2">
                                         <span className="tnum shrink-0 pt-px font-mono text-[10px] text-faint">
                                             {clockTime(event.timestamp)}
                                         </span>
@@ -323,7 +328,7 @@ export default function HomePage() {
                         ))}
                     </div>
                 </Tile>
-            </div>
+            </motion.div>
             <StarNudge />
         </div>
     );
@@ -359,6 +364,13 @@ function HeroBody() {
     );
 }
 
+// the grid starts the tiles one after another instead of all at once
+const TILES = { show: { transition: { staggerChildren: 0.045 } } };
+const TILE = {
+    hidden: { opacity: 0, y: 10 },
+    show: { opacity: 1, y: 0, transition: { duration: 0.34, ease: [0.16, 1, 0.3, 1] } },
+};
+
 function Tile({ title, hint, to, icon: Icon, children, className, bodyClassName }) {
     const head = (title || Icon) && (
         <div className="mb-3.5 flex items-center gap-2.5">
@@ -379,17 +391,12 @@ function Tile({ title, hint, to, icon: Icon, children, className, bodyClassName 
     );
 
     return (
-        <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
-            className={className}
-        >
+        <motion.div variants={TILE} className={className}>
             <Glass
                 quiet
                 className={cn(
-                    'group flex h-full flex-col transition-colors duration-200',
-                    to && 'hover:border-line-strong hover:bg-fill-2',
+                    'group flex h-full flex-col',
+                    to && 'tile-link hover:border-line-strong hover:bg-fill-2',
                 )}
             >
                 {to

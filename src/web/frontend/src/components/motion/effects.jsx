@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { animate, motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { cn } from '../../lib/cn';
 
@@ -7,23 +7,29 @@ const reduced = () =>
 
 /** A number that travels to its new value instead of jumping. */
 export function CountUp({ value = 0, format = (n) => Math.round(n), duration = 0.7, className }) {
-    const motionValue = useMotionValue(value);
-    const [display, setDisplay] = useState(() => format(value));
+    const node = useRef(null);
+    // where the last run ended, so the next one starts from what is on screen
+    const shown = useRef(value);
+    const formatRef = useRef(format);
+    formatRef.current = format;
 
     useEffect(() => {
+        const write = (n) => { if (node.current) node.current.textContent = String(formatRef.current(n)); };
         if (reduced()) {
-            setDisplay(format(value));
+            shown.current = value;
+            write(value);
             return undefined;
         }
-        const controls = animate(motionValue, value, {
+        // frames go straight to the text node: counting must not re-render the tile around it
+        const controls = animate(shown.current, value, {
             duration,
             ease: [0.16, 1, 0.3, 1],
-            onUpdate: (latest) => setDisplay(format(latest)),
+            onUpdate: (latest) => { shown.current = latest; write(latest); },
         });
         return () => controls.stop();
-    }, [value, duration, format, motionValue]);
+    }, [value, duration]);
 
-    return <span className={cn('tnum', className)}>{display}</span>;
+    return <span ref={node} className={cn('tnum', className)}>{format(value)}</span>;
 }
 
 /** Characters arriving one after another. Used once, on the way in. */
@@ -77,23 +83,14 @@ export function Magnetic({ children, strength = 0.28, className }) {
 /**
  * A lucide icon that reacts instead of sitting still: `spin` while something is
  * running, `pulse` while she is live, `bounce` on the way in.
+ * These are css keyframes on transform and opacity, so they run on the
+ * compositor and keep going while the main thread is busy.
  */
 export function AnimatedIcon({ icon: Icon, state = 'idle', size = 16, className, strokeWidth = 2 }) {
-    const animations = {
-        idle: {},
-        spin: { rotate: 360, transition: { duration: 1.1, repeat: Infinity, ease: 'linear' } },
-        pulse: { scale: [1, 1.16, 1], opacity: [0.75, 1, 0.75], transition: { duration: 1.6, repeat: Infinity, ease: 'easeInOut' } },
-        bounce: { y: [0, -2, 0], transition: { duration: 1.4, repeat: Infinity, ease: 'easeInOut' } },
-        breathe: { opacity: [0.5, 1, 0.5], transition: { duration: 2.6, repeat: Infinity, ease: 'easeInOut' } },
-    };
-
     return (
-        <motion.span
-            className={cn('inline-grid place-items-center', className)}
-            animate={animations[state] || animations.idle}
-        >
+        <span className={cn('inline-grid place-items-center', state !== 'idle' && `icon-${state}`, className)}>
             <Icon size={size} strokeWidth={strokeWidth} />
-        </motion.span>
+        </span>
     );
 }
 

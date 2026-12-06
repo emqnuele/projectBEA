@@ -171,6 +171,17 @@ body {
   overscroll-behavior: none;
 }
 
+/* no one-word last lines on a heading, no orphan on a sentence */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
 h1,
 h2,
 h3,
@@ -338,6 +349,26 @@ textarea.bare:focus-visible {
       );
   }
 
+  /* a tile that goes somewhere lifts a hair toward you, on the compositor only */
+  .tile-link {
+    transition:
+      transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 0.2s ease-out,
+      border-color 0.2s ease-out,
+      background-color 0.2s ease-out;
+  }
+
+  .tile-link:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 6px 18px rgb(0 0 0 / calc(0.22 * var(--lg-depth))),
+      inset 0 1px 0 rgb(255 255 255 / calc(0.5 * var(--lg-light)));
+  }
+
+  .tile-link:active {
+    transform: translateY(0) scale(0.995);
+  }
+
   /* cheaper surface for the many small tiles: frost only, no SVG cost */
   .glass-quiet {
     position: relative;
@@ -432,6 +463,65 @@ textarea.bare:focus-visible {
   width: 33%;
   background: linear-gradient(90deg, transparent, var(--glass-tint-raised), transparent);
   animation: bea-sweep 1.4s ease-in-out infinite;
+}
+
+@keyframes bea-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes bea-icon-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+}
+
+@keyframes bea-icon-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes bea-icon-breathe {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.icon-spin {
+  animation: bea-spin 1.1s linear infinite;
+}
+
+.icon-pulse {
+  animation: bea-icon-pulse 1.6s ease-in-out infinite;
+}
+
+.icon-bounce {
+  animation: bea-icon-bounce 1.4s ease-in-out infinite;
+}
+
+.icon-breathe {
+  animation: bea-icon-breathe 2.6s ease-in-out infinite;
+}
+
+/* the sweep only ever moves a layer: tell the browser so it is promoted once */
+.shimmer::after {
+  will-change: transform;
 }
 
 @media (prefers-reduced-motion: reduce) {
