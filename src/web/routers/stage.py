@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, StreamingResponse
 
 from src.core.brain import AIVtuberBrain
-from src.core.stage import base_clips, clip_files, clip_path, public_config
+from src.core.stage import base_clips, clip_files, clip_path, model_id, public_config
 from src.modules.avatar import stage_files
 from src.utils import aio
 from src.web.deps import frontend_path, get_brain
@@ -18,6 +18,8 @@ from src.web.security.middleware import still_authorized
 router = APIRouter(tags=["stage"])
 
 KEEPALIVE_S = 15.0
+# the page names the model by `model_id`, which changes with the file: that url never goes stale
+IMMUTABLE = "private, max-age=31536000, immutable"
 
 
 def _avatar_files(config) -> Dict[str, Path]:
@@ -41,11 +43,12 @@ def stage_config(brain: AIVtuberBrain = Depends(get_brain)):
 
 
 @router.get("/stage/model")
-def stage_model(brain: AIVtuberBrain = Depends(get_brain)):
+def stage_model(v: str = "", brain: AIVtuberBrain = Depends(get_brain)):
     """The .vrm the browser source draws.
 
     Served by the engine rather than by a path in the page, so the model can
     live anywhere on the machine without the browser needing file access.
+    Asked for under its current `model_id`, the browser may keep it.
     """
     raw = (getattr(brain.config, "stage", {}) or {}).get("model_path")
     if not raw:
@@ -53,7 +56,9 @@ def stage_model(brain: AIVtuberBrain = Depends(get_brain)):
     path = Path(raw).resolve()
     if not stage_files.is_model(path):
         raise HTTPException(status_code=404, detail="Configured, but not a .vrm on disk")
-    return FileResponse(path, media_type="model/gltf-binary")
+    # any other `v` is a page that has not caught up yet: what it gets must not outlive the answer
+    headers = {"Cache-Control": IMMUTABLE} if v and v == model_id(raw) else None
+    return FileResponse(path, media_type="model/gltf-binary", headers=headers)
 
 
 @router.get("/stage/clips")

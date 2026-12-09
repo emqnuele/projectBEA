@@ -105,7 +105,8 @@ save brings one, and is refused when that key comes from the environment.
 Every answer carries a Content-Security-Policy (own scripts only, framed only by
 itself), `nosniff`, `Referrer-Policy: no-referrer`, a Permissions-Policy that
 allows the microphone to this origin alone, and HSTS when the public URL is
-`https`. API answers are `Cache-Control: no-store`. An unexpected failure is
+`https`. API answers are `Cache-Control: no-store`, except the stage model asked
+for under its current id (below). An unexpected failure is
 `500` with `{"detail": "Internal error", "id": "..."}`; the id is in the log.
 There are no generated API docs (`/docs`, `/redoc`, `/openapi.json`).
 
@@ -1007,6 +1008,10 @@ the companion screen can draw. Never a key, a token or a password.
 #### `GET /stage/model`
 The configured `.vrm`. `404` when none is set, or when what it names is not a
 `.vrm` on disk. `GET /stage/preview` likewise serves only real images and clips.
+Asked for as `?v=<model_id>` with the id `/stage/config` gives, the answer is
+`Cache-Control: private, max-age=31536000, immutable`: the id changes with the
+file, so the browser downloads the model once instead of on every page load.
+Any other `v`, or none, is `no-store`.
 
 #### `GET /stage/clips` · `GET /stage/clips/{name}`
 The clips installed, as `[{"name": "idle_loop", "role": "base"}, {"name": "wave", "role": "gesture"}]`,

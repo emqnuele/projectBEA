@@ -22,15 +22,17 @@ QUEUE_LIMIT = 200
 TRANSIENT = frozenset({"envelope", "perform", "mouth_segment", "mouth_sync"})
 
 
-def _model_id(raw: str) -> str:
+def model_id(raw: str) -> str:
     """Changes whenever the model does, without telling the page a path."""
     if not raw:
         return ""
     path = Path(raw)
     try:
-        return f"{path.name}:{int(path.stat().st_mtime)}"
+        stat = path.stat()
     except OSError:
         return path.name
+    # the browser keeps the file under this id for good: whole seconds would miss a quick re-save
+    return f"{path.name}:{stat.st_mtime_ns}:{stat.st_size}"
 
 
 def clips_dir(config) -> Path:
@@ -123,7 +125,7 @@ def public_config(config) -> Dict[str, Any]:
         "face_blend_blink": stage.get("face_blend_blink", True),
         "mouth_under_emotion": stage.get("mouth_under_emotion", 1.0),
         "has_model": bool(stage.get("model_path")),
-        "model_id": _model_id(stage.get("model_path") or ""),
+        "model_id": model_id(stage.get("model_path") or ""),
         "typing_delay": config.typing_delay,
         "text_line_width": config.text_line_width,
         "text_lines": config.text_lines,

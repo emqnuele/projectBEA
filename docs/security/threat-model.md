@@ -594,7 +594,7 @@ X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
 Permissions-Policy: microphone=(self), camera=(), geolocation=(), payment=(), usb=()
 Cross-Origin-Opener-Policy: same-origin
-Cache-Control: no-store            (API responses)
+Cache-Control: no-store            (API responses; the model under its current id is immutable)
 Strict-Transport-Security: max-age=31536000    (https public_url only)
 ```
 
