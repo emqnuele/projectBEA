@@ -95,3 +95,30 @@ body {
     transform-origin: 50% 100%;
     will-change: transform;
 }
+
+/* the model is still on its way: a 20 MB file over a slow link is a long blank otherwise */
+.loading {
+    position: absolute;
+    z-index: 2;
+    top: 50%;
+    left: 50%;
+    width: 36px;
+    height: 36px;
+    margin: -18px 0 0 -18px;
+    border: 3px solid rgba(255, 255, 255, 0.18);
+    border-top-color: rgba(255, 255, 255, 0.85);
+    border-radius: 50%;
+    animation: stage-spin 0.9s linear infinite;
+}
+
+@keyframes stage-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .loading {
+        animation-duration: 2.4s;
+    }
+}

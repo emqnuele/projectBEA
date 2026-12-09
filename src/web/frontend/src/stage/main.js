@@ -53,13 +53,31 @@ function modelUrl(id) {
     return `/stage/model?v=${encodeURIComponent(id || '')}`;
 }
 
+// a browser source is composited on stream, so only the dashboard's own frames show it
+const showsLoading = quiet || preview || view === 'companion';
+
+async function loadAvatar(options) {
+    const spinner = showsLoading ? document.createElement('div') : null;
+    if (spinner) {
+        spinner.className = 'loading';
+        spinner.setAttribute('role', 'status');
+        spinner.setAttribute('aria-label', 'Loading the model');
+        root.appendChild(spinner);
+    }
+    try {
+        const { createAvatar } = await import('./avatar.js');
+        return await createAvatar(root, options);
+    } finally {
+        spinner?.remove();
+    }
+}
+
 let avatar = null;
 if (preview) {
     try {
-        const { createAvatar } = await import('./avatar.js');
         const url = preview === 'active' ? modelUrl(config.model_id)
             : `/stage/library/models/${encodeURIComponent(preview)}/file`;
-        avatar = await createAvatar(root, { ...config, model_url: url });
+        avatar = await loadAvatar({ ...config, model_url: url });
     } catch (error) {
         console.error('[stage] the preview did not start', error);
         warn(`Preview: ${error.message}`);
@@ -69,8 +87,7 @@ if (preview) {
     avatar = createPngTuber(root, config);
 } else if (body === 'model') {
     try {
-        const { createAvatar } = await import('./avatar.js');
-        avatar = await createAvatar(root, {
+        avatar = await loadAvatar({
             ...config, model_url: modelUrl(config.model_id), fit_width: view === 'companion',
         });
     } catch (error) {
