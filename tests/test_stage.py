@@ -296,6 +296,55 @@ def test_asking_for_a_model_that_is_not_configured_says_so(client):
     assert "configured" in response.json()["detail"].lower()
 
 
+def _model_on_disk(stub, tmp_path):
+    model = tmp_path / "bea.vrm"
+    model.write_bytes(b"glTF" + bytes(12))
+    stub.config.stage = {**stub.config.stage, "model_path": str(model)}
+    return model
+
+
+def test_the_model_asked_for_under_its_id_is_kept_by_the_browser(client, tmp_path):
+    """Twenty megabytes over a slow link, every time the page loads, is what this stops."""
+    from src.core.stage import public_config
+
+    api, stub = client
+    _model_on_disk(stub, tmp_path)
+    current = public_config(stub.config)["model_id"]
+
+    response = api.get("/stage/model", params={"v": current})
+
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "private, max-age=31536000, immutable"
+
+
+@pytest.mark.parametrize("v", [None, "", "bea.vrm:0:0"])
+def test_the_model_asked_for_without_its_current_id_is_never_kept(client, tmp_path, v):
+    api, stub = client
+    _model_on_disk(stub, tmp_path)
+
+    response = api.get("/stage/model", params={} if v is None else {"v": v})
+
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_a_model_saved_again_in_the_same_second_gets_a_new_id(tmp_path):
+    """The browser keeps the file under its id for good, so the id cannot miss a re-save."""
+    import os
+
+    from src.core.stage import model_id
+
+    model = tmp_path / "bea.vrm"
+    model.write_bytes(b"glTF" + bytes(12))
+    os.utime(model, (1_000_000, 1_000_000))
+    before = model_id(str(model))
+
+    model.write_bytes(b"glTF" + bytes(64))
+    os.utime(model, (1_000_000, 1_000_000))
+
+    assert model_id(str(model)) != before
+
+
 def test_a_configured_model_that_is_not_on_disk_does_not_name_the_path(client, tmp_path):
     api, stub = client
     missing = tmp_path / "bea.vrm"
