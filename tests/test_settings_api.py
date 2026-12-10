@@ -197,7 +197,7 @@ FRONTEND = ROOT / "src/web/frontend/src"
 
 
 def _block(path: Path, pattern: str) -> str:
-    found = re.search(pattern, path.read_text(), re.S)
+    found = re.search(pattern, path.read_text(encoding="utf-8"), re.S)
     assert found, f"could not find {pattern} in {path.name}"
     return found.group(1)
 

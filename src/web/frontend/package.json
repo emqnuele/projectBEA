@@ -8,7 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test test/*.test.js",
+    "test": "node --import ./test/support/stubIcons.mjs --test test/*.test.js",
     "probe": "node --test probe/*.probe.mjs"
   },
   "dependencies": {
