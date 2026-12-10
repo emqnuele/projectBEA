@@ -36,6 +36,17 @@ test('conversations the model failed on are counted apart from the good ones', (
     assert.match(summaryOf(dream({ sittings: 3, failed: 1, facts: 1 })), /1 of them did not go through/);
 });
 
+test('a dream she was woken from says who did it, and what is left', () => {
+    const woken = dream({ sittings: 2, facts: 1 }, { status: 'woken' });
+    assert.equal(
+        summaryOf(woken),
+        'You woke her before she finished. She had already kept 1 thing about people. '
+        + 'Whatever she had not got to waits for her next dream.',
+    );
+    assert.equal(titleOf(woken), 'Woken up early');
+    assert.doesNotMatch(summaryOf(dream({ sittings: 1 }, { status: 'woken' })), /nothing worth keeping/);
+});
+
 test('the moon fills with what she kept', () => {
     const phases = [0, 1, 3, 6, 12].map((n) => fullness(dream({ facts: n })));
     assert.deepEqual(phases, [...phases].sort((a, b) => a - b));

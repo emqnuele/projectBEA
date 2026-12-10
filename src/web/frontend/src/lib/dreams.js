@@ -37,6 +37,7 @@ export function titleOf(dream) {
         return more ? `${dream.titles[0]}, and ${more} more` : dream.titles[0];
     }
     if (dream.status === 'failed') return 'She could not dream';
+    if (dream.status === 'woken') return 'Woken up early';
     if (dream.status === 'interrupted') return 'Cut short';
     return dream.counts.failed ? 'Nothing she could make sense of' : 'Nothing new';
 }
@@ -57,13 +58,20 @@ export function summaryOf(dream) {
     if (dream.status === 'running') return read ? `${read} so far.` : 'She has just fallen asleep.';
     if (dream.status === 'failed') return `The dream did not finish: ${trouble(dream.error) || 'no reason was given'}.`;
 
+    if (dream.status === 'woken' || dream.status === 'interrupted') {
+        return [
+            dream.status === 'woken' ? 'You woke her before she finished.' : 'The dream was cut short.',
+            came && `She had already ${came}.`,
+            'Whatever she had not got to waits for her next dream.',
+        ].filter(Boolean).join(' ');
+    }
+
     let said;
     if (!read) said = 'Nothing had been said since her last dream, so there was nothing to go back over.';
     else if (came) said = `${read} and ${came}.`;
     else if (counts.failed === counts.sittings) said = `${read} but could not make sense of it.`;
     else said = `${read} and found nothing worth keeping.`;
 
-    if (dream.status === 'interrupted') return `The dream was cut short. ${read ? said : ''}`.trim();
     if (counts.failed && counts.failed < counts.sittings) said += ` ${counts.failed} of them did not go through.`;
     return said;
 }

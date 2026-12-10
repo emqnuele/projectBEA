@@ -117,7 +117,8 @@ Every dream leaves a row in `dreams` (when, what started it, how it ended) and
 one in `dream_steps` for each thing she did: a sitting reread, a fact about
 someone, a recap, a page of the diary. Steps are written as they happen, so the
 Dreams page follows a dream live and a dream cut short still shows how far it
-got. A dream the process died in is marked `interrupted` at the next start.
+got. A dream she was woken from is `woken`, and one the process died in is marked
+`interrupted` at the next start.
 
 Each step carries a `line` for people and `data` for the page:
 
@@ -144,6 +145,17 @@ cannot be written is logged and never stops the dream.
 
 While asleep the consciousness loop still drains the bus and frees any waiting
 HTTP caller — it just does not think about any of it.
+
+Waking her (`wake_up`) ends the dream where it is and leaves her window alone,
+so a conversation picks up as it was. Every sitting already consolidated stays
+so, and the rest waits for the next dream. Two things are settled on the way out:
+
+- the sitting she is in, if already consolidated, is closed and a new one opened,
+  since a dreamed sitting is never read again
+- pages not written yet are kept in `dream.pages_owed`, and the next dream
+  writes them
+
+The dashboard asks before it wakes her.
 
 The dashboard can trigger the same pass (`POST /dream/run`) and
 wake her (`POST /dream/wake`).

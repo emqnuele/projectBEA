@@ -8,6 +8,7 @@ import { MoonPhase } from './MoonPhase';
 
 /** One dream, what she concluded first and how she got there last. */
 export function DreamReport({ dream }) {
+    const cut = dream.status === 'woken' || dream.status === 'interrupted';
     const running = dream.status === 'running';
     const found = conclusions(dream.steps);
     const herself = found.herself.length + found.profile.length + found.knew.length > 0;
@@ -80,7 +81,7 @@ export function DreamReport({ dream }) {
             {found.sittings.length > 0 && (
                 <Panel title="What she went back over" className="xl:col-span-12">
                     <ul className="divide-y divide-line">
-                        {found.sittings.map((sitting) => <Sitting key={sitting.id} sitting={sitting} running={running} />)}
+                        {found.sittings.map((sitting) => <Sitting key={sitting.id} sitting={sitting} running={running} cut={cut} />)}
                     </ul>
                 </Panel>
             )}
@@ -146,12 +147,13 @@ function Person({ person }) {
     );
 }
 
-function Sitting({ sitting, running }) {
+function Sitting({ sitting, running, cut }) {
+    const untitled = running ? 'Reading it now' : cut ? 'Left half read' : 'Untitled';
     const told = sitting.rooms.filter((room) => room.recap);
     return (
         <li className="py-4 first:pt-0 last:pb-0">
             <h3 className="font-display text-[14px] font-semibold text-text">
-                {sitting.title || (running && !sitting.trouble ? 'Reading it now' : 'Untitled')}
+                {sitting.title || (sitting.trouble ? 'Untitled' : untitled)}
             </h3>
             <p className="text-[12px] text-faint">
                 {dayAndTime(sitting.from)} to {timeOfDay(sitting.to)}, {sitting.lines} lines

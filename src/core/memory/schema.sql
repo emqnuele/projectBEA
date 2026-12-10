@@ -278,7 +278,7 @@ CREATE TABLE IF NOT EXISTS dreams (
     -- 'night' (the hour came) | 'herself' (she chose to) | 'asked' (the owner did)
     trigger    TEXT NOT NULL DEFAULT '',
     reason     TEXT NOT NULL DEFAULT '',
-    -- 'running' | 'done' | 'failed' | 'interrupted'
+    -- 'running' | 'done' | 'failed' | 'woken' | 'interrupted'
     status     TEXT NOT NULL DEFAULT 'running',
     error      TEXT NOT NULL DEFAULT ''
 );

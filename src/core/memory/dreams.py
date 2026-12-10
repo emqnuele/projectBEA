@@ -6,7 +6,9 @@ from typing import Any, Dict, List, Optional
 
 from src.core.memory.db import Database
 
-RUNNING, DONE, FAILED, INTERRUPTED = "running", "done", "failed", "interrupted"
+RUNNING, DONE, FAILED = "running", "done", "failed"
+# cut short: by the owner, or by the engine stopping
+WOKEN, INTERRUPTED = "woken", "interrupted"
 
 
 class DreamLog:
@@ -97,4 +99,4 @@ def _step(row) -> Dict[str, Any]:
             "data": json.loads(row["data"])}
 
 
-__all__ = ["DONE", "FAILED", "INTERRUPTED", "RUNNING", "DreamLog", "tally"]
+__all__ = ["DONE", "FAILED", "INTERRUPTED", "RUNNING", "WOKEN", "DreamLog", "tally"]

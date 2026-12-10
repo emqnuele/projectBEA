@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, openEvents } from '../api';
+import { useDialog } from './DialogProvider';
 
 const BrainContext = createContext(null);
 
@@ -24,6 +25,7 @@ const OVERVIEW_EVERY = 8000;
  * state instead of a console message nobody sees.
  */
 export function BrainProvider({ children }) {
+    const dialog = useDialog();
     const [events, setEvents] = useState([]);
     const [streaming, setStreaming] = useState(false);
     const [status, setStatus] = useState(null);
@@ -144,6 +146,14 @@ export function BrainProvider({ children }) {
     const toggleSleep = useCallback(async () => {
         const sleeping = status?.is_sleeping;
         if (sleeping) {
+            const sure = await dialog.confirm({
+                title: 'Wake her up mid-dream?',
+                message: 'She was having such a good one. Wake her now and she will never know how it ends. '
+                    + 'What she has not gone back over yet waits for her next dream.',
+                confirmLabel: 'Wake her anyway',
+                cancelLabel: 'Let her dream',
+            });
+            if (!sure) return;
             await api.dreamWake();
         } else {
             // it answers once the dream is over; the status poll shows her asleep meanwhile
@@ -152,7 +162,7 @@ export function BrainProvider({ children }) {
         }
         await refreshStatus();
         await refreshOverview();
-    }, [status?.is_sleeping, refreshStatus, refreshOverview]);
+    }, [dialog, status?.is_sleeping, refreshStatus, refreshOverview]);
 
     const refreshPersona = useCallback(async () => {
         try {

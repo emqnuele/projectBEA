@@ -881,8 +881,8 @@ back. `limit` goes up to 100.
 ```
 
 `trigger` is `night`, `herself` (she used `go_to_sleep`, and `reason` may say
-why) or `asked` (the dashboard). `status` is `running`, `done`, `failed` or
-`interrupted`.
+why) or `asked` (the dashboard). `status` is `running`, `done`, `failed`,
+`woken` (by the owner, before it was over) or `interrupted` (the engine stopped).
 
 #### `GET /dreams/{id}`
 One dream, with `steps` on top: `id`, `at`, `kind`, `line` and `data`. The kinds
