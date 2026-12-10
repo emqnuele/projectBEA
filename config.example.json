@@ -145,6 +145,7 @@
             "idle_nudge_seconds": 30,
             "commentary_seconds": 20,
             "build_scripts": true,
+            "chat_commands": false,
             "vision": false,
             "vision_seconds": 10,
             "system_prompt_path": "data/prompts/minecraft.md"

@@ -284,6 +284,7 @@ class BrainConfig:
             "idle_nudge_seconds": 30,   # 0 = she only ever reacts, never starts
             "commentary_seconds": 20,   # 0 = nothing asked of her mid-action
             "build_scripts": True,      # she may draw a build with a short script
+            "chat_commands": False,     # she may type server commands (/tpa, /home...)
             "vision": False,            # she looks at her screen; needs a model that takes images
             "vision_seconds": 10,       # between two looks
             "system_prompt_path": "data/prompts/minecraft.md"
