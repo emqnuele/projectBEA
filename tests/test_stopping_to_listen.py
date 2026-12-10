@@ -150,7 +150,8 @@ async def test_the_window_keeps_the_correction_next_to_the_message():
         meta={"channel_id": "99", "conversation_key": "telegram:99",
               "unsent": ["sto aspettando eh"]},
         author=p.build_author(1, "ema"))
-    m._record_window([({}, [(perception, 1.0)])])
+    m._note("shown", [(perception, 1.0)])
+    m._record_window()
 
     users = [e["content"] for e in m.sliding_window.messages() if e["role"] == "user"]
     assert any("sto aspettando eh" in c and "tu non ricordi" in c for c in users)

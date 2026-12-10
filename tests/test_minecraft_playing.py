@@ -165,7 +165,7 @@ def test_the_rules_only_name_tools_she_has(scripts):
     s._registry = build_minecraft_tools(s.client, build_scripts=scripts)
     s.places = None
     mind = ["speak", "stay_silent", "objective_done", "objective_started"]
-    armed = [t.name for t in s.tools()] + mind + ["remember_place", "go_to_place"]
+    armed = [t.name for t in s.tools()] + mind + ["remember_place", "go_to_place", "set_goal"]
     assert unarmed(s.context_section, armed) == []
 
 
@@ -592,4 +592,6 @@ async def test_a_turn_that_only_talked_about_chopping_ends_up_chopping():
             break
         await asyncio.sleep(0.01)
     assert ("find_block", {"block": "birch_log", "count": 4}) in game.client.calls
-    assert llm.call_count == 2
+    # the line was never hers to say first: told she is idle, she acts before she talks
+    assert "speak" not in llm.tools_seen[0] and "speak" in llm.tools_seen[1]
+    assert not m.expression.spoken

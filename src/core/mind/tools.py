@@ -20,7 +20,7 @@ single turn can answer in several places at once. `speak` stays the live
 voice; `say_nothing` is the written equivalent of `stay_silent`.
 """
 
-from typing import Callable, List, Optional
+from typing import Callable, Collection, List, Optional
 
 from src.core.agent.tools import ToolRegistry
 from src.core.expression.tags import DIRECTIONS
@@ -183,5 +183,6 @@ class MindTools:
         return [name for t in self.registry().tools()
                 for name in t.parameters.get("properties", {})]
 
-    def schemas(self) -> Optional[List[dict]]:
-        return self.registry().schemas() or None
+    def schemas(self, without: Collection[str] = ()) -> Optional[List[dict]]:
+        """What the model is offered, minus the tools that wait their turn."""
+        return [t.schema() for t in self.registry().tools() if t.name not in without] or None

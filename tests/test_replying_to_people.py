@@ -96,7 +96,7 @@ async def test_a_second_answer_in_the_same_turn_does_not_quote_again():
 
 async def test_the_answer_is_filed_under_whoever_was_quoted():
     _, m = await _answer([line("marco", "1"), line("luca", "2")], reply_to="2")
-    m._record_window([])
+    m._record_window()
     assert m.sliding_window.turns_for("telegram:99")[-1]["addressee"] == "telegram:luca"
 
 

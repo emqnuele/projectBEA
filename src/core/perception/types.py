@@ -62,9 +62,15 @@ class Perception:
         return bool((self.meta or {}).get("noise"))
 
     @property
+    def is_poke(self) -> bool:
+        """a nudge to act or say a word now: an instruction for one turn, not an event."""
+        return bool((self.meta or {}).get("poke"))
+
+    @property
     def is_memorable(self) -> bool:
         """the idle tick is the loop talking to itself; everything else happened."""
-        return self.kind is not PerceptionKind.IDLE and not self.is_noise
+        return (self.kind is not PerceptionKind.IDLE
+                and not self.is_noise and not self.is_poke)
 
     @property
     def kept(self) -> str:

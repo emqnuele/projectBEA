@@ -99,6 +99,8 @@ bench.json
 data/vad_bench
 data/minecraft/places.json
 data/minecraft/places.json.*.tmp
+data/minecraft/goals.json
+data/minecraft/goals.json.*.tmp
 
 # docker: settings, keys and the owner password
 /state/

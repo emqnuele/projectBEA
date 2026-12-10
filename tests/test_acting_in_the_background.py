@@ -152,12 +152,66 @@ async def test_a_new_decision_replaces_what_her_hands_were_still_doing():
     """Across turns the newest decision wins: that is what changing her mind is."""
     config = Config()
     hands = Hands(config, None, None, delay=0.3)
-    m, hands = mind(calls("chop"), calls("walk"), hands=hands)
+    m, hands = mind(calls("chop"), says("ok"), DONE, calls("walk"), says("scappo"), DONE,
+                    hands=hands)
     await turn(m, game())
     await turn(m, game("A zombie is coming."))
     await until(lambda: hands.done == ["walk"])
     await asyncio.sleep(0.4)
     assert hands.done == ["walk"]
+
+
+async def test_what_she_asks_for_across_one_turn_is_done_in_order():
+    """Chopping, a word, then crafting: crafting used to cancel the chopping."""
+    m, hands = mind(calls("chop"), says("ora le assi"), calls("craft"), DONE)
+    await turn(m, game())
+    await until(lambda: hands.done == ["chop", "craft"])
+
+
+async def test_somebody_speaking_mid_turn_lets_her_drop_what_she_is_doing():
+    """An interruption always wins over the queue."""
+    hands = Hands(Config(), None, None, delay=0.3)
+    m, hands = mind(calls("chop"), calls("walk"), says("arrivo"), DONE, hands=hands)
+    first = m.llm.complete
+
+    async def complete(messages, tools=None, response_format=None):
+        answer = await first(messages, tools, response_format)
+        if m.llm.call_count == 1:
+            m.bus.put(chat("bea vieni qui"))
+        return answer
+    m.llm.complete = complete
+    await turn(m, game())
+    await until(lambda: hands.done == ["walk"])
+    await asyncio.sleep(0.4)
+    assert hands.done == ["walk"]
+
+
+async def test_stopping_and_doing_something_else_in_one_turn_drops_the_rest():
+    hands = Hands(Config(), None, None, delay=0.3)
+    own = hands.tools
+    stop = Tool("stop", "stop", {"type": "object", "properties": {}}, lambda: "SUCCESS",
+                frees_hands=True)
+    hands.tools = lambda: [*own(), stop]
+    m, hands = mind(calls("chop", "craft"), calls("stop", "walk"), says("ok"), DONE, hands=hands)
+    await turn(m, game())
+    await until(lambda: hands.done == ["walk"])
+    await asyncio.sleep(0.7)
+    assert hands.done == ["walk"]
+
+
+async def test_the_same_action_asked_again_a_step_later_is_done_once():
+    hands = Hands(Config(), None, None, delay=0.2)
+    m, hands = mind(calls("chop"), calls("chop"), says("ok"), DONE, hands=hands)
+    await turn(m, game())
+    await until(lambda: hands.done == ["chop"])
+    await asyncio.sleep(0.4)
+    assert hands.done == ["chop"]
+
+
+async def test_the_same_action_twice_in_one_breath_is_done_twice():
+    m, hands = mind(calls("chop", "chop"), says("ok"), DONE)
+    await turn(m, game())
+    await until(lambda: hands.done == ["chop", "chop"])
 
 
 # --- act first, then talk --------------------------------------------------------

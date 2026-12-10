@@ -2,7 +2,7 @@ import asyncio
 import threading
 import time
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.core import talk
 from src.core.agent.llm_client import LLMClient
@@ -106,6 +106,21 @@ def _went_wrong(result: str) -> bool:
     return result.lstrip().upper().startswith(_WENT_WRONG)
 
 
+def with_pictures(frame: Dict[str, Any], pictures: List[Any]) -> Dict[str, Any]:
+    """The frame with what she sees beside it, for this one request.
+
+    A copy: the pictures never join the window, where each would be paid for
+    again on every turn after it.
+    """
+    if not pictures:
+        return frame
+    parts: List[Dict[str, Any]] = [{"type": "text", "text": frame["content"]}]
+    for seen in pictures:
+        parts.append({"type": "text", "text": seen.caption})
+        parts.append({"type": "image_url", "image_url": {"url": seen.url}})
+    return {**frame, "content": parts}
+
+
 class Consciousness:
     """The single, always-on mind.
 
@@ -203,11 +218,13 @@ class Consciousness:
         self.sleeping = False
         self._loop_task: Optional[asyncio.Task] = None
         self._action_task: Optional[asyncio.Task] = None
-        # what her hands still have to do, in the order she asked, and the step
-        # that asked: things asked in one breath queue, a later step replaces them
+        # what her hands still have to do, in the order she asked, and the plan
+        # it belongs to: things asked in one turn queue, a later one replaces them
         self._action_queue: List[Tuple[Tool, Dict[str, Any]]] = []
-        self._action_step = -1
+        # what she has asked for and is not over yet, each with the step that asked
+        self._unfinished: List[Tuple[int, str, Dict[str, Any]]] = []
         self._steps_taken = 0
+        self._action_plan = -1
         # the calls of this step that only set something going in the background
         self._backgrounded: set = set()
         # what the turn in flight is about, for the token count
@@ -224,6 +241,12 @@ class Consciousness:
         # the tool running right now, if any: one half way through is never cut
         self._dispatching: Optional[str] = None
 
+        # tools she is not given on the step in flight: act first, then talk
+        self._held_back: Set[str] = set()
+        # the turn whose actions share one queue: what she asks for across the
+        # steps of one turn is one plan, until something new reaches her
+        self._plan_id = 0
+
         # what this turn has done so far, for the record written at the end of it
         self._thought: List[str] = []
         self._acted: List[Dict[str, Any]] = []
@@ -234,6 +257,9 @@ class Consciousness:
         self._sent: List[Dict[str, Any]] = []
         # what she wrote on the dashboard or typed into a game, this turn
         self._typed: List[Dict[str, str]] = []
+        # the turn as it went, in order: what she was shown, said and did. The
+        # window is written from it, so it reads the way it happened
+        self._journal: List[Tuple[str, float, Any]] = []
         # words she wrote that no tool has carried anywhere yet: the rescue
         # at the end of the turn is owed to them, and the log must be able
         # to say a turn ended mute and why
@@ -482,11 +508,7 @@ class Consciousness:
         # what `_can_start_over` reads, true of this turn from its first moment
         # rather than from wherever `_turn` gets round to resetting it
         self._batch = list(batch)
-        self._thought, self._acted, self._said, self._sent = [], [], None, []
-        self._typed = []
-        self._spoken = []
-        self._owed = set()
-        self._waiting, self._reminded = {}, set()
+        self._clear_the_turn()
         self._start_over = False
         # an idle tick is her own mind wandering, not somebody waiting on an answer
         thinking = not all(p.kind == PerceptionKind.IDLE for p in batch)
@@ -614,21 +636,15 @@ class Consciousness:
         if briefing:
             context.append(briefing)
         frame = self._frame(annotated)
-        context.append(frame)
+        context.append(with_pictures(frame, self.surfaces.pictures(batch)))
         self._batch = list(batch)
-        frames = [(frame, annotated)]
 
         t_turn = time.perf_counter()
         steps = 0
         spent = Usage()
-        self._thought, self._acted, self._said, self._sent = [], [], None, []
-        self._typed = []
-        self._spoken = []
-        self._owed = set()
-        self._waiting, self._reminded = {}, set()
+        self._clear_the_turn()
+        self._note("shown", annotated)
         self._wait_for(annotated, 0)
-        self._unheard_words = False
-        self._rescued = False
         last: Optional[AssistantMessage] = None
         for _ in range(self.burst_steps):
             # whatever arrived since the last step joins the context. It never
@@ -648,7 +664,9 @@ class Consciousness:
                         steered = self._annotate(part)
                         steer_frame = self._frame(steered, steering=True, after_reply=after)
                         context.append(steer_frame)
-                        frames.append((steer_frame, steered))
+                        self._note("shown", steered)
+                        # a decision taken on news replaces the plan made before it
+                        self._plan_id += 1
                         self._wait_for(steered, steps)
                     self._owed |= {self._room(p) for p in after_reply if p.is_memorable}
                     self._batch.extend(steer)
@@ -659,6 +677,9 @@ class Consciousness:
             if reminder:
                 context.append({"role": "user", "content": reminder})
 
+            # somebody who spoke meanwhile is never made to wait for her hands
+            self._held_back = (set() if steps or self._waiting
+                               else self.surfaces.held_back(self._batch))
             steps += 1
             assistant = await self._step(context, label="" if is_idle else f"step {steps}",
                                          cuttable=True)
@@ -683,6 +704,7 @@ class Consciousness:
                 continue
             break
 
+        self._held_back = set()
         # nobody heard her: either she only wrote plain text, which is
         # private thinking, or every tool she reached for failed. Both
         # end the same way and both get the same one rescue — the
@@ -736,9 +758,28 @@ class Consciousness:
         # this turn's own stopwatch, never one a later turn has since started
         if latency and self._said is None and latency.turn is clocked:
             latency.abandon()
-        self._record_window(frames)
+        self._record_window()
         self._schedule_persist()
         self._schedule_handoff()
+
+    def _clear_the_turn(self) -> None:
+        """Everything that is true of one turn only, as it is before the turn."""
+        self._thought, self._acted, self._said, self._sent = [], [], None, []
+        self._typed = []
+        self._spoken = []
+        self._journal = []
+        self._owed = set()
+        self._waiting, self._reminded = {}, set()
+        self._unheard_words = False
+        self._rescued = False
+        # left set it was one push for the whole run: she stood still for an hour
+        self._pushed = False
+        self._held_back = set()
+        self._plan_id += 1
+
+    def _note(self, what: str, detail: Any) -> None:
+        """One line of the turn's journal, in the order it happened."""
+        self._journal.append((what, time.time(), detail))
 
     @staticmethod
     def _job_of(batch: List[Perception]) -> Job:
@@ -901,7 +942,8 @@ class Consciousness:
         `_speak` exactly as it was before.
         """
         if not self.stream_speech:
-            return await self.llm.complete(messages, tools=self.tools.schemas())
+            return await self.llm.complete(
+                messages, tools=self.tools.schemas(without=self._held_back))
 
         # one reader per tool call, because a provider may write two of them at
         # once. Sharing one meant a second call's arguments were read as more of
@@ -913,7 +955,8 @@ class Consciousness:
         def on_delta(index: int, name: str, delta: str) -> None:
             nonlocal line, spoken
             if index not in readers:
-                readers[index] = spoken_call(name)
+                # a history full of `speak` can have it called without being offered
+                readers[index] = None if name in self._held_back else spoken_call(name)
             reader = readers[index]
             # only one line can be on its way out at a time: a second `speak` in
             # the same turn is said the ordinary way, once this one has finished
@@ -942,7 +985,8 @@ class Consciousness:
 
         try:
             return await self.llm.stream_complete(
-                messages, tools=self.tools.schemas(), on_tool_delta=on_delta)
+                messages, tools=self.tools.schemas(without=self._held_back),
+                on_tool_delta=on_delta)
         finally:
             self._live = line
 
@@ -1075,9 +1119,17 @@ class Consciousness:
         return keys
 
     def _is_answered(self, p: Perception, rooms: set) -> bool:
-        # what she says out loud is taken as said to the game as well
+        # what she says out loud is taken as said to whoever can hear it
         spoken = bool(self._said) and conversation_key(p) == STAGE
-        return spoken or self._room(p) in rooms
+        return (spoken and self._hears_her(p)) or self._room(p) in rooms
+
+    def _hears_her(self, p: Perception) -> bool:
+        """Whether her voice reaches the room this line was written in.
+
+        Typed into a game, it was written by somebody looking at the game: they
+        hear her only from inside the same call.
+        """
+        return not (p.meta or {}).get("room") or self.expression.voice_route == "call"
 
     # --- attention: order, never filter -------------------------------------
 
@@ -1406,8 +1458,7 @@ class Consciousness:
             body = f"{cut_off}\n{body}"
         return {"role": "user", "content": header + "\n" + body}
 
-    @staticmethod
-    def _provenance(p: Perception) -> str:
+    def _provenance(self, p: Perception) -> str:
         """Where this line arrived, in the words the tools need back."""
         key = conversation_key(p)
         name = p.author.display_name if p.author else ""
@@ -1419,6 +1470,10 @@ class Consciousness:
                 return "via dashboard"
             if p.kind is PerceptionKind.GAME or p.surface == "game:mc":
                 return "via minecraft"
+            if meta.get("room"):
+                if not self._hears_her(p):
+                    return "via the game chat: they READ, they cannot hear you"
+                return "via the game chat"
             if p.kind is PerceptionKind.IDLE:
                 return "via silence"
             if meta.get("amount") or (p.author and p.author.extra.get("amount")):
@@ -1543,6 +1598,9 @@ class Consciousness:
         finally:
             self._dispatching = None
         tool = registry.get(call.name)
+        if getattr(tool, "frees_hands", False):
+            # queued behind what it stopped, the next action would be dropped with it
+            self._plan_id += 1
         self._acted.append({"tool": call.name, "arguments": call.arguments,
                             "result": result,
                             # whether this could stand in for an answer: a tool
@@ -1552,6 +1610,11 @@ class Consciousness:
         said = getattr(tool, "says", "")
         if said and not _went_wrong(result):
             self._typed_in_game(tool, str(call.arguments.get(said) or ""))
+        elif tool is not None and (call.name not in self._MIND_TOOLS or call.name == "react"):
+            # what she says is kept as her lines; everything else she does, as what it is.
+            # a tool that does not exist is left out: kept, it would be called again
+            self._note("did", {"tool": call.name, "arguments": call.arguments,
+                               "result": result})
         failed = result.startswith(("ERROR", "FAILED"))
         if not failed and getattr(tool, "reaches", False) and call.name not in self._MIND_TOOLS:
             self._answered_by_skill(tool, call.arguments)
@@ -1589,6 +1652,8 @@ class Consciousness:
         tool = registry.get(call.name)
         if tool is None:
             return f"ERROR: unknown tool '{call.name}'."
+        if call.name in self._held_back:
+            return f"FAILED: {call.name} has to wait: do something first, then talk about it."
 
         if tool.long_running:
             self._backgrounded.add(call.id)
@@ -1599,17 +1664,27 @@ class Consciousness:
     def _start_action(self, tool: Tool, args: Dict[str, Any]) -> str:
         """Starts an action that takes time, beside her.
 
-        One pair of hands: what she asks for in the same step is done in that
-        order, and a later decision replaces whatever is still going.
+        One pair of hands: what she asks for within one turn is one plan, done
+        in that order, however many steps she takes to ask for it. A decision
+        taken in a later turn, or after something new reached her in this one,
+        replaces whatever is still going.
         """
         running = self._action_task is not None and not self._action_task.done()
-        if running and self._action_step == self._steps_taken:
+        if running and self._action_plan == self._plan_id:
+            # twice in one breath is meant; again a step later is her forgetting she asked
+            if any(step != self._steps_taken and name == tool.name and given == args
+                   for step, name, given in self._unfinished):
+                return (f"You are already on that {tool.name}: it was not asked for twice. "
+                        "Its result will reach you as a perception.")
             self._action_queue.append((tool, args))
-            return f"{tool.name} queued: you do it right after the one before."
+            self._unfinished.append((self._steps_taken, tool.name, args))
+            return (f"{tool.name} queued: you do it right after the one before. To drop what "
+                    "you are on and do it now, stop first.")
         if running and self._action_task is not None:
             self._action_task.cancel()
-        self._action_step = self._steps_taken
+        self._action_plan = self._plan_id
         self._action_queue = [(tool, args)]
+        self._unfinished = [(self._steps_taken, tool.name, args)]
         self._action_task = asyncio.create_task(self._run_actions(self._action_queue))
         return f"{tool.name} started (running in the background; its result will reach you as a perception)."
 
@@ -1633,6 +1708,9 @@ class Consciousness:
                 return
             except Exception as e:
                 result = f"ERROR: {e}"
+            # a replaced run may still be closing: only the newest owns the list
+            if queue is self._action_queue and self._unfinished:
+                self._unfinished.pop(0)
             lines.append(f"[{tool.name}] result: {result}")
             if _went_wrong(str(result)) and index < len(queue):
                 rest = ", ".join(t.name for t, _ in queue[index:])
@@ -1721,8 +1799,9 @@ class Consciousness:
             self.events.publish(EventCategory.OUTPUT, "consciousness", shown, metadata={"mood": mood})
         self._said = {"mood": mood, "message": message}
         self._spoken.append(self._said)
+        self._note("said", self._said)
         for room in {STAGE} | {self._room(p) for p in self._batch
-                               if conversation_key(p) == STAGE}:
+                               if conversation_key(p) == STAGE and self._hears_her(p)}:
             self._answered_in(room)
 
         # how she felt when she decided on this line, before it moves her
@@ -1767,6 +1846,7 @@ class Consciousness:
         self.events.publish(EventCategory.OUTPUT, "consciousness", text,
                             metadata={"written": True})
         self._typed.append({"tool": "dashboard_reply", "text": text, "room": STAGE})
+        self._note("typed", self._typed[-1])
         self._answered_in(STAGE)
         self.correlations.resolve(lambda r: True, {"mood": DEFAULT_MOOD, "message": text})
         return f"Sent. {GO_ON}"
@@ -1777,6 +1857,7 @@ class Consciousness:
         if not text:
             return
         self._typed.append({"tool": tool.name, "text": text, "room": tool.room})
+        self._note("typed", self._typed[-1])
         self._answered_in(tool.room)
         if self.attention:
             self.attention.mark_spoke()
@@ -1841,6 +1922,7 @@ class Consciousness:
         quoted = self._quoted_for(key, reply_to)
         sent = {"platform": platform, "channel": str(channel), "text": text}
         self._sent.append({**sent, "reply_to": quoted} if quoted else sent)
+        self._note("sent", self._sent[-1])
         self._answered_in(key)
         if self.attention:
             self.attention.mark_spoke(key)
@@ -1902,50 +1984,60 @@ class Consciousness:
 
     # --- the window is the context ------------------------------------------
 
-    def _record_window(self, frames: List[Tuple[Dict[str, Any],
-                                                List[Tuple[Perception, float]]]]) -> None:
-        """Mirrors the turn into the one sliding window.
+    def _record_window(self) -> None:
+        """Mirrors the turn into the one sliding window, in the order it went.
 
-        The perceptions go in as individual user entries tagged with their
-        conversation keys; what she sent back goes in as assistant entries with
-        the addressee she was answering — the follow-up gate reads exactly
-        this. Boilerplate, idle turns and her own system nudges are not
-        stored: a spontaneous poke is an instruction for this turn, not
-        someone speaking, and keeping it as a user line would let the room
-        stay "alive" on its own echoes.
+        Like the transcript of any agent: what she was shown, what she did and
+        what came of it, what she said. The perceptions go in as individual
+        user entries tagged with their conversation keys; what she sent back
+        goes in as assistant entries with the addressee she was answering — the
+        follow-up gate reads exactly this. Boilerplate, idle turns, heartbeats
+        and nudges are not stored: a poke is an instruction for this turn, not
+        someone speaking, and a hundred of them kept, each with the line it got
+        for an answer, taught her that a poke is answered with a line.
         """
         try:
-            now = time.time()
-            for _, annotated in frames:
-                for p, _ in annotated:
-                    if p.kind is PerceptionKind.IDLE or p.kind is PerceptionKind.SYSTEM:
-                        continue
-                    key = conversation_key(p)
-                    author = p.author.identity if p.author else ""
-                    content = (f"({p.kind.value.upper()}) [{self._provenance(p)}] "
-                               f"{p.render(now=now, kept=True)}")
-                    # kept next to the message that stopped her, so the window
-                    # does not go on claiming lines that never went out
-                    stopped = unsent_note(p)
-                    if stopped:
-                        content = f"{stopped}\n{content}"
-                    self.sliding_window.append("user", content, key=key, author=author)
-            for sent in self._sent:
-                key = f"{sent['platform']}:{sent['channel']}"
-                quoted = sent.get("reply_to", "")
-                self.sliding_window.append("assistant", sent["text"], key=key,
-                                           addressee=self._addressee_for(key, quoted),
-                                           reply_to=quoted)
-            for typed in self._typed:
-                self.sliding_window.append("assistant", typed["text"], key=STAGE,
-                                           addressee=self._addressee_for(STAGE),
-                                           tool=typed["tool"])
-            for said in self._spoken:
-                if said.get("message"):
-                    self.sliding_window.append("assistant", str(said["message"]),
-                                               key=STAGE, mood=str(said.get("mood", "")))
+            for what, at, detail in self._journal:
+                if what == "shown":
+                    for p, _ in detail:
+                        self._record_perception(p, at)
+                elif what == "did":
+                    self.sliding_window.append_action(
+                        detail["tool"], detail["arguments"], detail["result"],
+                        ts=at, key=self._where())
+                elif what == "sent":
+                    key = f"{detail['platform']}:{detail['channel']}"
+                    quoted = detail.get("reply_to", "")
+                    self.sliding_window.append("assistant", detail["text"], ts=at, key=key,
+                                               addressee=self._addressee_for(key, quoted),
+                                               reply_to=quoted)
+                elif what == "typed":
+                    self.sliding_window.append("assistant", detail["text"], ts=at, key=STAGE,
+                                               addressee=self._addressee_for(STAGE),
+                                               tool=detail["tool"])
+                elif what == "said" and detail.get("message"):
+                    self.sliding_window.append("assistant", str(detail["message"]), ts=at,
+                                               key=STAGE, mood=str(detail.get("mood", "")))
         except Exception as e:
             logger.warning(f"Could not mirror the turn into the window: {e}")
+
+    def _record_perception(self, p: Perception, at: float) -> None:
+        if p.kind in (PerceptionKind.IDLE, PerceptionKind.SYSTEM) or p.is_noise or p.is_poke:
+            return
+        author = p.author.identity if p.author else ""
+        content = (f"({p.kind.value.upper()}) [{self._provenance(p)}] "
+                   f"{p.render(now=at, kept=True)}")
+        # kept next to the message that stopped her, so the window
+        # does not go on claiming lines that never went out
+        stopped = unsent_note(p)
+        if stopped:
+            content = f"{stopped}\n{content}"
+        self.sliding_window.append("user", content, ts=at, key=conversation_key(p),
+                                   author=author)
+
+    def _where(self) -> str:
+        """The conversation this turn is mostly about."""
+        return conversation_key(self._batch[0]) if self._batch else STAGE
 
     @property
     def _session_id(self) -> str:

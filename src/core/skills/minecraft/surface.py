@@ -1,13 +1,14 @@
 import asyncio
 import time
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.core.agent.tools import Tool, ToolRegistry
 from src.core.perception.types import Author, Perception, PerceptionKind
 from src.core.persona import persona_of
 from src.core.skills.base import Skill
 from src.core.skills.minecraft.client import MinecraftClient
+from src.core.skills.minecraft.goals import Goals
 from src.core.skills.minecraft.places import DEATH, Places, server_of
 from src.core.skills.minecraft.state import count_items, render_state
 from src.core.skills.minecraft.tools import GAME_CHAT, build_minecraft_tools
@@ -36,6 +37,9 @@ LINE_LIMIT = 220
 
 # where a perception comes from when it is about the game she is in
 _GAME_SURFACES = ("game:mc", "chat:mc")
+
+# ways of only talking: the turn that exists to make her move does not open with one
+_TALKING = {"speak", "mc_chat", "dashboard_reply", "send_message"}
 
 # measured live: three game turns in a row were one `speak` each ("let me just
 # start punching some birch logs"), and a spoken turn is over, so nothing moved
@@ -77,6 +81,7 @@ class MinecraftSurface(Skill):
             prompt_for(self.skill_config, "system_prompt", "data/prompts/minecraft.md"))
         self.client: Optional[MinecraftClient] = None
         self.places: Optional[Places] = None
+        self.goals: Optional[Goals] = None
         self._saving: set = set()
         self._registry: Optional[ToolRegistry] = None
         self._poll_task: Optional[asyncio.Task] = None
@@ -102,9 +107,10 @@ class MinecraftSurface(Skill):
         loop = asyncio.get_running_loop()
         self.client = MinecraftClient(url, loop, on_event=self._on_mod_event)
         self.places = await asyncio.to_thread(Places)
+        self.goals = await asyncio.to_thread(Goals)
         self._registry = build_minecraft_tools(
             self.client, build_scripts=bool(self.skill_config.get("build_scripts", True)),
-            places=self.places)
+            places=self.places, goals=self.goals)
         self.client.connect()
         self.active = True
         self._idle_since = time.time()
@@ -214,16 +220,19 @@ class MinecraftSurface(Skill):
         idle = round(now - self._idle_since)
         pending = self._pending_objectives()
         todo = ""
+        goal = self._goal()
+        if goal:
+            todo = f" Your goal: {goal}."
         if pending:
-            todo = " Today's plan still has: " + "; ".join(
+            todo += " Today's plan still has: " + "; ".join(
                 f"#{o.id} {o.text}" for o in pending[:3]) + "."
         return Perception(
             PerceptionKind.GAME, self.name,
             f"You have been standing around in Minecraft doing nothing for {idle}s.{todo} "
-            f"It is your game: do something.",
+            f"It is your game: do something now, and talk about it after.",
             salience=0.8,
             # declared: a nudge the gate filters out is a player left standing
-            meta={"addressed": "idle-in-game", "event": "idle_in_game"},
+            meta={"addressed": "idle-in-game", "event": "idle_in_game", "poke": True},
         )
 
     def ask_for_a_word(self) -> bool:
@@ -252,7 +261,7 @@ class MinecraftSurface(Skill):
         return Perception(
             PerceptionKind.GAME, self.name, " ".join(lines), salience=0.5,
             # declared: a question from the dashboard the gate drops is a button that does nothing
-            meta={"addressed": "game-word", "event": "game_word"},
+            meta={"addressed": "game-word", "event": "game_word", "poke": not asked},
         )
 
     def _carried_line(self) -> str:
@@ -470,6 +479,9 @@ class MinecraftSurface(Skill):
         dimension = str((state.get("world") or {}).get("dimension") or "minecraft:overworld")
         return self.places.render(server_of(state), here, dimension)
 
+    def _goal(self) -> str:
+        return self.goals.render(server_of(self._latest_state())) if self.goals is not None else ""
+
     def _remember_death(self, pos: dict, dimension: str) -> None:
         """Where she died, kept as last_death: what she dropped is lying there."""
         if self.places is None or not {"x", "y", "z"} <= set(pos):
@@ -512,6 +524,16 @@ class MinecraftSurface(Skill):
                     self._idle_since = time.time()
         return Tool(tool.name, tool.description, tool.parameters, handler,
                     long_running=True, surface=tool.surface or self.name, reaches=tool.reaches)
+
+    def held_back(self, batch) -> Set[str]:
+        """Told she is standing around, she acts first and talks after.
+
+        Given her voice as well she spends the turn saying what she is about to do.
+        """
+        if not self.active or self.doing is not None or not batch:
+            return set()
+        idle = all((p.meta or {}).get("event") == "idle_in_game" for p in batch)
+        return set(_TALKING) if idle else set()
 
     def left_undone(self, batch, acted) -> Optional[str]:
         """A turn about the game that is ending with nothing in her hands.
@@ -572,6 +594,9 @@ class MinecraftSurface(Skill):
         state = render_state(self._latest_state())
         if state:
             lines.append(state)
+        goal = self._goal()
+        lines.append(f"- your goal here: {goal}" if goal else
+                     "- you have no goal here yet: pick one with set_goal")
         places = self._places_line()
         if places:
             lines.append(f"- places you remember: {places}")

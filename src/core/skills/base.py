@@ -1,9 +1,18 @@
-from typing import Any, Dict, List, Optional, Protocol, Sequence, runtime_checkable
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Protocol, Sequence, Set, runtime_checkable
 
 from src.core.agent.tools import Tool
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.skills")
+
+
+@dataclass(frozen=True)
+class Picture:
+    """Something she sees: the image as a data url, and the words that go with it."""
+
+    caption: str
+    url: str
 
 
 @runtime_checkable
@@ -118,6 +127,18 @@ class Skill:
         """
         return None
 
+    def held_back(self, batch) -> Set[str]:
+        """Tools she does not get on the first step of a turn about this batch.
+
+        For the turn that exists to make her do something: handed her voice
+        too, she says she is about to, and the turn is spent.
+        """
+        return set()
+
+    def picture(self, batch) -> Optional[Picture]:
+        """What she sees right now, for a turn about this batch."""
+        return None
+
 
 class SkillRegistry:
     """The single catalog of capabilities. The UI reads it; the consciousness
@@ -149,7 +170,7 @@ class SkillRegistry:
     def active(self) -> List[Skill]:
         return [s for s in self._skills.values() if s.active]
 
-    def _contribution(self, skill: Skill, what: str, call) -> Optional[str]:
+    def _contribution(self, skill: Skill, what: str, call) -> Any:
         """One block of context, or nothing at all when producing it went wrong.
 
         A skill that raises while describing itself used to take the whole turn
@@ -197,6 +218,21 @@ class SkillRegistry:
                                       lambda s=s: s.left_undone(batch, acted))
             if text:
                 out.append(text)
+        return out
+
+    def held_back(self, batch) -> Set[str]:
+        out: Set[str] = set()
+        for s in self.active():
+            out |= self._contribution(s, "say on what waits its turn",
+                                      lambda s=s: s.held_back(batch)) or set()
+        return out
+
+    def pictures(self, batch) -> List[Picture]:
+        out: List[Picture] = []
+        for s in self.active():
+            seen = self._contribution(s, "picture", lambda s=s: s.picture(batch))
+            if seen is not None:
+                out.append(seen)
         return out
 
     def tools(self) -> List[Tool]:

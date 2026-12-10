@@ -17,6 +17,7 @@ transaction, and stopping the mind flushes it synchronously. A window built
 without a store behaves the same and simply forgets on exit.
 """
 
+import json
 import time
 from typing import Any, Collection, Dict, List, Optional, Set, Tuple
 
@@ -58,10 +59,56 @@ _PAST = {
 }
 
 
+# an entry that is a tool she used: its call and what came back, as one json
+# object, so a trim or a handoff can never keep one half of the pair
+ACTION = "action"
+
+# the most one tool's result, and one call's arguments, carry into the window:
+# a page she read or a house she drew would otherwise be paid for on every turn
+RESULT_LIMIT = 1_200
+ARGUMENTS_LIMIT = 1_500
+
+
+def action_content(tool: str, arguments: Dict[str, Any], result: str) -> str:
+    """One thing she did, as the entry keeps it."""
+    written = json.dumps(arguments or {}, ensure_ascii=False, default=str)
+    kept: Dict[str, Any] = {"tool": tool, "result": _short(str(result), RESULT_LIMIT)}
+    if len(written) <= ARGUMENTS_LIMIT:
+        kept["arguments"] = json.loads(written)
+    else:
+        # never replayed as a call: cut arguments would teach her to write cut ones
+        kept["gist"] = _short(written, ARGUMENTS_LIMIT // 4)
+    return json.dumps(kept, ensure_ascii=False)
+
+
+def read_action(content: str) -> Optional[Dict[str, Any]]:
+    """The thing she did behind an entry, or None for an entry that was cut."""
+    try:
+        done = json.loads(content)
+    except (TypeError, ValueError):
+        return None
+    return done if isinstance(done, dict) and done.get("tool") else None
+
+
+def action_line(content: str) -> str:
+    """One thing she did, in words: for the recap, and for a tool she no longer has."""
+    done = read_action(content)
+    if done is None:
+        return _short(str(content), RESULT_LIMIT)
+    given = done.get("gist") or ", ".join(
+        f"{k}={v}" for k, v in (done.get("arguments") or {}).items())
+    result = " ".join(str(done.get("result") or "").split())
+    return f"{done['tool']}({given})" + (f" -> {result}" if result else "")
+
+
+def _short(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
 def entry_tokens(role: str, content: str) -> int:
     """What one entry costs in the context, the way `replay` hands it over."""
     tokens = estimate_tokens(content) + MESSAGE_OVERHEAD_TOKENS
-    if role == "assistant":
+    if role in ("assistant", ACTION):
         tokens += REPLAYED_CALL_TOKENS
     return tokens
 
@@ -86,6 +133,8 @@ def replayed(entry: BudgetEntry,
     payload = entry.payload if isinstance(entry.payload, dict) else {}
     role = payload.get("role", "user")
     content = payload.get("content", "")
+    if role == ACTION:
+        return _replayed_action(entry.seq, content, armed)
     if role != "assistant":
         return [{"role": role, "content": content}]
 
@@ -110,6 +159,18 @@ def replayed(entry: BudgetEntry,
         result = SENT
     return [assistant_to_message(AssistantMessage(content="", tool_calls=[call])),
             tool_result_message(call, result)]
+
+
+def _replayed_action(seq: int, content: str,
+                     armed: Optional[Collection[str]]) -> List[Dict[str, Any]]:
+    """A tool she used, as the call it was and what it answered."""
+    done = read_action(content)
+    if (done is None or "arguments" not in done
+            or (armed is not None and done["tool"] not in armed)):
+        return [{"role": "user", "content": f"[what you did: {action_line(content)}]"}]
+    call = ToolCall(id=f"did_{seq}", name=done["tool"], arguments=done["arguments"])
+    return [assistant_to_message(AssistantMessage(content="", tool_calls=[call])),
+            tool_result_message(call, str(done.get("result") or ""))]
 
 
 class SingleContext:
@@ -220,6 +281,17 @@ class SingleContext:
 
         self._dirty = True
         return entry
+
+    def append_action(self, tool: str, arguments: Dict[str, Any], result: str,
+                      ts: Optional[float] = None, key: str = STAGE) -> BudgetEntry:
+        """Appends one thing she did: the tool, what she gave it, what came back.
+
+        Without these the window held only what she said, and a history of
+        nothing but talking is the strongest lesson there is to only talk:
+        measured live, 31% of turns acted on a short window and 4% on a long one.
+        """
+        return self.append(ACTION, action_content(tool, arguments, result),
+                           ts=ts, key=key, tool=tool)
 
     def _shrink_lone_entry(self) -> None:
         """Pathological single entry still over the ceiling (prose reserve,
@@ -433,9 +505,10 @@ class SingleContext:
         `messages` is the log as it was written down; this is the same log
         on the wire. Ids come from `seq`, so the same window always replays
         the same way and the provider's prefix cache survives the turn. Only a
-        voice switched on or off renders it again.
+        tool she has used being armed or disarmed renders it again.
         """
-        wired_for = None if armed is None else frozenset(t for t in _PAST if t in armed)
+        wired_for = None if armed is None else frozenset(
+            t for t in self._tools_used() if t in armed)
         if wired_for != self._wired_for:
             self._wired_for = wired_for
             for e in self._entries:
@@ -446,6 +519,15 @@ class SingleContext:
                 e.wire = replayed(e, armed)
             out.extend(dict(m) for m in e.wire)
         return out
+
+    def _tools_used(self) -> Set[str]:
+        """Every tool the entries would be replayed as a call of."""
+        used = set(_PAST)
+        for e in self._entries:
+            payload = e.payload if isinstance(e.payload, dict) else {}
+            if payload.get("role") == ACTION:
+                used.add(str(payload.get("tool") or ""))
+        return used
 
     # --- what the follow-up gate reads ------------------------------------
 
@@ -461,6 +543,8 @@ class SingleContext:
             if payload.get("key", "stage") != key:
                 continue
             role = payload.get("role", "user")
+            if role == ACTION:
+                continue  # something she did is nothing anybody said
             out.append({
                 "role": "bea" if role == "assistant" else "user",
                 "identity": payload.get("author", ""),

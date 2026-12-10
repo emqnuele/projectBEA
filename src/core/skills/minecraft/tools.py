@@ -3,6 +3,7 @@ from typing import Any, Dict, Optional, Tuple
 from src.core.agent.tools import ToolRegistry
 from src.core.skills.minecraft.building import register_building_tools
 from src.core.skills.minecraft.client import MinecraftClient
+from src.core.skills.minecraft.goals import Goals, register_goal_tool
 from src.core.skills.minecraft.places import Places, server_of
 from src.core.skills.minecraft.recipebook import PLAN_DESC, RecipeBook
 
@@ -352,12 +353,13 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
 
 def build_minecraft_tools(client: MinecraftClient, surface: str = "game:mc",
                           build_scripts: bool = True,
-                          places: Optional[Places] = None) -> ToolRegistry:
+                          places: Optional[Places] = None,
+                          goals: Optional[Goals] = None) -> ToolRegistry:
     """Builds a registry whose handlers drive the mod and return observations.
 
     Also registers what is worked out in the brain: `crafting_plan`, the
     building tools (`build_script` only when `build_scripts`) and, given a
-    place book, `remember_place` and `go_to_place`.
+    place book, `remember_place` and `go_to_place`; given the goals, `set_goal`.
     """
     registry = ToolRegistry()
 
@@ -382,7 +384,8 @@ def build_minecraft_tools(client: MinecraftClient, surface: str = "game:mc",
                      long_running=name not in _QUICK, surface=surface,
                      reaches=name == "mc_chat",
                      says="message" if name == "mc_chat" else "",
-                     room=GAME_CHAT if name == "mc_chat" else "")
+                     room=GAME_CHAT if name == "mc_chat" else "",
+                     frees_hands=name == "stop_moving")
     registry.add(
         "crafting_plan",
         PLAN_DESC,
@@ -398,6 +401,8 @@ def build_minecraft_tools(client: MinecraftClient, surface: str = "game:mc",
     register_building_tools(registry, client, surface, build_scripts)
     if places is not None:
         register_place_tools(registry, client, places, surface)
+    if goals is not None:
+        register_goal_tool(registry, client, goals, surface)
 
     return registry
 
