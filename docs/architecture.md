@@ -262,6 +262,18 @@ answering on it.
       back, and they come back as a perception. Before it ends, anything that
       arrived while she was deciding to stop (`bus.has_waiting()`) is read in
       the same turn instead of becoming a turn of its own.
+    - **nobody talking to her is left hanging.** Everyone who addressed her
+      (attention priority 1.0: a mention, a DM, a follow-up) is tracked by
+      conversation until she answers there, reacts, or chooses silence. If
+      she stays busy for `_WAITING_STEPS` (2) steps without answering them,
+      a `[STILL WAITING ON YOU]` note names them once; a turn that would end
+      over them gets the one rescue step. Lines nobody addressed to her she
+      may let pass silently. The loop is also bounded: `burst_steps` per turn.
+    - **in a call, a closing step never holds an answer.** Once she has said
+      or done something this turn, a step that is still only thinking is
+      dropped the moment somebody in the call speaks (`bus.arrival`), and the
+      next step starts with their words in it. A step whose line has already
+      started streaming is never cut.
    - if nothing she did reached anybody — a final answer written as plain
      text, or every audience-reaching tool failed — she is told so once and
      given one more step (`_NO_TOOL_NUDGE`). Only tools that declare

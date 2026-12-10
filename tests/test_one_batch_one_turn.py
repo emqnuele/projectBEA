@@ -560,7 +560,7 @@ async def test_a_line_she_saw_mid_turn_and_wrote_her_answer_to_as_plain_text_is_
     mind, platform = await _typed_into([0.0, TYPING + MODEL / 2], llm=llm)
 
     assert platform.sent == ["reply 1", "reply 2"]
-    assert any(m.get("content") == mind._NO_TOOL_NUDGE for m in llm.calls[-1])
+    assert any(str(m.get("content")).startswith(mind._NO_TOOL_NUDGE) for m in llm.calls[-1])
 
 
 async def test_choosing_silence_for_a_line_seen_mid_turn_is_respected():
@@ -578,15 +578,63 @@ def test_the_steering_header_asks_her_to_fold_it_in():
     assert "do not send a separate reply" in header.lower()
 
 
-async def test_letting_a_line_seen_mid_turn_pass_is_her_choice():
+def chatter(text: str, message_id: int, who: str = "luca") -> Perception:
+    """A line in a group chat that is not addressed to her."""
+    from src.core.perception.types import Author
+
+    return Perception(
+        kind=PerceptionKind.CHAT, surface="chat:telegram",
+        content=f"[{who}] (telegram group, channel_id=99): {text}", salience=0.3,
+        meta={"channel_id": "99", "message_id": str(message_id), "is_dm": False,
+              "conversation_key": "telegram:99"},
+        author=Author(platform="telegram", native_id=who, display_name=who),
+    )
+
+
+async def _with_a_line_mid_turn(line, llm):
+    channel = bus()
+    platform = Written()
+    mind = _mind(channel, platform, llm=llm)
+    mind.alive = True
+    loop = asyncio.create_task(mind.run())
+    channel.put(dm("line 1", 1))
+    await asyncio.sleep(TYPING + MODEL / 2)
+    channel.put(line)
+    await asyncio.sleep(TYPING + MODEL * 6)
+    mind.alive = False
+    loop.cancel()
+    await asyncio.gather(loop, return_exceptions=True)
+    return mind, platform
+
+
+async def test_letting_chatter_seen_mid_turn_pass_is_her_choice():
     """Messages are added to what she knows; answering them is up to her.
-    Ending the turn without a word for one is a choice, not a failure."""
+    Ending the turn without a word for a line nobody addressed to her is a
+    choice, not a failure."""
     llm = _script(_send("reply 1"), "")
-    mind, platform = await _typed_into([0.0, TYPING + MODEL / 2], llm=llm)
+    mind, platform = await _with_a_line_mid_turn(chatter("che caldo oggi", 2), llm)
 
     assert platform.sent == ["reply 1"]
     assert len(llm.calls) == 2
-    assert not any(m.get("content") == mind._NO_TOOL_NUDGE for m in llm.calls[-1])
+    assert not any("STILL WAITING" in str(m.get("content")) for m in llm.calls[-1])
+
+
+async def test_somebody_who_spoke_to_her_is_not_left_hanging():
+    """The loop must never be one in which she stays busy and the people
+    talking to her get nothing: ending the turn over them earns one reminder."""
+    llm = _script(_send("reply 1"), "", _send("reply 2"))
+    mind, platform = await _with_a_line_mid_turn(dm("ci sei?", 2), llm)
+
+    assert platform.sent == ["reply 1", "reply 2"]
+    assert any("STILL WAITING ON YOU" in str(m.get("content")) for m in llm.calls[2])
+
+
+async def test_saying_nothing_to_them_is_an_answer():
+    llm = _script(_send("reply 1"), ("say_nothing", {}))
+    mind, platform = await _with_a_line_mid_turn(dm("ok", 2), llm)
+
+    assert platform.sent == ["reply 1"]
+    assert len(llm.calls) == 2
 
 
 async def test_the_bus_says_whether_anything_worth_a_step_is_waiting():
