@@ -184,9 +184,10 @@ nothing new has arrived for `text_window` (1.2s for typed text) or `window`
 (0.3s for a live sense), so three lines typed in a row are one batch. The gap
 is counted from the last arrival, not from when the loop gets to it: what
 queued up while she was answering has already been quiet all along. And a
-perception that lands *during* a turn, in a conversation she has already
-answered in that turn, goes back on the bus instead of being read to her as
-fresh input — one answer per conversation per turn, always.
+perception that lands *during* a turn is added to that same turn's context at
+her next step, never to a second context beside it: she reads it knowing what
+she has already said, marked as having come in after her reply, and answers it
+once or lets it pass.
 
 What is the **stage**: her voice, a Discord call, the game, the console, Twitch
 chat. She is present, live, and answers out loud. What is a **written
@@ -234,25 +235,33 @@ answering on it.
     into `instructions` / `system`. The dynamic part runs in
     `asyncio.to_thread` so a slow retrieval never stalls the loop.
 5. **Append the perception frame** as a `user` message.
-6. **Reasoning burst**, up to `burst_steps` (6) steps:
-   - `_steering()` folds anything that arrived *during* reasoning in as a
-     **steering** frame with an explicit header. A written line from a
-     conversation she has already answered this turn gets its own header (the
-     next thing they said, to answer once) and goes in too, after the same
-     quiet gap that closes a batch (`text_window`, capped by `max_window`):
-     somebody still typing at a step boundary is waited for, so two lines
-     get one reply. Anything live ends that wait at once. If she is shown such
-     a line and ends the turn without answering it or choosing silence, the
-     one rescue step is hers. A turn carrying voice keeps the older rule:
-     nothing waits, and what belongs to an answered conversation goes back on
-     the bus and becomes the next batch;
+6. **The turn is a loop**, up to `burst_steps` (12) steps. It works the way
+   an agent does: she keeps going — talks, acts, talks again — until she takes
+   a step in which she calls nothing.
+   - `_steering()` takes whatever arrived since the last step, **without
+     waiting**, and adds it as a **steering** frame with an explicit header.
+     Messages are added to her context; they never interrupt her and never
+     hold a step. Everything goes in — voice or text, from any conversation,
+     answered this turn or not. A line from a conversation she has already
+     answered gets its own header (the next thing they said). She decides
+     what to do with each: answer it, fold it in, or let it pass. Only an
+     answer written as plain text earns the rescue; ending the turn without a
+     word for a line is her choice. (Steps used to wait for whoever was
+     typing to stop, up to `max_window` — with a busy chat, at every step.)
    - `llm.complete(context, tools=…)`; the LLM **streams** its response back;
    - free assistant text is **inner monologue** (published as
      `EventCategory.THOUGHT`, kept in the Turn Log) and is never spoken;
     - tools run, and each one publishes its own outcome — `EventCategory.TOOL`
       when it worked, `EventCategory.ERROR` when it did not;
-    - if she spoke (`speak`) or chose silence (`stay_silent`, `say_nothing`)
-      the turn ends without burning another model call.
+    - talking does **not** end the turn: after `speak` or `send_message` she
+      gets another step, so "ok, I'll do it" is followed by the call that does
+      it. The turn ends on a step with no tool call; on a step that only
+      chose silence (`stay_silent`, `say_nothing`); or on a step that only
+      answered and set things going in the background once she has already
+      reached someone — another step could learn nothing until those report
+      back, and they come back as a perception. Before it ends, anything that
+      arrived while she was deciding to stop (`bus.has_waiting()`) is read in
+      the same turn instead of becoming a turn of its own.
    - if nothing she did reached anybody — a final answer written as plain
      text, or every audience-reaching tool failed — she is told so once and
      given one more step (`_NO_TOOL_NUDGE`). Only tools that declare

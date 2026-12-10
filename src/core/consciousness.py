@@ -45,6 +45,14 @@ HANDOFF_PROSE_KEY = "handoff_prose"
 _STREAM_ID_CAP = 5000
 
 
+# what an answer tool tells her mid-turn: the turn is still hers, and a
+# promise she just made is the next thing to keep. Only the live result says
+# it — the window replays her lines with the bare "Spoken." / "Sent."
+GO_ON = ("The turn is still yours: do now what you said you would, answer what "
+         "is still waiting — or, if that was all, end the turn by calling nothing.")
+SPOKEN_GO_ON = f"Spoken — they heard it; do not say it again. {GO_ON}"
+
+
 def _block(what: str, produce) -> str:
     """One part of the briefing, or nothing when building it went wrong.
 
@@ -83,10 +91,16 @@ class Consciousness:
     the same window — answering one never forgets the other.
     """
 
-    # output tools that end a turn: no follow-up llm call needed after them.
-    # written channels mirror voice: send_message may continue (multi-step
-    # written turns), but saying nothing anywhere ends the turn.
-    _TERMINAL_TOOLS = {"speak", "stay_silent", "say_nothing"}
+    # the mind's own ways of answering: the manual has to name every one
+    _ANSWER_TOOLS = {"speak", "stay_silent", "say_nothing"}
+
+    # the only calls that end a turn on their own: choosing to say nothing.
+    # Saying something never does. A turn is a loop, the way an agent works:
+    # she keeps going — talks, acts, talks again — until a step in which she
+    # calls nothing. `speak` used to end it, and "ok, I'll do that" was the
+    # last thing she ever did about it: the tool she had just promised was
+    # never called, because there was no step left to call it in.
+    _ENDING_TOOLS = {"stay_silent", "say_nothing"}
 
     # how long shutdown waits for a message still being typed out
     _DELIVERY_GRACE = 10.0
@@ -184,6 +198,9 @@ class Consciousness:
         self._thought: List[str] = []
         self._acted: List[Dict[str, Any]] = []
         self._said: Optional[Dict[str, Any]] = None
+        # every line she said this turn, in order: a turn is a loop now, and
+        # she may talk, act and talk again within it
+        self._spoken: List[Dict[str, Any]] = []
         self._sent: List[Dict[str, Any]] = []
         # words she wrote that no tool has carried anywhere yet: the rescue
         # at the end of the turn is owed to them, and the log must be able
@@ -221,7 +238,7 @@ class Consciousness:
         # without it: the disk must never hold the conversation hostage
         self._dynamic_timeout = float(cc.get("dynamic_context_timeout", 5.0))
         self.idle_after = cc.get("idle_after", 30.0)
-        self.burst_steps = cc.get("burst_steps", 6)
+        self.burst_steps = cc.get("burst_steps", 12)
         self.correlation_timeout = cc.get("correlation_timeout", 90.0)
         # whether a line starts being spoken while the model is still writing it
         self.stream_speech = bool(cc.get("stream_speech", True))
@@ -416,6 +433,7 @@ class Consciousness:
         # rather than from wherever `_turn` gets round to resetting it
         self._batch = list(batch)
         self._thought, self._acted, self._said, self._sent = [], [], None, []
+        self._spoken = []
         self._owed = set()
         self._start_over = False
         # an idle tick is her own mind wandering, not somebody waiting on an answer
@@ -552,12 +570,16 @@ class Consciousness:
         steps = 0
         spent = Usage()
         self._thought, self._acted, self._said, self._sent = [], [], None, []
+        self._spoken = []
         self._owed = set()
         self._unheard_words = False
         self._rescued = False
         last: Optional[AssistantMessage] = None
         for _ in range(self.burst_steps):
-            steer = await self._steering()
+            # whatever arrived since the last step joins the context. It never
+            # stops what she is doing and never makes her wait: it is simply
+            # there at her next step, to answer, fold in, or let pass
+            steer = self._steering()
             if steer:
                 self.correlations.extend_batch(steer)
                 self._remember(steer)
@@ -584,11 +606,17 @@ class Consciousness:
             if not self._turn_is_over(assistant):
                 continue
             undone = self._left_undone()
-            if undone is None:
-                break
-            # a world still waiting on her (a game she only talked about
-            # playing) gets one more step, and only one
-            context.append({"role": "user", "content": undone})
+            if undone is not None:
+                # a world still waiting on her (a game she only talked about
+                # playing) gets one more step, and only one
+                context.append({"role": "user", "content": undone})
+                continue
+            # she is done, but the room may not be: what arrived while she was
+            # deciding to stop is read now, in this turn, rather than queued
+            # behind it as a turn of its own
+            if self.bus.has_waiting():
+                continue
+            break
 
         # nobody heard her: either she only wrote plain text, which is
         # private thinking, or every tool she reached for failed. Both
@@ -773,48 +801,45 @@ class Consciousness:
         else:
             talk.publish_talk(self.events, "dropped", line_id=line.line_id)
 
-    async def _steering(self) -> List[Perception]:
-        """What arrived mid-turn and still belongs to this turn.
+    def _steering(self) -> List[Perception]:
+        """Everything that arrived since her last step, taken without waiting.
 
-        Something that lands while she is thinking is steering: she has not
-        answered yet, and reading it now is what stops her replying to a
-        question the room has already moved past. A written line that lands
-        in a conversation she has **already** answered is the next thing that
-        person said: it goes in at the next step too, once they have stopped
-        typing, rather than waiting behind every step she has left.
+        Messages are added to her context; they do not interrupt her. Whatever
+        landed while she was thinking or acting is there at her next step —
+        from anyone, anywhere, voice or text, whether or not she has already
+        answered that conversation — and she decides what to do with it.
 
-        A call keeps the steering it had. Nothing there waits for a typist,
-        and anything from a conversation she has answered goes back on the
-        bus for the next turn; so does anything that is not written text.
+        It used to wait between steps for whoever was typing to stop, up to
+        `max_window`. With one person that was a second; with a busy chat it
+        was the whole ceiling at every single step, and a turn with something
+        to do sat frozen while the room talked. What a typist adds after this
+        step is simply there at the next one.
         """
-        in_call = any(p.kind is PerceptionKind.VOICE for p in self._batch)
-        arrived = await self.bus.steer(wait_for_typing=not in_call)
-        answered = self._answered()
-        steer: List[Perception] = []
-        for p in arrived:
-            if conversation_key(p) in answered and (in_call or p.kind is not PerceptionKind.CHAT):
-                self.bus.put(p)
-            else:
-                steer.append(p)
-        return steer
+        return self.bus.drain_nowait()
 
     def _turn_is_over(self, assistant: AssistantMessage) -> bool:
-        """Whether this step ended the turn, before any skill has had its say."""
+        """Whether this step ended the turn, before any skill has had its say.
+
+        The turn is a loop: it goes on until she stops calling tools. Talking
+        is not stopping — "ok, I'll do it" is followed by the step that does
+        it. Two things do end it early: choosing silence and nothing else, and
+        a step that only answered and set things going in the background once
+        she has already reached someone, where another step could learn nothing
+        until those things report back (and they come back as a perception).
+        """
         if assistant.is_final:
             return True
         calls = assistant.tool_calls
-        # she spoke or chose silence: a new message becomes its own next turn.
-        # anything else keeps the turn going, so she acts first and talks after
         if not calls:
             return False
-        if all(c.name in self._TERMINAL_TOOLS for c in calls):
+        if all(c.name in self._ENDING_TOOLS for c in calls):
             return True
-        # actions started in the background only answer "started": once she has
-        # also spoken, in this step or before, another call would learn nothing
-        spoken = self._said is not None or bool(self._sent) or any(
-            c.name in self._TERMINAL_TOOLS for c in calls)
-        return spoken and all(
-            c.name in self._TERMINAL_TOOLS or c.id in self._backgrounded for c in calls)
+        if not any(c.id in self._backgrounded for c in calls):
+            return False
+        answered = self._said is not None or bool(self._sent)
+        return answered and all(
+            c.name in self._ANSWER_TOOLS or c.name in ("send_message", "react")
+            or c.id in self._backgrounded for c in calls)
 
     def _left_undone(self) -> Optional[str]:
         """What the active skills say is still waiting on her, once per turn."""
@@ -828,14 +853,15 @@ class Consciousness:
         return "\n".join(said)
 
     def _still_owed(self, last: Optional[AssistantMessage]) -> set:
-        """Conversations shown a line after her reply that got no answer since.
+        """Conversations shown a line after her reply whose answer nobody got.
 
-        Choosing silence for them is an answer; plain text or simply stopping
-        is not.
+        Letting a line pass is hers to decide: ending the turn without a word
+        for it is a choice, like `say_nothing`. What is not a choice is an
+        answer written as plain text — her thinking, which nobody hears.
         """
-        if not self._owed or last is None:
+        if not self._owed or last is None or not self._unheard_words:
             return set()
-        if any(c.name in ("stay_silent", "say_nothing") for c in last.tool_calls):
+        if any(c.name in self._ENDING_TOOLS for c in last.tool_calls):
             return set()
         return set(self._owed)
 
@@ -1113,12 +1139,15 @@ class Consciousness:
         if after_reply:
             header = ("[NEW MESSAGE — arrived after you already replied in this "
                       "conversation: it is the next thing they said. Answer it where "
-                      "it arrived, once; do not repeat what you already sent.]")
+                      "it arrived if it needs an answer, once, or let it pass; do not "
+                      "repeat what you already said. Then carry on with what you were "
+                      "doing — it does not cancel it.]")
         elif steering:
             header = ("[STILL COMING IN — this arrived while you were mid-action, "
                       "and you have not answered it yet. Fold it into the answer you "
                       "are about to give; do not send a separate reply for it, unless "
-                      "it is from somebody else in a shared channel: they get their own.]")
+                      "it is from somebody else in a shared channel: they get their own. "
+                      "It does not cancel what you were doing: carry on with it.]")
         else:
             header = ("[PERCEPTIONS — answer where each arrived: `speak` for voice/stage, "
                       "`send_message(platform, channel, text, reply_to)` for the rest]")
@@ -1425,6 +1454,7 @@ class Consciousness:
                 ("call" if self.expression.call_is_live else "local"), ts=time.time())
             self.events.publish(EventCategory.OUTPUT, "consciousness", shown, metadata={"mood": mood})
         self._said = {"mood": mood, "message": message}
+        self._spoken.append(self._said)
         self._owed.discard(STAGE)
 
         # how she felt when she decided on this line, before it moves her
@@ -1453,7 +1483,7 @@ class Consciousness:
         if self.affect:
             self.affect.spoke(mood, self._batch)
 
-        return "Spoken."
+        return SPOKEN_GO_ON
 
     @property
     def _voice_latency(self):
@@ -1520,7 +1550,7 @@ class Consciousness:
                                                   quoted or None))
         self._deliveries.add(task)
         task.add_done_callback(self._deliveries.discard)
-        return f"Sending ({messages} message(s))."
+        return f"Sending ({messages} message(s)). {GO_ON}"
 
     async def _deliver(self, skill, platform: str, channel: str, text: str,
                        reply_to: Optional[str]) -> None:
@@ -1591,9 +1621,10 @@ class Consciousness:
                 self.sliding_window.append("assistant", sent["text"], key=key,
                                            addressee=self._addressee_for(key, quoted),
                                            reply_to=quoted)
-            if self._said and self._said.get("message"):
-                self.sliding_window.append("assistant", str(self._said["message"]),
-                                           key=STAGE, mood=str(self._said.get("mood", "")))
+            for said in self._spoken:
+                if said.get("message"):
+                    self.sliding_window.append("assistant", str(said["message"]),
+                                               key=STAGE, mood=str(said.get("mood", "")))
         except Exception as e:
             logger.warning(f"Could not mirror the turn into the window: {e}")
 

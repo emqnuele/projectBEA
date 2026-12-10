@@ -39,7 +39,7 @@ def test_the_direction_section_is_the_one_the_parser_generates():
 def test_both_manuals_still_name_the_tools_that_end_a_turn():
     from src.core.consciousness import Consciousness
 
-    terminal = sorted(Consciousness._TERMINAL_TOOLS)
+    terminal = sorted(Consciousness._ANSWER_TOOLS)
     assert missing_tools(SHIPPED, terminal) == []
     assert missing_tools(BUILTIN_OPERATING, terminal) == []
 
@@ -69,3 +69,13 @@ def test_the_manual_says_where_a_tag_belongs():
     for manual in (SHIPPED, BUILTIN_OPERATING):
         assert "<speak>" in manual
         assert "inside" in section(manual, "DIRECTION").lower()
+
+
+def test_both_manuals_say_a_turn_is_a_loop():
+    """"ok, I'll do it" used to be the last thing she did: the manual has to
+    say that talking does not end the turn, and that calling nothing does."""
+    for manual in (SHIPPED, BUILTIN_OPERATING):
+        rules = " ".join(section(manual, "HOW A TURN WORKS").lower().split())
+        assert "talking does not end it" in rules
+        assert "calling nothing" in rules
+        assert "never cancel" in rules

@@ -275,7 +275,7 @@ def test_the_same_holds_for_every_nested_block(tmp_path, monkeypatch):
     assert cfg.rhythm["tick_seconds"] == 60
     assert cfg.rhythm["spontaneous_enabled"] is True
     assert cfg.consciousness["window"] == 0.9
-    assert cfg.consciousness["burst_steps"] == 6
+    assert cfg.consciousness["burst_steps"] == 12
 
 
 def test_a_list_setting_is_replaced_not_merged(tmp_path, monkeypatch):

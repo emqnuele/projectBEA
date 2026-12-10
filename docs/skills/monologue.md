@@ -60,7 +60,8 @@ The rules live in `data/prompts/monologue.md` and say, in short: keep it short,
 stay grounded, ask nobody anything, don't repeat yourself, and saying almost
 nothing is fine.
 
-The turn ends the way any turn ends — `speak`, or `stay_silent`.
+The turn ends the way any turn ends — a step in which she calls nothing, or
+`stay_silent`.
 
 ---
 

@@ -70,6 +70,18 @@ class PerceptionBus:
         """Returns everything currently queued without waiting (steering input)."""
         return [p for _, p in self._waiting()]
 
+    def has_waiting(self) -> bool:
+        """Whether something worth a step is queued, without taking it.
+
+        Asked when a turn is about to end: what arrived while she was deciding
+        she was done is read in that turn instead of becoming the next one.
+        Texture does not count — a heartbeat is not somebody talking.
+        """
+        queued = getattr(self._queue, "_queue", None)
+        if queued is None:
+            return not self._queue.empty()
+        return any(not p.is_noise for _, p in list(queued))
+
     async def steer(self, wait_for_typing: bool) -> List[Perception]:
         """What arrived mid-turn, taken once whoever is typing it has stopped.
 

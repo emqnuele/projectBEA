@@ -205,7 +205,7 @@ This is `config.example.json` verbatim; it matches the dataclass defaults in
         "window": 0.3,
         "text_window": 1.2,
         "max_window": 8.0,
-        "burst_steps": 6,
+        "burst_steps": 12,
         "correlation_timeout": 90.0,
         "context_max_tokens": 150000,
         "handoff_trigger_tokens": 0,
@@ -322,7 +322,7 @@ that could answer while it is off.
 | `window` | `0.3` | The quiet gap a live sense waits for one more of its own: a voice line, a game event. The batch closes when nothing new has arrived for this long |
 | `text_window` | `1.2` | The same for written messages. Longer because the pause between two typed lines is somebody still typing — at `0` she answers each line of a paragraph separately. It also holds between two steps of a turn, before a line that arrived mid-turn goes in |
 | `max_window` | `8.0` | Ceiling on one batch however busy it gets, so a chat that never stops cannot hold a turn open forever |
-| `burst_steps` | `6` | Max reasoning steps in one turn |
+| `burst_steps` | `12` | Max steps in one turn: she loops until she calls nothing, this only stops a turn that would never end |
 | `correlation_timeout` | `90.0` | How long an HTTP caller waits for her reply before giving up |
 | `context_max_tokens` | `150000` | How much conversation she remembers, in tokens. Slider, 150k–500k, applies without a restart. The recap point and word-for-word present follow it; a bigger memory means a proportionally larger prompt on every turn |
 | `handoff_trigger_tokens` | `0` | Manual override: memory size that starts the recap. `0` follows the slider. Must stay above `hot_tokens` |
