@@ -11,7 +11,7 @@ stop, what to say — stays above it.
 
 Wire format, brain -> bot (frames as in `expression/wire.py`):
   binary  one frame of header and pcm
-  text    {"type": "stop" | "duck" | "cancel", ...}
+  text    {"type": "stop" | "duck" | "cancel" | "calls", ...}
 
 bot -> brain:
   text    {"type": "joined" | "left" | "members" | "playback" | "hearing", ...}
@@ -58,6 +58,8 @@ class VoiceChannel:
         self.current: Optional[Utterance] = None
         # the bot is the authority on which call she is in: she can be dragged
         # into one, or pulled out of one, without the brain having asked
+        # whether she may be in a call at all; None is nobody having said
+        self.calls_allowed: Optional[Callable[[], bool]] = None
         self.on_call_change: Optional[Callable[[Optional[str], int], None]] = None
         # the bot heard-it-first report: the only honest end of the latency clock
         self.on_first_sound: Optional[Callable[[], None]] = None
@@ -87,6 +89,16 @@ class VoiceChannel:
             logger.warning("a second bot connected to the voice channel; keeping the newer one")
         self._ws = ws
         logger.info("voice push channel attached")
+        try:
+            self._announcing = asyncio.get_running_loop().create_task(self.announce_calls())
+        except RuntimeError:
+            pass
+
+    async def announce_calls(self) -> bool:
+        """Tells the bot whether anybody may bring her into a call."""
+        if self.calls_allowed is None:
+            return False
+        return await self._send_json({"type": "calls", "allowed": bool(self.calls_allowed())})
 
     def detach(self, ws=None) -> None:
         """Drops the socket. A stale socket must not silently swallow her voice."""

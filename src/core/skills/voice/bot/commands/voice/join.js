@@ -10,6 +10,10 @@ module.exports = {
             return message.reply({ embeds: [createErrorEmbed("You need to be in a voice channel first!")] });
         }
 
+        if (voiceManager.callsAllowed === false) {
+            return message.reply({ embeds: [createErrorEmbed("Voice calls are switched off: I only write here.")] });
+        }
+
         await message.reply({ embeds: [createSuccessEmbed(`Connecting to **${message.member.voice.channel.name}**...`)] });
 
         const success = await voiceManager.handleJoin(

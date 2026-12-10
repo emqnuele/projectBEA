@@ -244,10 +244,19 @@ class BrainConfig:
     persona: Dict[str, Any] = field(default_factory=lambda: {
         "name": DEFAULT_NAME,
         "pronouns": DEFAULT_PRONOUNS,
+        "role": "",        # what she is there for, in a sentence; empty = only the soul says
     })
 
     # skills
     skills: Dict[str, Dict[str, Any]] = field(default_factory=lambda: {
+        # whether she has a voice at all, and where it may be heard
+        "speak": {
+            "enabled": True,
+            "aloud": True,          # out of this machine: speakers, dashboard page, stream
+            "calls": True,          # in discord voice calls
+            "dashboard": "voice",   # how the dashboard chat is answered: voice | written
+            "prompt_path": "data/prompts/speak.md"
+        },
         # the idle timer itself is consciousness.idle_after, not a key here
         "monologue": {
             "enabled": False,

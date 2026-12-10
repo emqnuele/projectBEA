@@ -18,10 +18,11 @@ without a store behaves the same and simply forgets on exit.
 """
 
 import time
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Collection, Dict, List, Optional, Set, Tuple
 
 from src.core.agent.messages import assistant_to_message, tool_result_message
 from src.core.agent.types import AssistantMessage, ToolCall
+from src.core.expression import tags
 from src.core.mind.moods import DEFAULT_MOOD
 from src.core.mind.routing import STAGE, channel_of, platform_of
 from src.core.mind.token_budget import (
@@ -48,6 +49,15 @@ SPOKEN = "Spoken."
 SENT = "Sent."
 
 
+# how a line she said with a tool she no longer has is told back to her: replayed
+# as a call, it would teach her to reach for something that is not there
+_PAST = {
+    "speak": "you said this out loud, when you had a voice",
+    "dashboard_reply": "you wrote this on the dashboard",
+    "mc_chat": "you typed this in the game chat",
+}
+
+
 def entry_tokens(role: str, content: str) -> int:
     """What one entry costs in the context, the way `replay` hands it over."""
     tokens = estimate_tokens(content) + MESSAGE_OVERHEAD_TOKENS
@@ -56,13 +66,22 @@ def entry_tokens(role: str, content: str) -> int:
     return tokens
 
 
-def replayed(entry: BudgetEntry) -> List[Dict[str, Any]]:
+def said_with(payload: Dict[str, Any]) -> str:
+    """The tool one of her lines went out through."""
+    if payload.get("tool"):
+        return str(payload["tool"])
+    return "speak" if payload.get("key", STAGE) == STAGE else "send_message"
+
+
+def replayed(entry: BudgetEntry,
+             armed: Optional[Collection[str]] = None) -> List[Dict[str, Any]]:
     """One entry as the model reads it back.
 
     Her lines were never plain text: she said them through `speak` and wrote
     them through `send_message`, and plain text is thinking nobody hears.
     Replayed as plain assistant text, every one of them taught the opposite,
-    and the history outweighed the manual.
+    and the history outweighed the manual. `armed` is what she can call now;
+    None takes every tool to be there.
     """
     payload = entry.payload if isinstance(entry.payload, dict) else {}
     role = payload.get("role", "user")
@@ -71,7 +90,13 @@ def replayed(entry: BudgetEntry) -> List[Dict[str, Any]]:
         return [{"role": role, "content": content}]
 
     key = payload.get("key", STAGE)
-    if key == STAGE:
+    tool = said_with(payload)
+    if armed is not None and tool in _PAST and tool not in armed:
+        return [{"role": "user", "content": f"[{_PAST[tool]}: {tags.strip(content)}]"}]
+    if tool in ("dashboard_reply", "mc_chat"):
+        call = ToolCall(id=f"said_{entry.seq}", name=tool, arguments={"message": content})
+        result = SENT
+    elif tool == "speak":
         call = ToolCall(id=f"said_{entry.seq}", name="speak", arguments={
             "mood": payload.get("mood") or DEFAULT_MOOD, "message": content})
         result = SPOKEN
@@ -118,6 +143,8 @@ class SingleContext:
         # running total: total_tokens is o(1), never a scan per append
         self._total = 0
         self._next_seq = 1
+        # which of her ways of talking the rendered entries were rendered for
+        self._wired_for: Optional[frozenset] = None
         # tokens dropped by the emergency valve without ever being summarized:
         # cumulative, so unsummarized amnesia stays auditable from status()
         self.evicted_tokens = 0
@@ -164,19 +191,21 @@ class SingleContext:
 
     def append(self, role: str, content: str, ts: Optional[float] = None, key: str = "stage",
                author: str = "", addressee: str = "", mood: str = "",
-               reply_to: str = "") -> BudgetEntry:
+               reply_to: str = "", tool: str = "") -> BudgetEntry:
         """Appends one message. Entries are atomic: never split by the trim.
 
         `mood` is the face one of her spoken lines was said with, so the line
         comes back as the `speak` call it was; `reply_to` is the message a
-        written one quoted.
+        written one quoted; `tool` is what it went out through, when that is
+        neither of the two.
         """
         content = truncate_to_budget(content, self.budget.max_tokens)
         entry = BudgetEntry(tokens=entry_tokens(role, content),
                             ts=ts or time.time(),
                             payload={"role": role, "content": content, "key": key,
                                      "author": author, "addressee": addressee,
-                                     "mood": mood, "reply_to": reply_to},
+                                     "mood": mood, "reply_to": reply_to,
+                                     "tool": tool},
                             seq=self._next_seq)
         self._next_seq += 1
         self._entries.append(entry)
@@ -258,7 +287,8 @@ class SingleContext:
                 "author": payload.get("author", ""),
                 "addressee": payload.get("addressee", ""),
                 "mood": payload.get("mood", ""),
-                "reply_to": payload.get("reply_to", "")}
+                "reply_to": payload.get("reply_to", ""),
+                "tool": payload.get("tool", "")}
 
     def to_rows(self) -> List[Dict[str, Any]]:
         """The window as plain rows, oldest first."""
@@ -354,7 +384,8 @@ class SingleContext:
                                  "key": r["key"], "author": r["author"],
                                  "addressee": r["addressee"],
                                  "mood": r.get("mood", ""),
-                                 "reply_to": r.get("reply_to", "")},
+                                 "reply_to": r.get("reply_to", ""),
+                                 "tool": r.get("tool", "")},
                         seq=int(r["seq"]))
             for r in rows
         ]
@@ -396,17 +427,23 @@ class SingleContext:
                 out.append(msg)
         return out
 
-    def replay(self) -> List[Dict[str, Any]]:
+    def replay(self, armed: Optional[Collection[str]] = None) -> List[Dict[str, Any]]:
         """The window as the model reads it, oldest first: her lines as calls.
 
         `messages` is the log as it was written down; this is the same log
         on the wire. Ids come from `seq`, so the same window always replays
-        the same way and the provider's prefix cache survives the turn.
+        the same way and the provider's prefix cache survives the turn. Only a
+        voice switched on or off renders it again.
         """
+        wired_for = None if armed is None else frozenset(t for t in _PAST if t in armed)
+        if wired_for != self._wired_for:
+            self._wired_for = wired_for
+            for e in self._entries:
+                e.wire = None
         out: List[Dict[str, Any]] = []
         for e in self._entries:
             if e.wire is None:
-                e.wire = replayed(e)
+                e.wire = replayed(e, armed)
             out.extend(dict(m) for m in e.wire)
         return out
 

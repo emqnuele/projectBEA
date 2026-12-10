@@ -23,7 +23,10 @@ MAX_SOUL_CHARS = 100_000
 # every path the api may write to lives under here
 WRITABLE_ROOT = "data"
 
-WRITABLE_FIELDS = {"name", "pronouns", "soul", "trigger_words"}
+# a sentence or two: it goes out with every turn
+MAX_ROLE_CHARS = 600
+
+WRITABLE_FIELDS = {"name", "pronouns", "role", "soul", "trigger_words"}
 
 
 class PersonaRefused(Exception):
@@ -149,6 +152,9 @@ def apply(config, payload: Dict[str, Any]) -> Dict[str, Any]:
     if "name" in payload and not str(payload["name"] or "").strip():
         raise PersonaRefused(422, "She needs a name.")
 
+    if len(str(payload.get("role") or "")) > MAX_ROLE_CHARS:
+        raise PersonaRefused(422, f"What she is for has to fit in {MAX_ROLE_CHARS} characters.")
+
     # resolve the path before writing anything, so a refusal changes nothing
     target = soul_file(config) if soul is not None else None
 
@@ -157,6 +163,8 @@ def apply(config, payload: Dict[str, Any]) -> Dict[str, Any]:
         block["name"] = str(payload["name"]).strip()
     if "pronouns" in payload:
         block["pronouns"] = str(payload["pronouns"] or "").strip() or DEFAULT_PRONOUNS
+    if "role" in payload:
+        block["role"] = str(payload["role"] or "").strip()
     config.persona = block
 
     if "trigger_words" in payload:

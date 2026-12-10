@@ -630,7 +630,8 @@ class Conversations:
         and a donation all route to `stage` too, and filtering on the key
         alone put every one of them in the owner's private chat as though he
         had typed it. Her own spoken lines stay — the dashboard is where she
-        is answered from — and world rows never take a speaker seat. Roles
+        is answered from — while what she types into the game chat is for the
+        people in the game, and world rows never take a speaker seat. Roles
         follow the history shape the frontend already reads (`assistant`).
         """
         one = " AND session_id = ?" if session_id is not None else ""
@@ -638,7 +639,7 @@ class Conversations:
         rows = self.db.query(
             "SELECT id, session_id, role, content, ts FROM messages "
             "WHERE conversation_key = 'stage' "
-            "  AND (role = 'bea' OR (role = 'user' AND surface = ?))" + one +
+            "  AND ((role = 'bea' AND surface != 'chat:minecraft') OR (role = 'user' AND surface = ?))" + one +
             " ORDER BY id DESC LIMIT ?", (DASHBOARD_SURFACE, *wanted, limit),
         )
         out = []
@@ -705,11 +706,12 @@ class WindowStore:
             cur.execute("DELETE FROM context_window")
             cur.executemany(
                 "INSERT INTO context_window (seq, ts, tokens, role, content, conv_key, "
-                "author, addressee, mood, reply_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "author, addressee, mood, reply_to, tool) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [(int(r["seq"]), float(r["ts"]), int(r["tokens"]), str(r["role"]),
                   str(r["content"]), str(r["key"]), str(r["author"]),
                   str(r["addressee"]), str(r.get("mood", "")),
-                  str(r.get("reply_to", ""))) for r in rows],
+                  str(r.get("reply_to", "")), str(r.get("tool", ""))) for r in rows],
             )
             cur.execute(
                 "INSERT INTO settings (key, value) VALUES (?, ?) "
@@ -727,13 +729,13 @@ class WindowStore:
     def load(self) -> List[Dict[str, Any]]:
         rows = self.db.query(
             "SELECT seq, ts, tokens, role, content, conv_key, author, addressee, mood, "
-            "reply_to "
+            "reply_to, tool "
             "FROM context_window ORDER BY seq"
         )
         return [{"seq": r["seq"], "ts": r["ts"], "tokens": r["tokens"], "role": r["role"],
                  "content": r["content"], "key": r["conv_key"], "author": r["author"],
                  "addressee": r["addressee"], "mood": r["mood"],
-                 "reply_to": r["reply_to"]} for r in rows]
+                 "reply_to": r["reply_to"], "tool": r["tool"]} for r in rows]
 
     def version(self) -> int:
         return self._setting(self.VERSION_KEY)

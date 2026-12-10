@@ -9,7 +9,7 @@ from src.core.attention import Attention
 from src.core.config import BrainConfig
 from src.core.consciousness import Consciousness
 from src.core.events import EventCategory, EventManager
-from src.core.expression import Expression
+from src.core.expression import Expression, outlets
 from src.core.expression.picker import clip_picker, mood_picker
 from src.core.memory.profiler import Profiler
 from src.core.memory.store import MemoryStore
@@ -29,6 +29,7 @@ from src.core.skills.minecraft.surface import MinecraftSurface
 from src.core.skills.plan.surface import StreamPlanSkill
 from src.core.skills.presence.surface import PresenceSkill
 from src.core.skills.social.social import SocialMemory
+from src.core.skills.speak import SpeakSkill, speaking_rules
 from src.core.skills.telegram.surface import TelegramSkill
 from src.core.skills.twitch.surface import TwitchSkill
 from src.core.skills.voice.echo import is_echo
@@ -62,7 +63,7 @@ def _settle_line(future: "asyncio.Future", value: str) -> None:
 # every capability the brain wires up. PresenceSkill is core: without it she can
 # only ever answer where she was spoken to.
 SKILL_CLASSES = (
-    ChatSurface, VoiceSurface, TelegramSkill, TwitchSkill, DonationSkill,
+    SpeakSkill, ChatSurface, VoiceSurface, TelegramSkill, TwitchSkill, DonationSkill,
     IdleSurface, MinecraftSurface, MemorySkill, SocialMemory, DreamSkill,
     StreamPlanSkill, PresenceSkill, ClockSkill, WebSkill,
 )
@@ -232,8 +233,8 @@ class AIVtuberBrain:
         """The operating manual, with a floor under it.
 
         The file is meant to be edited; it is not meant to be able to vanish.
-        Without the built-in copy a deleted file left her with no mood table and
-        no inner-monologue rule.
+        Without the built-in copy a deleted file left her with no
+        inner-monologue rule.
         """
         rules = load_text(self.config.operating_prompt_path)
         if not rules:
@@ -247,7 +248,15 @@ class AIVtuberBrain:
         save. Reporting that on the dashboard is the difference between finding
         out at startup and finding out mid-stream.
         """
-        missing = missing_tools(self.system_prompt, sorted(Consciousness._TERMINAL_TOOLS))
+        # the voice is only explained while she has one; the dashboard's written
+        # reply explains itself in the schema
+        expected = Consciousness._TERMINAL_TOOLS - {"dashboard_reply"}
+        prompt = self.system_prompt
+        if outlets.enabled(self.config):
+            prompt = compose(prompt, speaking_rules(self.config))
+        else:
+            expected = expected - {"speak"}
+        missing = missing_tools(prompt, sorted(expected))
         if missing:
             self.event_manager.publish(
                 EventCategory.ERROR, "prompt",
@@ -402,7 +411,15 @@ class AIVtuberBrain:
         mind = self.consciousness
         if mind is not None and mind.alive:
             await mind.set_surface_active(skill.name, state)
+            await self.apply_outlets()
         return True
+
+    async def apply_outlets(self) -> None:
+        """Makes where she may be heard true right now, not from her next line on."""
+        await self.expression.silence_unwanted()
+        voice = self._surface("voice:discord")
+        if voice is not None:
+            await voice.apply_calls()
 
     def reload_configuration(self):
         """Hot-reloads configuration for all components after config.json changes."""

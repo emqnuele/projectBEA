@@ -11,7 +11,7 @@ import numpy as np
 from src.core import talk
 from src.core.config import BrainConfig
 from src.core.events import EventCategory, EventManager
-from src.core.expression import tags
+from src.core.expression import outlets, tags
 from src.core.expression.browser import BrowserVoice
 from src.core.expression.chunking import spoken_prefix
 from src.core.expression.live import LiveLine, Rendered
@@ -270,6 +270,8 @@ class Expression:
         Nothing is opened while she is in a call, where she is heard through the bot.
         A remote engine that can open its connection early does so either way.
         """
+        if self.voice_route is None:
+            return
         bind = getattr(self.tts, "bind_loop", None)
         if bind is not None:
             try:
@@ -298,9 +300,22 @@ class Expression:
         return bool(self.call is not None and self.call.live)
 
     @property
+    def voice_route(self) -> Optional[str]:
+        """Where a line started now would go, or None when she has no voice to use.
+
+        A call that drops mid-turn does not fall back on the speakers of
+        somebody who only wanted her heard in calls.
+        """
+        if self.call_is_live and outlets.in_calls(self.config):
+            return "call"
+        return "local" if outlets.aloud(self.config) else None
+
+    @property
     def output_name(self) -> str:
-        """Where a line started now would be heard: `call`, `browser` or `device`."""
-        if self.call_is_live:
+        """Where a line started now would be heard: `call`, `browser`, `device`, or `none`."""
+        if self.voice_route is None:
+            return "none"
+        if self.voice_route == "call":
             return "call"
         return "browser" if self.browser.listening else "device"
 
@@ -341,6 +356,8 @@ class Expression:
         there is no call to speak into — so a caller can fall back rather than
         talk to nobody.
         """
+        if not outlets.allowed(self.config, route):
+            return None
         if route == "call" and self.call is None:
             return None
         line = LiveLine(self, mood, route=route, feeling=feeling, line_id=line_id)
@@ -812,6 +829,12 @@ class Expression:
                 visual.ended = True
 
     # --- barge-in -----------------------------------------------------------
+
+    async def silence_unwanted(self) -> None:
+        """Cuts the line in progress when the owner has just closed the door it goes out of."""
+        line = self._line
+        if line is not None and not outlets.allowed(self.config, line.route):
+            await self.interrupt()
 
     async def interrupt(self, ramp_ms: int = 200) -> str:
         """Stops current speech/typing, in the call, in a page and on the local device alike.

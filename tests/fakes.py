@@ -163,6 +163,8 @@ class FakeExpression:
         self.spoils_lines = False
         # turns that opened the sound card ahead of her first word
         self.warm_ups = 0
+        # False is somebody who switched her voice off
+        self.has_voice = True
         self.thinking: List[bool] = []
 
     def warm_up(self):
@@ -188,6 +190,12 @@ class FakeExpression:
     @property
     def call_is_live(self) -> bool:
         return bool(self.call is not None and self.call.live)
+
+    @property
+    def voice_route(self):
+        if not self.has_voice:
+            return None
+        return "call" if self.call_is_live else "local"
 
     async def wait_for_floor(self) -> bool:
         wait = getattr(self.call, "until_quiet", None)

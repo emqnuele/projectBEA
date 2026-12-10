@@ -6,6 +6,9 @@ from src.core.skills.minecraft.client import MinecraftClient
 from src.core.skills.minecraft.places import Places, server_of
 from src.core.skills.minecraft.recipebook import PLAN_DESC, RecipeBook
 
+# the room she types into with `mc_chat`
+GAME_CHAT = "minecraft:chat"
+
 # answered in a moment: they read, speak or stop, and never walk anywhere
 _QUICK = {"request_screenshot", "check_death_log", "stop_moving", "mc_chat", "look_at",
           "look_at_player", "scan"}
@@ -336,10 +339,8 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
             "required": ["name", "item"],
         }),
     "mc_chat": (
-        "TYPE a message in the game chat. The other players read this — a different "
-        "audience from your voice: `speak` is heard by your stream, this is what the "
-        "people in the game see. Both in the same turn is often right: comment out loud, "
-        "answer in chat. On clients with Baritone a line starting with its command "
+        "TYPE a message in the game chat. This is what the people in the game read, "
+        "and how you answer one of them. On clients with Baritone a line starting with its command "
         "prefix is refused, so say it plainly.",
         {
             "type": "object",
@@ -379,7 +380,9 @@ def build_minecraft_tools(client: MinecraftClient, surface: str = "game:mc",
     for name, (description, parameters) in _TOOLS.items():
         registry.add(name, description, parameters, make_handler(name),
                      long_running=name not in _QUICK, surface=surface,
-                     reaches=name == "mc_chat")
+                     reaches=name == "mc_chat",
+                     says="message" if name == "mc_chat" else "",
+                     room=GAME_CHAT if name == "mc_chat" else "")
     registry.add(
         "crafting_plan",
         PLAN_DESC,
