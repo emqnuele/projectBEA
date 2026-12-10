@@ -269,3 +269,27 @@ CREATE TABLE IF NOT EXISTS agenda (
     done             INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_agenda_due ON agenda(done, due_ts);
+
+-- What she did in her sleep, kept so whoever runs her can read it in the morning.
+CREATE TABLE IF NOT EXISTS dreams (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    started_at REAL NOT NULL,
+    ended_at   REAL,
+    -- 'night' (the hour came) | 'herself' (she chose to) | 'asked' (the owner did)
+    trigger    TEXT NOT NULL DEFAULT '',
+    reason     TEXT NOT NULL DEFAULT '',
+    -- 'running' | 'done' | 'failed' | 'interrupted'
+    status     TEXT NOT NULL DEFAULT 'running',
+    error      TEXT NOT NULL DEFAULT ''
+);
+
+-- One thing done in a dream: `line` is for people, `data` (json) for the page.
+CREATE TABLE IF NOT EXISTS dream_steps (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    dream_id INTEGER NOT NULL REFERENCES dreams(id) ON DELETE CASCADE,
+    at       REAL NOT NULL,
+    kind     TEXT NOT NULL,
+    line     TEXT NOT NULL DEFAULT '',
+    data     TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS idx_dream_steps_dream ON dream_steps(dream_id, id);

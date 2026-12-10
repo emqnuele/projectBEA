@@ -143,7 +143,13 @@ export function BrainProvider({ children }) {
 
     const toggleSleep = useCallback(async () => {
         const sleeping = status?.is_sleeping;
-        await (sleeping ? api.dreamWake() : api.dreamRun());
+        if (sleeping) {
+            await api.dreamWake();
+        } else {
+            // it answers once the dream is over; the status poll shows her asleep meanwhile
+            const { status: outcome, result } = await api.dreamRun();
+            if (outcome === 'error') throw new Error(result?.error || 'the engine gave no reason');
+        }
         await refreshStatus();
         await refreshOverview();
     }, [status?.is_sleeping, refreshStatus, refreshOverview]);

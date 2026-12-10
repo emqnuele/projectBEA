@@ -4,10 +4,12 @@ import time
 from typing import List, Optional
 
 from src.core.agent.tools import Tool
+from src.core.memory.dreams import DONE, FAILED, INTERRUPTED
 from src.core.mind.handoff import HANDOFF_HEADER
 from src.core.persona import persona_of
 from src.core.skills.base import Skill
 from src.core.skills.dream.dreamer import DAY_SECONDS, Dreamer
+from src.core.skills.dream.journal import Journal
 from src.core.skills.memory.memory import MemorySkill
 from src.core.timeline import now_in_timezone
 from src.utils.logger import get_logger
@@ -54,6 +56,9 @@ class DreamSkill(Skill):
         if not self.active:
             return
         self._build_dreamer()
+        # a dream the last run died in the middle of
+        if not self._dreaming:
+            self.brain.memory.dreams.close_orphans()
         # morning pass: refresh derived 'right now' facts at wake-up
         try:
             self.morning_pass()
@@ -95,7 +100,7 @@ class DreamSkill(Skill):
             self._mark_dreamed_tonight(now.date())
             logger.info("DreamSkill: nightly consolidation starting.")
             try:
-                await self.run_dream()
+                await self.run_dream(trigger="night")
             except asyncio.CancelledError:
                 raise
             except Exception as e:
@@ -232,7 +237,7 @@ class DreamSkill(Skill):
         # the first one released it
         if self._dreaming:
             return "Already asleep, dreaming."
-        self._dream_task = asyncio.create_task(self.run_dream(reason or "tired"))
+        self._dream_task = asyncio.create_task(self.run_dream(reason or "tired", "herself"))
         self._dream_task.add_done_callback(self._dream_finished)
         return "Zzz... going to sleep."
 
@@ -241,7 +246,7 @@ class DreamSkill(Skill):
         if not task.cancelled() and task.exception() is not None:
             logger.error(f"DreamSkill: the dream task died: {task.exception()}")
 
-    async def run_dream(self, reason: str = "dreaming") -> dict:
+    async def run_dream(self, reason: str = "dreaming", trigger: str = "asked") -> dict:
         """Sleep -> consolidate -> refresh hot facts -> wake. Safe to call from UI."""
         if self._dreaming:
             return {"ok": False, "error": "already dreaming"}
@@ -249,25 +254,43 @@ class DreamSkill(Skill):
         consc = getattr(self.context, "consciousness", None)
         if consc:
             consc.sleep(reason)
+        journal = Journal(self.brain.memory.dreams, getattr(self.context, "event_manager", None))
+        journal.open(trigger, "" if reason == "dreaming" else reason)
         summary = {"ok": True}
+        status, trouble = INTERRUPTED, ""
         try:
             if self.dreamer:
+                self.dreamer.note = journal.note
                 summary = await self.dreamer.run()
-                summary["pages"] = await self._write_pages(summary.get("sittings") or [])
+                summary["pages"] = await self._write_pages(summary.get("sittings") or [], journal)
                 if summary.get("ok"):
                     self._mark_dreamed()
+                else:
+                    trouble = str(summary.get("error") or "")
+            else:
+                trouble = "the social skill and a background model are both needed to dream"
             self._start_over(str(summary.get("carry_over") or ""))
+            journal.note("fresh", "Closed the day and started a new conversation.")
             self.morning_pass()
+            self._note_morning(journal)
+            status = FAILED if trouble else DONE
         except Exception as e:
             logger.error(f"DreamSkill: dream failed: {e}")
             summary = {"ok": False, "error": str(e)}
+            status, trouble = FAILED, f"{type(e).__name__}: {e}"
         finally:
+            journal.close(status, trouble)
             self._dreaming = False
             if consc:
                 consc.wake()
         return summary
 
-    async def _write_pages(self, session_ids: List[str]) -> int:
+    def _note_morning(self, journal: Journal) -> None:
+        facts = [f.text for f in self.recent.active() if f.source == "morning_pass"]
+        if facts:
+            journal.note("morning", f"Woke up knowing: {'; '.join(facts)}.", facts=facts)
+
+    async def _write_pages(self, session_ids: List[str], journal: Journal) -> int:
         """The diary phase: a page for every sitting the pass read.
 
         Before waking, so the rotation in `_start_over` finds the page of the
@@ -275,13 +298,23 @@ class DreamSkill(Skill):
         """
         reg = getattr(self.context, "skill_registry", None)
         memory = reg.get("memory") if reg else None
-        if not session_ids or not isinstance(memory, MemorySkill):
+        if not session_ids or not isinstance(memory, MemorySkill) or not memory.active:
             return 0
-        try:
-            return await memory.write_pages(session_ids)
-        except Exception as e:
-            logger.error(f"DreamSkill: the diary phase failed: {e}")
-            return 0
+        journal.note("diary", "Writing the diary.")
+        written = 0
+        for sid in session_ids:
+            try:
+                if not await memory.write_pages([sid]):
+                    continue
+            except Exception as e:
+                logger.error(f"DreamSkill: the diary phase failed: {e}")
+                continue
+            written += 1
+            journal.note("page", "Wrote a page of the diary.", session=sid,
+                         text=str(self.brain.memory.db.scalar(
+                             "SELECT text FROM memories WHERE scope = 'diary' AND scope_key = ? "
+                             "ORDER BY id DESC LIMIT 1", (sid,), default="")))
+        return written
 
     def _start_over(self, carry_over: str = "") -> None:
         """A new session and an empty window: waking up is the one reset.

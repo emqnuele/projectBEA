@@ -864,6 +864,31 @@ price is known) or `latest`, `limit` goes up to 200. Each
 job carries the fields above plus `id`, `at`, `about` (the start of what set it
 off) and `did` (the tools it used). Jobs are kept for 32 days.
 
+### Her dreams
+
+#### `GET /dreams?limit=30&before=…`
+Every dream on record, newest first. `before` is an id: only older ones come
+back. `limit` goes up to 100.
+
+```json
+{ "dreams": [ {
+    "id": 12, "started_at": 1750000000.0, "ended_at": 1750000094.2,
+    "trigger": "night", "reason": "", "status": "done", "error": "",
+    "titles": ["A patch night"],
+    "counts": { "sittings": 1, "failed": 0, "people": 2, "facts": 3,
+                "self_facts": 1, "hot_facts": 1, "recaps": 2, "pages": 1 }
+} ] }
+```
+
+`trigger` is `night`, `herself` (she used `go_to_sleep`, and `reason` may say
+why) or `asked` (the dashboard). `status` is `running`, `done`, `failed` or
+`interrupted`.
+
+#### `GET /dreams/{id}`
+One dream, with `steps` on top: `id`, `at`, `kind`, `line` and `data`. The kinds
+are listed in [the dream skill](../skills/dream.md#the-record-of-a-dream). `404`
+for an id that does not exist.
+
 ### What she remembers
 
 #### `GET /memory/overview`

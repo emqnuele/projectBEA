@@ -29,6 +29,12 @@ export function clockTime(value) {
     });
 }
 
+export function timeOfDay(value) {
+    const seconds = toSeconds(value);
+    if (seconds === null) return '';
+    return new Date(seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
 export function dayAndTime(value) {
     const seconds = toSeconds(value);
     if (seconds === null) return '';

@@ -17,6 +17,7 @@ export const FLUX = {
 export function fluxOf(event) {
     if (!event) return FLUX.system;
     if (event.source === 'cost') return { label: 'COST', color: 'var(--flux-cost)', name: 'Cost' };
+    if (event.source === 'dream') return { label: 'DREAM', color: 'var(--flux-think)', name: 'Dream' };
     if (event.source === 'attention') {
         const reaction = event.metadata?.reaction;
         if (reaction === 'react') return { label: 'WAKE', color: 'var(--flux-out)', name: 'Woke her' };

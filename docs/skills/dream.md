@@ -16,7 +16,8 @@ herself:
 ```
 src/core/skills/dream/
 ├── surface.py   DreamSkill — context, the morning pass, the nightly job
-└── dreamer.py   Dreamer — the consolidation itself
+├── dreamer.py   Dreamer — the consolidation itself
+└── journal.py   Journal — tells the dashboard what she is doing, as she does it
 ```
 
 Self-lore is separate from her **soul** (`data/prompts/soul.md`), which never
@@ -110,6 +111,31 @@ hostage.
 
 ---
 
+## The record of a dream
+
+Every dream leaves a row in `dreams` (when, what started it, how it ended) and
+one in `dream_steps` for each thing she did: a sitting reread, a fact about
+someone, a recap, a page of the diary. Steps are written as they happen, so the
+Dreams page follows a dream live and a dream cut short still shows how far it
+got. A dream the process died in is marked `interrupted` at the next start.
+
+Each step carries a `line` for people and `data` for the page:
+
+| `kind` | What it records |
+|---|---|
+| `reading` | a sitting she starts on: how many lines, which rooms, who was there |
+| `title`, `recap`, `carry_over`, `hot_fact`, `profile` | what she concluded from it |
+| `self_fact` | something about herself; `new` is false when she already knew it |
+| `person` | what a card gained (`learned`), lost to make room (`forgot`) and how her attitude changed; `card` is null for someone who has not earned one |
+| `unusable` | the model's reply could not be used: why, and whether she gave up |
+| `diary`, `page` | the diary phase, and each page written |
+| `fresh`, `morning` | the new conversation, and the facts she wakes up with |
+
+The same lines go out on the event stream with source `dream`. A record that
+cannot be written is logged and never stops the dream.
+
+---
+
 ## Sleeping
 
 | Tool | Effect |
@@ -119,7 +145,7 @@ hostage.
 While asleep the consciousness loop still drains the bus and frees any waiting
 HTTP caller — it just does not think about any of it.
 
-The dashboard's Activity page can trigger the same pass (`POST /dream/run`) and
+The dashboard can trigger the same pass (`POST /dream/run`) and
 wake her (`POST /dream/wake`).
 
 ---

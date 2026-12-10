@@ -9,6 +9,7 @@ const PlanPage = lazy(() => import('./pages/PlanPage'));
 const ActivityPage = lazy(() => import('./pages/ActivityPage'));
 const UsagePage = lazy(() => import('./pages/UsagePage'));
 const MemoryPage = lazy(() => import('./pages/MemoryPage'));
+const DreamsPage = lazy(() => import('./pages/DreamsPage'));
 const SkillsPage = lazy(() => import('./pages/SkillsPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
@@ -27,6 +28,8 @@ export default function App() {
                 <Route path="activity" element={<ActivityPage />} />
                 <Route path="usage" element={<UsagePage />} />
                 <Route path="memory" element={<MemoryPage />} />
+                <Route path="dreams" element={<DreamsPage />} />
+                <Route path="dreams/:dreamId" element={<DreamsPage />} />
                 <Route path="skills" element={<SkillsPage />} />
                 <Route path="maintenance" element={<MaintenancePage />} />
                 <Route path="onboarding" element={<OnboardingPage />} />
