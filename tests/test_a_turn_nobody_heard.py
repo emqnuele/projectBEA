@@ -95,10 +95,15 @@ async def test_a_tool_that_failed_still_earns_the_rescue():
 
 
 async def test_a_tool_that_worked_does_not_trip_it():
-    """One answer, not two: she said something, so nothing is missing."""
+    """One answer, not two: she said something, so nothing is missing.
+
+    She ends the turn herself, with a step that calls nothing: that step is
+    hers, and the rescue never comes.
+    """
     m = mind(speaks("eccomi"), AssistantMessage(content="done"))
     await run(m)
-    assert m.llm.call_count == 1
+    assert m.llm.call_count == 2
+    assert not any(msg.get("content") == m._NO_TOOL_NUDGE for msg in m.llm.calls[-1])
     assert m._said["message"] == "eccomi"
 
 
@@ -126,7 +131,7 @@ async def test_a_tool_that_worked_carries_its_observation():
     await run(m)
     calls = [e for e in m.events.events if e[0] is EventCategory.TOOL]
     assert calls[0][3]["tool"] == "speak"
-    assert calls[0][3]["result"] == "Spoken."
+    assert calls[0][3]["result"].startswith("Spoken")
 
 
 async def test_the_rescue_is_counted_in_what_the_turn_cost():

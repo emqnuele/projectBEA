@@ -71,6 +71,10 @@ def mind(*script, hands=None):
     return m, hands
 
 
+# a step in which she calls nothing: she is done
+DONE = AssistantMessage(content="")
+
+
 def calls(*names) -> AssistantMessage:
     return AssistantMessage(tool_calls=[
         ToolCall(id=f"c{i}", name=n, arguments={}) for i, n in enumerate(names)])
@@ -160,13 +164,32 @@ async def test_a_new_decision_replaces_what_her_hands_were_still_doing():
 
 
 async def test_after_acting_she_goes_on_and_then_talks():
-    """A loop, not a reply: the action starts, then she says something about it."""
-    m, hands = mind(calls("chop"), says("ugh, alberi"), says("should not be asked"))
+    """A loop, not a reply: the action starts, she says something about it,
+    and the turn ends at the step in which she calls nothing."""
+    m, hands = mind(calls("chop"), says("ugh, alberi"), DONE, says("should not be asked"))
     await turn(m, game())
     await settle()
-    assert m.llm.call_count == 2
+    assert m.llm.call_count == 3
     assert m.expression.spoken[-1][1] == "ugh, alberi"
     await until(lambda: hands.done == ["chop"])
+
+
+async def test_saying_she_will_do_it_is_followed_by_doing_it():
+    """The bug this loop exists for: "ok, I'll chop it" was the last step of
+    the turn, and the tool she had just promised was never called."""
+    m, hands = mind(says("ok, lo taglio"), calls("chop"), says("should not be asked"))
+    await turn(m, game())
+    assert m.llm.call_count == 2
+    await until(lambda: hands.done == ["chop"])
+
+
+async def test_she_can_talk_more_than_once_in_a_turn():
+    """Every line of a turn is heard, and every line is remembered."""
+    m, _ = mind(says("uno"), says("due"), DONE)
+    await turn(m, chat())
+    assert [line for _, line, _ in m.expression.spoken] == ["uno", "due"]
+    said = [e for e in m.sliding_window.messages() if e["role"] == "assistant"]
+    assert [e["content"] for e in said] == ["uno", "due"]
 
 
 async def test_acting_and_speaking_in_one_step_is_one_call():
@@ -197,29 +220,33 @@ def game_mind(*script):
     return mind(*script, hands=Game(config, None, None))
 
 
-async def test_talking_about_it_is_not_doing_it():
-    """Measured live: three game turns, each one `speak` alone, and the turn was over."""
+async def test_talking_about_it_is_followed_by_doing_it_without_a_push():
+    """Measured live: three game turns, each one `speak` alone, and the turn was
+    over. Now the turn goes on after the line, and she acts on her own."""
     m, hands = game_mind(says("ok, chopping this birch"), calls("chop"))
     await turn(m, game())
     assert m.llm.call_count == 2
-    assert "act now" in str(m.llm.calls[1][-1]["content"])
+    assert not any("act now" in str(msg.get("content")) for msg in m.llm.calls[1])
     await until(lambda: hands.done == ["chop"])
 
 
 async def test_she_is_pushed_once_not_forever():
-    m, _ = game_mind(says("ok"), says("still just talking"), says("should not be asked"))
+    m, _ = game_mind(says("ok"), DONE, DONE, says("should not be asked"))
     await turn(m, game())
-    assert m.llm.call_count == 2
+    assert m.llm.call_count == 3
+    pushes = [msg for msg in m.llm.calls[-1] if "act now" in str(msg.get("content"))]
+    assert len(pushes) == 1
 
 
 async def test_acting_needs_no_push():
-    m, hands = game_mind(calls("chop"), says("ugh, alberi"), says("should not be asked"))
+    m, hands = game_mind(calls("chop"), says("ugh, alberi"), DONE, says("should not be asked"))
     await turn(m, game())
-    assert m.llm.call_count == 2
+    assert m.llm.call_count == 3
+    assert not any("act now" in str(msg.get("content")) for msg in m.llm.calls[-1])
 
 
 async def test_a_world_with_nothing_to_do_changes_nothing():
-    """Every other skill answers None: a telegram reply still ends at the reply."""
-    m, hands = mind(says("ciao"), says("should not be asked"))
+    """Every other skill answers None: a reply ends where she stops."""
+    m, hands = mind(says("ciao"), DONE, says("should not be asked"))
     await turn(m, chat())
-    assert m.llm.call_count == 1
+    assert m.llm.call_count == 2

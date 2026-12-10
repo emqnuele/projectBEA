@@ -247,7 +247,7 @@ class AIVtuberBrain:
         save. Reporting that on the dashboard is the difference between finding
         out at startup and finding out mid-stream.
         """
-        missing = missing_tools(self.system_prompt, sorted(Consciousness._TERMINAL_TOOLS))
+        missing = missing_tools(self.system_prompt, sorted(Consciousness._ANSWER_TOOLS))
         if missing:
             self.event_manager.publish(
                 EventCategory.ERROR, "prompt",

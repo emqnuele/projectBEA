@@ -57,6 +57,7 @@ async def test_a_slow_page_lets_her_go_and_wakes_her_when_it_lands():
     events = RecordingEvents()
     llm = FakeLLMClient([fetches("https://meteo.example/milano"),
                          speaks("aspetta, controllo"),
+                         AssistantMessage(content=""),
                          speaks("domani piove, porta l'ombrello")])
     mind = Consciousness(
         config=config, llm=llm, bus=bus, expression=FakeExpression(), surfaces=registry,
@@ -75,7 +76,7 @@ async def test_a_slow_page_lets_her_go_and_wakes_her_when_it_lands():
     loop = asyncio.create_task(mind.run())
     try:
         deadline = asyncio.get_running_loop().time() + 3
-        while len(llm.calls) < 3 and asyncio.get_running_loop().time() < deadline:
+        while len(llm.calls) < 4 and asyncio.get_running_loop().time() < deadline:
             await asyncio.sleep(0.01)
         await asyncio.sleep(0.05)
     finally:
@@ -84,9 +85,9 @@ async def test_a_slow_page_lets_her_go_and_wakes_her_when_it_lands():
         await asyncio.gather(loop, return_exceptions=True)
         await web.stop()
 
-    assert len(llm.calls) == 3, "the page never woke her"
-    _, told_them, woken = llm.calls
-    # she was free to say she is checking, and that ended her turn
+    assert len(llm.calls) >= 4, "the page never woke her"
+    _, told_them, _, woken = llm.calls[:4]
+    # she was free to say she is checking, then to end her turn
     assert "Still looking up" in str(told_them[-1]["content"])
     # she was let go: the first turn got the promise, not the page
     fetched = [e[3]["result"] for e in events.events

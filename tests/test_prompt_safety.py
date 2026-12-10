@@ -153,8 +153,8 @@ def test_the_check_is_only_given_the_tools_the_manual_owns():
     code, which means it follows a rename."""
     from src.core.consciousness import Consciousness
 
-    assert Consciousness._TERMINAL_TOOLS == {"speak", "stay_silent", "say_nothing"}
-    assert missing_tools(BUILTIN_OPERATING, sorted(Consciousness._TERMINAL_TOOLS)) == []
+    assert Consciousness._ANSWER_TOOLS == {"speak", "stay_silent", "say_nothing"}
+    assert missing_tools(BUILTIN_OPERATING, sorted(Consciousness._ANSWER_TOOLS)) == []
 
 
 def test_the_shipped_manual_names_every_terminal_tool():

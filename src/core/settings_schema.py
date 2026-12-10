@@ -501,8 +501,10 @@ CONSCIOUSNESS = Section(
                 "stops cannot hold a turn open forever.",
                 8.0, minimum=1.0, maximum=60.0),
         Setting("burst_steps", "Steps per turn", "int",
-                "How many tool steps one live turn may take.",
-                6, minimum=1, maximum=20),
+                "The most steps one turn may take. She keeps going — talking, "
+                "acting, talking again — until she has nothing left to do; this "
+                "only stops a turn that would never end.",
+                12, minimum=1, maximum=30),
         Setting("handoff_trigger_tokens", "Recap starts at", "int",
                 "Manual override: the memory size at which she pauses to "
                 "summarize the old past. Leave at 0 and it follows the "

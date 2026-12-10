@@ -114,6 +114,15 @@ def heard(text: str = "bea come va") -> Perception:
     )
 
 
+def overheard(text: str = "che caldo oggi") -> Perception:
+    """Somebody talking in the room, not to her."""
+    return Perception(
+        kind=PerceptionKind.VOICE, surface="voice:discord",
+        content=f"[luca] (voice): {text}", salience=0.3,
+        author=Author(platform="discord", native_id="2", display_name="luca"),
+    )
+
+
 def side_effect() -> AssistantMessage:
     return AssistantMessage(
         content="Right, Ema is here, let me mark the objective.",
@@ -126,10 +135,10 @@ def speaks(message: str) -> AssistantMessage:
         ToolCall(id="c2", name="speak", arguments={"mood": "neutral", "message": message})])
 
 
-async def run(mind_: Consciousness) -> None:
+async def run(mind_: Consciousness, perception: Perception = None) -> None:
     mind_.alive = True
     task = asyncio.create_task(mind_.run())
-    mind_.bus.put(heard())
+    mind_.bus.put(perception or heard())
     await asyncio.sleep(0.2)
     mind_.alive = False
     task.cancel()
@@ -161,7 +170,7 @@ async def test_think_aloud_then_side_tool_alone_gets_no_rescue():
     pure action with an empty final must not cost an extra model call."""
     reg = surfaces_with(SideEffectSkill())
     m = mind(side_effect(), AssistantMessage(content=None), surfaces=reg)
-    await run(m)
+    await run(m, overheard())
     assert m._said is None
     assert m.llm.call_count == 2
 
@@ -175,7 +184,7 @@ async def test_plain_text_alone_still_gets_the_rescue():
 
 
 async def test_side_tool_alone_gets_no_rescue():
-    """She acted and kept quiet: her right, no chatter, no extra call."""
+    """Nobody spoke to her; she acted and kept quiet: her right, no extra call."""
     script = [AssistantMessage(
         content=None,
         tool_calls=[ToolCall(id="c1", name="objective_started",
@@ -183,10 +192,26 @@ async def test_side_tool_alone_gets_no_rescue():
         AssistantMessage(content=None)]
     reg = surfaces_with(SideEffectSkill())
     m = mind(*script, surfaces=reg)
-    await run(m)
+    await run(m, overheard())
     assert m._said is None
     assert m._rescued is False
     assert m.llm.call_count == 2
+
+
+async def test_side_tool_alone_over_somebody_who_spoke_to_her_gets_one_reminder():
+    """Somebody asked her something: doing things instead is not an answer."""
+    script = [AssistantMessage(
+        content=None,
+        tool_calls=[ToolCall(id="c1", name="objective_started",
+                             arguments={"objective": 5})]),
+        AssistantMessage(content=None),
+        speaks("tutto bene ema")]
+    reg = surfaces_with(SideEffectSkill())
+    m = mind(*script, surfaces=reg)
+    await run(m)
+    assert m._rescued is True
+    assert m._said["message"] == "tutto bene ema"
+    assert "STILL WAITING ON YOU" in str(m.llm.calls[-1][-1]["content"])
 
 
 # --- audience-reaching tools ------------------------------------------------

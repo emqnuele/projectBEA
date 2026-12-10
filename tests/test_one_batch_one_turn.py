@@ -436,18 +436,36 @@ async def test_a_line_that_lands_after_she_answered_is_answered_in_the_same_turn
     assert len(mind.llm.calls) == 3, "a turn of its own costs a fourth call"
 
 
-async def test_lines_still_being_typed_at_a_step_boundary_get_one_reply():
-    """The quiet gap holds mid-turn too: two lines a person is still typing
-    when a step ends are one thing said, not two replies."""
+async def test_a_chat_that_never_stops_never_holds_a_step():
+    """Messages are added to her context; they never make her wait.
+
+    The steps used to wait for whoever was typing to stop, up to the batch
+    ceiling, at every step: with a busy room she sat frozen in the middle of a
+    turn with something to do. Now a step starts the moment the last one ends,
+    and whatever arrived is simply in it.
+    """
+    channel = bus()
+    mind = _mind(channel, Written())
+    for i in range(5):
+        channel.put(dm(f"line {i}", i))
+    started = asyncio.get_running_loop().time()
+    steering = mind._steering()
+    assert asyncio.get_running_loop().time() - started < TYPING / 4
+    assert len(steering) == 5
+
+
+async def test_lines_typed_while_she_works_are_all_answered_in_the_same_turn():
     second = TYPING + MODEL * 0.8   # just before the first step ends
     mind, platform = await _typed_into([0.0, second, second + TYPING / 2])
 
-    assert platform.sent == ["reply to 1", "reply to 2+3"]
-    assert len(mind.llm.calls) == 3
+    # every line was read, none was lost, and none waited for a turn of its own
+    assert platform.sent[0] == "reply to 1"
+    answered = "+".join(t.removeprefix("reply to ") for t in platform.sent[1:])
+    assert sorted(answered.split("+"), key=int) == ["2", "3"]
 
 
-async def test_what_arrives_during_her_last_step_still_becomes_the_next_turn():
-    """Nothing reads the bus once she has stopped: that line is a turn of its own."""
+async def test_what_arrives_while_she_decides_she_is_done_is_still_read():
+    """She was about to stop: the line is read in the same turn, not dropped."""
     mind, platform = await _typed_into([0.0, TYPING + MODEL * 1.5])
 
     assert platform.sent == ["reply to 1", "reply to 2"]
@@ -464,13 +482,13 @@ async def test_something_from_elsewhere_still_steers_the_turn_in_flight():
     channel.put(spoken(1))
     channel.put(dm("e comunque", 4))
 
-    steering = await mind._steering()
+    steering = mind._steering()
     assert [p.content for p in steering] == [spoken(1).content, dm("e comunque", 4).content]
 
 
-async def test_in_a_call_an_answered_conversation_still_waits_for_the_next_turn():
-    """The call keeps the steering it had: nothing waits for a typist, and a
-    line from a conversation she has answered goes back on the bus."""
+async def test_in_a_call_an_answered_conversation_joins_the_turn_too():
+    """Nothing waits for a typist, and nothing is sent away: a line from a
+    conversation she has already answered is the next thing they said."""
     channel = bus()
     mind = _mind(channel, Written())
     mind._batch = [spoken(1)]
@@ -478,23 +496,23 @@ async def test_in_a_call_an_answered_conversation_still_waits_for_the_next_turn(
 
     channel.put(dm("e comunque", 4))
     started = asyncio.get_running_loop().time()
-    steering = await mind._steering()
+    steering = mind._steering()
 
     assert asyncio.get_running_loop().time() - started < TYPING / 2
-    assert steering == []
-    assert len(channel.drain_nowait()) == 1
+    assert [p.content for p in steering] == [dm("e comunque", 4).content]
+    assert channel.drain_nowait() == []
 
 
-async def test_what_is_not_written_keeps_the_rule_it_had():
-    """Only a written line is answered twice in a turn: a voice line after
-    she has spoken is still the next turn's, as it always was."""
+async def test_a_voice_line_after_she_spoke_joins_the_turn():
+    """Spoken lines follow the same rule as written ones: added, never queued
+    behind the rest of what she is doing."""
     channel = bus()
     mind = _mind(channel, Written())
     mind._said = {"mood": "neutral", "message": "ciao"}
 
     channel.put(spoken(2))
-    assert await mind._steering() == []
-    assert len(channel.drain_nowait()) == 1
+    assert [p.content for p in mind._steering()] == [spoken(2).content]
+    assert channel.drain_nowait() == []
 
 
 def test_a_line_after_her_reply_is_framed_as_the_next_thing_said():
@@ -542,7 +560,7 @@ async def test_a_line_she_saw_mid_turn_and_wrote_her_answer_to_as_plain_text_is_
     mind, platform = await _typed_into([0.0, TYPING + MODEL / 2], llm=llm)
 
     assert platform.sent == ["reply 1", "reply 2"]
-    assert any(m.get("content") == mind._NO_TOOL_NUDGE for m in llm.calls[-1])
+    assert any(str(m.get("content")).startswith(mind._NO_TOOL_NUDGE) for m in llm.calls[-1])
 
 
 async def test_choosing_silence_for_a_line_seen_mid_turn_is_respected():
@@ -558,3 +576,74 @@ def test_the_steering_header_asks_her_to_fold_it_in():
     mind = _mind(channel, Written())
     header = mind._frame([(dm("ciao", 1), 1.0)], steering=True)["content"]
     assert "do not send a separate reply" in header.lower()
+
+
+def chatter(text: str, message_id: int, who: str = "luca") -> Perception:
+    """A line in a group chat that is not addressed to her."""
+    from src.core.perception.types import Author
+
+    return Perception(
+        kind=PerceptionKind.CHAT, surface="chat:telegram",
+        content=f"[{who}] (telegram group, channel_id=99): {text}", salience=0.3,
+        meta={"channel_id": "99", "message_id": str(message_id), "is_dm": False,
+              "conversation_key": "telegram:99"},
+        author=Author(platform="telegram", native_id=who, display_name=who),
+    )
+
+
+async def _with_a_line_mid_turn(line, llm):
+    channel = bus()
+    platform = Written()
+    mind = _mind(channel, platform, llm=llm)
+    mind.alive = True
+    loop = asyncio.create_task(mind.run())
+    channel.put(dm("line 1", 1))
+    await asyncio.sleep(TYPING + MODEL / 2)
+    channel.put(line)
+    await asyncio.sleep(TYPING + MODEL * 6)
+    mind.alive = False
+    loop.cancel()
+    await asyncio.gather(loop, return_exceptions=True)
+    return mind, platform
+
+
+async def test_letting_chatter_seen_mid_turn_pass_is_her_choice():
+    """Messages are added to what she knows; answering them is up to her.
+    Ending the turn without a word for a line nobody addressed to her is a
+    choice, not a failure."""
+    llm = _script(_send("reply 1"), "")
+    mind, platform = await _with_a_line_mid_turn(chatter("che caldo oggi", 2), llm)
+
+    assert platform.sent == ["reply 1"]
+    assert len(llm.calls) == 2
+    assert not any("STILL WAITING" in str(m.get("content")) for m in llm.calls[-1])
+
+
+async def test_somebody_who_spoke_to_her_is_not_left_hanging():
+    """The loop must never be one in which she stays busy and the people
+    talking to her get nothing: ending the turn over them earns one reminder."""
+    llm = _script(_send("reply 1"), "", _send("reply 2"))
+    mind, platform = await _with_a_line_mid_turn(dm("ci sei?", 2), llm)
+
+    assert platform.sent == ["reply 1", "reply 2"]
+    assert any("STILL WAITING ON YOU" in str(m.get("content")) for m in llm.calls[2])
+
+
+async def test_saying_nothing_to_them_is_an_answer():
+    llm = _script(_send("reply 1"), ("say_nothing", {}))
+    mind, platform = await _with_a_line_mid_turn(dm("ok", 2), llm)
+
+    assert platform.sent == ["reply 1"]
+    assert len(llm.calls) == 2
+
+
+async def test_the_bus_says_whether_anything_worth_a_step_is_waiting():
+    channel = bus()
+    assert not channel.has_waiting()
+    channel.put(Perception(kind=PerceptionKind.GAME, surface="game:mc",
+                           content="tick", salience=0.1, meta={"noise": True}))
+    assert not channel.has_waiting(), "a heartbeat is not somebody talking"
+    channel.put(typed(1))
+    assert channel.has_waiting()
+    # looking takes nothing
+    assert len(channel.drain_nowait()) == 2
