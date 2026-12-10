@@ -139,6 +139,9 @@ class Skill:
         """What she sees right now, for a turn about this batch."""
         return None
 
+    def went_blind(self) -> None:
+        """The model turned out not to see images: stop offering them."""
+
 
 class SkillRegistry:
     """The single catalog of capabilities. The UI reads it; the consciousness
@@ -234,6 +237,10 @@ class SkillRegistry:
             if seen is not None:
                 out.append(seen)
         return out
+
+    def went_blind(self) -> None:
+        for s in self.active():
+            self._contribution(s, "answer to a model that cannot see", lambda s=s: s.went_blind())
 
     def tools(self) -> List[Tool]:
         out: List[Tool] = []

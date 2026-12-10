@@ -340,7 +340,12 @@ The window is written down as plain entries (who, where, what) and read back
 by the model through `replay()`, which hands her own lines back as the calls
 they were: a spoken line becomes a `speak` call with the mood it was said
 with, a written one a `send_message` to the conversation it went to and the
-message it quoted, each followed by the tool's answer. That is the one protocol the manual gives her —
+message it quoted, each followed by the tool's answer. Every other tool she used
+is an `action` entry — the call and its result in one, so a trim can never keep
+half of the pair — replayed the same way, in the order the turn went. A result
+is kept up to 1200 characters; a tool whose answer is written by strangers, like
+a web page, sets `keep_as` and leaves a fixed note instead; and a tool she no
+longer has is replayed as words. That is the one protocol the manual gives her —
 plain text is thinking nobody hears — and a history of bare assistant text
 would teach her the opposite with every line. Call ids come from the entry's
 `seq`, so the same window always replays identically and the provider's
@@ -502,8 +507,8 @@ Python side (`src/core/skills/minecraft/`):
 - `tools.py` — the game tools, handed to her like any other skill's. One that
   takes time (walking, mining, crafting, building, fighting) is long-running:
   the consciousness starts it in the background and its answer comes back as an
-  `ACTION` perception. Several in one step run in order, the first failure
-  stops the rest; a later step replaces what is still going. The fast loop of
+  `ACTION` perception. Several in one turn run in order, the first failure
+  stops the rest; a later turn replaces what is still going. The fast loop of
   playing is the mod's: reflexes and whole-job actions.
 - `state.py` — renders the state packet as a few readable lines instead of a wall
   of JSON, and it lives in `live_state()` rather than in a perception: it is

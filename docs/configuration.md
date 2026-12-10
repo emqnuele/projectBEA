@@ -152,6 +152,8 @@ This is `config.example.json` verbatim; it matches the dataclass defaults in
             "idle_nudge_seconds": 30,
             "commentary_seconds": 20,
             "build_scripts": true,
+            "vision": false,
+            "vision_seconds": 10,
             "system_prompt_path": "data/prompts/minecraft.md"
         },
         "discord": {
@@ -544,7 +546,7 @@ the single source of truth** — Bea can never arm a capability herself.
 | `social_memory` | `enabled` only | [social](skills/social.md) |
 | `dream` | `hour` | [dream](skills/dream.md) |
 | `monologue` | `prompt_path` — the timer is `consciousness.idle_after` | [monologue](skills/monologue.md) |
-| `minecraft` | `server_url`, `idle_nudge_seconds`, `commentary_seconds`, `build_scripts`, `system_prompt_path` | [minecraft](skills/minecraft.md) |
+| `minecraft` | `server_url`, `idle_nudge_seconds`, `commentary_seconds`, `build_scripts`, `vision`, `vision_seconds`, `system_prompt_path` | [minecraft](skills/minecraft.md) |
 | `discord` | `api_port`, `brain_api_url`, `admin_id`, `duck_threshold_ms`, `interrupt_threshold_ms`, `early_stt_ms`, `fill_silences`, `silence_seconds`, `silence_jitter_seconds`, `silence_min_gap_seconds`, `unprompted_per_minute`, `token` | [discord](skills/discord.md) |
 | `telegram` | `owner_id`, `allowed_chats`, `group_salience`, `token` | [telegram](skills/telegram.md) |
 | `twitch` | `channel`, `nick`, `oauth_token` | [twitch](skills/twitch.md) |

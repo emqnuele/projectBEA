@@ -154,10 +154,26 @@ def _to_messages(messages: List[Dict[str, Any]]):
                 "content": str(msg.get("content") or "")}]})
         else:
             content = msg.get("content")
-            converted.append({"role": role,
-                              "content": content if isinstance(content, str)
-                              else str(content or "")})
+            converted.append({"role": role, "content": _parts(content)})
     return "\n\n".join(systems), converted
+
+
+def _parts(content: Any) -> Any:
+    """Text as it is; text with images as anthropic's blocks."""
+    if not isinstance(content, list):
+        return content if isinstance(content, str) else str(content or "")
+    blocks: List[Dict[str, Any]] = []
+    for part in content:
+        url = str((part.get("image_url") or {}).get("url") or "")
+        if part.get("type") != "image_url":
+            blocks.append({"type": "text", "text": str(part.get("text") or "")})
+        elif url.startswith("data:"):
+            head, _, data = url.partition(",")
+            blocks.append({"type": "image", "source": {
+                "type": "base64", "media_type": head[5:].split(";")[0], "data": data}})
+        else:
+            blocks.append({"type": "image", "source": {"type": "url", "url": url}})
+    return blocks
 
 
 def _to_tool(tool: Dict[str, Any]) -> Dict[str, Any]:

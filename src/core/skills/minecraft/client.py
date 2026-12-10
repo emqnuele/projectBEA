@@ -78,6 +78,8 @@ class MinecraftClient:
         # completion that arrives belongs to them, not to whoever asked next
         self._abandoned: "OrderedDict[str, None]" = OrderedDict()
         self._ids = itertools.count(1)
+        # screenshots on their way, by request id: they come back as an image, not an observation
+        self._shots: Dict[str, asyncio.Future] = {}
         # the mod answers every connection, so ids carry this client's own mark: "r1" from two
         # brains at once (or a brain and a test harness) would each take the other's answers
         self._session = secrets.token_hex(3)
@@ -145,6 +147,22 @@ class MinecraftClient:
             self._waiting.pop(request_id, None)
             if not fut.done():
                 self._abandon(request_id)
+
+    async def screenshot(self, timeout: float = 8.0) -> Optional[str]:
+        """What is on her screen, as a base64 image; None when there is none to be had."""
+        if self.protocol < 2 or (self.actions and "request_screenshot" not in self.actions):
+            return None
+        request_id = f"s{next(self._ids)}-{self._session}"
+        fut = self.loop.create_future()
+        self._shots[request_id] = fut
+        try:
+            if not self._send({"action": "request_screenshot", "parameters": {}, "id": request_id}):
+                return None
+            return await aio.wait_for(fut, timeout=timeout)
+        except asyncio.TimeoutError:
+            return None
+        finally:
+            self._shots.pop(request_id, None)
 
     def wait_for(self, action: str, timeout: Optional[float] = None) -> float:
         """How long to wait for an answer: never less than the mod's own budget
@@ -266,6 +284,14 @@ class MinecraftClient:
             logger.warning(observation)
             if not self._settle(observation, data.get("id")):
                 self._events.put_nowait(observation)
+            return
+
+        shot = self._shots.pop(str(data.get("id") or ""), None)
+        if shot is not None:
+            details = data.get("details")
+            image = details.get("data") if isinstance(details, dict) else None
+            if not shot.done():
+                shot.set_result(str(image) if image else None)
             return
 
         if status in _COMPLETION:

@@ -4,9 +4,10 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.core.agent.tools import Tool, ToolRegistry
+from src.core.mind.routing import is_stage
 from src.core.perception.types import Author, Perception, PerceptionKind
 from src.core.persona import persona_of
-from src.core.skills.base import Skill
+from src.core.skills.base import Picture, Skill
 from src.core.skills.minecraft.client import MinecraftClient
 from src.core.skills.minecraft.goals import Goals
 from src.core.skills.minecraft.people import People, find
@@ -38,6 +39,12 @@ RETURN_RETRY_SECONDS = 10.0
 
 # the shortest gap between two glances at somebody who wrote to her or hit her
 GLANCE_SECONDS = 1.0
+
+# between two looks at her screen, when she can see
+VISION_SECONDS = 10.0
+
+# a look older than this many intervals is of a place she has left
+VISION_STALE = 3
 
 # the reflexes worth a turn of their own: being in a fight, having died
 _LOUD_REFLEXES = ("defend", "respawn")
@@ -112,6 +119,11 @@ class MinecraftSurface(Skill):
         self._returning: Optional[asyncio.Task] = None
         self._last_return: float = 0.0
         self._last_glance: float = 0.0
+        self._look_task: Optional[asyncio.Task] = None
+        # the newest look at her screen: (when, base64 image). Only ever the newest
+        self._look: Optional[Tuple[float, str]] = None
+        # set when the model refuses images, until she is switched off and on again
+        self._blind = False
 
     @property
     def skill_config(self) -> dict:
@@ -132,7 +144,9 @@ class MinecraftSurface(Skill):
         self.client.connect()
         self.active = True
         self._idle_since = time.time()
+        self._blind = False
         self._poll_task = asyncio.create_task(self._perceive_loop())
+        self._look_task = asyncio.create_task(self._look_loop())
         logger.info("MinecraftSurface started.")
 
     async def stop(self) -> None:
@@ -144,6 +158,10 @@ class MinecraftSurface(Skill):
             except asyncio.CancelledError:
                 pass
             self._poll_task = None
+        if self._look_task:
+            self._look_task.cancel()
+            self._look_task = None
+        self._look = None
         if self.client:
             self.client.stop()
             self.client = None
@@ -183,6 +201,61 @@ class MinecraftSurface(Skill):
                 salience=0.95 if interrupted else 0.9,
                 meta={"event": "interrupted"} if interrupted else {},
             ))
+
+    # --- her eyes ---------------------------------------------------------------
+
+    @property
+    def _sees(self) -> bool:
+        return bool(self.skill_config.get("vision", False)) and not self._blind
+
+    @property
+    def _look_every(self) -> float:
+        try:
+            return max(2.0, float(self.skill_config.get("vision_seconds", VISION_SECONDS)))
+        except (TypeError, ValueError):
+            return VISION_SECONDS
+
+    async def _look_loop(self) -> None:
+        """Keeps the newest look at her screen, for whichever turn comes next."""
+        while self.active:
+            try:
+                if self._sees and self.client is not None and self.client.is_connected:
+                    image = await self.client.screenshot()
+                    if image:
+                        self._look = (time.time(), image)
+                elif not self._sees:
+                    self._look = None
+            except Exception as e:
+                logger.warning(f"Could not look at the game: {e}")
+            # read every time: the switch and the pace change while she plays
+            await asyncio.sleep(self._look_every if self._sees else 2.0)
+
+    def picture(self, batch) -> Optional[Picture]:
+        """Her newest look at the game, for a turn taken while she plays.
+
+        Anybody she is with may ask about it, so a word said out loud counts as
+        much as one typed in the game; a message on telegram does not.
+        """
+        if not self.active or not self._sees or self._look is None:
+            return None
+        if not any(is_stage(p) for p in batch):
+            return None
+        at, image = self._look
+        age = time.time() - at
+        if age > self._look_every * VISION_STALE:
+            return None
+        kind = "png" if image.startswith("iVBOR") else "jpeg"
+        return Picture(
+            caption=f"[What you see in Minecraft, {age:.0f}s ago, through your own eyes. It is there "
+                    "for you to use: nobody asked you to describe it.]",
+            url=f"data:image/{kind};base64,{image}")
+
+    def went_blind(self) -> None:
+        if self._blind or not self._sees:
+            return
+        self._blind = True
+        self._look = None
+        logger.warning("Minecraft vision is off: the model does not accept images.")
 
     def _joined(self) -> None:
         self.bus.put(Perception(PerceptionKind.GAME, self.name,

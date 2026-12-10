@@ -121,6 +121,22 @@ def with_pictures(frame: Dict[str, Any], pictures: List[Any]) -> Dict[str, Any]:
     return {**frame, "content": parts}
 
 
+def without_pictures(messages: List[Dict[str, Any]]) -> bool:
+    """Takes every picture out of a request, in place. True when there was one."""
+    found = False
+    for m in messages:
+        if isinstance(m.get("content"), list):
+            m["content"] = m["content"][0].get("text", "")
+            found = True
+    return found
+
+
+def looks_like_no_eyes(error: BaseException) -> bool:
+    """Whether a provider is refusing the pictures, as opposed to failing."""
+    text = str(error).lower()
+    return any(word in text for word in ("image", "vision", "multimodal", "unknown variant"))
+
+
 class Consciousness:
     """The single, always-on mind.
 
@@ -941,6 +957,21 @@ class Consciousness:
         those simply means no line was opened, and the turn is spoken by
         `_speak` exactly as it was before.
         """
+        try:
+            return await self._think_once(messages)
+        except Exception as e:
+            # never a turn lost to a picture: a model that cannot see reads it all the same.
+            # With a line already out of her mouth, asking again would say it twice
+            if self._line_opened or not (looks_like_no_eyes(e) and without_pictures(messages)):
+                raise
+            self.surfaces.went_blind()
+            self.events.publish(
+                EventCategory.ERROR, "consciousness",
+                "The model cannot see images, so vision was turned off. Pick a model that "
+                "accepts images to use it.", metadata={"error": str(e)[:300]})
+            return await self._think_once(messages)
+
+    async def _think_once(self, messages: List[Dict[str, Any]]) -> AssistantMessage:
         if not self.stream_speech:
             return await self.llm.complete(
                 messages, tools=self.tools.schemas(without=self._held_back))
