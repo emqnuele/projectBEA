@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, RefreshCw, Sparkles } from 'lucide-react';
 import { api } from '../api';
 import { cn } from '../lib/cn';
-import { Glass } from '../components/glass/Glass';
+import { Glass, MotionGlass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
 import { Field, Select, TextArea, TextInput } from '../components/ui/fields';
 import { Skeleton } from '../components/ui/feedback';
@@ -124,11 +124,11 @@ export default function OnboardingPage() {
                 {draft ? (
                     <motion.div
                         key="draft"
-                        initial={{ opacity: 0, y: 8 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -8 }}
+                        initial={{ y: 8 }}
+                        animate={{ y: 0 }}
+                        exit={{ y: -8 }}
                     >
-                        <Glass quiet className="rounded-b3 p-4 sm:p-5">
+                        <MotionGlass quiet initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="rounded-b3 p-4 sm:p-5">
                             <TextArea
                                 ref={field}
                                 value={draft}
@@ -142,7 +142,7 @@ export default function OnboardingPage() {
                                 goes — leaving it there means you can rename her later without
                                 rewriting any of this.
                             </p>
-                        </Glass>
+                        </MotionGlass>
 
                         <div className="mt-4 flex flex-wrap items-center gap-2">
                             <Button variant="ghost" size="sm" onClick={() => setDraft(null)}>
@@ -170,7 +170,7 @@ export default function OnboardingPage() {
                         exit={{ opacity: 0, x: -12 }}
                         transition={{ duration: 0.18 }}
                     >
-                        <Glass quiet className="rounded-b3 p-4 sm:p-5">
+                        <MotionGlass quiet initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="rounded-b3 p-4 sm:p-5">
                             <Field label={current.label} help={current.help} htmlFor={current.key}>
                                 {current.type === 'select' ? (
                                     <Select
@@ -197,7 +197,7 @@ export default function OnboardingPage() {
                                     />
                                 )}
                             </Field>
-                        </Glass>
+                        </MotionGlass>
 
                         <div className="mt-4 flex items-center gap-2">
                             <Button

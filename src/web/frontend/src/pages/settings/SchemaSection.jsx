@@ -11,6 +11,7 @@ import { MASK } from '../../lib/access';
 import { compact } from '../../lib/format';
 import { useToast } from '../../state/ToastProvider';
 import { Group } from './parts';
+import { SURFACE } from '../../lib/springs';
 
 /**
  * A settings screen the engine describes, rather than one written by hand.
@@ -350,7 +351,7 @@ export function createSchemaSection(sectionKey) {
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: 20 }}
-                                transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                                transition={SURFACE}
                                 className="pointer-events-auto flex items-center gap-3 rounded-full py-2 pl-5 pr-2"
                             >
                                 <span className="text-[13px] text-dim">Unsaved changes</span>

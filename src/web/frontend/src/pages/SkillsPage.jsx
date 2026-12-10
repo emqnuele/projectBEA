@@ -14,7 +14,7 @@ import { clockTime, titleCase } from '../lib/format';
 import { useBrain } from '../state/BrainProvider';
 import { useToast } from '../state/ToastProvider';
 import UsePanel from '../components/abilities/UsePanel';
-import { Glass } from '../components/glass/Glass';
+import { Glass, MotionGlass } from '../components/glass/Glass';
 import { Button, Switch } from '../components/ui/controls';
 import { Badge, Skeleton } from '../components/ui/feedback';
 
@@ -190,11 +190,11 @@ export default function SkillsPage() {
                             return (
                                 <motion.div
                                     key={name}
-                                    initial={{ opacity: 0, y: 10 }}
-                                    animate={{ opacity: 1, y: 0 }}
+                                    initial={{ y: 10 }}
+                                    animate={{ y: 0 }}
                                     transition={{ delay: Math.min(index * 0.04, 0.32) }}
                                 >
-                                    <Glass quiet className="flex h-full flex-col rounded-b3 p-4">
+                                    <MotionGlass quiet initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ delay: Math.min(index * 0.04, 0.32) }} className="flex h-full flex-col rounded-b3 p-4">
                                         <div className="flex items-start gap-3">
                                             <span
                                                 className="grid h-9 w-9 shrink-0 place-items-center rounded-b2"
@@ -282,7 +282,7 @@ export default function SkillsPage() {
                                                 </a>
                                             )}
                                         </div>
-                                    </Glass>
+                                    </MotionGlass>
                                 </motion.div>
                             );
                         })}

@@ -18,6 +18,7 @@ import { Select } from '../components/ui/fields';
 import { SECTIONS } from './settings/sections';
 import { AccessSection } from './settings/AccessSection';
 import { AppearanceSection } from './settings/AppearanceSection';
+import { SURFACE } from '../lib/springs';
 
 /**
  * One page, one config object, one save.
@@ -257,7 +258,7 @@ export default function SettingsPage() {
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: 20 }}
-                            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                            transition={SURFACE}
                             className="pointer-events-auto flex items-center gap-3 rounded-full py-2 pl-5 pr-2"
                         >
                             <span className="text-[13px] text-dim">Unsaved changes</span>

@@ -4,7 +4,7 @@ import { Flame, Heart, Save, Search, Sparkles, Thermometer, User, Users } from '
 import { api } from '../api';
 import { compact, dayAndTime, relativeTime, titleCase } from '../lib/format';
 import { useToast } from '../state/ToastProvider';
-import { Glass } from '../components/glass/Glass';
+import { Glass, MotionGlass } from '../components/glass/Glass';
 import { Button, Segmented } from '../components/ui/controls';
 import { Badge, EmptyState, Skeleton, Spinner } from '../components/ui/feedback';
 
@@ -114,11 +114,11 @@ function PeopleGrid({ people }) {
             {people.map((person, index) => (
                 <motion.div
                     key={person.person_id}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
+                    initial={{ y: 10 }}
+                    animate={{ y: 0 }}
                     transition={{ delay: Math.min(index * 0.03, 0.3) }}
                 >
-                    <Glass quiet className="flex h-full flex-col rounded-b3 p-4">
+                    <MotionGlass quiet initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ delay: Math.min(index * 0.03, 0.3) }} className="flex h-full flex-col rounded-b3 p-4">
                         <div className="flex items-start gap-3">
                             <span
                                 className="grid h-9 w-9 shrink-0 place-items-center rounded-b2 font-display text-sm font-bold"
@@ -169,7 +169,7 @@ function PeopleGrid({ people }) {
                             updated {relativeTime(person.last_updated)}
                             {person.facts.length > 5 && ` · ${person.facts.length} facts`}
                         </p>
-                    </Glass>
+                    </MotionGlass>
                 </motion.div>
             ))}
         </div>

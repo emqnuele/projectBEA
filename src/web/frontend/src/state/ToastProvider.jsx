@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, Check, Info, X } from 'lucide-react';
+import { SURFACE, riseFrom } from '../lib/springs';
 
 const ToastContext = createContext(null);
 
@@ -66,10 +67,8 @@ export function ToastProvider({ children }) {
                             <motion.div
                                 key={toast.id}
                                 layout
-                                initial={{ opacity: 0, y: 12, scale: 0.97 }}
-                                animate={{ opacity: 1, y: 0, scale: 1 }}
-                                exit={{ opacity: 0, y: 6, scale: 0.97 }}
-                                transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                                {...riseFrom(12, 0.97)}
+                                transition={SURFACE}
                                 className="glass-quiet glass-thick pointer-events-auto flex items-start gap-3 rounded-b2 p-3"
                             >
                                 <span

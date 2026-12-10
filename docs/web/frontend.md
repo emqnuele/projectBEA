@@ -294,6 +294,14 @@ The ground underneath is `DitherField`: a slow two-tone field quantised with an
 ## Motion
 
 `framer-motion` throughout, plus small primitives in `components/motion`.
+
+Every spring comes from `lib/springs.js`: `SNAP` for what follows the pointer
+(the selection pill, a switch), `SETTLE` for rows and indicators, `SURFACE` for
+whole surfaces arriving. All three are critically damped: nothing here is thrown,
+so nothing overshoots. A surface enters and leaves along the same path
+(`riseFrom`). Controls answer on press (`active:` at 75 ms) and do not hop on
+hover. Switching theme cross-fades through a view transition where the browser
+has one.
 `prefers-reduced-motion` is honoured globally in `index.css` and checked again
 inside `CountUp`, `Magnetic` and `DitherField`, which would otherwise keep
 animating through it.

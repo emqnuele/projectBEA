@@ -10,6 +10,7 @@ import { Skeleton } from '../../components/ui/feedback';
 import { useBrain } from '../../state/BrainProvider';
 import { useToast } from '../../state/ToastProvider';
 import { Group } from './parts';
+import { SURFACE } from '../../lib/springs';
 
 const PRONOUN_PRESETS = ['she/her', 'he/him', 'they/them/their', 'lei/lei'];
 
@@ -197,7 +198,7 @@ export function PersonalitySection() {
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: 20 }}
-                            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                            transition={SURFACE}
                             className="pointer-events-auto flex items-center gap-3 rounded-full py-2 pl-5 pr-2"
                         >
                             <span className="text-[13px] text-dim">Unsaved changes</span>

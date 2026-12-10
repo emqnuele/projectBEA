@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { SURFACE, riseFrom } from '../../lib/springs';
 
 const FOCUSABLE =
     'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -42,9 +43,13 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         const overflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
 
+        // Land where typing goes, or on the dialog itself. Landing on the first
+        // button put a focus ring on the close cross of every dialog opened
+        // from the keyboard, which is the one control nobody came for.
         const timer = setTimeout(() => {
-            const nodes = panelRef.current?.querySelectorAll(FOCUSABLE);
-            (nodes?.[0] || panelRef.current)?.focus();
+            const panel = panelRef.current;
+            const target = panel?.querySelector('[data-autofocus], input:not([disabled]), textarea:not([disabled])');
+            (target || panel)?.focus();
         }, 40);
 
         return () => {
@@ -85,10 +90,8 @@ export function Modal({ open, onClose, title, description, children, footer, siz
                         tabIndex={-1}
                         data-focus-ring="off"
                         onKeyDown={handleKeyDown}
-                        initial={{ opacity: 0, y: 14, scale: 0.98 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 8, scale: 0.985 }}
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        {...riseFrom(14, 0.98)}
+                        transition={SURFACE}
                         className={cn(
                             'glass glass-thick relative flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-b4 outline-none',
                             width,

@@ -17,6 +17,7 @@ import { useBrain } from '../state/BrainProvider';
 import { Glass } from './glass/Glass';
 import { IconButton } from './ui/controls';
 import { Spinner } from './ui/feedback';
+import { SNAP } from '../lib/springs';
 
 const COLLAPSE_KEY = 'bea.sidebar.collapsed';
 
@@ -136,7 +137,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                 className={cn(
                     'glass-drawer fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col overflow-hidden rounded-none border-y-0 border-l-0 p-3',
                     'max-lg:pt-[max(0.75rem,env(safe-area-inset-top))] max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]',
-                    'transition-transform duration-300 lg:static lg:z-auto lg:h-full lg:rounded-b4 lg:border',
+                    'transition-transform duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] lg:static lg:z-auto lg:h-full lg:rounded-b4 lg:border',
                     'lg:translate-x-0 lg:transition-[width] lg:duration-300',
                     rail ? 'lg:w-[76px]' : 'lg:w-[248px]',
                     mobileOpen ? 'translate-x-0' : '-translate-x-full',
@@ -173,7 +174,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                 onClick={onCloseMobile}
                                 title={rail ? `${item.label}: ${item.hint}` : item.hint}
                                 className={({ isActive }) => cn(
-                                    'group relative flex items-center rounded-b2 py-2 text-[13px] font-medium transition-[color,background-color,transform] active:scale-[0.985]',
+                                    'group relative flex items-center rounded-b2 py-2 text-[13px] font-medium transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.985] active:duration-75',
                                     rail ? 'justify-center px-0' : 'gap-3 px-2.5',
                                     isActive ? 'text-text' : 'text-dim hover:bg-fill-2 hover:text-text',
                                 )}
@@ -183,18 +184,13 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                         {isActive && (
                                             <motion.span
                                                 layoutId="nav-active"
-                                                transition={{ type: 'spring', stiffness: 520, damping: 40 }}
-                                                className="absolute inset-0 rounded-b2 border border-line bg-fill-3"
+                                                transition={SNAP}
+                                                className="absolute inset-0 rounded-b2 border border-line bg-fill-3 shadow-[inset_0_1px_0_rgb(255_255_255/calc(0.07*var(--lg-light)))]"
                                             />
                                         )}
-                                        <span className="relative shrink-0 transition-transform duration-200 ease-out group-hover:scale-110"><item.icon size={17} /></span>
+                                        {/* the pill says where you are: a dot beside it said it twice */}
+                                        <span className="relative shrink-0"><item.icon size={17} strokeWidth={isActive ? 2.1 : 1.8} /></span>
                                         {!rail && <span className="relative truncate">{item.label}</span>}
-                                        {isActive && !rail && (
-                                            <span
-                                                className="relative ml-auto h-1.5 w-1.5 rounded-full"
-                                                style={{ background: 'var(--vital)' }}
-                                            />
-                                        )}
                                     </>
                                 )}
                             </NavLink>
@@ -368,25 +364,24 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
  * most of the questions this screen raises.
  */
 function ProjectLinks() {
+    // "Docs and guides" sits right above, so the docs are not listed again here;
+    // two links on one line never wrap into a separator left hanging at the end
     const links = [
-        { href: LINKS.docs, label: 'Docs' },
         { href: LINKS.site, label: pretty(LINKS.site) },
         { href: LINKS.author, label: `by ${AUTHOR}` },
     ];
     return (
-        <p className="flex flex-wrap items-center gap-x-1.5 px-2.5 pt-1 text-[10px] text-faint">
-            {links.map((link, index) => (
-                <React.Fragment key={link.href}>
-                    {index > 0 && <span aria-hidden="true">·</span>}
-                    <a
-                        href={link.href}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="transition-colors hover:text-dim"
-                    >
-                        {link.label}
-                    </a>
-                </React.Fragment>
+        <p className="flex items-center gap-3 px-2.5 pt-1 text-[10px] text-faint">
+            {links.map((link) => (
+                <a
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="truncate transition-colors hover:text-dim"
+                >
+                    {link.label}
+                </a>
             ))}
         </p>
     );

@@ -7,6 +7,7 @@ import { useToast } from '../../state/ToastProvider';
 import { Glass } from '../glass/Glass';
 import { Button } from '../ui/controls';
 import { Spinner } from '../ui/feedback';
+import { SETTLE } from '../../lib/springs';
 
 const VERDICT = {
     ok: { colour: 'var(--flux-act)', icon: Check },
@@ -88,7 +89,7 @@ export function DoctorPanel() {
                             layout
                             initial={{ opacity: 0, x: -6 }}
                             animate={{ opacity: 1, x: 0 }}
-                            transition={{ type: 'spring', stiffness: 480, damping: 34 }}
+                            transition={SETTLE}
                         >
                             <Finding finding={finding} />
                         </motion.li>

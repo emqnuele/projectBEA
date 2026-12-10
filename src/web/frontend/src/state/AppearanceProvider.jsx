@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { canRefract } from '../lib/lens';
 
 const STORAGE_KEY = 'bea.appearance';
@@ -18,6 +19,25 @@ export const DEFAULTS = {
 };
 
 const AppearanceContext = createContext(null);
+
+/**
+ * Light to dark in one frame is a flash of the whole screen. Where the browser
+ * can snapshot the page, the two themes cross-fade instead (see
+ * ::view-transition in index.css); anywhere else, and with reduced motion, it
+ * simply switches.
+ */
+function crossfade(theme, apply) {
+    const root = document.documentElement;
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || still || root.dataset.theme === theme) {
+        apply();
+        return;
+    }
+    document.startViewTransition(() => {
+        flushSync(apply);
+        root.dataset.theme = theme; // the snapshot is taken now, not after the effect
+    });
+}
 
 export function useAppearance() {
     const value = useContext(AppearanceContext);
@@ -69,12 +89,16 @@ export function AppearanceProvider({ children }) {
         } catch { /* private mode: the session still works, it just won't persist */ }
     }, [settings, lens]);
 
-    const set = useCallback((key, value) => setSettings((prev) => ({ ...prev, [key]: value })), []);
+    const set = useCallback((key, value) => {
+        const apply = () => setSettings((prev) => ({ ...prev, [key]: value }));
+        if (key === 'theme') crossfade(value, apply);
+        else apply();
+    }, []);
     const reset = useCallback(() => setSettings({ ...DEFAULTS }), []);
-    const toggleTheme = useCallback(
-        () => setSettings((prev) => ({ ...prev, theme: prev.theme === 'dark' ? 'light' : 'dark' })),
-        [],
-    );
+    const toggleTheme = useCallback(() => {
+        const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+        crossfade(next, () => setSettings((prev) => ({ ...prev, theme: next })));
+    }, []);
 
     const value = useMemo(
         () => ({ settings, lens, set, reset, toggleTheme }),

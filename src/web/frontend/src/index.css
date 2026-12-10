@@ -441,6 +441,14 @@ textarea.bare:focus-visible {
 
 /* --- motion -------------------------------------------------------------- */
 
+/* the theme switch: the old page fades into the new one, nothing moves */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+
 @keyframes bea-rise {
   from {
     opacity: 0;
