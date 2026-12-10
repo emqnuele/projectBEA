@@ -299,6 +299,13 @@ MINECRAFT = Section(
         Setting("build_scripts", "Build with scripts", "bool",
                 "Let her sketch a build as a short program (towers, stairs, domes). "
                 "The program only draws; it cannot move her or touch your computer.", True),
+        Setting("vision", "Vision", "bool",
+                "Let her see the game through screenshots. It costs more tokens every turn and "
+                "needs a model that accepts images; with one that does not, it turns itself off.",
+                False),
+        Setting("vision_seconds", "Look every", "int",
+                "Seconds between two looks at the screen. Only the newest one is ever used.",
+                10, minimum=2, maximum=120),
     ],
 )
 

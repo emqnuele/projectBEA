@@ -147,8 +147,18 @@ def _to_items(messages: List[Dict[str, Any]]):
                            "call_id": msg.get("tool_call_id", ""),
                            "output": str(msg.get("content") or "")})
         else:
-            inputs.append({"role": role, "content": msg.get("content")})
+            inputs.append({"role": role, "content": _parts(msg.get("content"))})
     return "\n\n".join(instructions), inputs
+
+
+def _parts(content: Any) -> Any:
+    """Text as it is; text with images in the names this protocol gives them."""
+    if not isinstance(content, list):
+        return content
+    return [{"type": "input_image", "image_url": (part.get("image_url") or {}).get("url", "")}
+            if part.get("type") == "image_url"
+            else {"type": "input_text", "text": str(part.get("text") or "")}
+            for part in content]
 
 
 def _flat_tool(tool: Dict[str, Any]) -> Dict[str, Any]:

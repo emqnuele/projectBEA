@@ -38,6 +38,11 @@ class Tool:
     # there as hers instead of forgetting it the moment the call returns.
     says: str = ""
     room: str = ""
+    # puts down whatever her hands are on: what she asks for next starts at once
+    frees_hands: bool = False
+    # for a tool whose answer is written by strangers or is huge (a web page): what
+    # the window keeps in its place once the turn is over
+    keep_as: str = ""
 
     def schema(self) -> Dict[str, Any]:
         return {
@@ -72,9 +77,10 @@ class ToolRegistry:
         reaches: bool = False,
         says: str = "",
         room: str = "",
+        frees_hands: bool = False,
     ) -> None:
         self.register(Tool(name, description, parameters, handler,
-                           long_running, surface, reaches, says, room))
+                           long_running, surface, reaches, says, room, frees_hands))
 
     def get(self, name: str) -> Optional[Tool]:
         return self._tools.get(name)

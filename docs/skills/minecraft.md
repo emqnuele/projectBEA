@@ -26,6 +26,8 @@ src/core/skills/minecraft/
 ├── buildscript.py  a build drawn by a short, sandboxed script
 ├── crafting.py  what it takes to make an item, from what she carries
 ├── recipebook.py crafting_plan, and the plan behind a failed craft
+├── goals.py     what she is up to, per world
+├── people.py    who is near her, and which way they are going
 └── places.py    places she remembers, per world
 
 data/prompts/minecraft.md    how she plays: acting and talking, people, the survival guide
@@ -65,10 +67,13 @@ background; its outcome arrives as an `ACTION` perception from `game:mc`,
 always lets through. Meanwhile she is free to talk, read the chat and answer
 people.
 
-**One pair of hands.** A new action replaces the one still going. Several asked
-for in the same step are done in that order, one after the other, and reported
-together once they are over; the first one that fails stops the rest, and the
-report names what was not done. A turn is a loop, as for every skill: tools,
+**One pair of hands.** What she asks for within one turn is one plan: done in
+that order, one after the other, however many steps she takes to ask for it, and
+reported together once it is over; the first one that fails stops the rest, and
+the report names what was not done. A later turn, or something new reaching her
+in the middle of this one, makes a new plan, and its first action replaces
+whatever is still going: a queue never makes anybody wait. `stop_moving` drops
+it all at once. A turn is a loop, as for every skill: tools,
 their answers, more tools, until she speaks or stays silent — so she acts first
 and talks after. Once she has spoken, a step that only started actions ends the
 turn: "started" is nothing new to read.
@@ -80,6 +85,18 @@ game (anything from `game:mc` or `chat:mc`) is ending while no action of hers is
 running and none was started in it, the skill's `left_undone` tells her so and
 the turn gets one more step: the action now, or `stay_silent` if she really
 chooses to stand there. Once per turn; every other skill leaves its turns alone.
+On a turn that exists only because she was standing around, `held_back` goes
+further: the tools that only talk are not offered on the first step at all. The
+moment somebody has spoken to her, they are.
+
+**She remembers what she did.** Every tool she uses goes into her window as the
+call it was and what came back, next to what she said ([the sliding
+window](../architecture.md#the-sliding-window)). The nudges that woke her do
+not: kept, they teach that a nudge is answered with a line.
+
+**She has a goal.** `set_goal(goal, with_whom, next_step)` keeps one line per
+server in `data/minecraft/goals.json`. It is in her live state on every turn, so
+it outlives the recap of a long conversation, and the nudges name it.
 
 **Quick things answer at once**, beside whatever she is doing: `scan`,
 `crafting_plan`, `plan_build`, `list_templates`, `look_at`, `look_at_player`,
@@ -138,6 +155,44 @@ day, whether it is dark outside, the weather, the light at her feet (hostiles
 spawn where the block light is 0), the biome and the dimension; the state says
 "night" when monsters are about. Beyond twenty blocks she asks: `scan(block,
 radius)` looks up to 64 blocks for one kind, beside whatever she is doing.
+
+---
+
+## Being with people
+
+Every state packet carries `people`: each player within `people_radius` blocks
+(64, four chunks; a mob is only listed within 20). Her live state has one line
+for each of them, with the distance, the side they are on and whether they are
+coming or going, worked out from the last two seconds. A jar without `people`
+falls back to the players among the nearby entities.
+
+None of what follows costs a call to a model:
+
+- **She looks at whoever addresses her.** A line in the game chat or a hit from
+  a player turns her head at once, at most once a second. Standing idle, the mod
+  mostly looks at the nearest player within 10 blocks that she can see, and at
+  the scenery the rest of the time.
+- **She stays with them.** After `follow_player` that player is her companion.
+  Any other action interrupts the following, and four seconds after her hands
+  are free she goes back, if they are still in sight. `stop_moving` and the
+  dashboard's stop end it; a new `follow_player` changes who it is.
+
+While she follows somebody the standing-around nudge comes four times as rarely.
+
+---
+
+## What she sees
+
+Off by default: `vision` in the settings. With it on, every `vision_seconds` the
+skill asks the mod for a screenshot (a 640-pixel jpeg) and keeps only the newest.
+A turn on the stage — the game, her voice, the dashboard — carries it beside the
+frame; one from Telegram does not. A look older than three intervals is not
+shown. It never wakes her, and it never enters her window, where every later turn
+would pay for it again.
+
+Her model has to accept images. If it refuses, that turn is asked again without
+the picture, an error says so in the dashboard, and vision stays off until the
+skill is switched off and on.
 
 ---
 
@@ -206,20 +261,21 @@ All of them are hers while the skill is on and the mod is connected:
 `retrieve_item`, `view_container`, `equip_item`, `discard_item`, `eat_food`,
 `check_death_log`, `goto_player`, `follow_player`, `look_at_player`,
 `give_item`, `mc_chat`, `pickup_items` — plus the ones worked out in the brain:
-`crafting_plan`, `remember_place`, `go_to_place`, `plan_build`,
+`crafting_plan`, `remember_place`, `go_to_place`, `set_goal`, `plan_build`,
 `list_templates`, `build_template` and `build_script` (the last only with
 `build_scripts` on). `mc_chat` is the mod's `chat`: beside telegram and discord,
 a tool called just `chat` would not say where it goes. The mod's
-`request_screenshot` and `select_slot` are left out on purpose: nothing of hers
-reads an image yet, and `equip_item` takes anything into her hand. The contract
+`request_screenshot` and `select_slot` are left out on purpose: [her
+eyes](#what-she-sees) take the screenshots, and `equip_item` takes anything into
+her hand. The contract
 test fails when the mod offers an action she neither has nor leaves out by name.
 
 Every description says what the tool does and what it answers when it fails.
 `use_block` walks into reach, clicks the face turned towards her and says what
 changed; a screen it opens is closed again. `mine_down` stops before lava, fire,
 water or a drop deeper than three. `follow_player` answers as soon as she is on
-her way; the following goes on until her next action or `stop_moving`, and its
-end reaches her when she lost them.
+her way; from then on she is [with them](#being-with-people), and the end reaches
+her when she lost them.
 
 **Mining counts what the server keeps.** The client shows a broken block at
 once, as a prediction; `mine_block` counts it only once the server has answered
@@ -443,6 +499,11 @@ uv run python tools/mc_recipes.py path/to/server.jar 26.2
 It reads 1.21 and newer. Before 1.21.2 a recipe wrote an ingredient as an object
 (`{"item": ...}`, `{"tag": ...}`) and from 1.21.2 on as a string; the extractor takes both.
 
+**A recipe the book does not have is laid by hand.** The client is only told the
+recipes it has unlocked, and a modded server may unlock none. `craft_item` then
+puts the ingredients in the grid one by one, from the recipes the game itself
+carries: those of Minecraft on 26.2, those of every installed mod too on 1.21.1.
+
 **`smelt_item(item, count, fuel)`** uses the nearest furnace within 16 blocks, or
 sets down the one she carries. She puts in exactly `count` items and just enough
 fuel: one kind of fuel (a furnace holds one), the kind that leaves the least burn
@@ -471,10 +532,10 @@ like a normal client — nothing is required server-side, and it works on vanill
 | Source | Link |
 |---|---|
 | Modrinth | [modrinth.com/project/projectbea](https://modrinth.com/project/projectbea/) |
-| GitHub, Fabric | [BeaCraft 3.0.0 for 26.2](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.0.0%2B26.2) |
-| GitHub, NeoForge | [BeaCraft 3.0.0 for NeoForge](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.0.0%2B26.2-neoforge) |
-| GitHub, Forge | [BeaCraft 3.0.0 for Forge](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.0.0%2B26.2-forge) |
-| GitHub, NeoForge 1.21.1 | [BeaCraft 3.0.0 for NeoForge 1.21.1](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.0.0%2B1.21.1-neoforge) |
+| GitHub, Fabric | [BeaCraft 3.1.0 for 26.2](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.1.0%2B26.2) |
+| GitHub, NeoForge | [BeaCraft 3.1.0 for NeoForge](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.1.0%2B26.2-neoforge) |
+| GitHub, Forge | [BeaCraft 3.1.0 for Forge](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.1.0%2B26.2-forge) |
+| GitHub, NeoForge 1.21.1 | [BeaCraft 3.1.0 for NeoForge 1.21.1](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.1.0%2B1.21.1-neoforge) |
 
 1. Install the loader that matches the jar: [Fabric Loader](https://fabricmc.net/use/installer/),
    [NeoForge](https://neoforged.net/) 26.2.0.90 or newer (21.1.0 or newer for the 1.21.1 jar), or
@@ -590,6 +651,8 @@ locks.
   "idle_nudge_seconds": 30,
   "commentary_seconds": 20,
   "build_scripts": true,
+  "vision": false,
+  "vision_seconds": 10,
   "system_prompt_path": "data/prompts/minecraft.md"
 }
 ```
@@ -600,6 +663,8 @@ locks.
 | `idle_nudge_seconds` | How long she may stand around doing nothing before she is told. `0` disables it |
 | `commentary_seconds` | The shortest gap between two words asked of her while a long action runs, and only when something in it changed. `0` disables it |
 | `build_scripts` | Whether she may draw a build with a script (`build_script`). Off, the tool is not offered; templates and ops still work |
+| `vision` | Whether she sees the game through screenshots. Costs tokens on every turn and needs a model that accepts images |
+| `vision_seconds` | Seconds between two looks, 2 to 120. Only the newest is ever used |
 | `system_prompt_path` | How she plays: acting and talking at once, the people around her, the survival guide |
 
 She plays with her own model: the game is one more thing the `mind` pool

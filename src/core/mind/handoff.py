@@ -14,6 +14,7 @@ import time
 from typing import Any
 
 from src.core.language import write_in
+from src.core.mind.single_context import ACTION, action_line
 from src.core.usage import spending_on
 from src.utils.logger import get_logger
 
@@ -187,6 +188,9 @@ def format_turns(messages: list) -> str:
         if not content:
             continue
         role = m.get("role")
+        if role == ACTION:
+            lines.append(f"you did: {action_line(content)}")
+            continue
         for line in content.splitlines():
             stripped = line.strip()
             if not stripped or _is_scaffolding(stripped, role):

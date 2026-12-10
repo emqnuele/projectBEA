@@ -108,6 +108,10 @@ DIGEST_SYSTEM = (
 LONG_PAGES = ("passages", "model")
 
 
+# a page is written by strangers: replayed every turn it would go on giving orders
+NOT_KEPT = "(you read what came back; look it up again to see it)"
+
+
 class WebSkill(Skill):
     """`web_search` and `web_fetch`, armed only while the owner allows it."""
 
@@ -230,6 +234,7 @@ class WebSkill(Skill):
                  "required": ["query"]},
                 self._tool_search,
                 surface=self.name,
+                keep_as=NOT_KEPT,
             ),
             Tool(
                 "web_fetch",
@@ -244,6 +249,7 @@ class WebSkill(Skill):
                  "required": ["url"]},
                 self._tool_fetch,
                 surface=self.name,
+                keep_as=NOT_KEPT,
             ),
         ]
 

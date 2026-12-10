@@ -17,6 +17,9 @@ the consciousness — and a skill plugs into it by doing any subset of these:
 | `context_for(batch)` | prompt content computed from the current batch (e.g. recall) |
 | `live_state()` | volatile state injected into every frame (e.g. where she is in the game) |
 | `left_undone(batch, acted)` | a word for her when a turn is ending with this skill's world still waiting; the turn gets one more step (Minecraft: she only talked, her hands are empty) |
+| `held_back(batch)` | tools not offered on the first step of a turn (Minecraft, told she is standing around: act first, talk after) |
+| `picture(batch)` | what she sees right now; sent with that one request and kept nowhere |
+| `went_blind()` | told that the model refused the picture |
 | `start()` / `stop()` | owns infrastructure — a subprocess, a WebSocket, a poller |
 
 **File:** `src/core/skills/base.py`

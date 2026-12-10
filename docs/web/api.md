@@ -756,7 +756,7 @@ long it has been going, the progress it last reported, and the last one she
 finished. The same things her own frame carries.
 
 ```json
-{ "active": true, "connected": true, "mod_version": "3.0.0+26.2",
+{ "active": true, "connected": true, "mod_version": "3.1.0+26.2",
   "doing": "find_block(block=log, count=16)", "elapsed": 41.2,
   "progress": "", "last": "craft_item: SUCCESS: crafted 1 wooden_axe …" }
 ```

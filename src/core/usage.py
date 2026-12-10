@@ -91,7 +91,7 @@ def parts_of(prompt_tokens: int, messages: List[Dict[str, Any]],
     # a recap is a system message too, but it always comes before the briefing
     last = systems[-1] if systems and systems[-1] != first else None
 
-    sizes = [len(str(m.get("content") or "")) + sum(
+    sizes = [_size(m.get("content")) + sum(
         len(str(call.get("function", ""))) for call in m.get("tool_calls") or ()) for m in messages]
     tool_size = len(json.dumps(tools, ensure_ascii=False, default=str)) if tools else 0
     whole = sum(sizes) + tool_size
@@ -104,6 +104,17 @@ def parts_of(prompt_tokens: int, messages: List[Dict[str, Any]],
     return Parts(instructions=share(sizes[first]) if first is not None else 0,
                  tools=share(tool_size),
                  briefing=share(sizes[last]) if last is not None else 0)
+
+
+# an image weighs about what this many characters do, whatever its bytes come to
+IMAGE_CHARS = 1_600
+
+
+def _size(content: Any) -> int:
+    if not isinstance(content, list):
+        return len(str(content or ""))
+    return sum(IMAGE_CHARS if part.get("type") == "image_url" else len(str(part.get("text") or ""))
+               for part in content)
 
 
 def listen(listener: Optional[Listener]) -> None:
