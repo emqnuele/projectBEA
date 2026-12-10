@@ -109,21 +109,28 @@ class TextHumanizer:
         *,
         send_text: Callable[[str], Awaitable],
         send_typing: Optional[Callable[[], Awaitable]] = None,
+        stopped: Optional[Callable[[], bool]] = None,
     ) -> List[str]:
         """Sends `text` as several messages, with typing and delays between them.
 
         Returns what was actually sent: a chunk that failed to send never
-        happened, and history must not record it.
+        happened, and history must not record it. `stopped` is asked before
+        every line and again once its pause is over: somebody who writes while
+        she is still typing makes her stop, and the rest never goes out.
         """
         sent: List[str] = []
 
         for chunk in self.split(text):
+            if stopped is not None and stopped():
+                break
             if send_typing is not None:
                 try:
                     await send_typing()
                 except Exception:  # typing is cosmetic: never fail a message over it
                     pass
             await self._sleep(self.delay_for(chunk.value))
+            if stopped is not None and stopped():
+                break
             try:
                 await send_text(chunk.value)
             except Exception:

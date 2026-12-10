@@ -33,6 +33,27 @@ def quote_note(name: str, text: str, *, hers: bool = False) -> str:
     return f'replying to {who}: "{flat}"' if flat else f"replying to {who}"
 
 
+class Sent(list):
+    """The lines that went out, and whether she stopped before the rest."""
+
+    interrupted: bool = False
+
+
+class _Typing:
+    """One answer on its way into a channel, line by line."""
+
+    __slots__ = ("lines", "done", "stopped")
+
+    def __init__(self, lines: List[str]) -> None:
+        self.lines = lines
+        self.done = 0
+        self.stopped = False
+
+    @property
+    def left(self) -> List[str]:
+        return [] if self.stopped else self.lines[self.done:]
+
+
 class PlatformSkill(Skill):
     """Base for a text platform Bea can read and write."""
 
@@ -53,6 +74,11 @@ class PlatformSkill(Skill):
         self.humanizer = TextHumanizer(hard_limit=self.message_limit)
         # one answer at a time per channel: two typed out at once arrive shuffled together
         self._lanes: Dict[str, asyncio.Lock] = {}
+        # what is still being typed in each channel, oldest first. The mind
+        # writes in seconds what takes half a minute to type out, and a reply
+        # to a message that arrived meanwhile queued up behind lines written
+        # before she had read it
+        self._typing: Dict[str, List[_Typing]] = {}
 
     # --- identity -----------------------------------------------------------
 
@@ -86,6 +112,8 @@ class PlatformSkill(Skill):
         `is_dm`, `mentions_self` and `reply_to_self` are what `is_addressed`
         reads to decide this message is for her, which bypasses the cooldown.
         """
+        stopped = self.interrupted_by(
+            channel_id, addressed=is_dm or mentions_self or reply_to_self)
         perception = Perception(
             kind=PerceptionKind.CHAT,
             surface=self.name,
@@ -94,6 +122,7 @@ class PlatformSkill(Skill):
             salience=(0.9 if is_dm else 0.8) if salience is None else salience,
             meta={
                 **(meta or {}),
+                **stopped,
                 "channel_id": str(channel_id),
                 "message_id": str(message_id) if message_id else None,
                 "is_dm": is_dm,
@@ -105,6 +134,39 @@ class PlatformSkill(Skill):
         )
         self.bus.put(perception)
         return perception
+
+    def interrupted_by(self, channel_id: Any, *, addressed: bool) -> Dict[str, Any]:
+        """Somebody wrote to her while she was still typing here: she stops.
+
+        Returns what to add to the perception's meta — the lines that will now
+        never go out — so the mind is told, in the same turn, what they did
+        not read. Only a message meant for her stops her: in a busy group the
+        room talking among itself would cut every answer short.
+        """
+        if not addressed:
+            return {}
+        unsent = self.stop_typing(channel_id)
+        return {"unsent": unsent} if unsent else {}
+
+    def stop_typing(self, channel_id: Any) -> List[str]:
+        """Drops whatever is still waiting to be typed in this channel.
+
+        A line already handed to the transport is on its way and counts as
+        sent; everything after it is dropped, including answers still waiting
+        their turn behind it.
+        """
+        unsent: List[str] = []
+        for job in self._typing.get(str(channel_id), []):
+            unsent.extend(job.left)
+            job.stopped = True
+        if unsent:
+            logger.info(f"{self.platform}:{channel_id} wrote while she was typing: "
+                        f"{len(unsent)} line(s) of hers dropped.")
+        return unsent
+
+    def backlog(self, channel_id: Any) -> int:
+        """Lines of hers handed over here and not yet sent."""
+        return sum(len(job.left) for job in self._typing.get(str(channel_id), []))
 
     # --- sending ------------------------------------------------------------
 
@@ -135,24 +197,43 @@ class PlatformSkill(Skill):
         return len(self.humanizer.split(text))
 
     async def deliver(self, channel_id: str, text: str,
-                      reply_to: Optional[str] = None) -> List[str]:
+                      reply_to: Optional[str] = None) -> Sent:
         """Writes line by line, with typing in between. Returns what went out.
 
         A second answer for the same channel waits for the first to finish.
+        Somebody writing to her meanwhile stops both (`stop_typing`).
         """
+        channel = str(channel_id)
+        job = _Typing([c.value for c in self.humanizer.split(text)])
+        queue = self._typing.setdefault(channel, [])
+        queue.append(job)
         first = {"done": False}
 
         async def send(chunk: str) -> None:
             target = reply_to if reply_to and not first["done"] else None
             first["done"] = True
+            # counted before the await: once handed over it is on its way, and
+            # stopping now can no longer take it back
+            job.done += 1
             if not await self.send_text(channel_id, chunk, reply_to=target):
+                job.done -= 1
                 raise RuntimeError("send failed")
 
         async def typing() -> None:
             await self.send_typing(channel_id)
 
-        async with self._lanes.setdefault(str(channel_id), asyncio.Lock()):
-            return await self.humanizer.deliver(text, send_text=send, send_typing=typing)
+        try:
+            async with self._lanes.setdefault(channel, asyncio.Lock()):
+                result = Sent(await self.humanizer.deliver(
+                    text, send_text=send, send_typing=typing,
+                    stopped=lambda: job.stopped))
+        finally:
+            if job in queue:
+                queue.remove(job)
+            if not queue:
+                self._typing.pop(channel, None)
+        result.interrupted = job.stopped
+        return result
 
     async def react(self, channel_id: str, message_id: str, emoji: str) -> bool:
         return False
