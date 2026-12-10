@@ -251,6 +251,8 @@ class MinecraftClient:
             self.latest_state = data
             if not self._first_state.is_set():
                 self._first_state.set()
+            if self.on_event is not None:
+                self._emit("state", data)
 
         if status == "ENGAGED_AUTO_ACTION":
             # protocol 1: self-defence kicked in on its own; she should know she is fighting

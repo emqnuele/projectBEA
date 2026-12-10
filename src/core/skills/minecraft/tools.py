@@ -319,9 +319,9 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
         {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}),
     "follow_player": (
         "Stay with a player, keeping a few blocks behind them. The answer comes as soon as "
-        "you are on your way (FAILURE_NOT_FOUND if they are not in sight); the following goes "
-        "on until your next action or stop_moving, and if you lose them you are told "
-        "(FAILURE_LOST) before your next move.",
+        "you are on your way (FAILURE_NOT_FOUND if they are not in sight). From then on you are "
+        "with them: anything else you do, you go back to them by yourself when it is over, "
+        "until stop_moving. If you lose them you are told (FAILURE_LOST).",
         {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}),
     "look_at_player": (
         "Turn and look at a player. Staring at someone is communication — use it "

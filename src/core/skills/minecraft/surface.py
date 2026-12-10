@@ -1,6 +1,6 @@
 import asyncio
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.core.agent.tools import Tool, ToolRegistry
@@ -9,6 +9,7 @@ from src.core.persona import persona_of
 from src.core.skills.base import Skill
 from src.core.skills.minecraft.client import MinecraftClient
 from src.core.skills.minecraft.goals import Goals
+from src.core.skills.minecraft.people import People, find
 from src.core.skills.minecraft.places import DEATH, Places, server_of
 from src.core.skills.minecraft.state import count_items, render_state
 from src.core.skills.minecraft.tools import GAME_CHAT, build_minecraft_tools
@@ -28,6 +29,15 @@ COMMENTARY_SECONDS = 20.0
 # how long something the game did on its own (eating, getting unstuck) stays in
 # her frame: long enough to be seen by the next turn, short enough to be news
 REFLEX_MEMORY_SECONDS = 60.0
+
+# how long her hands stay empty before she goes back to whoever she is with
+RETURN_SECONDS = 4.0
+
+# after failing to get back to them, the wait before trying again
+RETURN_RETRY_SECONDS = 10.0
+
+# the shortest gap between two glances at somebody who wrote to her or hit her
+GLANCE_SECONDS = 1.0
 
 # the reflexes worth a turn of their own: being in a fight, having died
 _LOUD_REFLEXES = ("defend", "respawn")
@@ -94,6 +104,14 @@ class MinecraftSurface(Skill):
         # what the last word asked of her was about: the same again is not news
         self._said_about: Optional[Tuple] = None
         self._reflexes: List[Tuple[float, str]] = []
+        self.people = People()
+        # who she is with: she follows them, and goes back to them after anything else
+        self.companion: Optional[str] = None
+        # whether the mod is walking after them right now
+        self._following = False
+        self._returning: Optional[asyncio.Task] = None
+        self._last_return: float = 0.0
+        self._last_glance: float = 0.0
 
     @property
     def skill_config(self) -> dict:
@@ -131,6 +149,7 @@ class MinecraftSurface(Skill):
             self.client = None
         self._registry = None
         self.doing = None
+        self._part_ways()
         logger.info("MinecraftSurface stopped.")
 
     async def _perceive_loop(self) -> None:
@@ -213,6 +232,9 @@ class MinecraftSurface(Skill):
         every = float(self.skill_config.get("idle_nudge_seconds", IDLE_NUDGE_SECONDS))
         if every <= 0 or self.doing is not None:
             return None
+        if self._following:
+            # being with somebody is doing something: a word on it now and then is enough
+            every *= 4
         now = time.time()
         if now - max(self._idle_since, self._last_nudge) < every:
             return None
@@ -228,8 +250,10 @@ class MinecraftSurface(Skill):
                 f"#{o.id} {o.text}" for o in pending[:3]) + "."
         return Perception(
             PerceptionKind.GAME, self.name,
-            f"You have been standing around in Minecraft doing nothing for {idle}s.{todo} "
-            f"It is your game: do something now, and talk about it after.",
+            (f"You have been following {self.companion} around for a while.{todo} Do something "
+             f"with them, or say something to them." if self._following else
+             f"You have been standing around in Minecraft doing nothing for {idle}s.{todo} "
+             f"It is your game: do something now, and talk about it after."),
             salience=0.8,
             # declared: a nudge the gate filters out is a player left standing
             meta={"addressed": "idle-in-game", "event": "idle_in_game", "poke": True},
@@ -301,6 +325,61 @@ class MinecraftSurface(Skill):
             self._on_progress(data)
         elif kind == "activity":
             self._on_activity(data)
+        elif kind == "state":
+            self._on_state(data)
+        elif kind == "connection_lost":
+            self._following = False
+
+    def _on_state(self, state: dict) -> None:
+        """Once a second: where everybody is, and whether to go back to somebody."""
+        self.people.update(state)
+        if self._should_return(state):
+            self._last_return = time.time()
+            self._returning = asyncio.get_running_loop().create_task(self._return())
+
+    # --- being with somebody ----------------------------------------------------
+
+    def _should_return(self, state: dict) -> bool:
+        """Nothing in her hands, and the one she is with is in sight and not being followed."""
+        if self.companion is None or self._following or self.doing is not None:
+            return False
+        if self._returning is not None and not self._returning.done():
+            return False
+        now = time.time()
+        if now - self._idle_since < RETURN_SECONDS or now - self._last_return < RETURN_RETRY_SECONDS:
+            return False
+        return find(state, self.companion) is not None
+
+    async def _return(self) -> None:
+        """Back to whoever she is with, without being told and without a model call."""
+        who, client = self.companion, self.client
+        if who is None or client is None:
+            return
+        result = str(await client.execute("follow_player", {"name": who}))
+        if self.companion == who and self.doing is None:
+            self._following = result.startswith("SUCCESS")
+
+    def _part_ways(self) -> None:
+        self.companion = None
+        self._following = False
+        if self._returning is not None:
+            self._returning.cancel()
+            self._returning = None
+
+    def _glance_at(self, who: str) -> None:
+        """Turns to somebody at once: a model call would have her turn seconds late."""
+        now = time.time()
+        if (not who or self.client is None or now - self._last_glance < GLANCE_SECONDS
+                or find(self._latest_state(), who) is None):
+            return
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        self._last_glance = now
+        task = loop.create_task(self.client.execute("look_at", {"player": who}))
+        self._saving.add(task)
+        task.add_done_callback(self._saving.discard)
 
     def _on_chat(self, data: dict) -> None:
         """Someone talked in game.
@@ -327,6 +406,7 @@ class MinecraftSurface(Skill):
         if uuid == self._self_uuid():
             return  # her own message coming back
 
+        self._glance_at(name)
         whisper = self._is_whisper(text, name)
         distance = data.get("distance")
         self.bus.put(Perception(
@@ -367,6 +447,7 @@ class MinecraftSurface(Skill):
 
         if source == "player":
             name = str(by.get("name", "someone"))
+            self._glance_at(name)
             content = f"{name} just hit you ({damage:g} damage, {health:g} health left)."
             author = Author(platform="minecraft", native_id=str(by.get("uuid", name)),
                             display_name=name)
@@ -440,6 +521,8 @@ class MinecraftSurface(Skill):
 
     def _on_activity(self, data: dict) -> None:
         """Something answered when it started, following someone, has ended on its own."""
+        if data.get("action") == "follow_player":
+            self._following = False
         if data.get("result") == "INTERRUPTED":
             return  # she replaced it or stopped it: she knows
         action = str(data.get("action") or "activity").replace("_", " ")
@@ -502,13 +585,24 @@ class MinecraftSurface(Skill):
     def tools(self) -> List[Tool]:
         if not self.active or self.client is None or self._registry is None:
             return []
-        return [self._tracked(t) if t.long_running else t for t in self._registry.tools()]
+        return [self._tracked(t) if t.long_running else
+                self._parting(t) if t.frees_hands else t for t in self._registry.tools()]
+
+    def _parting(self, tool: Tool) -> Tool:
+        """Stopping is also leaving whoever she was following, or she would walk right back."""
+        async def handler(**kwargs):
+            self._part_ways()
+            result = tool.handler(**kwargs)
+            return await result if asyncio.iscoroutine(result) else result
+        return replace(tool, handler=handler)
 
     def _tracked(self, tool: Tool) -> Tool:
         """The same tool, with what she is in the middle of kept for her frame."""
         async def handler(**kwargs):
             doing = Doing(tool.name, dict(kwargs))
             self.doing = doing
+            # the body has one thing to do: anything else ends the following
+            self._following = False
             # what it is like when she starts is the baseline a word has to beat
             self._said_about = self._about(doing)
             try:
@@ -516,21 +610,23 @@ class MinecraftSurface(Skill):
                 if asyncio.iscoroutine(result):
                     result = await result
                 self._last = f"{tool.name}: {_clip(str(result))}"
+                if tool.name == "follow_player" and str(result).startswith("SUCCESS"):
+                    self.companion = str(kwargs.get("name") or "") or None
+                    self._following = self.companion is not None
                 return result
             finally:
                 # a newer action may already hold her hands: only this one's own end clears it
                 if self.doing is doing:
                     self.doing = None
                     self._idle_since = time.time()
-        return Tool(tool.name, tool.description, tool.parameters, handler,
-                    long_running=True, surface=tool.surface or self.name, reaches=tool.reaches)
+        return replace(tool, handler=handler, surface=tool.surface or self.name)
 
     def held_back(self, batch) -> Set[str]:
         """Told she is standing around, she acts first and talks after.
 
         Given her voice as well she spends the turn saying what she is about to do.
         """
-        if not self.active or self.doing is not None or not batch:
+        if not self.active or self.doing is not None or self._following or not batch:
             return set()
         idle = all((p.meta or {}).get("event") == "idle_in_game" for p in batch)
         return set(_TALKING) if idle else set()
@@ -543,7 +639,7 @@ class MinecraftSurface(Skill):
         """
         if not self.active or self.client is None or self._registry is None:
             return None
-        if self.doing is not None:
+        if self.doing is not None or self._following:
             return None
         if not any(getattr(p, "surface", "") in _GAME_SURFACES for p in batch):
             return None
@@ -558,6 +654,7 @@ class MinecraftSurface(Skill):
         """The dashboard putting her hands down. None when she is not in the game."""
         if self.client is None or not self.active:
             return None
+        self._part_ways()
         return await self.client.execute("stop_moving", {})
 
     def snapshot(self) -> Dict[str, Any]:
@@ -585,8 +682,13 @@ class MinecraftSurface(Skill):
                          f"{round(time.time() - doing.started)}s so far")
             if doing.progress:
                 lines.append(f"  last you heard: {doing.progress}")
+        elif self._following:
+            lines.append(f"- you are with {self.companion}, following them around")
         else:
             lines.append("- you are not doing anything right now")
+        if self.companion and not self._following:
+            lines.append(f"- you are with {self.companion}: you go back to them once your hands are free")
+        lines.extend(self.people.lines(self._latest_state()))
         now = time.time()
         recent = [line for at, line in self._reflexes if now - at < REFLEX_MEMORY_SECONDS]
         if recent:

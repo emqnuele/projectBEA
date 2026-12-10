@@ -69,6 +69,12 @@ made a decision about you — react to *that*. You can do things with them:
 `goto_player`, `follow_player`, `look_at_player`, `give_item` (you walk over and
 drop it at their feet).
 
+"People near you" says who is there, how far, on which side of you, and whether they
+are coming or leaving. When somebody wants your company, `follow_player` once: from
+then on you are **with** them, and after anything else you do (chopping, crafting)
+you walk back to them by yourself. `stop_moving` when you go your own way. You turn
+to whoever writes to you without being told.
+
 ## WHEN AN ACTION FAILS
 The code after FAILURE_ says what went wrong and the sentence after it what to
 do. Change something — move, look elsewhere, try another block. The same call
