@@ -33,7 +33,7 @@ export default function App() {
                 <Route path="skills" element={<SkillsPage />} />
                 <Route path="maintenance" element={<MaintenancePage />} />
                 <Route path="onboarding" element={<OnboardingPage />} />
-                <Route path="settings" element={<Navigate to="/dashboard/settings/mind" replace />} />
+                <Route path="settings" element={<SettingsPage />} />
                 <Route path="settings/:section" element={<SettingsPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/dashboard" replace />} />

@@ -1,8 +1,12 @@
 import React, { useMemo } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Headphones, Menu, Moon, Radio, Search, Square, Sun, SunMoon, Zap } from 'lucide-react';
+import {
+    ArrowLeft, BookOpen, ChevronRight, Headphones, Menu, Moon, Radio, Search, Square, Sun, SunMoon, Zap,
+} from 'lucide-react';
 import { cn } from '../lib/cn';
 import { compact } from '../lib/format';
+import { whereAmI } from '../lib/wayfinding';
 import { useBrain } from '../state/BrainProvider';
 import { useAppearance } from '../state/AppearanceProvider';
 import { useToast } from '../state/ToastProvider';
@@ -58,32 +62,26 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                 <Menu size={17} />
             </IconButton>
 
-            <div className="flex min-w-0 items-center gap-2.5">
-                <span
-                    className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full"
-                    style={{ background: `color-mix(in srgb, ${presence.color} 16%, transparent)`, color: presence.color }}
-                >
-                    <AnimatedIcon icon={presence.icon} state={presence.motion} size={15} />
-                </span>
-                <span className="min-w-0">
-                    <span className="flex items-baseline gap-2">
-                        <span className="font-display text-[13px] font-semibold leading-none text-text">
-                            {presence.label}
-                        </span>
-                        {activeSkills.length > 0 && (
-                            <span className="hidden font-mono text-[10px] uppercase tracking-wider text-faint sm:inline">
-                                {activeSkills.length} running
-                            </span>
-                        )}
-                    </span>
-                    <span className="mt-1 hidden truncate text-[11px] leading-none text-faint sm:block">
-                        {presence.detail}
-                    </span>
-                </span>
-            </div>
+            <Whereabouts />
 
             <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
                 <UpdatePill />
+
+                <span
+                    title={`${presence.label}: ${presence.detail}${activeSkills.length ? ` · ${activeSkills.length} abilities running` : ''}`}
+                    className="inline-flex max-w-[16rem] shrink-0 items-center gap-2 rounded-full border-line p-1 sm:border sm:pr-3"
+                >
+                    <span
+                        className="grid h-6 w-6 shrink-0 place-items-center rounded-full"
+                        style={{ background: `color-mix(in srgb, ${presence.color} 16%, transparent)`, color: presence.color }}
+                    >
+                        <AnimatedIcon icon={presence.icon} state={presence.motion} size={12} />
+                    </span>
+                    <span className="hidden min-w-0 sm:block">
+                        <span className="block font-display text-[12px] font-semibold leading-none text-text">{presence.label}</span>
+                        <span className="mt-0.5 hidden truncate text-[10px] leading-none text-faint xl:block">{presence.detail}</span>
+                    </span>
+                </span>
 
                 {(voice.status === 'here' || voice.status === 'connecting') && (
                     <Button
@@ -134,17 +132,37 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                     )}
                 </AnimatePresence>
 
-                <IconButton
-                    label={isSleeping ? 'Wake her up' : 'Put her to sleep and consolidate memory'}
+                {/* a moon beside the theme switch read as "dark mode": it says what it does */}
+                <button
+                    type="button"
                     onClick={run(toggleSleep, isSleeping ? 'Could not wake her' : 'The dream pass failed')}
-                    className={cn(isSleeping && 'text-[color:var(--flux-think)]')}
+                    title={isSleeping ? 'Wake her up' : 'Put her to sleep: she goes over the day and consolidates her memory'}
+                    aria-label={isSleeping ? 'Wake her up' : 'Put her to sleep and consolidate memory'}
+                    className={cn(
+                        'inline-flex h-9 items-center gap-1.5 rounded-b2 px-2.5 text-[12px] font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text',
+                        isSleeping && 'text-[color:var(--flux-think)]',
+                    )}
                 >
                     {isSleeping ? <Sun size={16} /> : <Moon size={16} />}
-                </IconButton>
+                    <span className="hidden xl:inline">{isSleeping ? 'Wake' : 'Sleep'}</span>
+                </button>
 
-                <IconButton label="Search and commands" onClick={onOpenPalette}>
-                    <Search size={16} />
-                </IconButton>
+                <PageDocs />
+
+                <button
+                    type="button"
+                    onClick={onOpenPalette}
+                    aria-label="Search and commands"
+                    title="Search pages, settings and actions (Ctrl+K)"
+                    className="inline-flex h-9 items-center gap-2 rounded-b2 px-2.5 text-dim transition-colors hover:bg-fill-2 hover:text-text
+                               lg:w-56 lg:border lg:border-line lg:bg-fill lg:hover:border-line-strong"
+                >
+                    <Search size={16} className="shrink-0" />
+                    <span className="hidden flex-1 truncate whitespace-nowrap text-left text-[12px] text-faint lg:inline">Search or jump to…</span>
+                    <kbd className="hidden shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-faint lg:inline">
+                        {isMac ? '⌘K' : 'Ctrl K'}
+                    </kbd>
+                </button>
 
                 <IconButton
                     label={settings.theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'}
@@ -156,5 +174,87 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                 </IconButton>
             </div>
         </Glass>
+    );
+}
+
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '');
+
+/**
+ * Where this screen is, and the way back out of it.
+ *
+ * Back follows the history when there is one inside the dashboard, and goes one
+ * level up when the page was opened directly (a bookmark, a reload): either way
+ * the button never leaves the dashboard.
+ */
+function Whereabouts() {
+    const location = useLocation();
+    const navigate = useNavigate();
+    const here = whereAmI(location.pathname);
+    const Icon = here.trail[here.trail.length - 1].icon || here.trail[0].icon;
+
+    const back = () => {
+        if (location.key !== 'default' && window.history.length > 1) navigate(-1);
+        else navigate(here.up || '/dashboard');
+    };
+
+    return (
+        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+            {here.up && (
+                <IconButton label="Back" onClick={back} variant="outline" size="md">
+                    <ArrowLeft size={16} />
+                </IconButton>
+            )}
+            {Icon && (
+                <span className="hidden h-8 w-8 shrink-0 place-items-center rounded-b2 bg-fill-2 text-dim sm:grid">
+                    <Icon size={16} />
+                </span>
+            )}
+            <span className="min-w-0">
+                <nav aria-label="You are here" className="flex min-w-0 items-center gap-1">
+                    {here.trail.map((crumb, index) => {
+                        const last = index === here.trail.length - 1;
+                        return (
+                            <React.Fragment key={crumb.to}>
+                                {index > 0 && <ChevronRight size={13} className="shrink-0 text-faint max-sm:hidden" />}
+                                {last ? (
+                                    <span aria-current="page" className="truncate font-display text-[14px] font-semibold leading-none text-text">
+                                        {crumb.label}
+                                    </span>
+                                ) : (
+                                    <Link
+                                        to={crumb.to}
+                                        className="shrink-0 font-display text-[14px] font-semibold leading-none text-faint transition-colors hover:text-text max-sm:hidden"
+                                    >
+                                        {crumb.label}
+                                    </Link>
+                                )}
+                            </React.Fragment>
+                        );
+                    })}
+                </nav>
+                {here.here.hint && (
+                    <span className="mt-1 hidden truncate text-[11px] leading-none text-faint md:block">{here.here.hint}</span>
+                )}
+            </span>
+        </div>
+    );
+}
+
+/** The page of the docs about this screen, not the docs home. */
+function PageDocs() {
+    const location = useLocation();
+    const { docs, here } = whereAmI(location.pathname);
+    return (
+        <a
+            href={docs}
+            target="_blank"
+            rel="noreferrer"
+            title={`How ${here.label} works, in the docs`}
+            aria-label={`Docs for ${here.label}`}
+            className="inline-flex h-9 items-center gap-1.5 rounded-b2 px-2.5 text-[12px] font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
+        >
+            <BookOpen size={16} className="shrink-0" />
+            <span className="hidden xl:inline">Docs</span>
+        </a>
     );
 }

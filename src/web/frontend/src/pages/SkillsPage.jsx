@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-    Boxes, Coins, Gamepad2, Globe, HeartHandshake, MessageCircle, Moon, Radio, Send, Settings2, Terminal, Tv, Users,
-    Volume2,
+    ArrowUpRight, BookOpen, Boxes, Coins, Download, Gamepad2, Globe, HeartHandshake, MessageCircle, Moon, Radio, Send,
+    Settings2, Terminal, Tv, Users, Volume2,
 } from 'lucide-react';
+import { docsPage, LINKS } from '../lib/links';
+import { useMinecraftConsole } from '../state/ConsoleProvider';
 import { api } from '../api';
 import { grouped } from '../lib/abilities';
 import { cn, fluxOf } from '../lib/cn';
@@ -12,15 +14,14 @@ import { clockTime, titleCase } from '../lib/format';
 import { useBrain } from '../state/BrainProvider';
 import { useToast } from '../state/ToastProvider';
 import UsePanel from '../components/abilities/UsePanel';
-import MinecraftConsole from '../components/console/MinecraftConsole';
 import { Glass } from '../components/glass/Glass';
 import { Button, Switch } from '../components/ui/controls';
 import { Badge, Skeleton } from '../components/ui/feedback';
-import { useAuth } from '../state/AuthProvider';
 
 // what each ability actually does, in the operator's words
 const CATALOGUE = {
     speak: {
+        docs: 'skills/speak',
         icon: Volume2, title: 'Voice',
         blurb: 'Turn it off and she never talks out loud: she only writes.',
         settings: 'speak',
@@ -30,51 +31,61 @@ const CATALOGUE = {
         ],
     },
     monologue: {
+        docs: 'skills/monologue',
         icon: Radio, title: 'Idle thoughts',
         blurb: 'She says something on her own when the room has gone quiet for a while.',
         settings: null,
     },
     memory: {
+        docs: 'skills/memory',
         icon: Users, title: 'Memory',
         blurb: 'Person cards, the diary and semantic recall. Without this she forgets everyone between sessions.',
         settings: 'memory',
     },
     social_memory: {
+        docs: 'skills/social',
         icon: HeartHandshake, title: 'Social memory',
         blurb: 'Keeps track of who is who across platforms and how she feels about them.',
         settings: 'memory',
     },
     dream: {
+        docs: 'skills/dream',
         icon: Moon, title: 'Dreaming',
         blurb: 'While asleep she rereads the day, writes people down and works out things about herself.',
         settings: 'dream',
     },
     minecraft: {
+        docs: 'skills/minecraft',
         icon: Gamepad2, title: 'Minecraft',
         blurb: 'A body on a vanilla server. She plays, and talks to people in the game chat.',
         settings: 'world',
     },
     twitch: {
+        docs: 'skills/twitch',
         icon: Tv, title: 'Twitch',
         blurb: 'Reads your Twitch chat and answers the parts that concern her.',
         settings: 'twitch',
     },
     donations: {
+        docs: 'skills/donations',
         icon: Coins, title: 'Donations',
         blurb: 'Alerts reach her as perceptions, so she can react to them live.',
         settings: 'donations',
     },
     web: {
+        docs: 'skills/web',
         icon: Globe, title: 'Web',
         blurb: 'She can search the web and read pages. Off until you allow it: pages are written by strangers.',
         settings: 'web',
     },
     telegram: {
+        docs: 'skills/telegram',
         icon: Send, title: 'Telegram',
         blurb: 'Private conversations that run beside everything else.',
         settings: 'telegram',
     },
     discord: {
+        docs: 'skills/discord',
         icon: MessageCircle, title: 'Discord',
         blurb: 'Channels and private messages, and voice calls if her voice is allowed in them.',
         settings: 'discord',
@@ -89,11 +100,8 @@ const fromAbility = (event) => event.category === 'skill'
 
 export default function SkillsPage() {
     const [skills, setSkills] = useState(null);
-    const [config, setConfig] = useState(null);
     const [use, setUse] = useState(null);
-    const [consoleOpen, setConsoleOpen] = useState(false);
-    // the console dials the mod from this browser, which only works beside it
-    const { exposed } = useAuth();
+    const gameConsole = useMinecraftConsole();
     const [busy, setBusy] = useState(null);
 
     const { events, refreshOverview } = useBrain();
@@ -101,11 +109,10 @@ export default function SkillsPage() {
 
     const load = useCallback(async () => {
         try {
-            const [runtime, settings, purpose] = await Promise.all([
-                api.skills(), api.config(), api.use().catch(() => null),
+            const [runtime, purpose] = await Promise.all([
+                api.skills(), api.use().catch(() => null),
             ]);
             setSkills(runtime);
-            setConfig(settings);
             setUse(purpose);
         } catch (e) {
             setSkills({});
@@ -171,13 +178,6 @@ export default function SkillsPage() {
 
     return (
         <div className="flex h-full flex-col gap-2.5 overflow-y-auto pr-0.5">
-            {consoleOpen && !exposed && (
-                <MinecraftConsole
-                    serverUrl={config?.skills?.minecraft?.server_url || 'ws://127.0.0.1:8080'}
-                    onClose={() => setConsoleOpen(false)}
-                />
-            )}
-
             {use && <UsePanel use={use} skills={skills} titleOf={titleOf} onChanged={useChanged} />}
 
             {grouped(skills).map(({ title, entries }) => (
@@ -253,10 +253,33 @@ export default function SkillsPage() {
                                                     <Settings2 size={13} /> Configure
                                                 </Link>
                                             )}
-                                            {name === 'minecraft' && !exposed && (
-                                                <Button size="sm" variant="outline" onClick={() => setConsoleOpen(true)}>
+                                            {name === 'minecraft' && gameConsole.available && (
+                                                <Button size="sm" variant="outline" onClick={gameConsole.open}>
                                                     <Terminal size={13} /> Console
                                                 </Button>
+                                            )}
+                                            {name === 'minecraft' && (
+                                                <a
+                                                    href={LINKS.modLatest}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    title="The newest BeaCraft jar, on Modrinth"
+                                                    className="inline-flex h-8 items-center gap-1.5 rounded-b1 px-2.5 text-xs font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
+                                                >
+                                                    <Download size={13} /> Get the mod
+                                                </a>
+                                            )}
+                                            {meta.docs !== undefined && (
+                                                <a
+                                                    href={docsPage(meta.docs)}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    aria-label={`How ${meta.title} works`}
+                                                    title={`How ${meta.title} works, in the docs`}
+                                                    className="ml-auto inline-flex h-8 items-center gap-1 rounded-b1 px-2 text-xs font-semibold text-faint transition-colors hover:bg-fill-2 hover:text-text"
+                                                >
+                                                    <BookOpen size={13} /> Docs <ArrowUpRight size={11} />
+                                                </a>
                                             )}
                                         </div>
                                     </Glass>

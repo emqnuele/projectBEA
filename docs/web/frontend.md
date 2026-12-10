@@ -104,7 +104,9 @@ src/web/frontend/
     │   ├── cn.js               class joiner + the event-colour map (FLUX)
     │   ├── format.js           relative time, compact numbers, durations
     │   ├── modelError.js       what a model failure means, and where to fix it
-    │   ├── nav.js              navigation and the grouped settings sections
+    │   ├── links.js            the project's links: site, docs pages, the Minecraft mod
+    │   ├── nav.js              every page and settings section: icon, docs page, related screens
+    │   ├── wayfinding.js       where a path is: breadcrumb, one level up, settings search
     │   └── usage.js            token rows folded into bars, totals and rankings
     ├── state/
     │   ├── AuthProvider.jsx    the gate: signed in, signing in, first run
@@ -113,6 +115,7 @@ src/web/frontend/
     │   ├── ToastProvider.jsx   non-blocking feedback
     │   ├── DialogProvider.jsx  confirmations only
     │   ├── UpdateProvider.jsx  is there a new version, and the run installing it
+    │   ├── ConsoleProvider.jsx the Minecraft console, openable from any screen
     │   └── VoiceProvider.jsx   whether this window is where she is heard
     ├── layouts/
     │   └── AppShell.jsx        sidebar + status bar + outlet + ⌘K
@@ -125,7 +128,7 @@ src/web/frontend/
     │   ├── maintenance/        the updater and the diagnostics, plus the prompt diff
     │   ├── AttentionFlux.jsx   the attention gate, live
     │   ├── Sidebar.jsx
-    │   ├── TopBar.jsx          presence + global controls, on every page
+    │   ├── TopBar.jsx          back, where you are, presence, docs, search, on every page
     │   └── CommandPalette.jsx
     ├── companion/              the companion screen: pure logic beside its parts
     ├── pages/
@@ -165,10 +168,34 @@ src/web/frontend/
 | `/dashboard/dreams/:dreamId` | Every dream: what she went over, what she concluded, and each step of it, live while she sleeps. Without an id, the latest |
 | `/dashboard/skills` | What she is for, and her abilities on and off |
 | `/dashboard/maintenance` | The updater, and the `--doctor` checks |
+| `/dashboard/settings` | Every settings section with its icon, and a search that knows what each is about |
 | `/dashboard/settings/:section` | `personality · mind · consciousness · memory · dream · affect · engine · models · attention · rhythm · discord · telegram · twitch · voice · hearing · stream · world · donations · web · access · appearance` |
 
 Every screen is a real URL: refreshing keeps you where you were, and the back
 button works.
+
+## Finding your way
+
+Nobody should need to have read the docs to use the dashboard.
+
+- **The top bar says where you are**: the screen's icon and a breadcrumb
+  (`Settings › Minecraft`), with a **Back** button on every screen but the
+  overview. Back follows the history inside the dashboard and, when a page was
+  opened directly, goes one level up instead (`lib/wayfinding.js`).
+- **Docs** in the top bar opens the docs page about the screen you are on, not
+  the docs home. Every page and settings section names its page in `lib/nav.js`.
+- **Search** (`Ctrl K`, `⌘K`) is a visible field in the top bar. It finds pages,
+  settings sections by what they are about ("obs", "api key", "modrinth"),
+  actions, the docs, and first of all the screens that go with this one.
+- **Settings has a front page** with every section and its icon, and a search;
+  the side list has the same icons and a filter. Each section opens with what it
+  is for, a "How this works" link to its docs page, the screens related to it
+  (Minecraft: the newest mod on Modrinth, and where to turn it on), and ends
+  with links to the previous and next section.
+- **Nothing lives in one place only.** The Minecraft console opens from the
+  Abilities card, from Settings › Minecraft and from the search; "Get the mod"
+  is on the Abilities card, in the Minecraft section and in the search. A
+  sentence that names another screen links to it.
 
 Settings sections are listed in `lib/nav.js` under five groups: who she is, how
 she thinks, voice and stage, where she goes, and this dashboard. A wide window

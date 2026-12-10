@@ -7,6 +7,7 @@ import { TopBar } from '../components/TopBar';
 import { DreamWatcher } from '../components/dreams/DreamWatcher';
 import { CommandPalette } from '../components/CommandPalette';
 import { useBrain } from '../state/BrainProvider';
+import { ConsoleProvider } from '../state/ConsoleProvider';
 import { cn } from '../lib/cn';
 import { Skeleton } from '../components/ui/feedback';
 
@@ -34,6 +35,7 @@ export default function AppShell() {
     useEffect(() => { setMenuOpen(false); }, [location.pathname]);
 
     return (
+        <ConsoleProvider>
         <div
             className={cn(
                 'flex h-full w-full gap-2.5 sm:gap-3',
@@ -91,6 +93,7 @@ export default function AppShell() {
             <DreamWatcher />
             <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
         </div>
+        </ConsoleProvider>
     );
 }
 

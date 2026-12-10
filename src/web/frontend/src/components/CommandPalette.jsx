@@ -1,9 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CornerDownLeft, Moon, Search, Square, Sun } from 'lucide-react';
+import {
+    ArrowRight, ArrowUpRight, BookOpen, CornerDownLeft, Download, Moon, Search, Settings, Square, Sun, Terminal,
+} from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { api } from '../api';
 import { cn } from '../lib/cn';
 import { NAV, SETTINGS_SECTIONS } from '../lib/nav';
+import { LINKS } from '../lib/links';
+import { whereAmI } from '../lib/wayfinding';
+import { useMinecraftConsole } from '../state/ConsoleProvider';
 import { useBrain } from '../state/BrainProvider';
 import { useAppearance } from '../state/AppearanceProvider';
 import { useToast } from '../state/ToastProvider';
@@ -18,6 +24,8 @@ export function CommandPalette({ open, onClose }) {
     const toast = useToast();
     const { isSleeping, isSpeaking, interrupt, toggleSleep, refreshOverview } = useBrain();
     const { toggleTheme, settings } = useAppearance();
+    const gameConsole = useMinecraftConsole();
+    const location = useLocation();
 
     const commands = useMemo(() => {
         const go = (to) => () => navigate(to);
@@ -30,13 +38,76 @@ export function CommandPalette({ open, onClose }) {
             run: go(item.to),
         }));
 
+        items.push({
+            id: 'settings',
+            label: 'Settings',
+            hint: 'Every section, with a search',
+            group: 'Go to',
+            icon: Settings,
+            run: go('/dashboard/settings'),
+        });
+
         for (const section of SETTINGS_SECTIONS) {
             items.push({
                 id: `settings-${section.id}`,
                 label: `Settings · ${section.label}`,
                 hint: section.hint,
+                keywords: section.keywords,
                 group: 'Go to',
+                icon: section.icon,
                 run: go(`/dashboard/settings/${section.id}`),
+            });
+        }
+
+        const open = (url) => () => window.open(url, '_blank', 'noopener');
+        const here = whereAmI(location.pathname);
+        // what goes with this screen comes first: it is what somebody here looks for next
+        const related = here.related.map((link) => ({
+            id: `related-${link.to || link.href}`,
+            label: link.label,
+            hint: link.href ? 'Opens in a new tab' : `Goes with ${here.here.label}`,
+            group: 'Goes with this page',
+            icon: link.href ? ArrowUpRight : ArrowRight,
+            run: link.href ? open(link.href) : go(link.to),
+        }));
+        items.unshift(...related);
+        items.push(
+            {
+                id: 'docs-here',
+                label: `Docs for ${here.here.label}`,
+                hint: 'How this screen works',
+                group: 'Help',
+                icon: BookOpen,
+                run: open(here.docs),
+            },
+            {
+                id: 'docs',
+                label: 'All the docs',
+                hint: 'Setup, every ability and every setting explained',
+                keywords: 'help guide manual documentation',
+                group: 'Help',
+                icon: BookOpen,
+                run: open(LINKS.docs),
+            },
+            {
+                id: 'mod',
+                label: 'Get the Minecraft mod (latest)',
+                hint: 'BeaCraft on Modrinth',
+                keywords: 'beacraft modrinth download jar fabric neoforge forge',
+                group: 'Help',
+                icon: Download,
+                run: open(LINKS.modLatest),
+            },
+        );
+        if (gameConsole.available) {
+            items.push({
+                id: 'console',
+                label: 'Open the Minecraft console',
+                hint: 'Drive her body in the game directly',
+                keywords: 'minecraft game debug control',
+                group: 'Do',
+                icon: Terminal,
+                run: gameConsole.open,
             });
         }
 
@@ -93,13 +164,13 @@ export function CommandPalette({ open, onClose }) {
         }
 
         return items;
-    }, [navigate, isSleeping, isSpeaking, interrupt, toggleSleep, toggleTheme, settings.theme, toast, refreshOverview]);
+    }, [navigate, location.pathname, gameConsole, isSleeping, isSpeaking, interrupt, toggleSleep, toggleTheme, settings.theme, toast, refreshOverview]);
 
     const results = useMemo(() => {
         const needle = query.trim().toLowerCase();
         const matched = needle
             ? commands.filter((c) =>
-                c.label.toLowerCase().includes(needle) || c.hint?.toLowerCase().includes(needle))
+                [c.label, c.hint, c.keywords].join(' ').toLowerCase().includes(needle))
             : commands;
         // the group heading belongs to the data, not to a variable mutated while rendering
         return matched.map((command, index, all) => ({

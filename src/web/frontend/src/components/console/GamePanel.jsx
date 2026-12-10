@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Hand, Square } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Download, Hand, Square, Terminal } from 'lucide-react';
 import { api } from '../../api';
+import { docsPage, LINKS } from '../../lib/links';
+import { useMinecraftConsole } from '../../state/ConsoleProvider';
 import { Glass } from '../glass/Glass';
 import { Button } from '../ui/controls';
 import { Badge } from '../ui/feedback';
@@ -33,6 +35,7 @@ export default function GamePanel() {
     const [busy, setBusy] = useState(false);
     const mounted = useRef(true);
     const toast = useToast();
+    const gameConsole = useMinecraftConsole();
 
     const read = useCallback(async () => {
         try {
@@ -77,9 +80,49 @@ export default function GamePanel() {
             </div>
 
             {!playing ? (
-                <p className="text-[12px] leading-snug text-faint">
-                    Turn Minecraft on and she connects to the server. Nothing here works until she does.
-                </p>
+                <>
+                    <p className="text-[12px] leading-snug text-dim">
+                        She plays through BeaCraft, a mod in your own Minecraft. Four steps and she is in:
+                    </p>
+                    <ol className="mt-3 space-y-2.5">
+                        <Step n={1} title="Get the mod">
+                            The newest BeaCraft for Fabric, NeoForge or Forge is at the top of its Modrinth page.
+                            Pick the jar for your Minecraft version.
+                        </Step>
+                        <Step n={2} title="Drop it in your mods folder">
+                            Into <code className="font-mono text-[11px]">.minecraft/mods/</code>, with the matching loader installed.
+                        </Step>
+                        <Step n={3} title="Start Minecraft and join a world">
+                            The mod listens on <code className="font-mono text-[11px]">ws://127.0.0.1:8080</code>; the Agent URL below must match it.
+                        </Step>
+                        <Step n={4} title="Turn Minecraft on, just below">
+                            She connects, and this panel shows what she is doing.
+                        </Step>
+                    </ol>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                        <a
+                            href={LINKS.modLatest}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex h-9 items-center gap-2 rounded-b2 bg-text px-4 text-[13px] font-semibold text-bg transition-opacity hover:opacity-90"
+                        >
+                            <Download size={14} /> Get BeaCraft (latest) <ArrowUpRight size={13} />
+                        </a>
+                        <a
+                            href={docsPage('skills/minecraft#the-mod')}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex h-9 items-center gap-2 rounded-b2 px-3 text-[13px] font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
+                        >
+                            <BookOpen size={14} /> Install guide
+                        </a>
+                        {gameConsole.available && (
+                            <Button size="md" variant="ghost" onClick={gameConsole.open}>
+                                <Terminal size={13} /> Open the console
+                            </Button>
+                        )}
+                    </div>
+                </>
             ) : (
                 <>
                     <p className="break-words text-[13px] leading-snug text-text">
@@ -116,9 +159,28 @@ export default function GamePanel() {
                         >
                             <Hand size={13} /> Ask her what she is doing
                         </Button>
+                        {gameConsole.available && (
+                            <Button size="md" variant="ghost" onClick={gameConsole.open}>
+                                <Terminal size={13} /> Console
+                            </Button>
+                        )}
                     </div>
                 </>
             )}
         </Glass>
+    );
+}
+
+function Step({ n, title, children }) {
+    return (
+        <li className="flex gap-3">
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-line font-mono text-[10px] text-dim">
+                {n}
+            </span>
+            <span className="min-w-0">
+                <span className="block text-[12px] font-semibold text-text">{title}</span>
+                <span className="mt-0.5 block text-[11px] leading-snug text-faint">{children}</span>
+            </span>
+        </li>
     );
 }

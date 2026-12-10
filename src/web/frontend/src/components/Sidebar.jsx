@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-    Check, ChevronLeft, LogOut, MessageSquarePlus, PanelLeft, Pencil, Settings, Trash2, X,
+    BookOpen, Check, ChevronLeft, LogOut, MessageSquarePlus, PanelLeft, Pencil, Settings, Trash2, X,
 } from 'lucide-react';
 import { api } from '../api';
 import { cn } from '../lib/cn';
@@ -171,7 +171,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                 to={item.to}
                                 end={item.end}
                                 onClick={onCloseMobile}
-                                title={rail ? item.label : undefined}
+                                title={rail ? `${item.label}: ${item.hint}` : item.hint}
                                 className={({ isActive }) => cn(
                                     'group relative flex items-center rounded-b2 py-2 text-[13px] font-medium transition-[color,background-color,transform] active:scale-[0.985]',
                                     rail ? 'justify-center px-0' : 'gap-3 px-2.5',
@@ -318,6 +318,19 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                         <Settings size={17} className="shrink-0" />
                         {!rail && <span>Settings</span>}
                     </NavLink>
+                    <a
+                        href={LINKS.docs}
+                        target="_blank"
+                        rel="noreferrer"
+                        title={rail ? 'Docs and guides' : 'Setup guides and how everything works'}
+                        className={cn(
+                            'flex items-center rounded-b2 py-2 text-[13px] font-medium text-dim transition-colors hover:bg-fill-2 hover:text-text',
+                            rail ? 'justify-center px-0' : 'gap-3 px-2.5',
+                        )}
+                    >
+                        <BookOpen size={17} className="shrink-0" />
+                        {!rail && <span>Docs and guides</span>}
+                    </a>
                     {required && (
                         <button
                             type="button"
