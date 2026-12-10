@@ -71,7 +71,7 @@ class ResponsesClient(AsyncLLMClient):
 
         return AssistantMessage(content=clean_model_output("".join(texts)),
                                 tool_calls=tool_calls,
-                                usage=_usage(data.get("usage")),
+                                usage=self._priced(_usage(data.get("usage")), data.get("usage")),
                                 model=data.get("model", self.model_name))
 
     def iter_events(self, event: str, data: Dict[str, Any]):
@@ -94,7 +94,7 @@ class ResponsesClient(AsyncLLMClient):
         elif event == "response.completed":
             usage = (data.get("response") or {}).get("usage")
             if usage:
-                yield ("usage", 0, "", _usage(usage))
+                yield ("usage", 0, "", self._priced(_usage(usage), usage))
         elif event == "error":
             yield ("error", 0, "", data.get("message", "stream error"))
         # created, in_progress, content_part events carry nothing the room needs

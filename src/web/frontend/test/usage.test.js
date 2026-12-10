@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    RANGES, ceiling, contentsOf, didLabel, groupBy, purposeLabel, rangeOf, slotStarts, slotsOf, totalOf, within,
+    RANGES, ceiling, contentsOf, didLabel, groupBy, money, purposeLabel, rangeOf, slotStarts, slotsOf, totalOf, within,
 } from '../src/lib/usage.js';
 
 const NOW = new Date(2026, 2, 15, 14, 20).getTime() / 1000;
@@ -81,4 +81,14 @@ test('what she did reads as a phrase, with repeats counted', () => {
 test('a purpose this page has never heard of still has a name', () => {
     assert.equal(purposeLabel('call'), 'Voice calls');
     assert.equal(purposeLabel('somewhere_new'), 'somewhere_new');
+});
+
+test('what was charged adds up, and calls without a price are told apart', () => {
+    const { cost, priced, calls } = totalOf([row(0, { cost: 0.25, priced_calls: 1 }), row(0)]);
+    assert.deepEqual([cost, priced, calls], [0.25, 1, 2]);
+});
+
+test('a small price is never shown as nothing', () => {
+    assert.deepEqual([0, 0.00001, 0.0034, 0.5, 1234.567].map(money),
+        ['$0.00', '<$0.0001', '$0.0034', '$0.50', '$1,234.57']);
 });

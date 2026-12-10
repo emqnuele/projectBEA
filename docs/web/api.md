@@ -836,7 +836,8 @@ row. Days are left to the caller, which knows the timezone.
       "hour": 1767222000, "purpose": "discord", "model": "some/model", "calls": 12,
       "prompt_tokens": 84000, "cached_tokens": 71000,
       "completion_tokens": 900, "reasoning_tokens": 0,
-      "instructions_tokens": 9000, "tools_tokens": 14000, "briefing_tokens": 3000
+      "instructions_tokens": 9000, "tools_tokens": 14000, "briefing_tokens": 3000,
+      "cost": 0.0184, "priced_calls": 12
     }
   ]
 }
@@ -851,9 +852,15 @@ that reports no usage leaves its calls counted with zero tokens.
 what filled it; the rest of `prompt_tokens` is the conversation. They are
 estimated from the length of each part, since providers report only the total.
 
+`cost` is what OpenRouter charged, in dollars, and `priced_calls` is how many of
+the `calls` it covers. Other providers do not report a price, so their calls are
+in `calls` and not in `priced_calls`. With your own provider key on OpenRouter,
+`cost` includes what that provider charged.
+
 #### `GET /usage/jobs?since=…&purpose=&order=cost&limit=30`
 What the tokens went on, one job at a time: a turn, a dream, a page read. `since`
-is in unix seconds, `order` is `cost` or `latest`, `limit` goes up to 200. Each
+is in unix seconds, `order` is `cost` (the dearest first, by tokens where no
+price is known) or `latest`, `limit` goes up to 200. Each
 job carries the fields above plus `id`, `at`, `about` (the start of what set it
 off) and `did` (the tools it used). Jobs are kept for 32 days.
 

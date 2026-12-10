@@ -455,6 +455,13 @@ class AsyncLLMClient(LLMClient):
     def parse_message(self, data: Dict[str, Any]) -> AssistantMessage:
         raise NotImplementedError
 
+    def _priced(self, usage: Usage, data: Optional[Dict[str, Any]]) -> Usage:
+        """The usage with what OpenRouter charged for it. Nobody else says."""
+        host = urlsplit(self.base_url).hostname or ""
+        if host == "openrouter.ai" or host.endswith(".openrouter.ai"):
+            usage.cost = _openrouter_cost(data or {})
+        return usage
+
     def _answer(self, data: Dict[str, Any], messages: List[Dict[str, Any]],
                 tools: Optional[List[Dict[str, Any]]] = None) -> AssistantMessage:
         """A whole reply, parsed and counted."""
@@ -646,6 +653,19 @@ def _parse_line(line: str, event: str):
         logger.error(f"Skipping a chunk that is not JSON: {data[:200]}")
 
 
+def _openrouter_cost(usage: Dict[str, Any]) -> Optional[float]:
+    cost = usage.get("cost")
+    if not isinstance(cost, (int, float)):
+        return None
+    if usage.get("is_byok"):
+        # with the owner's own provider key, `cost` is only openrouter's fee
+        upstream = (usage.get("cost_details") or {}).get("upstream_inference_cost")
+        if not isinstance(upstream, (int, float)):
+            return None
+        cost += upstream
+    return float(cost)
+
+
 def _merge_usage(into: Usage, update: Usage) -> Usage:
     """One usage figure out of incremental ones: nonzero fields win.
 
@@ -658,4 +678,5 @@ def _merge_usage(into: Usage, update: Usage) -> Usage:
         completion_tokens=update.completion_tokens or into.completion_tokens,
         cached_tokens=update.cached_tokens or into.cached_tokens,
         reasoning_tokens=update.reasoning_tokens or into.reasoning_tokens,
+        cost=into.cost if update.cost is None else update.cost,
     )

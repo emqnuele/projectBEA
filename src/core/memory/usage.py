@@ -10,13 +10,14 @@ HOUR = 3600
 # the longest the page looks back
 KEEP_JOBS = 32 * 24 * HOUR
 
-_TOKENS = ("prompt_tokens", "cached_tokens", "completion_tokens", "reasoning_tokens",
-           "instructions_tokens", "tools_tokens", "briefing_tokens")
-_COLUMNS = ", ".join(_TOKENS)
-_MARKS = ", ".join("?" for _ in _TOKENS)
-_ADD = ", ".join(f"{name} = {name} + excluded.{name}" for name in ("calls", *_TOKENS))
+_COUNTS = ("prompt_tokens", "cached_tokens", "completion_tokens", "reasoning_tokens",
+           "instructions_tokens", "tools_tokens", "briefing_tokens", "cost", "priced_calls")
+_COLUMNS = ", ".join(_COUNTS)
+_MARKS = ", ".join("?" for _ in _COUNTS)
+_ADD = ", ".join(f"{name} = {name} + excluded.{name}" for name in ("calls", *_COUNTS))
 
-_ORDERS = {"cost": "prompt_tokens + completion_tokens DESC, at DESC", "latest": "at DESC"}
+# tokens decide between jobs nobody put a price on
+_ORDERS = {"cost": "cost DESC, prompt_tokens + completion_tokens DESC, at DESC", "latest": "at DESC"}
 
 
 class UsageStore:
@@ -29,21 +30,22 @@ class UsageStore:
     def record(self, spent: Spent, at: Optional[float] = None) -> None:
         now = time.time() if at is None else at
         job, usage, parts = spent.job, spent.usage, spent.parts
-        tokens = (usage.prompt_tokens, usage.cached_tokens, usage.completion_tokens,
-                  usage.reasoning_tokens, parts.instructions, parts.tools, parts.briefing)
+        counts = (usage.prompt_tokens, usage.cached_tokens, usage.completion_tokens,
+                  usage.reasoning_tokens, parts.instructions, parts.tools, parts.briefing,
+                  usage.cost or 0.0, int(usage.cost is not None))
         with self.db.cursor() as cur:
             cur.execute(
                 f"INSERT INTO token_usage (hour, purpose, model, calls, {_COLUMNS}) "
                 f"VALUES (?, ?, ?, 1, {_MARKS}) "
                 f"ON CONFLICT(hour, purpose, model) DO UPDATE SET {_ADD}",
-                (int(now // HOUR) * HOUR, job.purpose, spent.model, *tokens))
+                (int(now // HOUR) * HOUR, job.purpose, spent.model, *counts))
             cur.execute(
                 f"INSERT INTO token_jobs (id, at, purpose, about, did, model, calls, {_COLUMNS}) "
                 f"VALUES (?, ?, ?, ?, ?, ?, 1, {_MARKS}) "
                 f"ON CONFLICT(id) DO UPDATE SET {_ADD}, model = excluded.model, "
                 "did = trim(did || ',' || excluded.did, ',')",
                 (job.id, job.at if at is None else at, job.purpose, job.about,
-                 ",".join(spent.did), spent.model, *tokens))
+                 ",".join(spent.did), spent.model, *counts))
             if now - self._pruned > 24 * HOUR:
                 cur.execute("DELETE FROM token_jobs WHERE at < ?", (now - KEEP_JOBS,))
                 self._pruned = now

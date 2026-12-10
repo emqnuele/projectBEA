@@ -229,6 +229,9 @@ CREATE TABLE IF NOT EXISTS token_usage (
     instructions_tokens INTEGER NOT NULL DEFAULT 0,
     tools_tokens        INTEGER NOT NULL DEFAULT 0,
     briefing_tokens     INTEGER NOT NULL DEFAULT 0,
+    -- in dollars, and how many of the calls it covers: not every provider says
+    cost                REAL    NOT NULL DEFAULT 0,
+    priced_calls        INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (hour, purpose, model)
 );
 
@@ -248,7 +251,9 @@ CREATE TABLE IF NOT EXISTS token_jobs (
     reasoning_tokens  INTEGER NOT NULL DEFAULT 0,
     instructions_tokens INTEGER NOT NULL DEFAULT 0,
     tools_tokens        INTEGER NOT NULL DEFAULT 0,
-    briefing_tokens     INTEGER NOT NULL DEFAULT 0
+    briefing_tokens     INTEGER NOT NULL DEFAULT 0,
+    cost                REAL    NOT NULL DEFAULT 0,
+    priced_calls        INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_token_jobs_at ON token_jobs(at);
 

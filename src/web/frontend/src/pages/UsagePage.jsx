@@ -4,7 +4,7 @@ import { api } from '../api';
 import { cn } from '../lib/cn';
 import { compact } from '../lib/format';
 import {
-    RANGES, ceiling, contentsOf, didLabel, groupBy, purposeLabel, rangeOf, slotLabel, slotStarts,
+    RANGES, ceiling, contentsOf, didLabel, groupBy, money, purposeLabel, rangeOf, slotLabel, slotStarts,
     slotsOf, totalOf, within,
 } from '../lib/usage';
 import { Glass } from '../components/glass/Glass';
@@ -142,15 +142,28 @@ function Headline({ total, purpose }) {
     return (
         <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div>
-                <p className="font-display text-3xl font-bold leading-none text-text" title={exact(total.total)}>
-                    {compact(total.total)}
-                    <span className="ml-1.5 font-sans text-xs font-medium text-faint">tokens</span>
-                </p>
+                <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+                    <p className="font-display text-3xl font-bold leading-none text-text" title={exact(total.total)}>
+                        {compact(total.total)}
+                        <span className="ml-1.5 font-sans text-xs font-medium text-faint">tokens</span>
+                    </p>
+                    {total.priced > 0 && (
+                        <p className="tnum font-display text-3xl font-bold leading-none text-text">
+                            {money(total.cost)}
+                            <span className="ml-1.5 font-sans text-xs font-medium text-faint">on OpenRouter</span>
+                        </p>
+                    )}
+                </div>
                 <p className="mt-2 text-[11px] text-dim">
                     {purpose ? `${purposeLabel(purpose)}: ` : ''}
                     {exact(total.calls)} {total.calls === 1 ? 'call' : 'calls'} to the model
                     {hit > 0 && `, ${hit}% of what she read came from the cache`}
                 </p>
+                {total.priced > 0 && total.priced < total.calls && (
+                    <p className="mt-1 text-[11px] text-faint">
+                        The price is known for {exact(total.priced)} of those calls
+                    </p>
+                )}
             </div>
             <ul className="flex flex-wrap gap-x-4 gap-y-1">
                 {PARTS.map((part) => (
@@ -190,7 +203,7 @@ function TokenChart({ slots, range }) {
                             <button
                                 key={slot.start}
                                 type="button"
-                                aria-label={`${slotLabel(slot.start, range, true)}: ${exact(slot.total)} tokens, ${exact(slot.calls)} calls`}
+                                aria-label={`${slotLabel(slot.start, range, true)}: ${exact(slot.total)} tokens, ${exact(slot.calls)} calls${slot.priced > 0 ? `, ${money(slot.cost)}` : ''}`}
                                 onPointerEnter={() => setOver(i)}
                                 onFocus={() => setOver(i)}
                                 onBlur={() => setOver(null)}
@@ -260,6 +273,12 @@ function Tooltip({ slot, range, at }) {
                     <dt className="text-dim">Calls</dt>
                     <dd className="tnum ml-auto font-mono text-text">{exact(slot.calls)}</dd>
                 </div>
+                {slot.priced > 0 && (
+                    <div className="flex text-[11px]">
+                        <dt className="text-dim">Cost</dt>
+                        <dd className="tnum ml-auto font-mono text-text">{money(slot.cost)}</dd>
+                    </div>
+                )}
             </dl>
         </div>
     );
@@ -323,6 +342,9 @@ function JobRow({ job }) {
                         {job.about ? `${purposeLabel(job.purpose)}, ${when}` : when}
                     </span>
                 </span>
+                {job.priced_calls > 0 && (
+                    <span className="tnum shrink-0 font-mono text-[11px] text-text">{money(job.cost)}</span>
+                )}
                 <span className="tnum shrink-0 font-mono text-[11px] text-dim" title={`${exact(total)} tokens`}>
                     {compact(total)}
                 </span>
@@ -360,6 +382,9 @@ function Ranking({ groups, label = (name) => name, selected, onSelect }) {
                             <span className="tnum ml-auto shrink-0 font-mono text-[11px] text-dim" title={exact(group.total)}>
                                 {compact(group.total)}
                             </span>
+                            {group.priced > 0 && (
+                                <span className="tnum shrink-0 font-mono text-[11px] text-text">{money(group.cost)}</span>
+                            )}
                             <span className="tnum w-9 shrink-0 text-right font-mono text-[11px] text-faint">
                                 {all ? Math.round((group.total / all) * 100) : 0}%
                             </span>
@@ -393,6 +418,7 @@ function Ranking({ groups, label = (name) => name, selected, onSelect }) {
 }
 
 function SlotTable({ slots, range }) {
+    const priced = slots.some((slot) => slot.priced > 0);
     return (
         <details className="mt-4">
             <summary className="cursor-pointer text-[11px] text-faint hover:text-dim">Show the numbers</summary>
@@ -405,6 +431,7 @@ function SlotTable({ slots, range }) {
                                 <th key={part.key} scope="col" className="py-1 pl-3 font-normal">{part.label}</th>
                             ))}
                             <th scope="col" className="py-1 pl-3 font-normal">Calls</th>
+                            {priced && <th scope="col" className="py-1 pl-3 font-normal">Cost</th>}
                         </tr>
                     </thead>
                     <tbody>
@@ -413,6 +440,7 @@ function SlotTable({ slots, range }) {
                                 <th scope="row" className="py-1 text-left font-normal">{slotLabel(slot.start, range, true)}</th>
                                 {PARTS.map((part) => <td key={part.key} className="py-1 pl-3">{exact(slot[part.key])}</td>)}
                                 <td className="py-1 pl-3">{exact(slot.calls)}</td>
+                                {priced && <td className="py-1 pl-3">{slot.priced > 0 ? money(slot.cost) : ''}</td>}
                             </tr>
                         ))}
                     </tbody>
