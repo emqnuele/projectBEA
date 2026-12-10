@@ -1961,9 +1961,12 @@ class Consciousness:
         fsyncs, and the dream reads this minutes later — never mid-turn.
         """
         session = self._session_id
+        fresh = [p for p in batch
+                 if p.is_memorable and p.id not in self._stream_ids]
+        # the dashboard's activity feed sees the same stream, whatever the
+        # database does with it
+        self._show_perceived(fresh)
         try:
-            fresh = [p for p in batch
-                     if p.is_memorable and p.id not in self._stream_ids]
             entries = []
             for p in fresh:
                 author = p.author
@@ -1987,6 +1990,27 @@ class Consciousness:
         if len(self._stream_ids) > _STREAM_ID_CAP:
             for old in list(self._stream_ids)[: len(self._stream_ids) - _STREAM_ID_CAP]:
                 del self._stream_ids[old]
+
+    def _show_perceived(self, batch: List[Perception]) -> None:
+        """Every perception on the activity feed, as it leaves the bus.
+
+        Chat from every platform, voice, game events, donations: the feed is
+        where the owner checks what actually reached her, so it shows all of
+        it, not only what she chose to answer.
+        """
+        for p in batch:
+            author = p.author
+            meta = p.meta or {}
+            metadata: Dict[str, Any] = {"kind": p.kind.value, "surface": p.surface}
+            if author is not None:
+                metadata["author"] = author.display_name
+                metadata["identity"] = author.identity
+            if meta.get("channel_id"):
+                metadata["channel"] = str(meta["channel_id"])
+            try:
+                self.events.publish(EventCategory.INPUT, p.surface, p.kept, metadata=metadata)
+            except Exception as e:
+                logger.debug(f"Could not show a perception on the feed: {e}")
 
     def _keep_in_session(self, batch: List[Perception]) -> None:
         """The owner's side of the session file, which is what titles and counts a conversation."""

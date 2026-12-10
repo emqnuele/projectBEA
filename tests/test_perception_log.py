@@ -11,6 +11,7 @@ import asyncio
 
 from src.core.attention.gate import Attention
 from src.core.consciousness import Consciousness
+from src.core.events import EventCategory
 from src.core.memory.store import MemoryStore
 from src.core.perception.bus import PerceptionBus
 from src.core.perception.types import Author, Perception, PerceptionKind
@@ -248,3 +249,62 @@ async def test_a_delivered_page_is_read_whole_and_kept_as_one_line():
 def test_without_keep_as_what_stays_is_what_arrived():
     assert marco().kept == marco().content
     assert delivered_page().render(kept=True) == '(you read "a very long page")'
+
+
+# --- the activity feed sees it too -------------------------------------------
+
+
+def perceived(mind):
+    return mind.events.of_category(EventCategory.INPUT)
+
+
+async def test_a_message_from_another_platform_reaches_the_activity_feed():
+    mind, bus, _ = build()
+    bus.put(marco())
+    await one_turn(mind)
+
+    shown = perceived(mind)
+    assert len(shown) == 1
+    _, source, message, metadata = shown[0]
+    assert source == "telegram"
+    assert message == "[marco] bea ricordi la pizza?"
+    assert metadata["author"] == "marco"
+    assert metadata["identity"] == "telegram:7"
+    assert metadata["kind"] == "chat"
+
+
+async def test_a_game_event_reaches_the_activity_feed():
+    mind, bus, _ = build()
+    bus.put(died())
+    await one_turn(mind)
+
+    assert [(e[1], e[2]) for e in perceived(mind)] == [
+        ("game:mc", "You died to a Skeleton at -120 64 33")]
+
+
+async def test_noise_and_the_idle_tick_stay_off_the_activity_feed():
+    mind, bus, _ = build()
+    bus.put(Perception(PerceptionKind.IDLE, "idle", "(nothing is happening)"))
+    bus.put(Perception(PerceptionKind.GAME, "game:mc", "hp=20 food=18",
+                       meta={"noise": True}))
+    await only_drain(mind)
+
+    assert perceived(mind) == []
+
+
+async def test_the_same_perception_is_shown_once():
+    mind, _, _ = build()
+    batch = [marco(), died()]
+    mind._remember(batch)
+    mind._remember(batch)
+
+    assert len(perceived(mind)) == 2
+
+
+async def test_what_arrives_while_she_sleeps_still_reaches_the_activity_feed():
+    mind, bus, _ = build()
+    mind.sleeping = True
+    bus.put(marco())
+    await only_drain(mind)
+
+    assert len(perceived(mind)) == 1
