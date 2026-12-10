@@ -2,13 +2,16 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-    Boxes, Coins, Gamepad2, Globe, HeartHandshake, MessageCircle, Moon, Radio, Send, Settings2, Terminal, Users,
+    Boxes, Coins, Gamepad2, Globe, HeartHandshake, MessageCircle, Moon, Radio, Send, Settings2, Terminal, Tv, Users,
+    Volume2,
 } from 'lucide-react';
 import { api } from '../api';
+import { grouped } from '../lib/abilities';
 import { cn, fluxOf } from '../lib/cn';
 import { clockTime, titleCase } from '../lib/format';
 import { useBrain } from '../state/BrainProvider';
 import { useToast } from '../state/ToastProvider';
+import UsePanel from '../components/abilities/UsePanel';
 import MinecraftConsole from '../components/console/MinecraftConsole';
 import { Glass } from '../components/glass/Glass';
 import { Button, Switch } from '../components/ui/controls';
@@ -17,6 +20,15 @@ import { useAuth } from '../state/AuthProvider';
 
 // what each ability actually does, in the operator's words
 const CATALOGUE = {
+    speak: {
+        icon: Volume2, title: 'Voice',
+        blurb: 'Turn it off and she never talks out loud: she only writes.',
+        settings: 'speak',
+        parts: [
+            { key: 'aloud', label: 'On this computer' },
+            { key: 'calls', label: 'In Discord calls' },
+        ],
+    },
     monologue: {
         icon: Radio, title: 'Idle thoughts',
         blurb: 'She says something on her own when the room has gone quiet for a while.',
@@ -39,12 +51,12 @@ const CATALOGUE = {
     },
     minecraft: {
         icon: Gamepad2, title: 'Minecraft',
-        blurb: 'A body on a vanilla server. She plays toward the objectives you set and reads game chat.',
+        blurb: 'A body on a vanilla server. She plays, and talks to people in the game chat.',
         settings: 'world',
     },
     twitch: {
-        icon: MessageCircle, title: 'Twitch',
-        blurb: 'Reads the stream chat and answers the parts that concern her.',
+        icon: Tv, title: 'Twitch',
+        blurb: 'Reads your Twitch chat and answers the parts that concern her.',
         settings: 'twitch',
     },
     donations: {
@@ -64,7 +76,7 @@ const CATALOGUE = {
     },
     discord: {
         icon: MessageCircle, title: 'Discord',
-        blurb: 'Text channels and voice calls, each one its own conversation.',
+        blurb: 'Channels and private messages, and voice calls if her voice is allowed in them.',
         settings: 'discord',
     },
 };
@@ -78,6 +90,7 @@ const fromAbility = (event) => event.category === 'skill'
 export default function SkillsPage() {
     const [skills, setSkills] = useState(null);
     const [config, setConfig] = useState(null);
+    const [use, setUse] = useState(null);
     const [consoleOpen, setConsoleOpen] = useState(false);
     // the console dials the mod from this browser, which only works beside it
     const { exposed } = useAuth();
@@ -88,9 +101,12 @@ export default function SkillsPage() {
 
     const load = useCallback(async () => {
         try {
-            const [runtime, settings] = await Promise.all([api.skills(), api.config()]);
+            const [runtime, settings, purpose] = await Promise.all([
+                api.skills(), api.config(), api.use().catch(() => null),
+            ]);
             setSkills(runtime);
             setConfig(settings);
+            setUse(purpose);
         } catch (e) {
             setSkills({});
             toast.error('Could not read her abilities', e.message);
@@ -110,13 +126,35 @@ export default function SkillsPage() {
         try {
             await api.toggleSkill(name, enable);
             toast.success(`${CATALOGUE[name]?.title || titleCase(name)} ${enable ? 'on' : 'off'}`);
-            await refreshOverview();
+            await Promise.all([refreshOverview(), api.use().then(setUse)]);
         } catch (e) {
             setSkills((prev) => ({ ...prev, [name]: { ...prev[name], enabled: !enable } }));
             toast.error('That switch did not take', e.message);
         } finally {
             setBusy(null);
         }
+    };
+
+    const togglePart = async (name, part, value) => {
+        setBusy(name);
+        const put = (next) => setSkills((prev) => ({
+            ...prev, [name]: { ...prev[name], config: { ...prev[name].config, [part]: next } },
+        }));
+        put(value);
+        try {
+            await api.saveSettings(name, { [part]: value });
+            setUse(await api.use());
+        } catch (e) {
+            put(!value);
+            toast.error('That switch did not take', e.message);
+        } finally {
+            setBusy(null);
+        }
+    };
+
+    const useChanged = async (next) => {
+        if (next) setUse(next);
+        await Promise.all([load(), refreshOverview()]);
     };
 
     const recent = useMemo(() => events.filter(fromAbility).slice(0, 12), [events]);
@@ -129,7 +167,7 @@ export default function SkillsPage() {
         );
     }
 
-    const entries = Object.entries(skills);
+    const titleOf = (key) => CATALOGUE[key]?.title || titleCase(key);
 
     return (
         <div className="flex h-full flex-col gap-2.5 overflow-y-auto pr-0.5">
@@ -140,81 +178,94 @@ export default function SkillsPage() {
                 />
             )}
 
-            <Glass quiet className="flex flex-wrap items-center gap-3 rounded-b3 px-4 py-3">
-                <Boxes size={15} className="text-faint" />
-                <div className="mr-auto">
-                    <h1 className="font-display text-[13px] font-semibold text-text">Abilities</h1>
-                    <p className="text-[11px] text-faint">
-                        A switch takes effect immediately. Everything each one needs to be configured lives in Settings.
-                    </p>
-                </div>
-            </Glass>
+            {use && <UsePanel use={use} skills={skills} titleOf={titleOf} onChanged={useChanged} />}
 
-            <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-                {entries.map(([name, runtime], index) => {
-                    const meta = CATALOGUE[name] || { icon: Boxes, title: titleCase(name), blurb: '', settings: null };
-                    const Icon = meta.icon;
-                    return (
-                        <motion.div
-                            key={name}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: Math.min(index * 0.04, 0.32) }}
-                        >
-                            <Glass quiet className="flex h-full flex-col rounded-b3 p-4">
-                                <div className="flex items-start gap-3">
-                                    <span
-                                        className="grid h-9 w-9 shrink-0 place-items-center rounded-b2"
-                                        style={{
-                                            background: runtime.active
-                                                ? 'color-mix(in srgb, var(--flux-act) 14%, transparent)'
-                                                : 'var(--fill-2)',
-                                            color: runtime.active ? 'var(--flux-act)' : 'var(--text-faint)',
-                                        }}
-                                    >
-                                        <Icon size={17} />
-                                    </span>
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate font-display text-sm font-semibold text-text">{meta.title}</p>
-                                        <p className="mt-0.5">
-                                            {runtime.active
-                                                ? <Badge color="var(--flux-act)" dot>running</Badge>
-                                                : runtime.enabled
-                                                    ? <Badge dot>idle</Badge>
-                                                    : <Badge color="var(--flux-mute)">off</Badge>}
-                                        </p>
-                                    </div>
-                                    <Switch
-                                        checked={runtime.enabled}
-                                        disabled={busy === name}
-                                        onChange={(value) => toggle(name, value)}
-                                        label={`Turn ${meta.title} ${runtime.enabled ? 'off' : 'on'}`}
-                                    />
-                                </div>
+            {grouped(skills).map(({ title, entries }) => (
+                <section key={title} aria-label={title} className="space-y-2">
+                    <h2 className="px-1 pt-2 font-display text-[13px] font-semibold text-text">{title}</h2>
+                    <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+                        {entries.map(([name, runtime], index) => {
+                            const meta = CATALOGUE[name] || { icon: Boxes, title: titleCase(name), blurb: '', settings: null };
+                            const Icon = meta.icon;
+                            return (
+                                <motion.div
+                                    key={name}
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    transition={{ delay: Math.min(index * 0.04, 0.32) }}
+                                >
+                                    <Glass quiet className="flex h-full flex-col rounded-b3 p-4">
+                                        <div className="flex items-start gap-3">
+                                            <span
+                                                className="grid h-9 w-9 shrink-0 place-items-center rounded-b2"
+                                                style={{
+                                                    background: runtime.active
+                                                        ? 'color-mix(in srgb, var(--flux-act) 14%, transparent)'
+                                                        : 'var(--fill-2)',
+                                                    color: runtime.active ? 'var(--flux-act)' : 'var(--text-faint)',
+                                                }}
+                                            >
+                                                <Icon size={17} />
+                                            </span>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="truncate font-display text-sm font-semibold text-text">{meta.title}</p>
+                                                <p className="mt-0.5">
+                                                    {runtime.active
+                                                        ? <Badge color="var(--flux-act)" dot>running</Badge>
+                                                        : runtime.enabled
+                                                            ? <Badge dot>idle</Badge>
+                                                            : <Badge color="var(--flux-mute)">off</Badge>}
+                                                </p>
+                                            </div>
+                                            <Switch
+                                                checked={runtime.enabled}
+                                                disabled={busy === name}
+                                                onChange={(value) => toggle(name, value)}
+                                                label={`Turn ${meta.title} ${runtime.enabled ? 'off' : 'on'}`}
+                                            />
+                                        </div>
 
-                                <p className="mt-3 text-[12px] leading-relaxed text-dim">{meta.blurb}</p>
+                                        <p className="mt-3 text-[12px] leading-relaxed text-dim">{meta.blurb}</p>
 
-                                <div className="mt-auto flex items-center gap-2 pt-3.5">
-                                    {meta.settings && (
-                                        <Link
-                                            to={`/dashboard/settings/${meta.settings}`}
-                                            className="inline-flex h-8 items-center gap-1.5 rounded-b1 px-2.5 text-xs
-                                                       font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
-                                        >
-                                            <Settings2 size={13} /> Configure
-                                        </Link>
-                                    )}
-                                    {name === 'minecraft' && !exposed && (
-                                        <Button size="sm" variant="outline" onClick={() => setConsoleOpen(true)}>
-                                            <Terminal size={13} /> Console
-                                        </Button>
-                                    )}
-                                </div>
-                            </Glass>
-                        </motion.div>
-                    );
-                })}
-            </div>
+                                        {meta.parts && (
+                                            <ul className="mt-3 space-y-2">
+                                                {meta.parts.map(({ key, label }) => (
+                                                    <li key={key} className="flex items-center justify-between gap-3 text-[12px] text-text">
+                                                        {label}
+                                                        <Switch
+                                                            checked={runtime.enabled && runtime.config?.[key] !== false}
+                                                            disabled={!runtime.enabled || busy === name}
+                                                            onChange={(value) => togglePart(name, key, value)}
+                                                            label={`${meta.title}: ${label}`}
+                                                        />
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+
+                                        <div className="mt-auto flex items-center gap-2 pt-3.5">
+                                            {meta.settings && (
+                                                <Link
+                                                    to={`/dashboard/settings/${meta.settings}`}
+                                                    className="inline-flex h-8 items-center gap-1.5 rounded-b1 px-2.5 text-xs
+                                                               font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
+                                                >
+                                                    <Settings2 size={13} /> Configure
+                                                </Link>
+                                            )}
+                                            {name === 'minecraft' && !exposed && (
+                                                <Button size="sm" variant="outline" onClick={() => setConsoleOpen(true)}>
+                                                    <Terminal size={13} /> Console
+                                                </Button>
+                                            )}
+                                        </div>
+                                    </Glass>
+                                </motion.div>
+                            );
+                        })}
+                    </div>
+                </section>
+            ))}
 
             <Glass quiet className="rounded-b3 p-4">
                 <h2 className="mb-3 font-display text-[13px] font-semibold text-text">What they have been doing</h2>

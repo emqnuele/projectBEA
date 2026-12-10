@@ -57,7 +57,7 @@ function MindSection({ config, update, updateSkill }) {
                 </Field>
                 <Field
                     label="Operating manual"
-                    help="How she works: the speak tool, moods, how perceptions read."
+                    help="How she works: how perceptions read, how she answers."
                 >
                     <TextInput
                         value={config.operating_prompt_path || ''}
@@ -879,7 +879,7 @@ function WorldSection({ config, updateSkill }) {
 // Everything the engine declares renders itself; the rest is hand-built because
 // it does more than set a value (file pickers, provider trade-offs, live tests).
 const SCHEMA_DRIVEN = [
-    'models', 'attention', 'rhythm', 'discord', 'telegram', 'twitch', 'donations', 'web',
+    'speak', 'models', 'attention', 'rhythm', 'discord', 'telegram', 'twitch', 'donations', 'web',
     'consciousness', 'memory', 'dream', 'affect',
 ];
 

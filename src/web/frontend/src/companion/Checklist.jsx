@@ -16,7 +16,7 @@ const MARK = {
     checking: <Spinner size={14} />,
 };
 
-export default function Checklist({ name, items, blocked, companionBody, className }) {
+export default function Checklist({ name, items, blocked, companionBody, voiceOff, className }) {
     const [results, setResults] = useState({});
     const [busy, setBusy] = useState({});
 
@@ -34,9 +34,9 @@ export default function Checklist({ name, items, blocked, companionBody, classNa
 
     return (
         <section aria-label={`What ${name} needs`} className={cn('min-h-0 border-line py-3', className)}>
-            <h3 className="text-[12px] font-semibold">What {name} needs to talk, hear and be seen</h3>
+            <h3 className="text-[12px] font-semibold">What {name} needs to {voiceOff ? 'answer' : 'talk'}, hear and be seen</h3>
             <ul className="mt-2 flex flex-col">
-                {readiness({ results, busy, items, blocked, companionBody }).map((row) => (
+                {readiness({ results, busy, items, blocked, companionBody, voiceOff }).map((row) => (
                     <li key={row.id} className="flex items-start gap-2.5 border-t border-line py-2 first:border-t-0">
                         <span className="mt-0.5 shrink-0">{MARK[row.state]}</span>
                         <div className="min-w-0 flex-1">
