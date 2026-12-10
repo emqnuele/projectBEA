@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import { Field, Select, Slider, StoredSecret, TextInput, CheckRow } from '../../components/ui/fields';
 import { Button } from '../../components/ui/controls';
@@ -29,7 +30,13 @@ function MindSection({ config, update, updateSkill }) {
         <>
             <Group
                 title="Language"
-                description="She always answers in the language she was written to. This is the one she reaches for when she speaks first. What she hears is set under Hearing."
+                description={(
+                    <>
+                        She always answers in the language she was written to. This is the one she reaches for when she
+                        speaks first. What she hears is set under{' '}
+                        <Link to="/dashboard/settings/hearing" className="underline hover:text-text">Hearing</Link>.
+                    </>
+                )}
             >
                 <Field label="Speaks first in" htmlFor="language">
                     <Select id="language" value={config.language || 'auto'} onChange={(e) => update('language', e.target.value)}>

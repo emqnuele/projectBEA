@@ -10,7 +10,6 @@ import { ToastProvider } from './state/ToastProvider';
 import { DialogProvider } from './state/DialogProvider';
 import { UpdateProvider } from './state/UpdateProvider';
 import { VoiceProvider } from './state/VoiceProvider';
-import { GlassFilters } from './components/glass/GlassFilters';
 import { DitherField } from './components/atmosphere/DitherField';
 import '@fontsource-variable/bricolage-grotesque/opsz.css';
 import '@fontsource-variable/inter/wght.css';
@@ -24,7 +23,6 @@ createRoot(document.getElementById('root')).render(
         <AppearanceProvider>
             <ToastProvider>
                 <DialogProvider>
-                    <GlassFilters />
                     <DitherField />
                     {/* nothing under the gate asks the brain for anything until it may */}
                     <AuthProvider>

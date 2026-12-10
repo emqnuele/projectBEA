@@ -35,7 +35,10 @@ export function ProviderChoice({ value, onChange, options, columns = 2 }) {
                         onClick={() => onChange(option.id)}
                         aria-pressed={active}
                         className={cn(
-                            'relative rounded-b2 border p-3 text-left transition-all',
+                            // a button centres its content by default: with one blurb a
+                            // line longer than its neighbours, every title sat lower
+                            'relative flex h-full flex-col items-stretch justify-start rounded-b2 border p-3 text-left',
+                            'transition-[background-color,border-color,box-shadow,transform] duration-150 ease-out active:scale-[0.99] active:duration-75',
                             active ? 'border-transparent' : 'border-line hover:border-line-strong',
                         )}
                         style={active ? {

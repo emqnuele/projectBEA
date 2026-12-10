@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import {
     ArrowDown, ArrowUp, Box, Eye, Hammer, Heart, MapPin, MessageSquare, Swords,
     Trash2, Utensils, X,
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
-import { Glass } from '../glass/Glass';
+import { MotionGlass } from '../glass/Glass';
 import { Button, IconButton } from '../ui/controls';
 import { Badge } from '../ui/feedback';
 
@@ -120,15 +119,16 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
 
     return (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-3 backdrop-blur-[3px]">
-            <motion.div
+            {/* the pane fades itself, so its frost is there from the first frame */}
+            <MotionGlass
                 initial={{ opacity: 0, scale: 0.985 }}
                 animate={{ opacity: 1, scale: 1 }}
                 role="dialog"
                 aria-modal="true"
                 aria-label="Minecraft console"
-                className="h-full w-full max-w-[1500px]"
+                material="thick"
+                className="flex h-full w-full max-w-[1500px] flex-col overflow-hidden rounded-b4"
             >
-                <Glass className="flex h-full flex-col overflow-hidden rounded-b4">
                     <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
                         <Box size={16} style={{ color: 'var(--flux-act)' }} />
                         <h2 className="font-display text-sm font-semibold text-text">Her body</h2>
@@ -471,8 +471,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                             </div>
                         </div>
                     </div>
-                </Glass>
-            </motion.div>
+            </MotionGlass>
         </div>
     );
 }

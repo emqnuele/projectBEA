@@ -12,6 +12,7 @@ import { Button } from '../ui/controls';
 import { SecretInput } from '../ui/fields';
 import { Badge, Spinner } from '../ui/feedback';
 import { PromptReview, ReviewList } from './PromptReview';
+import { SETTLE } from '../../lib/springs';
 
 const STEP_ICON = {
     pending: { icon: Minus, colour: 'var(--text-faint)' },
@@ -246,7 +247,7 @@ function RunBody({ run, report }) {
                     className="h-full rounded-full"
                     style={{ background: 'var(--vital)' }}
                     animate={{ width: `${Math.round(progress * 100)}%` }}
-                    transition={{ type: 'spring', stiffness: 180, damping: 30 }}
+                    transition={SETTLE}
                 />
             </div>
 

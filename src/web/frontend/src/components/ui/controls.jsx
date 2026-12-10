@@ -2,6 +2,7 @@ import React, { forwardRef } from 'react';
 import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { SNAP } from '../../lib/springs';
 
 const VARIANTS = {
     primary: 'bg-text text-bg hover:opacity-90 border border-transparent',
@@ -34,8 +35,9 @@ export const Button = forwardRef(function Button(
             disabled={disabled || loading}
             style={TINT[variant]}
             className={cn(
+                // pressed shows at once and lets go gently; nothing hops on hover
                 'inline-flex shrink-0 select-none items-center justify-center font-semibold transition-[background-color,border-color,color,opacity,transform,filter] duration-150 ease-out',
-                'disabled:pointer-events-none disabled:opacity-40 hover:-translate-y-px active:translate-y-0 active:scale-[0.97]',
+                'disabled:pointer-events-none disabled:opacity-40 active:scale-[0.97] active:duration-75',
                 VARIANTS[variant], SIZES[size], className,
             )}
             {...props}
@@ -59,7 +61,7 @@ export const IconButton = forwardRef(function IconButton(
             style={TINT[variant]}
             className={cn(
                 'inline-grid shrink-0 place-items-center transition-[background-color,border-color,color,opacity,transform,filter] duration-150 ease-out',
-                'disabled:pointer-events-none disabled:opacity-40 active:scale-95',
+                'select-none disabled:pointer-events-none disabled:opacity-40 active:scale-[0.92] active:duration-75',
                 VARIANTS[variant], box, className,
             )}
             {...props}
@@ -87,9 +89,9 @@ export function Switch({ checked, onChange, label, disabled }) {
         >
             <motion.span
                 layout
-                transition={{ type: 'spring', stiffness: 620, damping: 38 }}
+                transition={SNAP}
                 className={cn(
-                    'absolute top-1/2 block h-[16px] w-[16px] -translate-y-1/2 rounded-full',
+                    'absolute top-1/2 block h-[16px] w-[16px] -translate-y-1/2 rounded-full shadow-[0_1px_2px_rgb(0_0_0/0.3)]',
                     checked ? 'left-[19px] bg-bg' : 'left-[2px] bg-dim',
                 )}
             />
@@ -119,7 +121,7 @@ export function Segmented({ value, onChange, options, size = 'md', className }) 
                             <motion.span
                                 layoutId={`segmented-${options.map((o) => o.value).join('-')}`}
                                 className="absolute inset-0 rounded-[calc(var(--r-2)-2px)] border border-line bg-fill-3"
-                                transition={{ type: 'spring', stiffness: 520, damping: 40 }}
+                                transition={SNAP}
                             />
                         )}
                         <span className="relative flex items-center gap-1.5">

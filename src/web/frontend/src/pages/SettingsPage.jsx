@@ -1,19 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { NavLink, useNavigate, useParams } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
-import { RotateCcw, Save } from 'lucide-react';
+import { Link, NavLink, useNavigate, useParams } from 'react-router-dom';
+import { AnimatePresence } from 'framer-motion';
+import {
+    ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, CornerDownLeft, RotateCcw, Save, Search, X,
+} from 'lucide-react';
 import { api } from '../api';
 import { cn } from '../lib/cn';
 import { SETTINGS_GROUPS, SETTINGS_SECTIONS } from '../lib/nav';
+import { docsPage, LINKS } from '../lib/links';
+import { neighbours, searchSettings } from '../lib/wayfinding';
 import { useToast } from '../state/ToastProvider';
 import { useBrain } from '../state/BrainProvider';
-import { Glass } from '../components/glass/Glass';
+import { Glass, MotionGlass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
 import { Skeleton } from '../components/ui/feedback';
 import { Select } from '../components/ui/fields';
 import { SECTIONS } from './settings/sections';
 import { AccessSection } from './settings/AccessSection';
 import { AppearanceSection } from './settings/AppearanceSection';
+import { SURFACE } from '../lib/springs';
 
 /**
  * One page, one config object, one save.
@@ -24,7 +29,8 @@ import { AppearanceSection } from './settings/AppearanceSection';
  * follows you until you commit them.
  */
 export default function SettingsPage() {
-    const { section = 'mind' } = useParams();
+    const { section = null } = useParams();
+    const [filter, setFilter] = useState('');
     const navigate = useNavigate();
     const [config, setConfig] = useState(null);
     const [saved, setSaved] = useState(null);
@@ -123,35 +129,77 @@ export default function SettingsPage() {
         toast.info('Changes discarded');
     };
 
-    const current = SETTINGS_SECTIONS.find((s) => s.id === section) || SETTINGS_SECTIONS[0];
+    const current = section ? SETTINGS_SECTIONS.find((s) => s.id === section) || null : null;
+    const matches = useMemo(() => new Set(searchSettings(filter).map((s) => s.id)), [filter]);
     // the two that save nothing into the config
     const own = { access: AccessSection, appearance: AppearanceSection };
-    const Section = own[section] || SECTIONS[section];
+    const Section = current ? own[current.id] || SECTIONS[current.id] : null;
 
     return (
         <div className="flex h-full min-h-0 gap-2.5">
-            <Glass quiet className="hidden w-52 shrink-0 flex-col overflow-y-auto rounded-b3 p-2 lg:flex">
-                <nav aria-label="Settings">
-                    {SETTINGS_GROUPS.map((group) => (
-                        <div key={group.label} className="mt-3 first:mt-0">
-                            <p className="px-3 pb-1 text-[11px] font-semibold text-faint">{group.label}</p>
-                            {group.sections.map((item) => (
-                                <NavLink
-                                    key={item.id}
-                                    to={`/dashboard/settings/${item.id}`}
-                                    title={item.hint}
-                                    className={({ isActive }) => cn(
-                                        'block rounded-b2 px-3 py-1 text-[13px] font-medium transition-colors',
-                                        isActive || item.id === current.id
-                                            ? 'bg-fill-3 text-text'
-                                            : 'text-dim hover:bg-fill-2 hover:text-text',
-                                    )}
-                                >
-                                    {item.label}
-                                </NavLink>
-                            ))}
-                        </div>
-                    ))}
+            <Glass quiet className="hidden w-56 shrink-0 flex-col overflow-hidden rounded-b3 lg:flex">
+                <div className="shrink-0 border-b border-line p-2">
+                    <SearchBox value={filter} onChange={setFilter} onEnter={() => {
+                        const [first] = searchSettings(filter);
+                        if (first) { navigate(`/dashboard/settings/${first.id}`); setFilter(''); }
+                    }} />
+                </div>
+                <nav aria-label="Settings" className="min-h-0 flex-1 overflow-y-auto p-2">
+                    <NavLink
+                        to="/dashboard/settings"
+                        end
+                        className={({ isActive }) => cn(
+                            'mb-2 flex items-center gap-2.5 rounded-b2 px-2.5 py-1.5 text-[13px] font-medium transition-colors',
+                            isActive ? 'bg-fill-3 text-text' : 'text-dim hover:bg-fill-2 hover:text-text',
+                        )}
+                    >
+                        <span className="grid h-6 w-6 place-items-center rounded-b1 bg-fill-2"><Search size={13} /></span>
+                        All settings
+                    </NavLink>
+                    {SETTINGS_GROUPS.map((group) => {
+                        const shown = group.sections.filter((item) => matches.has(item.id));
+                        if (shown.length === 0) return null;
+                        return (
+                            <div key={group.label} className="mt-3 first:mt-0">
+                                <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-widest text-faint">{group.label}</p>
+                                {shown.map((item) => {
+                                    const Icon = item.icon;
+                                    return (
+                                        <NavLink
+                                            key={item.id}
+                                            to={`/dashboard/settings/${item.id}`}
+                                            title={item.hint}
+                                            className={({ isActive }) => cn(
+                                                'flex items-center gap-2.5 rounded-b2 px-2.5 py-1.5 text-[13px] font-medium transition-colors',
+                                                isActive
+                                                    ? 'bg-fill-3 text-text'
+                                                    : 'text-dim hover:bg-fill-2 hover:text-text',
+                                            )}
+                                        >
+                                            {({ isActive }) => (
+                                                <>
+                                                    <span
+                                                        className="grid h-6 w-6 shrink-0 place-items-center rounded-b1"
+                                                        style={isActive
+                                                            ? { background: 'var(--vital-soft)', color: 'var(--vital)' }
+                                                            : { background: 'var(--fill-2)' }}
+                                                    >
+                                                        <Icon size={13} />
+                                                    </span>
+                                                    <span className="truncate">{item.label}</span>
+                                                </>
+                                            )}
+                                        </NavLink>
+                                    );
+                                })}
+                            </div>
+                        );
+                    })}
+                    {matches.size === 0 && (
+                        <p className="px-2.5 py-3 text-[12px] leading-snug text-faint">
+                            No setting is about “{filter}”. Try fewer words, or <button type="button" className="underline hover:text-text" onClick={() => setFilter('')}>see them all</button>.
+                        </p>
+                    )}
                 </nav>
             </Glass>
 
@@ -159,9 +207,10 @@ export default function SettingsPage() {
                 <Glass quiet className="shrink-0 rounded-b3 p-2 lg:hidden">
                     <Select
                         aria-label="Settings section"
-                        value={current.id}
+                        value={current?.id || ''}
                         onChange={(e) => navigate(`/dashboard/settings/${e.target.value}`)}
                     >
+                        <option value="">All settings</option>
                         {SETTINGS_GROUPS.map((group) => (
                             <optgroup key={group.label} label={group.label}>
                                 {group.sections.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
@@ -171,45 +220,47 @@ export default function SettingsPage() {
                 </Glass>
 
                 <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
-                    <div className="mx-auto w-full max-w-2xl pb-24">
-                        <header className="mb-5">
-                            <h1 className="font-display text-2xl font-bold tracking-tight text-text">{current.label}</h1>
-                            <p className="mt-1 text-[13px] text-dim">{current.hint}</p>
-                        </header>
+                    {!current ? (
+                        <SettingsHome missing={section} />
+                    ) : (
+                        <div className="mx-auto w-full max-w-2xl pb-24">
+                            <SectionHeader section={current} />
 
-                        {config === null ? (
-                            <div className="space-y-3">
-                                <Skeleton className="h-24" />
-                                <Skeleton className="h-40" />
-                                <Skeleton className="h-32" />
-                            </div>
-                        ) : Section ? (
-                            <Section
-                                config={config}
-                                update={update}
-                                updateSkill={updateSkill}
-                                secrets={secrets}
-                                devices={devices}
-                                setConfig={setConfig}
-                                adoptSaved={adoptSaved}
-                            />
-                        ) : (
-                            <p className="text-[13px] text-faint">That section does not exist.</p>
-                        )}
-                    </div>
+                            {config === null ? (
+                                <div className="space-y-3">
+                                    <Skeleton className="h-24" />
+                                    <Skeleton className="h-40" />
+                                    <Skeleton className="h-32" />
+                                </div>
+                            ) : (
+                                <Section
+                                    config={config}
+                                    update={update}
+                                    updateSkill={updateSkill}
+                                    secrets={secrets}
+                                    devices={devices}
+                                    setConfig={setConfig}
+                                    adoptSaved={adoptSaved}
+                                />
+                            )}
+
+                            <SectionPager id={current.id} />
+                        </div>
+                    )}
                 </div>
             </div>
 
             <AnimatePresence>
                 {dirty && (
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 20 }}
-                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                        className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4"
-                    >
-                        <Glass className="pointer-events-auto flex items-center gap-3 rounded-full py-2 pl-5 pr-2">
+                    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
+                        <MotionGlass
+                            material="thick"
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 20 }}
+                            transition={SURFACE}
+                            className="pointer-events-auto flex items-center gap-3 rounded-full py-2 pl-5 pr-2"
+                        >
                             <span className="text-[13px] text-dim">Unsaved changes</span>
                             <Button variant="ghost" size="sm" onClick={discard}>
                                 <RotateCcw size={13} /> Discard
@@ -217,10 +268,192 @@ export default function SettingsPage() {
                             <Button variant="primary" size="sm" onClick={save} loading={saving}>
                                 <Save size={13} /> Save
                             </Button>
-                        </Glass>
-                    </motion.div>
+                        </MotionGlass>
+                    </div>
                 )}
             </AnimatePresence>
         </div>
+    );
+}
+
+function SearchBox({ value, onChange, onEnter, autoFocus, large }) {
+    return (
+        <label
+            className={cn(
+                'flex items-center gap-2 rounded-b2 border border-line bg-fill px-2.5 text-dim transition-colors focus-within:border-line-strong',
+                large ? 'h-11' : 'h-8',
+            )}
+        >
+            <Search size={large ? 16 : 13} className="shrink-0 text-faint" />
+            <input
+                autoFocus={autoFocus}
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+                onKeyDown={(e) => {
+                    if (e.key === 'Enter') onEnter?.();
+                    if (e.key === 'Escape') onChange('');
+                }}
+                placeholder={large ? 'What do you want to change? Try “voice”, “api key”, “obs”…' : 'Find a setting'}
+                aria-label="Find a setting"
+                className={cn('bare w-full bg-transparent text-text outline-none placeholder:text-faint', large ? 'text-sm' : 'text-[12px]')}
+            />
+            {value && (
+                <button type="button" aria-label="Clear" onClick={() => onChange('')} className="text-faint hover:text-text">
+                    <X size={13} />
+                </button>
+            )}
+        </label>
+    );
+}
+
+/**
+ * The front page of settings: every section at once, with its icon and what it
+ * is for, and a search that knows what each one is about.
+ */
+function SettingsHome({ missing }) {
+    const [query, setQuery] = useState('');
+    const navigate = useNavigate();
+    const found = useMemo(() => new Set(searchSettings(query).map((s) => s.id)), [query]);
+    const first = searchSettings(query)[0];
+
+    return (
+        <div className="mx-auto w-full max-w-4xl pb-24">
+            <header className="mb-5">
+                <h1 className="font-display text-2xl font-bold tracking-tight text-text">Settings</h1>
+                <p className="mt-1 text-[13px] text-dim">
+                    Everything she can be told to do differently. Pick a section, or search for what you want to change.
+                    {' '}Turning a whole ability on or off is in <Link to="/dashboard/skills" className="underline hover:text-text">Abilities</Link>.
+                </p>
+            </header>
+
+            {missing && (
+                <p className="mb-4 rounded-b2 border border-line bg-fill px-3 py-2 text-[12px] text-dim">
+                    There is no section called “{missing}”. Here are all of them.
+                </p>
+            )}
+
+            <div className="mb-6">
+                <SearchBox
+                    large
+                    autoFocus
+                    value={query}
+                    onChange={setQuery}
+                    onEnter={() => first && navigate(`/dashboard/settings/${first.id}`)}
+                />
+                {query && first && (
+                    <p className="mt-2 flex items-center gap-1.5 px-1 text-[11px] text-faint">
+                        <CornerDownLeft size={11} /> Enter opens {first.label}
+                    </p>
+                )}
+            </div>
+
+            {SETTINGS_GROUPS.map((group) => {
+                const shown = group.sections.filter((s) => found.has(s.id));
+                if (shown.length === 0) return null;
+                return (
+                    <section key={group.label} className="mb-6">
+                        <h2 className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-widest text-faint">{group.label}</h2>
+                        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                            {shown.map((item) => {
+                                const Icon = item.icon;
+                                return (
+                                    <Link key={item.id} to={`/dashboard/settings/${item.id}`} className="group">
+                                        <Glass quiet className="flex h-full items-start gap-3 rounded-b3 p-3.5 transition-colors group-hover:border-line-strong">
+                                            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-b2 bg-fill-2 text-dim transition-colors group-hover:text-text">
+                                                <Icon size={17} />
+                                            </span>
+                                            <span className="min-w-0 flex-1">
+                                                <span className="flex items-center gap-1 text-[13px] font-semibold text-text">
+                                                    {item.label}
+                                                    <ArrowRight size={13} className="opacity-0 transition-opacity group-hover:opacity-100" />
+                                                </span>
+                                                <span className="mt-0.5 block text-[11px] leading-snug text-faint">{item.hint}</span>
+                                            </span>
+                                        </Glass>
+                                    </Link>
+                                );
+                            })}
+                        </div>
+                    </section>
+                );
+            })}
+
+            {found.size === 0 && (
+                <p className="py-10 text-center text-[13px] text-faint">
+                    Nothing is about “{query}”. The <a href={LINKS.docs} target="_blank" rel="noreferrer" className="underline hover:text-text">docs</a> might know.
+                </p>
+            )}
+        </div>
+    );
+}
+
+/** The section's name, what it is for, where it is explained and what goes with it. */
+function SectionHeader({ section }) {
+    const Icon = section.icon;
+    return (
+        <header className="mb-5">
+            <div className="flex items-start gap-3">
+                <span
+                    className="grid h-11 w-11 shrink-0 place-items-center rounded-b2"
+                    style={{ background: 'var(--vital-soft)', color: 'var(--vital)' }}
+                >
+                    <Icon size={20} />
+                </span>
+                <div className="min-w-0 flex-1">
+                    <h1 className="font-display text-2xl font-bold tracking-tight text-text">{section.label}</h1>
+                    <p className="mt-0.5 text-[13px] text-dim">{section.hint}</p>
+                </div>
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                <a
+                    href={docsPage(section.docs)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[11px] font-semibold text-dim transition-colors hover:border-line-strong hover:text-text"
+                >
+                    <BookOpen size={12} /> How this works
+                </a>
+                {(section.related || []).map((link) => (
+                    <RelatedLink key={link.label} link={link} />
+                ))}
+            </div>
+        </header>
+    );
+}
+
+function RelatedLink({ link }) {
+    const className = 'inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[11px] font-semibold text-dim transition-colors hover:border-line-strong hover:text-text';
+    if (link.href) {
+        return (
+            <a href={link.href} target="_blank" rel="noreferrer" className={className}>
+                {link.label} <ArrowUpRight size={12} />
+            </a>
+        );
+    }
+    return (
+        <Link to={link.to} className={className}>
+            {link.label} <ArrowRight size={12} />
+        </Link>
+    );
+}
+
+/** Reading the sections in order, the way somebody setting her up for the first time does. */
+function SectionPager({ id }) {
+    const { previous, next } = neighbours(id);
+    return (
+        <nav aria-label="Other sections" className="mt-6 grid grid-cols-2 gap-2.5">
+            {previous ? (
+                <Link to={`/dashboard/settings/${previous.id}`} className="group rounded-b3 border border-line p-3 transition-colors hover:border-line-strong hover:bg-fill">
+                    <span className="flex items-center gap-1 text-[10px] uppercase tracking-widest text-faint"><ArrowLeft size={11} /> Previous</span>
+                    <span className="mt-1 block truncate text-[13px] font-semibold text-dim group-hover:text-text">{previous.label}</span>
+                </Link>
+            ) : <span />}
+            {next ? (
+                <Link to={`/dashboard/settings/${next.id}`} className="group rounded-b3 border border-line p-3 text-right transition-colors hover:border-line-strong hover:bg-fill">
+                    <span className="flex items-center justify-end gap-1 text-[10px] uppercase tracking-widest text-faint">Next <ArrowRight size={11} /></span>
+                    <span className="mt-1 block truncate text-[13px] font-semibold text-dim group-hover:text-text">{next.label}</span>
+                </Link>
+            ) : <span />}
+        </nav>
     );
 }

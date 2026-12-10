@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, Check } from 'lucide-react';
 import { api } from '../../api';
@@ -167,7 +168,12 @@ function Role({ saved, onChanged }) {
             className={cn('mt-5 max-w-prose')}
             label="In your words"
             htmlFor="role"
-            help="She reads this every turn. It says what she is there to do; who she is lives in Settings, Personality."
+            help={(
+                <>
+                    She reads this every turn. It says what she is there to do; who she is lives in{' '}
+                    <Link to="/dashboard/settings/personality" className="underline hover:text-text">Settings, Personality</Link>.
+                </>
+            )}
         >
             <TextArea
                 id="role"

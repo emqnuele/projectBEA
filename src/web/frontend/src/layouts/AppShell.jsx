@@ -7,6 +7,7 @@ import { TopBar } from '../components/TopBar';
 import { DreamWatcher } from '../components/dreams/DreamWatcher';
 import { CommandPalette } from '../components/CommandPalette';
 import { useBrain } from '../state/BrainProvider';
+import { ConsoleProvider } from '../state/ConsoleProvider';
 import { cn } from '../lib/cn';
 import { Skeleton } from '../components/ui/feedback';
 
@@ -34,6 +35,7 @@ export default function AppShell() {
     useEffect(() => { setMenuOpen(false); }, [location.pathname]);
 
     return (
+        <ConsoleProvider>
         <div
             className={cn(
                 'flex h-full w-full gap-2.5 sm:gap-3',
@@ -74,9 +76,12 @@ export default function AppShell() {
                     <AnimatePresence mode="wait">
                         <motion.div
                             key={sectionKey}
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0, transition: { duration: 0.26, ease: [0.16, 1, 0.3, 1] } }}
-                            exit={{ opacity: 0, transition: { duration: 0.09, ease: 'easeIn' } }}
+                            // Slide, never fade: this wrapper holds every pane on the
+                            // page, and fading it would leave all of them clear (no
+                            // frost behind them) until the fade was over.
+                            initial={{ y: 8 }}
+                            animate={{ y: 0, transition: { duration: 0.26, ease: [0.16, 1, 0.3, 1] } }}
+                            exit={{ opacity: 0, transition: { duration: 0 } }}
                             className="h-full"
                         >
                             {/* a page is its own chunk: show its shape while it arrives */}
@@ -91,6 +96,7 @@ export default function AppShell() {
             <DreamWatcher />
             <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
         </div>
+        </ConsoleProvider>
     );
 }
 

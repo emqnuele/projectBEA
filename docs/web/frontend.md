@@ -94,7 +94,7 @@ src/web/frontend/
 ├── postcss.config.js           Tailwind v4 runs through @tailwindcss/postcss
 ├── eslint.config.js
 └── src/
-    ├── main.jsx                providers, glass filters, backdrop, router
+    ├── main.jsx                providers, backdrop, router
     ├── App.jsx                 routes
     ├── api.js                  fetch wrapper + every endpoint, one place
     ├── stage/                  the OBS browser source, its own entry point
@@ -104,7 +104,10 @@ src/web/frontend/
     │   ├── cn.js               class joiner + the event-colour map (FLUX)
     │   ├── format.js           relative time, compact numbers, durations
     │   ├── modelError.js       what a model failure means, and where to fix it
-    │   ├── nav.js              navigation and the grouped settings sections
+    │   ├── links.js            the project's links: site, docs pages, the Minecraft mod
+    │   ├── nav.js              every page and settings section: icon, docs page, related screens
+    │   ├── wayfinding.js       where a path is: breadcrumb, one level up, settings search
+    │   ├── lens.js             the displacement map behind each glass pane
     │   └── usage.js            token rows folded into bars, totals and rankings
     ├── state/
     │   ├── AuthProvider.jsx    the gate: signed in, signing in, first run
@@ -113,11 +116,12 @@ src/web/frontend/
     │   ├── ToastProvider.jsx   non-blocking feedback
     │   ├── DialogProvider.jsx  confirmations only
     │   ├── UpdateProvider.jsx  is there a new version, and the run installing it
+    │   ├── ConsoleProvider.jsx the Minecraft console, openable from any screen
     │   └── VoiceProvider.jsx   whether this window is where she is heard
     ├── layouts/
     │   └── AppShell.jsx        sidebar + status bar + outlet + ⌘K
     ├── components/
-    │   ├── glass/              Glass surface + the SVG refraction filters
+    │   ├── glass/              Glass surface, with its own lens filter
     │   ├── atmosphere/         the ordered-dither backdrop
     │   ├── motion/             CountUp, SplitText, Magnetic, Spotlight, rings
     │   ├── ui/                 controls, fields, feedback, Modal
@@ -125,7 +129,7 @@ src/web/frontend/
     │   ├── maintenance/        the updater and the diagnostics, plus the prompt diff
     │   ├── AttentionFlux.jsx   the attention gate, live
     │   ├── Sidebar.jsx
-    │   ├── TopBar.jsx          presence + global controls, on every page
+    │   ├── TopBar.jsx          back, where you are, presence, docs, search, on every page
     │   └── CommandPalette.jsx
     ├── companion/              the companion screen: pure logic beside its parts
     ├── pages/
@@ -165,10 +169,34 @@ src/web/frontend/
 | `/dashboard/dreams/:dreamId` | Every dream: what she went over, what she concluded, and each step of it, live while she sleeps. Without an id, the latest |
 | `/dashboard/skills` | What she is for, and her abilities on and off |
 | `/dashboard/maintenance` | The updater, and the `--doctor` checks |
+| `/dashboard/settings` | Every settings section with its icon, and a search that knows what each is about |
 | `/dashboard/settings/:section` | `personality · mind · consciousness · memory · dream · affect · engine · models · attention · rhythm · discord · telegram · twitch · voice · hearing · stream · world · donations · web · access · appearance` |
 
 Every screen is a real URL: refreshing keeps you where you were, and the back
 button works.
+
+## Finding your way
+
+Nobody should need to have read the docs to use the dashboard.
+
+- **The top bar says where you are**: the screen's icon and a breadcrumb
+  (`Settings › Minecraft`), with a **Back** button on every screen but the
+  overview. Back follows the history inside the dashboard and, when a page was
+  opened directly, goes one level up instead (`lib/wayfinding.js`).
+- **Docs** in the top bar opens the docs page about the screen you are on, not
+  the docs home. Every page and settings section names its page in `lib/nav.js`.
+- **Search** (`Ctrl K`, `⌘K`) is a visible field in the top bar. It finds pages,
+  settings sections by what they are about ("obs", "api key", "modrinth"),
+  actions, the docs, and first of all the screens that go with this one.
+- **Settings has a front page** with every section and its icon, and a search;
+  the side list has the same icons and a filter. Each section opens with what it
+  is for, a "How this works" link to its docs page, the screens related to it
+  (Minecraft: the newest mod on Modrinth, and where to turn it on), and ends
+  with links to the previous and next section.
+- **Nothing lives in one place only.** The Minecraft console opens from the
+  Abilities card, from Settings › Minecraft and from the search; "Get the mod"
+  is on the Abilities card, in the Minecraft section and in the search. A
+  sentence that names another screen links to it.
 
 Settings sections are listed in `lib/nav.js` under five groups: who she is, how
 she thinks, voice and stage, where she goes, and this dashboard. A wide window
@@ -217,25 +245,45 @@ The logic that can be wrong without a browser lives in plain modules
 ## Liquid glass
 
 Blur alone reads as frosted plastic. What makes a surface glass is that the
-backdrop *bends* behind it.
+backdrop *bends* at its rim, the way the curled edge of a drop of water squeezes
+what is just inside it.
 
-- `GlassFilters` renders two SVG filters once, at the root. `feTurbulence`
-  generates the irregularity of a liquid surface and `feDisplacementMap` pushes
-  the backdrop's pixels along it.
-- `.glass::before` carries the frost, `.glass::after` carries the refraction.
-  They are separate layers on purpose: a browser without SVG-in-`backdrop-filter`
-  drops only the refraction, instead of invalidating the whole declaration.
-- The CSS mask on `::after` keeps the warp at the rim, where a real lens is
-  thickest. That falloff is the **splay** control.
-- `#lg-disperse` runs the same displacement three times at different strengths,
-  one per colour channel, and screens them back together — which is why the edge
-  fringes into colour, exactly as a real lens does.
-- `Glass quiet` drops the SVG cost for the many small tiles and keeps the frost
-  and the rim light, so they still read as the same material.
+- **One filter, on the pane itself.** A pane's whole effect is a single
+  `backdrop-filter` on the element: its lens, then the frost. Nothing lives on a
+  pseudo-element. That matters for animation: an ancestor that fades becomes the
+  *backdrop root* of everything inside it, so a frost on `::before` had nothing to
+  blur until the fade ended, and every dialog, page and toast opened clear and
+  then snapped to glass. An element's own opacity never hides its own backdrop, so
+  a pane that fades, fades as glass. **Fade the pane, never a wrapper around it**
+  (`MotionGlass` exists for this); a wrapper may slide.
+- **A lens per pane.** `lib/lens.js` draws a displacement map for one exact
+  rounded rectangle: flat (neutral, `128`) in the middle, bending inward along the
+  rim's normal with a convex squircle falloff. Inward means the filter only ever
+  samples the pane's own backdrop, so the edge never smears or tears. `Glass`
+  measures itself, caches the map by shape and puts it in its own SVG filter,
+  referenced through `--lg-lens`.
+- **Dispersion** is the same bend once per colour channel at slightly different
+  strengths, screened back together. The map is still in the middle, so the
+  fringe only ever shows at the rim.
+- **Only Chromium draws it.** Safari parses `url()` in `backdrop-filter` and draws
+  nothing, so the engine is named (`canRefract`) instead of asking `CSS.supports`.
+  Elsewhere a pane is frost and rim light, which is still a working surface. The
+  lens must come *before* the blur: Chromium drops the displacement of an SVG
+  filter chained after one.
+- **Materials.** `Glass` is the regular pane. `material="thick"` (and
+  `.glass-thick`) is for whatever sits over content you are not reading right
+  now: dialogs, the palette, the console, toasts, the unsaved-changes bar. The
+  sidebar turns thick on its own below `lg`, where it is a drawer over the page.
+  `Glass quiet` drops the lens for the many small tiles.
+- **The rim** is a masked gradient ring on `::after`, brightest at the top left
+  and faintly again at the bottom right. It costs no filter.
+- **Solid when asked.** With `prefers-reduced-transparency`, or no
+  `backdrop-filter` at all, panes turn solid rather than see-through.
 
 All of it is adjustable in **Settings › Appearance** (light, refraction, depth,
 dispersion, frost, splay, colour lift) and persisted in `localStorage`, with a
-single switch to turn refraction off entirely on a slow machine.
+single switch to turn refraction off entirely on a slow machine. **Splay** is
+the width of the rim the lens bends.
 
 The ground underneath is `DitherField`: a slow two-tone field quantised with an
 8×8 Bayer matrix, drawn at a fifth of the screen resolution and scaled up with
@@ -246,6 +294,14 @@ The ground underneath is `DitherField`: a slow two-tone field quantised with an
 ## Motion
 
 `framer-motion` throughout, plus small primitives in `components/motion`.
+
+Every spring comes from `lib/springs.js`: `SNAP` for what follows the pointer
+(the selection pill, a switch), `SETTLE` for rows and indicators, `SURFACE` for
+whole surfaces arriving. All three are critically damped: nothing here is thrown,
+so nothing overshoots. A surface enters and leaves along the same path
+(`riseFrom`). Controls answer on press (`active:` at 75 ms) and do not hop on
+hover. Switching theme cross-fades through a view transition where the browser
+has one.
 `prefers-reduced-motion` is honoured globally in `index.css` and checked again
 inside `CountUp`, `Magnetic` and `DitherField`, which would otherwise keep
 animating through it.

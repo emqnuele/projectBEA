@@ -1,15 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { RotateCcw, Save, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../api';
-import { Glass } from '../../components/glass/Glass';
+import { Glass, MotionGlass } from '../../components/glass/Glass';
 import { Button } from '../../components/ui/controls';
 import { Field, TextArea, TextInput } from '../../components/ui/fields';
 import { Skeleton } from '../../components/ui/feedback';
 import { useBrain } from '../../state/BrainProvider';
 import { useToast } from '../../state/ToastProvider';
 import { Group } from './parts';
+import { SURFACE } from '../../lib/springs';
 
 const PRONOUN_PRESETS = ['she/her', 'he/him', 'they/them/their', 'lei/lei'];
 
@@ -191,14 +192,15 @@ export function PersonalitySection() {
 
             <AnimatePresence>
                 {dirty && (
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 20 }}
-                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                        className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4"
-                    >
-                        <Glass className="pointer-events-auto flex items-center gap-3 rounded-full py-2 pl-5 pr-2">
+                    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
+                        <MotionGlass
+                            material="thick"
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 20 }}
+                            transition={SURFACE}
+                            className="pointer-events-auto flex items-center gap-3 rounded-full py-2 pl-5 pr-2"
+                        >
                             <span className="text-[13px] text-dim">Unsaved changes</span>
                             <Button variant="ghost" size="sm" onClick={load}>
                                 <RotateCcw size={13} /> Discard
@@ -206,8 +208,8 @@ export function PersonalitySection() {
                             <Button variant="primary" size="sm" onClick={save} loading={saving}>
                                 <Save size={13} /> Save
                             </Button>
-                        </Glass>
-                    </motion.div>
+                        </MotionGlass>
+                    </div>
                 )}
             </AnimatePresence>
         </>
