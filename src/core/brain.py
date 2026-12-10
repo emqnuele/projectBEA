@@ -2,7 +2,7 @@ import asyncio
 import threading
 from typing import Any, Dict, List, Optional, Tuple
 
-from src.core import usage
+from src.core import presets, usage
 from src.core.affect.state import AffectState
 from src.core.agent.registry import BACKGROUND, MIND, ModelRegistry
 from src.core.attention import Attention
@@ -413,6 +413,20 @@ class AIVtuberBrain:
             await mind.set_surface_active(skill.name, state)
             await self.apply_outlets()
         return True
+
+    async def apply_preset(self, preset: presets.Preset, voice: str = "") -> None:
+        """Sets the switches a preset is made of, live."""
+        presets.configure(self.config, preset, voice)
+        self.config.save_to_file()
+        self.reload_configuration()
+        # the voice first: a preset that silences her must not wait for a bot to connect
+        wanted = {outlets.KEY: outlets.enabled(self.config), **presets.switches(preset)}
+        for key, state in wanted.items():
+            try:
+                await self.set_skill_enabled(key, state)
+            except Exception as e:
+                logger.error(f"Toggling {key} failed: {e}")
+        await self.apply_outlets()
 
     async def apply_outlets(self) -> None:
         """Makes where she may be heard true right now, not from her next line on."""
