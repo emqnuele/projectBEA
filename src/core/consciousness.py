@@ -668,9 +668,11 @@ class Consciousness:
             logger.warning(f"A turn reached nobody ({reason}) - asking once more.")
             context.append({"role": "user", "content": nudge})
             steps += 1
-            assistant = await self._step(context)
-            spent = spent + assistant.usage
-            if not self._reached_someone() or self._still_owed(assistant):
+            # never cuttable: the rescue always comes back with a message
+            rescue = await self._step(context)
+            if rescue is not None:
+                spent = spent + rescue.usage
+            if not self._reached_someone() or self._still_owed(rescue):
                 logger.error(
                     "Still unheard after the rescue: this turn ends with nobody there.")
                 self.events.publish(
