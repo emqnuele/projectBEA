@@ -1,0 +1,328 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Coins, X } from 'lucide-react';
+import { api } from '../api';
+import { cn } from '../lib/cn';
+import { compact } from '../lib/format';
+import {
+    RANGES, ceiling, groupBy, purposeLabel, rangeOf, slotLabel, slotsOf, totalOf, within,
+} from '../lib/usage';
+import { Glass } from '../components/glass/Glass';
+import { Button, Segmented } from '../components/ui/controls';
+import { EmptyState, Skeleton } from '../components/ui/feedback';
+
+const REFRESH_MS = 60_000;
+
+// stacked bottom to top, and always in this order: the cheap part first
+const PARTS = [
+    { key: 'cached', label: 'Read from cache', color: 'color-mix(in oklab, var(--text-faint) 55%, transparent)' },
+    { key: 'fresh', label: 'Read', color: 'var(--flux-act)' },
+    { key: 'written', label: 'Written', color: 'var(--text)' },
+];
+
+const exact = (n) => n.toLocaleString();
+
+export default function UsagePage() {
+    const [rangeName, setRangeName] = useState('day');
+    const [purpose, setPurpose] = useState(null);
+    const [answer, setAnswer] = useState(null);
+    const [error, setError] = useState('');
+
+    const load = useCallback(async (name, signal) => {
+        try {
+            const data = await api.usage(rangeOf(name).hours, signal);
+            setAnswer({ range: name, ...data });
+            setError('');
+        } catch (e) {
+            if (e.name !== 'AbortError') setError(e.message);
+        }
+    }, []);
+
+    useEffect(() => {
+        const gone = new AbortController();
+        load(rangeName, gone.signal);
+        const timer = setInterval(() => load(rangeName, gone.signal), REFRESH_MS);
+        return () => { gone.abort(); clearInterval(timer); };
+    }, [rangeName, load]);
+
+    // the last range stays on screen until the next one arrives
+    const range = rangeOf(answer?.range || rangeName);
+    const rows = useMemo(
+        () => (answer ? within(answer.rows, range, answer.now) : []), [answer, range]);
+    const purposes = useMemo(() => groupBy(rows, 'purpose'), [rows]);
+    const shown = useMemo(
+        () => (purpose ? rows.filter((row) => row.purpose === purpose) : rows), [rows, purpose]);
+    const slots = useMemo(
+        () => (answer ? slotsOf(shown, range, answer.now) : []), [shown, range, answer]);
+    const models = useMemo(() => groupBy(shown, 'model'), [shown]);
+    const total = useMemo(() => totalOf(shown), [shown]);
+
+    return (
+        <div className="h-full overflow-y-auto pb-2 pr-0.5">
+            <div className="mb-2.5 flex flex-wrap items-center gap-2.5">
+                <Segmented value={rangeName} onChange={setRangeName} options={RANGES} />
+                {purpose && (
+                    <Button variant="outline" size="sm" onClick={() => setPurpose(null)}>
+                        Only {purposeLabel(purpose)} <X size={12} aria-label="Show everything" />
+                    </Button>
+                )}
+                {error && answer && (
+                    <span className="text-[11px] text-faint" role="status">
+                        Could not refresh: {error}
+                    </span>
+                )}
+            </div>
+
+            {!answer && !error && <Skeleton className="h-80" />}
+
+            {!answer && error && (
+                <Glass quiet className="rounded-b3">
+                    <EmptyState
+                        icon={Coins}
+                        title="Could not read what she spent"
+                        action={<Button variant="outline" size="sm" onClick={() => load(rangeName)}>Try again</Button>}
+                    >
+                        {error}
+                    </EmptyState>
+                </Glass>
+            )}
+
+            {answer && rows.length === 0 && (
+                <Glass quiet className="rounded-b3">
+                    <EmptyState icon={Coins} title="Nothing spent in this time">
+                        Every time she thinks, what it cost shows up here. Talk to her, or pick a longer time.
+                    </EmptyState>
+                </Glass>
+            )}
+
+            {answer && rows.length > 0 && (
+                <div className="grid gap-2.5 xl:grid-cols-12">
+                    <Glass quiet className="rounded-b3 p-4 xl:col-span-12">
+                        <Headline total={total} purpose={purpose} />
+                        <TokenChart slots={slots} range={range} />
+                        <SlotTable slots={slots} range={range} />
+                    </Glass>
+
+                    <Glass quiet className="rounded-b3 p-4 xl:col-span-8">
+                        <h2 className="font-display text-[13px] font-semibold text-text">What it went on</h2>
+                        <p className="mb-3 text-[11px] text-faint">Pick one to see only that in the chart</p>
+                        <Ranking
+                            groups={purposes}
+                            label={purposeLabel}
+                            selected={purpose}
+                            onSelect={(name) => setPurpose((was) => (was === name ? null : name))}
+                        />
+                    </Glass>
+
+                    <Glass quiet className="rounded-b3 p-4 xl:col-span-4">
+                        <h2 className="mb-3 font-display text-[13px] font-semibold text-text">Which model</h2>
+                        <Ranking groups={models} label={(name) => name || 'Unknown model'} />
+                    </Glass>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function Headline({ total, purpose }) {
+    const read = total.fresh + total.cached;
+    const hit = read ? Math.round((total.cached / read) * 100) : 0;
+    return (
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <div>
+                <p className="font-display text-3xl font-bold leading-none text-text" title={exact(total.total)}>
+                    {compact(total.total)}
+                    <span className="ml-1.5 font-sans text-xs font-medium text-faint">tokens</span>
+                </p>
+                <p className="mt-2 text-[11px] text-dim">
+                    {purpose ? `${purposeLabel(purpose)}: ` : ''}
+                    {exact(total.calls)} {total.calls === 1 ? 'call' : 'calls'} to the model
+                    {hit > 0 && `, ${hit}% of what she read came from the cache`}
+                </p>
+            </div>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1">
+                {PARTS.map((part) => (
+                    <li key={part.key} className="flex items-center gap-1.5 text-[11px] text-dim">
+                        <span className="h-2 w-2 rounded-[2px]" style={{ background: part.color }} />
+                        {part.label}
+                        <span className="tnum font-mono text-faint">{compact(total[part.key])}</span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+function TokenChart({ slots, range }) {
+    const [over, setOver] = useState(null);
+    const top = ceiling(Math.max(...slots.map((slot) => slot.total)));
+    // about six names whatever the number of bars, always including the last
+    const every = Math.ceil(slots.length / 6);
+    const named = (i) => (slots.length - 1 - i) % every === 0;
+    const focus = over === null ? null : slots[over];
+
+    return (
+        <div className="flex gap-2" onPointerLeave={() => setOver(null)}>
+            <div className="tnum flex h-52 w-9 shrink-0 flex-col justify-between text-right font-mono text-[10px] leading-none text-faint">
+                <span>{compact(top)}</span>
+                <span>{compact(top / 2)}</span>
+                <span>0</span>
+            </div>
+            <div className="min-w-0 flex-1">
+                <div className="relative h-52">
+                    {['0%', '50%', '100%'].map((y) => (
+                        <span key={y} className="absolute inset-x-0 h-px bg-line" style={{ top: y }} aria-hidden="true" />
+                    ))}
+                    <div className="absolute inset-0 flex">
+                        {slots.map((slot, i) => (
+                            <button
+                                key={slot.start}
+                                type="button"
+                                aria-label={`${slotLabel(slot.start, range, true)}: ${exact(slot.total)} tokens, ${exact(slot.calls)} calls`}
+                                onPointerEnter={() => setOver(i)}
+                                onFocus={() => setOver(i)}
+                                onBlur={() => setOver(null)}
+                                className={cn(
+                                    'flex h-full min-w-0 flex-1 cursor-default items-end justify-center rounded-sm px-px transition-colors',
+                                    over === i && 'bg-fill-2',
+                                )}
+                            >
+                                <Bar slot={slot} top={top} />
+                            </button>
+                        ))}
+                    </div>
+                    {focus && <Tooltip slot={focus} range={range} at={(over + 0.5) / slots.length} />}
+                </div>
+                <div className="mt-1.5 flex">
+                    {slots.map((slot, i) => (
+                        <span key={slot.start} className="relative h-3 min-w-0 flex-1">
+                            {named(i) && (
+                                <span className={cn(
+                                    'absolute top-0 whitespace-nowrap font-mono text-[10px] leading-none text-faint',
+                                    i === slots.length - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2',
+                                )}>
+                                    {slotLabel(slot.start, range)}
+                                </span>
+                            )}
+                        </span>
+                    ))}
+                </div>
+            </div>
+        </div>
+    );
+}
+
+function Bar({ slot, top }) {
+    if (!slot.total) return null;
+    return (
+        <span
+            className="flex w-full max-w-6 flex-col-reverse overflow-hidden rounded-t-[4px]"
+            style={{ height: `${(slot.total / top) * 100}%`, minHeight: 2 }}
+        >
+            {PARTS.map((part) => slot[part.key] > 0 && (
+                <span key={part.key} className="w-full" style={{ flexGrow: slot[part.key], flexBasis: 0, background: part.color }} />
+            ))}
+        </span>
+    );
+}
+
+function Tooltip({ slot, range, at }) {
+    return (
+        <div
+            role="tooltip"
+            className="pointer-events-none absolute top-0 z-10 w-44 rounded-b2 border border-line-strong bg-raised p-2.5"
+            // leaning as it goes, so the first bar's and the last bar's both stay inside
+            style={{ left: `${at * 100}%`, transform: `translateX(-${at * 100}%)` }}
+        >
+            <p className="text-[11px] text-dim">{slotLabel(slot.start, range, true)}</p>
+            <p className="tnum font-display text-sm font-semibold text-text">{exact(slot.total)} tokens</p>
+            <dl className="mt-1.5 space-y-0.5">
+                {[...PARTS].reverse().map((part) => (
+                    <div key={part.key} className="flex items-center gap-1.5 text-[11px]">
+                        <span className="h-2 w-2 shrink-0 rounded-[2px]" style={{ background: part.color }} />
+                        <dt className="text-dim">{part.label}</dt>
+                        <dd className="tnum ml-auto font-mono text-text">{exact(slot[part.key])}</dd>
+                    </div>
+                ))}
+                <div className="flex text-[11px]">
+                    <dt className="text-dim">Calls</dt>
+                    <dd className="tnum ml-auto font-mono text-text">{exact(slot.calls)}</dd>
+                </div>
+            </dl>
+        </div>
+    );
+}
+
+function Ranking({ groups, label, selected, onSelect }) {
+    const most = Math.max(1, ...groups.map((group) => group.total));
+    const all = groups.reduce((sum, group) => sum + group.total, 0);
+    return (
+        <ul className="space-y-1">
+            {groups.map((group) => {
+                const body = (
+                    <>
+                        <span className="flex items-baseline gap-3">
+                            <span className="min-w-0 truncate text-[13px] text-text">{label(group.name)}</span>
+                            <span className="tnum ml-auto shrink-0 font-mono text-[11px] text-dim" title={exact(group.total)}>
+                                {compact(group.total)}
+                            </span>
+                            <span className="tnum w-9 shrink-0 text-right font-mono text-[11px] text-faint">
+                                {all ? Math.round((group.total / all) * 100) : 0}%
+                            </span>
+                        </span>
+                        <span className="mt-1.5 block h-1.5 w-full rounded-full bg-fill-2">
+                            <span
+                                className="block h-full rounded-full"
+                                style={{ width: `${(group.total / most) * 100}%`, background: 'var(--flux-act)' }}
+                            />
+                        </span>
+                    </>
+                );
+                const dimmed = selected && selected !== group.name;
+                return (
+                    <li key={group.name} className={cn('transition-opacity', dimmed && 'opacity-45')}>
+                        {onSelect ? (
+                            <button
+                                type="button"
+                                aria-pressed={selected === group.name}
+                                onClick={() => onSelect(group.name)}
+                                className="block w-full rounded-b1 px-2 py-1.5 text-left transition-colors hover:bg-fill-2"
+                            >
+                                {body}
+                            </button>
+                        ) : <div className="px-2 py-1.5">{body}</div>}
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
+
+function SlotTable({ slots, range }) {
+    return (
+        <details className="mt-4">
+            <summary className="cursor-pointer text-[11px] text-faint hover:text-dim">Show the numbers</summary>
+            <div className="mt-2 max-h-64 overflow-auto">
+                <table className="tnum w-full text-right font-mono text-[11px] text-dim">
+                    <thead className="text-faint">
+                        <tr>
+                            <th scope="col" className="py-1 text-left font-normal">When</th>
+                            {PARTS.map((part) => (
+                                <th key={part.key} scope="col" className="py-1 pl-3 font-normal">{part.label}</th>
+                            ))}
+                            <th scope="col" className="py-1 pl-3 font-normal">Calls</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {slots.map((slot) => (
+                            <tr key={slot.start} className="border-t border-line">
+                                <th scope="row" className="py-1 text-left font-normal">{slotLabel(slot.start, range, true)}</th>
+                                {PARTS.map((part) => <td key={part.key} className="py-1 pl-3">{exact(slot[part.key])}</td>)}
+                                <td className="py-1 pl-3">{exact(slot.calls)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    );
+}

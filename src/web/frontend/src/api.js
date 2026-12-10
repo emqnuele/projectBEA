@@ -112,6 +112,7 @@ export const api = {
     stageKey: () => request('/auth/stage-key'),
     rotateStageKey: () => request('/auth/stage-key', { method: 'POST' }),
     status: (signal) => request('/status', { signal }),
+    usage: (hours, signal) => request(`/usage?hours=${hours}`, { signal }),
     overview: (signal) => request('/overview', { signal }),
 
     config: () => request('/config'),
