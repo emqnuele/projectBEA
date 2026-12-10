@@ -40,6 +40,9 @@ class Tool:
     room: str = ""
     # puts down whatever her hands are on: what she asks for next starts at once
     frees_hands: bool = False
+    # for a tool whose answer is written by strangers or is huge (a web page): what
+    # the window keeps in its place once the turn is over
+    keep_as: str = ""
 
     def schema(self) -> Dict[str, Any]:
         return {

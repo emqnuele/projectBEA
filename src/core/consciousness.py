@@ -1614,7 +1614,7 @@ class Consciousness:
             # what she says is kept as her lines; everything else she does, as what it is.
             # a tool that does not exist is left out: kept, it would be called again
             self._note("did", {"tool": call.name, "arguments": call.arguments,
-                               "result": result})
+                               "result": tool.keep_as or result})
         failed = result.startswith(("ERROR", "FAILED"))
         if not failed and getattr(tool, "reaches", False) and call.name not in self._MIND_TOOLS:
             self._answered_by_skill(tool, call.arguments)
