@@ -53,6 +53,30 @@ GO_ON = ("The turn is still yours: do now what you said you would, answer what "
          "is still waiting — or, if that was all, end the turn by calling nothing.")
 SPOKEN_GO_ON = f"Spoken — they heard it; do not say it again. {GO_ON}"
 
+# enough of each dropped line to know which one it was
+UNSENT_CHARS = 160
+
+
+def unsent_note(p: Perception) -> str:
+    """What she never got to send because this message stopped her typing.
+
+    Her history records every line she asked for. When somebody writes while
+    she is still typing, the rest of the queue is dropped — and without this
+    she goes on referring to lines they never read.
+    """
+    unsent = (p.meta or {}).get("unsent") or []
+    if not unsent:
+        return ""
+    quoted = []
+    for line in unsent:
+        flat = " ".join(str(line).split())
+        if len(flat) > UNSENT_CHARS:
+            flat = flat[:UNSENT_CHARS - 1].rstrip() + "…"
+        quoted.append(f'"{flat}"')
+    return ("[YOU STOPPED TYPING] The next message arrived while you were still "
+            "typing, so you stopped. These lines of yours never went out: "
+            f"{' / '.join(quoted)}. They never read them: do not talk as if they had.")
+
 
 def _block(what: str, produce) -> str:
     """One part of the briefing, or nothing when building it went wrong.
@@ -1368,8 +1392,12 @@ class Consciousness:
             header = f"[PERCEPTIONS — answer where each arrived: {self._doors()}]"
         orientation = self._orientation(annotated)
         now = time.time()
-        lines = [f"({p.kind.value.upper()}) [{self._provenance(p)}] {p.render(now=now)}"
-                 for p, _ in annotated]
+        lines = []
+        for p, _ in annotated:
+            stopped = unsent_note(p)
+            if stopped:
+                lines.append(stopped)
+            lines.append(f"({p.kind.value.upper()}) [{self._provenance(p)}] {p.render(now=now)}")
         body = "\n".join(lines)
         if orientation:
             body = f"{orientation}\n{body}"
@@ -1817,10 +1845,18 @@ class Consciousness:
         if self.attention:
             self.attention.mark_spoke(key)
         self._log_outgoing(key, platform, str(channel), text, quoted)
+        backlog = getattr(skill, "backlog", None)
+        ahead = backlog(str(channel)) if callable(backlog) else 0
         task = self._in_background(self._deliver(skill, platform, str(channel), text,
                                                   quoted or None))
         self._deliveries.add(task)
         task.add_done_callback(self._deliveries.discard)
+        if ahead:
+            # she writes in seconds what takes half a minute to type: without
+            # this she adds "still waiting?" to lines they have not read yet
+            return (f"Sending ({messages} message(s)) — behind {ahead} line(s) of "
+                    "yours still being typed in this chat: they have not read "
+                    f"those yet. {GO_ON}")
         return f"Sending ({messages} message(s)). {GO_ON}"
 
     async def _deliver(self, skill, platform: str, channel: str, text: str,
@@ -1831,7 +1867,9 @@ class Consciousness:
         except Exception as e:
             sent = []
             logger.warning(f"send_message to {platform}:{channel} failed: {e}")
-        if sent:
+        # stopped because they wrote meanwhile: not lost, and she is told
+        # which lines in the frame of the message that stopped her
+        if sent or getattr(sent, "interrupted", False):
             return
         # she has been told it went; the only honest thing left is to say so
         # where somebody can see it
@@ -1886,6 +1924,11 @@ class Consciousness:
                     author = p.author.identity if p.author else ""
                     content = (f"({p.kind.value.upper()}) [{self._provenance(p)}] "
                                f"{p.render(now=now, kept=True)}")
+                    # kept next to the message that stopped her, so the window
+                    # does not go on claiming lines that never went out
+                    stopped = unsent_note(p)
+                    if stopped:
+                        content = f"{stopped}\n{content}"
                     self.sliding_window.append("user", content, key=key, author=author)
             for sent in self._sent:
                 key = f"{sent['platform']}:{sent['channel']}"

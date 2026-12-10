@@ -399,12 +399,14 @@ class VoiceSurface(PlatformSkill):
             # roster promote someone over time instead of never seeing them
             salience = (0.9 if is_dm else 0.8) * (1.0 if whitelisted else STRANGER_DAMPING)
 
+        stopped = self.interrupted_by(
+            channel_id, addressed=is_dm or mentions_self or reply_to_self)
         p = Perception(
             kind=PerceptionKind.CHAT,
             surface=self.name,
             content=f"[{author.display_name}] (discord {kind}, {route}): {text}",
             salience=salience,
-            meta={**(meta or {}), "user": author.display_name,
+            meta={**(meta or {}), **stopped, "user": author.display_name,
                   "user_id": author.native_id,
                   "channel_id": str(channel_id), "message_id": message_id,
                   "is_dm": is_dm, "mentions_self": mentions_self,

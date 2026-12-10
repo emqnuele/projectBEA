@@ -57,6 +57,13 @@ Replies go out through the humanizer — one line per message, with a typing pau
 between them, quoting the message they answer when several people are talking. A
 message that replies to another reaches her with what it quoted. She may answer with a reaction instead, unless `reactions` is off.
 
+Typing takes longer than thinking, so her lines can still be on their way when
+somebody answers. A message meant for her (a DM, a mention, a reply to her)
+stops her: whatever she had not sent yet in that chat is dropped, and she is
+told in the same turn which lines never went out. Lines from the room talking
+among itself in a group do not stop her. When she writes while earlier lines
+are still being typed, `send_message` tells her how many are ahead.
+
 ---
 
 ## Tools
