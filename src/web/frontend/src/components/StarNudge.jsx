@@ -2,8 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Star } from 'lucide-react';
 import { LINKS } from '../lib/links';
-import { Glass } from './glass/Glass';
+import { Glass, MotionGlass } from './glass/Glass';
 import { Button } from './ui/controls';
+import { SURFACE } from '../lib/springs';
 
 const KEY = {
     visits: 'bea.star.visits',
@@ -67,11 +68,11 @@ export function StarNudge() {
 
     return (
         <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6, type: 'spring', stiffness: 380, damping: 34 }}
+            initial={{ y: 10 }}
+            animate={{ y: 0 }}
+            transition={{ ...SURFACE, delay: 0.6 }}
         >
-            <Glass quiet className="mt-2.5 flex flex-wrap items-center justify-between gap-3 rounded-b3 p-4">
+            <MotionGlass quiet initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ ...SURFACE, delay: 0.6 }} className="mt-2.5 flex flex-wrap items-center justify-between gap-3 rounded-b3 p-4">
                 <div className="flex min-w-0 items-center gap-3">
                     <span
                         className="grid h-9 w-9 shrink-0 place-items-center rounded-b2"
@@ -104,7 +105,7 @@ export function StarNudge() {
                         <Star size={13} /> Star on GitHub
                     </a>
                 </div>
-            </Glass>
+            </MotionGlass>
         </motion.div>
     );
 }

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDownToLine, RotateCw, X } from 'lucide-react';
 import { useUpdate } from '../../state/UpdateProvider';
+import { SETTLE } from '../../lib/springs';
 
 /**
  * The one piece of update chrome that follows you around.
@@ -33,7 +34,7 @@ export function UpdatePill() {
                 initial={{ opacity: 0, scale: 0.94 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.94 }}
-                transition={{ type: 'spring', stiffness: 520, damping: 34 }}
+                transition={SETTLE}
                 className="flex items-center"
             >
                 <button

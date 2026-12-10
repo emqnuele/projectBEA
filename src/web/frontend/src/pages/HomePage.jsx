@@ -16,7 +16,7 @@ import { AttentionFlux } from '../components/AttentionFlux';
 import { DreamBanner } from '../components/dreams/DreamBanner';
 import { DreamSteps } from '../components/dreams/DreamSteps';
 import { StarNudge } from '../components/StarNudge';
-import { Glass } from '../components/glass/Glass';
+import { Glass, MotionGlass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
 import { Badge, EmptyState, Skeleton } from '../components/ui/feedback';
 import { useDream, useLatestDream } from '../hooks/useDreams';
@@ -394,8 +394,12 @@ function HeroBody() {
 // the grid starts the tiles one after another instead of all at once
 const TILES = { show: { transition: { staggerChildren: 0.045 } } };
 const TILE = {
-    hidden: { opacity: 0, y: 10 },
-    show: { opacity: 1, y: 0, transition: { duration: 0.34, ease: [0.16, 1, 0.3, 1] } },
+    hidden: { y: 10 },
+    show: { y: 0, transition: { duration: 0.34, ease: [0.16, 1, 0.3, 1] } },
+};
+const TILE_FADE = {
+    hidden: { opacity: 0 },
+    show: { opacity: 1, transition: { duration: 0.34, ease: [0.16, 1, 0.3, 1] } },
 };
 
 function Tile({ title, hint, to, icon: Icon, children, className, bodyClassName }) {
@@ -418,8 +422,12 @@ function Tile({ title, hint, to, icon: Icon, children, className, bodyClassName 
     );
 
     return (
+        // The wrapper slides, the pane fades itself: fading the wrapper would hide
+        // the pane's frost until the fade was over, and moving the pane would
+        // fight its own hover lift.
         <motion.div variants={TILE} className={className}>
-            <Glass
+            <MotionGlass
+                variants={TILE_FADE}
                 quiet
                 className={cn(
                     'group flex h-full flex-col',
@@ -429,7 +437,7 @@ function Tile({ title, hint, to, icon: Icon, children, className, bodyClassName 
                 {to
                     ? <Link to={to} className="flex h-full flex-col rounded-[inherit] p-4">{body}</Link>
                     : <div className="flex h-full flex-col p-4">{body}</div>}
-            </Glass>
+            </MotionGlass>
         </motion.div>
     );
 }

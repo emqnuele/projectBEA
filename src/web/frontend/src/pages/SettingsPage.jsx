@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import {
     ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, CornerDownLeft, RotateCcw, Save, Search, X,
 } from 'lucide-react';
@@ -11,13 +11,14 @@ import { docsPage, LINKS } from '../lib/links';
 import { neighbours, searchSettings } from '../lib/wayfinding';
 import { useToast } from '../state/ToastProvider';
 import { useBrain } from '../state/BrainProvider';
-import { Glass } from '../components/glass/Glass';
+import { Glass, MotionGlass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
 import { Skeleton } from '../components/ui/feedback';
 import { Select } from '../components/ui/fields';
 import { SECTIONS } from './settings/sections';
 import { AccessSection } from './settings/AccessSection';
 import { AppearanceSection } from './settings/AppearanceSection';
+import { SURFACE } from '../lib/springs';
 
 /**
  * One page, one config object, one save.
@@ -251,14 +252,15 @@ export default function SettingsPage() {
 
             <AnimatePresence>
                 {dirty && (
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 20 }}
-                        transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-                        className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4"
-                    >
-                        <Glass className="pointer-events-auto flex items-center gap-3 rounded-full py-2 pl-5 pr-2">
+                    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
+                        <MotionGlass
+                            material="thick"
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: 20 }}
+                            transition={SURFACE}
+                            className="pointer-events-auto flex items-center gap-3 rounded-full py-2 pl-5 pr-2"
+                        >
                             <span className="text-[13px] text-dim">Unsaved changes</span>
                             <Button variant="ghost" size="sm" onClick={discard}>
                                 <RotateCcw size={13} /> Discard
@@ -266,8 +268,8 @@ export default function SettingsPage() {
                             <Button variant="primary" size="sm" onClick={save} loading={saving}>
                                 <Save size={13} /> Save
                             </Button>
-                        </Glass>
-                    </motion.div>
+                        </MotionGlass>
+                    </div>
                 )}
             </AnimatePresence>
         </div>

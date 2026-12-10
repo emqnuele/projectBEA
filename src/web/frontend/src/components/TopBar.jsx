@@ -79,7 +79,7 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                     </span>
                     <span className="hidden min-w-0 sm:block">
                         <span className="block font-display text-[12px] font-semibold leading-none text-text">{presence.label}</span>
-                        <span className="mt-0.5 hidden truncate text-[10px] leading-none text-faint xl:block">{presence.detail}</span>
+                        <span className="mt-0.5 hidden truncate text-[10px] leading-[1.25] text-faint xl:block">{presence.detail}</span>
                     </span>
                 </span>
 

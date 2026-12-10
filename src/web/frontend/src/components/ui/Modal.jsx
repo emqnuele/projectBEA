@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useId, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/cn';
+import { SURFACE, riseFrom } from '../../lib/springs';
 
 const FOCUSABLE =
     'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -42,9 +43,13 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         const overflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
 
+        // Land where typing goes, or on the dialog itself. Landing on the first
+        // button put a focus ring on the close cross of every dialog opened
+        // from the keyboard, which is the one control nobody came for.
         const timer = setTimeout(() => {
-            const nodes = panelRef.current?.querySelectorAll(FOCUSABLE);
-            (nodes?.[0] || panelRef.current)?.focus();
+            const panel = panelRef.current;
+            const target = panel?.querySelector('[data-autofocus], input:not([disabled]), textarea:not([disabled])');
+            (target || panel)?.focus();
         }, 40);
 
         return () => {
@@ -64,17 +69,18 @@ export function Modal({ open, onClose, title, description, children, footer, siz
     return (
         <AnimatePresence>
             {open && (
-                <motion.div
-                    className="fixed inset-0 z-[150] grid place-items-center p-4"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                >
-                    <div
+                // Only the scrim and the panel fade, each on itself. Fading this
+                // wrapper would make it the panel's backdrop root, and the glass
+                // would have nothing to frost until the fade had finished.
+                <div key="modal" className="fixed inset-0 z-[150] grid place-items-center p-4">
+                    <motion.div
                         className="absolute inset-0 bg-black/50 backdrop-blur-[3px]"
                         onClick={onClose}
                         aria-hidden="true"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.18 }}
                     />
                     <motion.div
                         ref={panelRef}
@@ -84,17 +90,15 @@ export function Modal({ open, onClose, title, description, children, footer, siz
                         tabIndex={-1}
                         data-focus-ring="off"
                         onKeyDown={handleKeyDown}
-                        initial={{ opacity: 0, y: 14, scale: 0.98 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 8, scale: 0.985 }}
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        {...riseFrom(14, 0.98)}
+                        transition={SURFACE}
                         className={cn(
-                            'glass relative flex w-full flex-col overflow-hidden rounded-b4 outline-none',
+                            'glass glass-thick relative flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-b4 outline-none',
                             width,
                         )}
                     >
                         <span className="glass-sheen" aria-hidden="true" />
-                        {(title || onClose) && (
+                        {title && (
                             <header className="flex items-start gap-4 border-b border-line px-5 py-4">
                                 <div className="min-w-0 flex-1">
                                     {title && (
@@ -122,7 +126,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
                             </footer>
                         )}
                     </motion.div>
-                </motion.div>
+                </div>
             )}
         </AnimatePresence>
     );

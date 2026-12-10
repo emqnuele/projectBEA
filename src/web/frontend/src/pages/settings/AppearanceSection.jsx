@@ -24,7 +24,7 @@ const CONTROLS = [
     },
     {
         key: 'splay', label: 'Splay', min: 0, max: 0.95, step: 0.01,
-        help: 'How far in from the edge the warp reaches. Lower warps the whole pane.',
+        help: 'How far in from the edge the bend reaches. Lower curls more of the pane.',
         format: (v) => `${Math.round(v * 100)}%`,
     },
     {
