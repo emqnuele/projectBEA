@@ -418,7 +418,7 @@ class WebSkill(Skill):
                 + (f"\n\nLINKS:\n{links}" if links else ""))
         try:
             llm = model_for(BACKGROUND)
-            with spending_on("web"):
+            with spending_on("web", page.url):
                 reply = await aio.wait_for(llm.complete([
                     {"role": "system", "content": DIGEST_SYSTEM.format(limit=self.max_chars)},
                     {"role": "user", "content": user},

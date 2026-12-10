@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    RANGES, ceiling, groupBy, purposeLabel, rangeOf, slotStarts, slotsOf, totalOf, within,
+    RANGES, ceiling, contentsOf, didLabel, groupBy, purposeLabel, rangeOf, slotStarts, slotsOf, totalOf, within,
 } from '../src/lib/usage.js';
 
 const NOW = new Date(2026, 2, 15, 14, 20).getTime() / 1000;
@@ -62,6 +62,20 @@ test('the biggest spender comes first', () => {
 
 test('the axis ends on a round number above the tallest bar', () => {
     assert.deepEqual([0, 7, 180, 2500, 41_000, 900_000].map(ceiling), [0, 10, 200, 4000, 50_000, 1_000_000]);
+});
+
+test('what filled the prompts adds up to all that was read', () => {
+    const contents = contentsOf([
+        row(0, { prompt_tokens: 100, instructions_tokens: 20, tools_tokens: 10, briefing_tokens: 0 }),
+        row(0, { prompt_tokens: 50, instructions_tokens: 5, tools_tokens: 5, briefing_tokens: 0 }),
+    ]);
+    assert.deepEqual(contents.map((part) => part.total), [110, 25, 15]);
+    assert.equal(contents[0].name, 'The conversation so far');
+});
+
+test('what she did reads as a phrase, with repeats counted', () => {
+    assert.equal(didLabel(['web_search', 'web_search', 'send_message']), 'web search (2 times), wrote a message');
+    assert.equal(didLabel([]), '');
 });
 
 test('a purpose this page has never heard of still has a name', () => {

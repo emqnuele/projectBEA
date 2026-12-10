@@ -26,6 +26,39 @@ const PURPOSES = {
 
 export const purposeLabel = (purpose) => PURPOSES[purpose] || purpose;
 
+/** What filled the prompts, the biggest first. The engine estimates all but the total. */
+export const CONTENTS = [
+    { key: 'instructions_tokens', name: 'Who she is and how she works' },
+    { key: 'tools_tokens', name: 'The things she can do' },
+    { key: 'briefing_tokens', name: 'Memories and what is going on' },
+];
+
+export function contentsOf(rows) {
+    const sum = (key) => rows.reduce((total, row) => total + (row[key] || 0), 0);
+    const known = CONTENTS.map(({ key, name }) => ({ name, total: sum(key) }));
+    const rest = sum('prompt_tokens') - known.reduce((total, part) => total + part.total, 0);
+    return [...known, { name: 'The conversation so far', total: Math.max(0, rest) }]
+        .filter((part) => part.total > 0)
+        .sort((a, b) => b.total - a.total);
+}
+
+const TOOLS = {
+    speak: 'spoke',
+    send_message: 'wrote a message',
+    react: 'reacted',
+    stay_silent: 'stayed silent',
+};
+
+/** The tools of a job as one phrase: "wrote a message, web search (3 times)". */
+export function didLabel(names) {
+    const counts = new Map();
+    for (const name of names) counts.set(name, (counts.get(name) || 0) + 1);
+    return [...counts].map(([name, times]) => {
+        const label = TOOLS[name] || name.replaceAll('_', ' ');
+        return times > 1 ? `${label} (${times} times)` : label;
+    }).join(', ');
+}
+
 export const rangeOf = (value) => RANGES.find((range) => range.value === value) || RANGES[0];
 
 const HOUR = 3600;

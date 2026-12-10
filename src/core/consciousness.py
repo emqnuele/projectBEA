@@ -27,7 +27,7 @@ from src.core.mind.tools import MindTools
 from src.core.mind.turnlog import TurnLog, turn_record
 from src.core.perception.types import Perception, PerceptionKind
 from src.core.skills.voice.latency import CONTEXT, GATHER
-from src.core.usage import spending_on
+from src.core.usage import Job, job_for, spending_on
 from src.utils import aio
 from src.utils.logger import get_logger
 from src.utils.prompts import compose
@@ -167,7 +167,7 @@ class Consciousness:
         # the calls of this step that only set something going in the background
         self._backgrounded: set = set()
         # what the turn in flight is about, for the token count
-        self._purpose = "other"
+        self._job = Job()
         # this turn has already been given its one extra step by a skill
         self._pushed = False
         # a line already on its way out while the tool call that asked for it is
@@ -527,7 +527,7 @@ class Consciousness:
         try:
             annotated = self._annotate(batch)
             # the perception that pulled hardest is what the turn is spent on
-            self._purpose = purpose_of(annotated[0][0]) if annotated else "other"
+            self._job = self._job_of([p for p, _ in annotated])
             t_ctx = time.perf_counter()
             system = self._system_message()
             # replayed as plain text, her past lines taught her to answer in it
@@ -634,6 +634,15 @@ class Consciousness:
         self._schedule_handoff()
 
     @staticmethod
+    def _job_of(batch: List[Perception]) -> Job:
+        """What this turn is spent on, and on whose words."""
+        if not batch:
+            return Job()
+        about = batch[0].kept if batch[0].is_memorable else ""
+        more = f" (+{len(batch) - 1})" if about and len(batch) > 1 else ""
+        return job_for(purpose_of(batch[0]), about + more)
+
+    @staticmethod
     def _from_the_call(batch: List[Perception]) -> bool:
         """Whether somebody in the voice call is waiting on this turn."""
         return any(p.kind == PerceptionKind.VOICE and p.surface == "voice:discord"
@@ -644,7 +653,7 @@ class Consciousness:
         self._steps_taken += 1
         self._backgrounded = set()
         t_llm = time.perf_counter()
-        with spending_on(self._purpose):
+        with spending_on(self._job):
             assistant = await self._think(context)
         if label:
             tools = (" (tools: " + ", ".join(c.name for c in assistant.tool_calls) + ")"

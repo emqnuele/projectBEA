@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Coins, X } from 'lucide-react';
+import { ChevronRight, Coins, X } from 'lucide-react';
 import { api } from '../api';
 import { cn } from '../lib/cn';
 import { compact } from '../lib/format';
 import {
-    RANGES, ceiling, groupBy, purposeLabel, rangeOf, slotLabel, slotsOf, totalOf, within,
+    RANGES, ceiling, contentsOf, didLabel, groupBy, purposeLabel, rangeOf, slotLabel, slotStarts,
+    slotsOf, totalOf, within,
 } from '../lib/usage';
 import { Glass } from '../components/glass/Glass';
 import { Button, Segmented } from '../components/ui/controls';
@@ -54,6 +55,7 @@ export default function UsagePage() {
     const slots = useMemo(
         () => (answer ? slotsOf(shown, range, answer.now) : []), [shown, range, answer]);
     const models = useMemo(() => groupBy(shown, 'model'), [shown]);
+    const contents = useMemo(() => contentsOf(shown), [shown]);
     const total = useMemo(() => totalOf(shown), [shown]);
 
     return (
@@ -113,9 +115,20 @@ export default function UsagePage() {
                         />
                     </Glass>
 
-                    <Glass quiet className="rounded-b3 p-4 xl:col-span-4">
-                        <h2 className="mb-3 font-display text-[13px] font-semibold text-text">Which model</h2>
-                        <Ranking groups={models} label={(name) => name || 'Unknown model'} />
+                    <div className="grid content-start gap-2.5 xl:col-span-4">
+                        <Glass quiet className="rounded-b3 p-4">
+                            <h2 className="font-display text-[13px] font-semibold text-text">What she reads each time</h2>
+                            <p className="mb-3 text-[11px] text-faint">How the tokens she reads split up, estimated</p>
+                            <Ranking groups={contents} />
+                        </Glass>
+                        <Glass quiet className="rounded-b3 p-4">
+                            <h2 className="mb-3 font-display text-[13px] font-semibold text-text">Which model</h2>
+                            <Ranking groups={models} label={(name) => name || 'Unknown model'} />
+                        </Glass>
+                    </div>
+
+                    <Glass quiet className="rounded-b3 p-4 xl:col-span-12">
+                        <Jobs since={slotStarts(range, answer.now)[0]} purpose={purpose} asOf={answer.now} />
                     </Glass>
                 </div>
             )}
@@ -252,7 +265,89 @@ function Tooltip({ slot, range, at }) {
     );
 }
 
-function Ranking({ groups, label, selected, onSelect }) {
+const ORDERS = [
+    { value: 'cost', label: 'Most expensive' },
+    { value: 'latest', label: 'Latest' },
+];
+
+// `asOf` only says when to ask again: it moves each time the page refreshes
+function Jobs({ since, purpose, asOf }) {
+    const [order, setOrder] = useState('cost');
+    const [jobs, setJobs] = useState(null);
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        const gone = new AbortController();
+        api.usageJobs({ since, purpose, order }, gone.signal)
+            .then((data) => { setJobs(data.jobs); setError(''); })
+            .catch((e) => { if (e.name !== 'AbortError') setError(e.message); });
+        return () => gone.abort();
+    }, [since, purpose, order, asOf]);
+
+    return (
+        <>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+                <div>
+                    <h2 className="font-display text-[13px] font-semibold text-text">One by one</h2>
+                    <p className="text-[11px] text-faint">Open one to see what it was made of</p>
+                </div>
+                <Segmented size="sm" value={order} onChange={setOrder} options={ORDERS} />
+            </div>
+            {error && <p className="text-[11px] text-faint" role="status">Could not read the list: {error}</p>}
+            {!jobs && !error && <Skeleton className="h-40" />}
+            {jobs?.length === 0 && <p className="text-[13px] text-dim">Nothing to list in this time.</p>}
+            <ul className="divide-y divide-line">
+                {jobs?.map((job) => <li key={job.id}><JobRow job={job} /></li>)}
+            </ul>
+        </>
+    );
+}
+
+function JobRow({ job }) {
+    const when = new Date(job.at * 1000).toLocaleString([], {
+        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+    });
+    const did = didLabel(job.did);
+    const total = job.prompt_tokens + job.completion_tokens;
+    const split = [
+        ...contentsOf([job]).map((part) => ({ ...part, name: `Read: ${part.name.toLowerCase()}` })),
+        { name: 'Written', total: job.completion_tokens },
+    ];
+    return (
+        <details className="group">
+            <summary className="flex cursor-pointer list-none items-center gap-3 rounded-b1 px-2 py-2 transition-colors hover:bg-fill-2 [&::-webkit-details-marker]:hidden">
+                <ChevronRight size={13} className="shrink-0 text-faint transition-transform group-open:rotate-90" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] text-text">{job.about || purposeLabel(job.purpose)}</span>
+                    <span className="block truncate text-[11px] text-faint">
+                        {job.about ? `${purposeLabel(job.purpose)}, ${when}` : when}
+                    </span>
+                </span>
+                <span className="tnum shrink-0 font-mono text-[11px] text-dim" title={`${exact(total)} tokens`}>
+                    {compact(total)}
+                </span>
+            </summary>
+            <div className="pb-3 pl-9 pr-2">
+                {job.about && <p className="mb-2 break-words text-[12px] text-dim">{job.about}</p>}
+                <dl className="max-w-lg space-y-0.5 text-[11px]">
+                    {split.map((part) => (
+                        <div key={part.name} className="flex gap-3">
+                            <dt className="text-dim">{part.name}</dt>
+                            <dd className="tnum ml-auto font-mono text-text">{exact(part.total)}</dd>
+                        </div>
+                    ))}
+                </dl>
+                <p className="mt-2 text-[11px] text-faint">
+                    {exact(job.calls)} {job.calls === 1 ? 'call' : 'calls'} to {job.model || 'an unknown model'}
+                    {job.cached_tokens > 0 && `, ${exact(job.cached_tokens)} tokens read from the cache`}
+                    {did && `. What she did: ${did}`}
+                </p>
+            </div>
+        </details>
+    );
+}
+
+function Ranking({ groups, label = (name) => name, selected, onSelect }) {
     const most = Math.max(1, ...groups.map((group) => group.total));
     const all = groups.reduce((sum, group) => sum + group.total, 0);
     return (

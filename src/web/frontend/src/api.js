@@ -113,6 +113,8 @@ export const api = {
     rotateStageKey: () => request('/auth/stage-key', { method: 'POST' }),
     status: (signal) => request('/status', { signal }),
     usage: (hours, signal) => request(`/usage?hours=${hours}`, { signal }),
+    usageJobs: ({ since, purpose, order }, signal) => request(
+        `/usage/jobs?${new URLSearchParams({ since, purpose: purpose || '', order })}`, { signal }),
     overview: (signal) => request('/overview', { signal }),
 
     config: () => request('/config'),

@@ -159,7 +159,7 @@ src/web/frontend/
 | `/dashboard/conversations/:sessionId` | A saved conversation, read-only, with a button to continue it |
 | `/dashboard/plan` | Today's orders and objectives |
 | `/dashboard/activity` | Attention gate and the event stream |
-| `/dashboard/usage` | Tokens over 24 hours, 7 or 30 days, what they went on and which model |
+| `/dashboard/usage` | Tokens over 24 hours, 7 or 30 days, what they went on, what filled the prompts, and the dearest turns one by one |
 | `/dashboard/memory` | People, roster, diary, recall, her self-lore |
 | `/dashboard/skills` | Abilities on and off |
 | `/dashboard/maintenance` | The updater, and the `--doctor` checks |

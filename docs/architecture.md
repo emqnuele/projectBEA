@@ -293,7 +293,8 @@ Details that matter:
 - **Every call to a model is counted:** the LLM transport reports each answer's
   tokens to `src/core/usage.py`, under whatever the caller named with
   `spending_on("…")`. They add up by hour, purpose and model in `token_usage`,
-  which the Usage page reads.
+  which the Usage page reads. `token_jobs` holds the same tokens one turn or
+  errand at a time, with what set it off and the tools it used, for 32 days.
 
 ---
 
@@ -547,7 +548,7 @@ single transaction, and "who have I seen most" is a query rather than a scan.
 | Standing mood | `settings` (`affect.state`) | only past a threshold | every line she speaks |
 | Standing with a person | `people.warmth` | with their card | a strong reaction |
 | Sessions | `sessions` | never | the brain + the dreamer |
-| Token counts | `token_usage` | never | every call to a model |
+| Token counts | `token_usage`, `token_jobs` | never | every call to a model |
 
 Re-ranking is `similarity*0.7 + recency*0.3` with `1/(1+days*0.1)` decay. Every
 injection is explicitly capped so the prompt cannot bloat.

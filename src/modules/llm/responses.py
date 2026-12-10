@@ -102,12 +102,12 @@ class ResponsesClient(AsyncLLMClient):
     async def json_turn(self, messages: List[Dict[str, Any]]):
         try:
             reply = self._answer(await self._send(
-                self.build_body(messages, json_mode=True)))
+                self.build_body(messages, json_mode=True)), messages)
         except ProviderError as e:
             if "text.format" not in str(e).lower() and "json" not in str(e).lower():
                 raise
             logger.info(f"{self.model_name} refused json mode; retrying with a plain prompt.")
-            reply = self._answer(await self._send(self.build_body(messages)))
+            reply = self._answer(await self._send(self.build_body(messages)), messages)
         _, _, data = parse_llm_json(reply.content or "")
         return data
 
