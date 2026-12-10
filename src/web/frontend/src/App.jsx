@@ -7,6 +7,7 @@ const CompanionPage = lazy(() => import('./pages/CompanionPage'));
 const ConversationPage = lazy(() => import('./pages/ConversationPage'));
 const PlanPage = lazy(() => import('./pages/PlanPage'));
 const ActivityPage = lazy(() => import('./pages/ActivityPage'));
+const UsagePage = lazy(() => import('./pages/UsagePage'));
 const MemoryPage = lazy(() => import('./pages/MemoryPage'));
 const SkillsPage = lazy(() => import('./pages/SkillsPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
@@ -24,6 +25,7 @@ export default function App() {
                 <Route path="chat" element={<Navigate to="/dashboard/companion" replace />} />
                 <Route path="plan" element={<PlanPage />} />
                 <Route path="activity" element={<ActivityPage />} />
+                <Route path="usage" element={<UsagePage />} />
                 <Route path="memory" element={<MemoryPage />} />
                 <Route path="skills" element={<SkillsPage />} />
                 <Route path="maintenance" element={<MaintenancePage />} />

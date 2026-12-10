@@ -3,6 +3,7 @@ const { Events } = require('discord.js');
 const { createErrorEmbed } = require('../utils/embed');
 const config = require('../config');
 const whitelist = require('../whitelist');
+const { readable, snippet } = require('../utils/quote');
 const { mayReach, normalizeMode, checkCommandAccess } = require('../access');
 
 // single messageCreate handler: routes `!commands` and forwards plain chat to
@@ -72,10 +73,15 @@ async function handleChat(client, message) {
     const isDM = !message.guild;
 
     let isReplyToBot = false;
+    let quotedAuthor = '';
+    let quotedText = '';
     if (message.reference && message.reference.messageId) {
         try {
             const replied = await message.channel.messages.fetch(message.reference.messageId);
             isReplyToBot = replied.author.id === client.user.id;
+            quotedAuthor = replied.member?.displayName
+                || replied.author.globalName || replied.author.username;
+            quotedText = snippet(readable(replied));
         } catch (e) {
             console.error('Failed to fetch replied message', e);
         }
@@ -84,9 +90,7 @@ async function handleChat(client, message) {
     // only react when addressed: a mention, a reply to Bea, or a DM
     if (!(isMentioned || isReplyToBot || isDM)) return;
 
-    const cleanContent = message.content
-        .replace(new RegExp(`<@!?${client.user.id}>`, 'g'), '')
-        .trim();
+    const cleanContent = readable(message, client.user.id);
     if (!cleanContent) return;
 
     const displayName = message.member
@@ -104,6 +108,10 @@ async function handleChat(client, message) {
             messageId: message.id,
             isDm: isDM,
             whitelisted,
+            mentioned: isMentioned,
+            replyToBot: isReplyToBot,
+            quotedAuthor,
+            quotedText,
         });
     } catch (error) {
         console.error('Error talking to Brain:', error.message);

@@ -104,7 +104,8 @@ src/web/frontend/
     │   ├── cn.js               class joiner + the event-colour map (FLUX)
     │   ├── format.js           relative time, compact numbers, durations
     │   ├── modelError.js       what a model failure means, and where to fix it
-    │   └── nav.js              navigation and the grouped settings sections
+    │   ├── nav.js              navigation and the grouped settings sections
+    │   └── usage.js            token rows folded into bars, totals and rankings
     ├── state/
     │   ├── AuthProvider.jsx    the gate: signed in, signing in, first run
     │   ├── BrainProvider.jsx   the single SSE + status/overview + controls
@@ -135,6 +136,7 @@ src/web/frontend/
     │   ├── ConversationPage.jsx a saved conversation, read-only
     │   ├── PlanPage.jsx
     │   ├── ActivityPage.jsx
+    │   ├── UsagePage.jsx       what she spends in tokens, and on what
     │   ├── MemoryPage.jsx
     │   ├── SkillsPage.jsx
     │   ├── MaintenancePage.jsx updates and the health checks
@@ -157,6 +159,7 @@ src/web/frontend/
 | `/dashboard/conversations/:sessionId` | A saved conversation, read-only, with a button to continue it |
 | `/dashboard/plan` | Today's orders and objectives |
 | `/dashboard/activity` | Attention gate and the event stream |
+| `/dashboard/usage` | Tokens over 24 hours, 7 or 30 days, what they went on, what filled the prompts, and the dearest turns one by one |
 | `/dashboard/memory` | People, roster, diary, recall, her self-lore |
 | `/dashboard/skills` | Abilities on and off |
 | `/dashboard/maintenance` | The updater, and the `--doctor` checks |

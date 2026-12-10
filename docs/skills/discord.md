@@ -121,7 +121,14 @@ a failure becomes a clean observation Bea can react to rather than an exception.
 Text written with any of these is delivered by the **humanizer**: one line per
 message, with a typing indicator and a delay proportional to length. The mind
 hands the answer over and carries on — the pauses are what make it read like
-somebody typing, and they are not the loop's to sit through.
+somebody typing, and they are not the loop's to sit through. Two answers for the
+same channel go out one after the other.
+
+**Whom she is answering.** With several people in a channel she quotes the
+message she is replying to and answers each person apart. The bot tells her when
+a message mentions her or replies to somebody, along with what was quoted, so
+"yes" under a question reads as the answer to it
+([how the reply is chosen](../architecture.md)).
 
 `discord_leave_voice` is in the schema only while `voice_channel` is set, and
 the prompt only offers it then. That is one set of facts, not two: the toolbox

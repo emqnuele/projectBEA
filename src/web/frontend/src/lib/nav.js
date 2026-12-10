@@ -1,5 +1,5 @@
 import {
-    Activity, Blocks, BrainCircuit, Gauge, ListChecks, MessageSquare, Users, Wrench,
+    Activity, Blocks, BrainCircuit, Coins, Gauge, ListChecks, MessageSquare, Users, Wrench,
 } from 'lucide-react';
 
 export const NAV = [
@@ -7,6 +7,7 @@ export const NAV = [
     { to: '/dashboard/companion', label: 'Companion', icon: MessageSquare, hint: 'See her, hear her, talk to her' },
     { to: '/dashboard/plan', label: 'Today', icon: ListChecks, hint: "The stream's objectives" },
     { to: '/dashboard/activity', label: 'Activity', icon: Activity, hint: 'What she is perceiving and doing' },
+    { to: '/dashboard/usage', label: 'Usage', icon: Coins, hint: 'What she spends in tokens, and on what' },
     { to: '/dashboard/memory', label: 'Memory', icon: Users, hint: 'Who she knows and what she remembers' },
     { to: '/dashboard/skills', label: 'Abilities', icon: Blocks, hint: 'What she is able to do' },
     { to: '/dashboard/maintenance', label: 'Maintenance', icon: Wrench, hint: 'Updates, and whether anything is broken' },

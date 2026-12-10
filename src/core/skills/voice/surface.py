@@ -365,9 +365,12 @@ class VoiceSurface(PlatformSkill):
         """
         whitelisted = bool((meta or {}).get("whitelisted", True))
         kind = "dm" if is_dm else "text"
+        quoted = (meta or {}).get("quoted", "")
         route = f"channel_id={channel_id}"
         if message_id:
             route += f", message_id={message_id}"
+        if quoted:
+            route += f", {quoted}"
 
         if salience is None:
             # a stranger is heard, just not loudly: she notices them without
@@ -412,7 +415,10 @@ class VoiceSurface(PlatformSkill):
                 "be rude not to.\n"
                 if self.voice_channel else ""
             )
-            + "- When you write, every LINE becomes a separate message with a typing pause "
+            + "- Several people talk in one channel: answer each of them with their own "
+            "message, replying to the id of the one you are answering, "
+            "so everybody sees who you are talking to.\n"
+            "- When you write, every LINE becomes a separate message with a typing pause "
             "in between. Two short lines beat one paragraph."
         )
 

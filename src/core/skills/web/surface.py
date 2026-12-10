@@ -32,6 +32,7 @@ from src.core.skills.web.fetch import Fetcher, FetchError, Page
 from src.core.skills.web.passages import pick
 from src.core.skills.web.search import Result, Searcher, SearchError, SearchSettings
 from src.core.timeline import relative
+from src.core.usage import spending_on
 from src.utils import aio
 from src.utils.logger import get_logger
 
@@ -417,10 +418,11 @@ class WebSkill(Skill):
                 + (f"\n\nLINKS:\n{links}" if links else ""))
         try:
             llm = model_for(BACKGROUND)
-            reply = await aio.wait_for(llm.complete([
-                {"role": "system", "content": DIGEST_SYSTEM.format(limit=self.max_chars)},
-                {"role": "user", "content": user},
-            ]), timeout=DIGEST_TIMEOUT)
+            with spending_on("web", page.url):
+                reply = await aio.wait_for(llm.complete([
+                    {"role": "system", "content": DIGEST_SYSTEM.format(limit=self.max_chars)},
+                    {"role": "user", "content": user},
+                ]), timeout=DIGEST_TIMEOUT)
         except Exception as e:
             logger.warning(f"Could not digest {page.url}: {e}; picking the paragraphs instead.")
             return None

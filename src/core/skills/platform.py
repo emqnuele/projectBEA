@@ -8,6 +8,7 @@ A subclass owes three things: `platform`, a way to build an `Author`, and a way
 to send text.
 """
 
+import asyncio
 from typing import Any, Dict, List, Optional
 
 from src.core.expression.humanizer import TextHumanizer
@@ -16,6 +17,20 @@ from src.core.skills.base import Skill
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.skills.platform")
+
+# enough of a quoted message to know which one it was
+QUOTE_CHARS = 160
+
+
+def quote_note(name: str, text: str, *, hers: bool = False) -> str:
+    """What somebody is replying to, as a note in front of their own words."""
+    flat = " ".join((text or "").split())
+    if len(flat) > QUOTE_CHARS:
+        flat = flat[:QUOTE_CHARS - 1].rstrip() + "…"
+    who = "you" if hers else " ".join((name or "").split())
+    if not who:
+        return ""
+    return f'replying to {who}: "{flat}"' if flat else f"replying to {who}"
 
 
 class PlatformSkill(Skill):
@@ -36,6 +51,8 @@ class PlatformSkill(Skill):
 
     def initialize(self) -> None:
         self.humanizer = TextHumanizer(hard_limit=self.message_limit)
+        # one answer at a time per channel: two typed out at once arrive shuffled together
+        self._lanes: Dict[str, asyncio.Lock] = {}
 
     # --- identity -----------------------------------------------------------
 
@@ -119,7 +136,10 @@ class PlatformSkill(Skill):
 
     async def deliver(self, channel_id: str, text: str,
                       reply_to: Optional[str] = None) -> List[str]:
-        """Writes line by line, with typing in between. Returns what went out."""
+        """Writes line by line, with typing in between. Returns what went out.
+
+        A second answer for the same channel waits for the first to finish.
+        """
         first = {"done": False}
 
         async def send(chunk: str) -> None:
@@ -131,7 +151,8 @@ class PlatformSkill(Skill):
         async def typing() -> None:
             await self.send_typing(channel_id)
 
-        return await self.humanizer.deliver(text, send_text=send, send_typing=typing)
+        async with self._lanes.setdefault(str(channel_id), asyncio.Lock()):
+            return await self.humanizer.deliver(text, send_text=send, send_typing=typing)
 
     async def react(self, channel_id: str, message_id: str, emoji: str) -> bool:
         return False

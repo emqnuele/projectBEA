@@ -54,7 +54,8 @@ land in the same batch. Bea answers one turn at a time, several chats in
 parallel.
 
 Replies go out through the humanizer — one line per message, with a typing pause
-between them. She may answer with a reaction instead, unless `reactions` is off.
+between them, quoting the message they answer when several people are talking. A
+message that replies to another reaches her with what it quoted. She may answer with a reaction instead, unless `reactions` is off.
 
 ---
 

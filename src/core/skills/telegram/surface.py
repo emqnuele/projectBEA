@@ -15,7 +15,7 @@ from typing import Any, List, Optional
 
 from src.core.perception.types import Author
 from src.core.persona import persona_of
-from src.core.skills.platform import PlatformSkill
+from src.core.skills.platform import PlatformSkill, quote_note
 from src.core.skills.telegram.handlers import (
     describe_message,
     display_name,
@@ -184,6 +184,12 @@ class TelegramSkill(PlatformSkill):
                 trigger_words=self._trigger_words(),
             )
 
+            to_her = bool(bot_id is not None and reply_user_id == bot_id)
+            if reply is not None:
+                note = quote_note(display_name(getattr(reply, "from_user", None)),
+                                  describe_message(reply), hers=to_her)
+                text = f"({note}) {text}" if note else text
+
             self.perceive_text(
                 text,
                 author=self._author(user),
@@ -191,7 +197,7 @@ class TelegramSkill(PlatformSkill):
                 message_id=message.message_id,
                 is_dm=private,
                 mentions_self=called,
-                reply_to_self=bool(bot_id is not None and reply_user_id == bot_id),
+                reply_to_self=to_her,
                 # a DM pulls like a DM; a group line pulls what the owner chose
                 salience=0.9 if private else self._group_salience,
                 meta={"chat_title": getattr(message.chat, "title", "") or "",
@@ -242,7 +248,9 @@ class TelegramSkill(PlatformSkill):
         try:
             await self.app.bot.send_message(
                 chat_id=int(channel_id), text=text,
-                reply_to_message_id=int(reply_to) if reply_to else None,
+                # an id that is not one, or a message since deleted, must not lose the answer
+                reply_to_message_id=int(reply_to) if reply_to and reply_to.isdecimal() else None,
+                allow_sending_without_reply=True,
             )
             return True
         except Exception as e:

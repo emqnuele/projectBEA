@@ -188,7 +188,7 @@ export default function HomePage() {
                 </Tile>
 
                 {/* --- what the turns cost --- */}
-                <Tile className="md:col-span-3 xl:col-span-3" title="Spend" icon={Coins}>
+                <Tile className="md:col-span-3 xl:col-span-3" title="Spend" hint="Since she started" to="/dashboard/usage" icon={Coins}>
                     <p className="font-display text-3xl font-bold leading-none text-text">
                         <CountUp value={lastCost?.metadata?.session_tokens ?? 0} format={compact} />
                         <span className="ml-1.5 font-sans text-xs font-medium text-faint">tokens</span>

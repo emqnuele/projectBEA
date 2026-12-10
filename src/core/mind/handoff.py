@@ -14,6 +14,7 @@ import time
 from typing import Any
 
 from src.core.language import write_in
+from src.core.usage import spending_on
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.mind.handoff")
@@ -122,10 +123,11 @@ class HandoffWorker:
             before = ctx.total_tokens
             logger.info(f"Handoff started: window at {before:,} tokens, summarizing "
                         f"{sum(e.tokens for e in cold):,} older tokens.")
-            reply = await self._llm.complete([
-                {"role": "system", "content": f"{HANDOFF_SYSTEM} {write_in(self.language)}"},
-                {"role": "user", "content": build_handoff_payload(cold_text, self.last_prose)},
-            ], tools=None)
+            with spending_on("handoff"):
+                reply = await self._llm.complete([
+                    {"role": "system", "content": f"{HANDOFF_SYSTEM} {write_in(self.language)}"},
+                    {"role": "user", "content": build_handoff_payload(cold_text, self.last_prose)},
+                ], tools=None)
             prose = normalize_handoff(getattr(reply, "content", ""))
             if not prose:
                 logger.warning("Handoff got an empty recap, keeping the old window.")

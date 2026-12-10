@@ -407,12 +407,18 @@ Bea answers on her own, through `send_message(platform="discord", …)` or
   "channelId": "123456789",
   "userId": "4711",
   "messageId": "987654321",
-  "isDm": false
+  "isDm": false,
+  "mentioned": false,
+  "replyToBot": true,
+  "quotedAuthor": "Bea",
+  "quotedText": "what are you all playing?"
 }
 ```
 
 `userId` is the stable identity behind the roster and the person cards;
 `messageId` is what lets her reply to or react to that exact message.
+`mentioned` and `replyToBot` say it was meant for her, and the two `quoted`
+fields carry the message it replies to, which she reads in front of it.
 
 > **Validation:** `username` at least 1 character, `message` 1–4000 and not
 > whitespace-only. `422` on failure.
@@ -784,6 +790,42 @@ starts. `max_tokens` is the ceiling from Settings (default 150000, up to
 500000); the trigger, target and hot figures follow it unless pinned.
 
 ---
+
+### What she spends
+
+#### `GET /usage?hours=24`
+Tokens spent in the last `hours` (1 to 768), one row per hour, purpose and
+model. `hour` is when it began, in unix seconds, and hours with no calls have no
+row. Days are left to the caller, which knows the timezone.
+
+```json
+{
+  "now": 1767225600.0,
+  "rows": [
+    {
+      "hour": 1767222000, "purpose": "discord", "model": "some/model", "calls": 12,
+      "prompt_tokens": 84000, "cached_tokens": 71000,
+      "completion_tokens": 900, "reasoning_tokens": 0,
+      "instructions_tokens": 9000, "tools_tokens": 14000, "briefing_tokens": 3000
+    }
+  ]
+}
+```
+
+`purpose` is one of `call`, `dashboard`, `discord`, `telegram`, `twitch`,
+`minecraft`, `donation`, `initiative`, `web`, `dream`, `people`, `handoff`,
+`upkeep` or `other`. `cached_tokens` are part of `prompt_tokens`. A provider
+that reports no usage leaves its calls counted with zero tokens.
+
+`instructions_tokens`, `tools_tokens` and `briefing_tokens` split the prompt by
+what filled it; the rest of `prompt_tokens` is the conversation. They are
+estimated from the length of each part, since providers report only the total.
+
+#### `GET /usage/jobs?since=…&purpose=&order=cost&limit=30`
+What the tokens went on, one job at a time: a turn, a dream, a page read. `since`
+is in unix seconds, `order` is `cost` or `latest`, `limit` goes up to 200. Each
+job carries the fields above plus `id`, `at`, `about` (the start of what set it
+off) and `did` (the tools it used). Jobs are kept for 32 days.
 
 ### What she remembers
 

@@ -13,6 +13,7 @@ from src.core.agent.llm_client import LLMClient
 from src.core.language import write_in
 from src.core.persona import Persona
 from src.core.timeline import today_in_timezone
+from src.core.usage import spending_on
 from src.utils.logger import get_logger
 from src.utils.prompts import load_text
 
@@ -60,7 +61,8 @@ class DiaryGenerator:
         user_prompt = f"CONVERSATION HISTORY:\n{conversation_text}\n\nExisting Tags: []"
 
         try:
-            res = await self.llm.complete_json(user_prompt, system_prompt)
+            with spending_on("dream"):
+                res = await self.llm.complete_json(user_prompt, system_prompt)
             return res if isinstance(res, dict) else None
         except Exception as e:
             logger.error(f"DiaryGenerator: Generation failed: {e}")

@@ -106,7 +106,7 @@ class AnthropicClient(AsyncLLMClient):
         # ping, message_stop and block_stop carry nothing to assemble
 
     async def json_turn(self, messages: List[Dict[str, Any]]):
-        reply = self.parse_message(await self._send(self.build_body(messages)))
+        reply = self._answer(await self._send(self.build_body(messages)), messages)
         _, _, data = parse_llm_json(reply.content or "")
         return data
 

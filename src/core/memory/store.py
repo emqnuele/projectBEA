@@ -14,6 +14,7 @@ from src.core.affect.rules import PERSON_HALF_LIFE_SECONDS, clamp, faded, warmth
 from src.core.expression import tags
 from src.core.memory.db import Database
 from src.core.memory.plan import StreamPlan
+from src.core.memory.usage import UsageStore
 from src.core.social.agenda import Agenda
 from src.utils.logger import get_logger
 
@@ -704,10 +705,11 @@ class WindowStore:
             cur.execute("DELETE FROM context_window")
             cur.executemany(
                 "INSERT INTO context_window (seq, ts, tokens, role, content, conv_key, "
-                "author, addressee, mood) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "author, addressee, mood, reply_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [(int(r["seq"]), float(r["ts"]), int(r["tokens"]), str(r["role"]),
                   str(r["content"]), str(r["key"]), str(r["author"]),
-                  str(r["addressee"]), str(r.get("mood", ""))) for r in rows],
+                  str(r["addressee"]), str(r.get("mood", "")),
+                  str(r.get("reply_to", ""))) for r in rows],
             )
             cur.execute(
                 "INSERT INTO settings (key, value) VALUES (?, ?) "
@@ -724,12 +726,14 @@ class WindowStore:
 
     def load(self) -> List[Dict[str, Any]]:
         rows = self.db.query(
-            "SELECT seq, ts, tokens, role, content, conv_key, author, addressee, mood "
+            "SELECT seq, ts, tokens, role, content, conv_key, author, addressee, mood, "
+            "reply_to "
             "FROM context_window ORDER BY seq"
         )
         return [{"seq": r["seq"], "ts": r["ts"], "tokens": r["tokens"], "role": r["role"],
                  "content": r["content"], "key": r["conv_key"], "author": r["author"],
-                 "addressee": r["addressee"], "mood": r["mood"]} for r in rows]
+                 "addressee": r["addressee"], "mood": r["mood"],
+                 "reply_to": r["reply_to"]} for r in rows]
 
     def version(self) -> int:
         return self._setting(self.VERSION_KEY)
@@ -818,6 +822,7 @@ class MemoryStore:
         self.sessions = Sessions(self.db)
         self.plan = StreamPlan(self.db)
         self.agenda = Agenda(self.db)
+        self.usage = UsageStore(self.db)
 
         # kept rather than only handed to `Rag`: it is the one loaded embedding
         # model in the process, and matching a word she wrote to a mood or a

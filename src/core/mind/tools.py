@@ -99,7 +99,9 @@ class MindTools:
                 "send_message",
                 f"Write a text message where it arrived: {where}. The destination "
                 "is explicit every time — read it off the [via ...] tag on the "
-                "line you answer. Each LINE becomes its own message, with a "
+                "line you answer. Where several people write, each one you answer "
+                "gets a call of their own with `reply_to`, so it shows as a reply "
+                "to them. Each LINE becomes its own message, with a "
                 "typing pause in between — write like you text.",
                 {"type": "object", "properties": {
                     "platform": {"type": "string", "enum": written},
@@ -107,7 +109,9 @@ class MindTools:
                                 "description": "the channel id from the [via ...] tag"},
                     "text": {"type": "string"},
                     "reply_to": {"type": "string",
-                                 "description": "optional message id to quote"}},
+                                 "description": "the message id from the [via ...] tag of "
+                                                "the line you are answering; leave it out "
+                                                "only when talking to everybody"}},
                  "required": ["platform", "channel", "text"]},
                 self._send_text,
                 reaches=True,

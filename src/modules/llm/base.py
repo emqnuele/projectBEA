@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 
 import aiohttp
 
+from src.core import usage as spending
 from src.core.agent.llm_client import LLMClient
 from src.core.agent.types import AssistantMessage, ToolCall, Usage
 from src.modules.llm.reasoning import NO_STYLE, ReasoningStyle
@@ -454,6 +455,17 @@ class AsyncLLMClient(LLMClient):
     def parse_message(self, data: Dict[str, Any]) -> AssistantMessage:
         raise NotImplementedError
 
+    def _answer(self, data: Dict[str, Any], messages: List[Dict[str, Any]],
+                tools: Optional[List[Dict[str, Any]]] = None) -> AssistantMessage:
+        """A whole reply, parsed and counted."""
+        return self._counted(self.parse_message(data), messages, tools)
+
+    def _counted(self, reply: AssistantMessage, messages: List[Dict[str, Any]],
+                 tools: Optional[List[Dict[str, Any]]] = None) -> AssistantMessage:
+        spending.record(self.model_name, reply.usage, messages=messages, tools=tools,
+                        did=tuple(call.name for call in reply.tool_calls))
+        return reply
+
     def iter_events(self, event: str, data: Dict[str, Any]) -> Iterator[StreamEvent]:
         """Zero or more normalized `StreamEvent`s from one stream block."""
         raise NotImplementedError
@@ -467,8 +479,8 @@ class AsyncLLMClient(LLMClient):
                        tools: Optional[List[Dict[str, Any]]] = None,
                        response_format: Optional[Dict[str, Any]] = None) -> AssistantMessage:
         del response_format  # json mode travels via complete_json, not via a flag here
-        return self.parse_message(await self._send(
-            self.build_body(messages, tools=tools)))
+        return self._answer(await self._send(self.build_body(messages, tools=tools)),
+                            messages, tools)
 
     async def stream_complete(self, messages, tools=None, *, on_tool_delta=None):
         """`complete`, handing over each tool call's arguments as they arrive.
@@ -490,7 +502,7 @@ class AsyncLLMClient(LLMClient):
 
         body = self.build_body(messages, tools=tools, stream=True)
         try:
-            return await self._stream_once(body, on_tool_delta)
+            return self._counted(await self._stream_once(body, on_tool_delta), messages, tools)
         except _StreamRefused:
             pass
 
@@ -499,7 +511,8 @@ class AsyncLLMClient(LLMClient):
                         f"streaming; trying again without them.")
             plain = {k: v for k, v in body.items() if k not in self.reasoning.optional_keys}
             try:
-                return await self._stream_once(plain, on_tool_delta)
+                return self._counted(await self._stream_once(plain, on_tool_delta),
+                                     messages, tools)
             except _StreamRefused:
                 pass
 

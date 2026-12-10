@@ -9,6 +9,7 @@ import asyncio
 from typing import Optional
 
 from src.core.language import write_in
+from src.core.usage import spending_on
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.memory.profiler")
@@ -87,7 +88,8 @@ class Profiler:
 
     async def _ask(self, system: str, payload: str) -> Optional[dict]:
         try:
-            data = await self.llm.complete_json(payload, system)
+            with spending_on("people"):
+                data = await self.llm.complete_json(payload, system)
         except asyncio.CancelledError:
             raise
         except Exception as e:
