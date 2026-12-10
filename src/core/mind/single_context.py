@@ -18,7 +18,7 @@ without a store behaves the same and simply forgets on exit.
 """
 
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.core.agent.messages import assistant_to_message, tool_result_message
 from src.core.agent.types import AssistantMessage, ToolCall
@@ -76,9 +76,12 @@ def replayed(entry: BudgetEntry) -> List[Dict[str, Any]]:
             "mood": payload.get("mood") or DEFAULT_MOOD, "message": content})
         result = SPOKEN
     else:
-        call = ToolCall(id=f"said_{entry.seq}", name="send_message", arguments={
-            "platform": platform_of(key), "channel": channel_of(key) or "",
-            "text": content})
+        arguments = {"platform": platform_of(key), "channel": channel_of(key) or "",
+                     "text": content}
+        # a history of answers that quote nobody teaches her never to quote
+        if payload.get("reply_to"):
+            arguments["reply_to"] = payload["reply_to"]
+        call = ToolCall(id=f"said_{entry.seq}", name="send_message", arguments=arguments)
         result = SENT
     return [assistant_to_message(AssistantMessage(content="", tool_calls=[call])),
             tool_result_message(call, result)]
@@ -160,18 +163,20 @@ class SingleContext:
     # --- writing ----------------------------------------------------------
 
     def append(self, role: str, content: str, ts: Optional[float] = None, key: str = "stage",
-               author: str = "", addressee: str = "", mood: str = "") -> BudgetEntry:
+               author: str = "", addressee: str = "", mood: str = "",
+               reply_to: str = "") -> BudgetEntry:
         """Appends one message. Entries are atomic: never split by the trim.
 
         `mood` is the face one of her spoken lines was said with, so the line
-        comes back as the `speak` call it was.
+        comes back as the `speak` call it was; `reply_to` is the message a
+        written one quoted.
         """
         content = truncate_to_budget(content, self.budget.max_tokens)
         entry = BudgetEntry(tokens=entry_tokens(role, content),
                             ts=ts or time.time(),
                             payload={"role": role, "content": content, "key": key,
                                      "author": author, "addressee": addressee,
-                                     "mood": mood},
+                                     "mood": mood, "reply_to": reply_to},
                             seq=self._next_seq)
         self._next_seq += 1
         self._entries.append(entry)
@@ -252,7 +257,8 @@ class SingleContext:
                 "key": payload.get("key", "stage"),
                 "author": payload.get("author", ""),
                 "addressee": payload.get("addressee", ""),
-                "mood": payload.get("mood", "")}
+                "mood": payload.get("mood", ""),
+                "reply_to": payload.get("reply_to", "")}
 
     def to_rows(self) -> List[Dict[str, Any]]:
         """The window as plain rows, oldest first."""
@@ -347,7 +353,8 @@ class SingleContext:
                         payload={"role": r["role"], "content": r["content"],
                                  "key": r["key"], "author": r["author"],
                                  "addressee": r["addressee"],
-                                 "mood": r.get("mood", "")},
+                                 "mood": r.get("mood", ""),
+                                 "reply_to": r.get("reply_to", "")},
                         seq=int(r["seq"]))
             for r in rows
         ]
@@ -448,6 +455,19 @@ class SingleContext:
             if payload.get("role") == "user" and now - e.ts <= window_seconds:
                 count += 1
         return count
+
+    def recent_authors(self, key: str, window_seconds: float = 600.0,
+                       now: Optional[float] = None) -> Set[str]:
+        """Who wrote in this conversation lately: more than one is a crowd."""
+        now = time.time() if now is None else now
+        people: Set[str] = set()
+        for e in self._entries:
+            payload = e.payload if isinstance(e.payload, dict) else {}
+            if payload.get("key", "stage") != key or payload.get("role") != "user":
+                continue
+            if payload.get("author") and now - e.ts <= window_seconds:
+                people.add(payload["author"])
+        return people
 
     def live_keys(self, window_seconds: float = 6 * 3600.0,
                   now: Optional[float] = None) -> List[str]:

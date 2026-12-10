@@ -2,6 +2,7 @@ import asyncio
 import threading
 from typing import Any, Dict, List, Optional, Tuple
 
+from src.core import usage
 from src.core.affect.state import AffectState
 from src.core.agent.registry import BACKGROUND, MIND, ModelRegistry
 from src.core.attention import Attention
@@ -38,6 +39,7 @@ from src.core.social.agenda import AgendaRunner
 from src.core.social.reach import Reach
 from src.core.social.rhythm import RhythmTick
 from src.core.stage import StageChannel, installed_clips, public_config
+from src.core.usage import spending_on
 from src.interfaces.base_interfaces import OBSInterface, STTInterface, TTSInterface
 from src.modules.avatar import build_avatar
 from src.modules.avatar.factory import backend_key as avatar_backend
@@ -272,6 +274,7 @@ class AIVtuberBrain:
         logger.info(f"perf: {self._perf_line()}")
 
         self._build_consciousness()
+        usage.listen(self.memory.usage.record)
 
     def _perf_line(self) -> str:
         """The resolved performance configuration, in one log line.
@@ -673,7 +676,9 @@ class AIVtuberBrain:
 
     def perceive_discord_text(self, text: str, username: str, channel_id: str,
                               message_id: Optional[str] = None, user_id: Optional[str] = None,
-                              is_dm: bool = False, whitelisted: bool = True) -> None:
+                              is_dm: bool = False, whitelisted: bool = True,
+                              mentions_self: bool = False, reply_to_self: bool = False,
+                              quoted: str = "") -> None:
         """Discord text: deposit a CHAT perception on the bus and return immediately.
         Bea decides on her own whether/how to answer, using the discord tools
         (reply/send_message/react) with the ids carried in the perception. This is
@@ -683,7 +688,8 @@ class AIVtuberBrain:
             surface.perceive_text(
                 text, author=surface.build_author(user_id or username, username),
                 channel_id=channel_id, message_id=message_id, is_dm=is_dm,
-                meta={"whitelisted": whitelisted},
+                mentions_self=mentions_self, reply_to_self=reply_to_self,
+                meta={"whitelisted": whitelisted, "quoted": quoted},
             )
 
     async def _read_line(self, prompt: str) -> str:
@@ -774,7 +780,8 @@ class AIVtuberBrain:
             except Exception as e:
                 logger.debug(f"memory warmup skipped: {e}")
         try:
-            await self.llm.complete([{"role": "user", "content": "hi"}])
+            with spending_on("upkeep"):
+                await self.llm.complete([{"role": "user", "content": "hi"}])
         except Exception as e:
             logger.debug(f"llm warmup skipped: {e}")
         logger.info("Warmup complete (LLM + memory primed).")
@@ -802,4 +809,5 @@ class AIVtuberBrain:
         self.event_manager.close()
         self.avatar.close()
         self.obs.disconnect()
+        usage.listen(None)
         self.memory.close()

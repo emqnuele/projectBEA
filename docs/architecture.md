@@ -278,11 +278,22 @@ Details that matter:
   with a typing pause in front of it, and the mind does not hold still for it.
   A message that never lands is published as an error rather than lost, and
   stopping the mind waits (up to ten seconds) for the lines still going out.
+  Each channel has its own queue (`PlatformSkill.deliver`): a second answer for
+  a channel starts typing when the first has finished.
+- **A reply says whom it is for:** every written line carries its message id in
+  the `[via …]` tag, and `send_message(reply_to=…)` quotes it. When she leaves
+  it out and exactly one person is waiting in a channel where several have been
+  talking, `_quoted_for` quotes that person's last message. With several waiting
+  it never guesses, and a private chat is never quoted.
 - **Body actions** (`long_running=True`) run in a single-slot task that preempts
   the previous one; the result comes back as a perception.
 - **The Turn Log:** every turn is recorded — the prompt in force, the briefing,
   the perceptions, what she thought in plain text, the tool calls with their
   outcomes, and what it cost, reasoning tokens included.
+- **Every call to a model is counted:** the LLM transport reports each answer's
+  tokens to `src/core/usage.py`, under whatever the caller named with
+  `spending_on("…")`. They add up by hour, purpose and model in `token_usage`,
+  which the Usage page reads.
 
 ---
 
@@ -306,8 +317,8 @@ one at shutdown, carries it over in a single transaction.
 The window is written down as plain entries (who, where, what) and read back
 by the model through `replay()`, which hands her own lines back as the calls
 they were: a spoken line becomes a `speak` call with the mood it was said
-with, a written one a `send_message` to the conversation it went to, each
-followed by the tool's answer. That is the one protocol the manual gives her —
+with, a written one a `send_message` to the conversation it went to and the
+message it quoted, each followed by the tool's answer. That is the one protocol the manual gives her —
 plain text is thinking nobody hears — and a history of bare assistant text
 would teach her the opposite with every line. Call ids come from the entry's
 `seq`, so the same window always replays identically and the provider's
@@ -536,6 +547,7 @@ single transaction, and "who have I seen most" is a query rather than a scan.
 | Standing mood | `settings` (`affect.state`) | only past a threshold | every line she speaks |
 | Standing with a person | `people.warmth` | with their card | a strong reaction |
 | Sessions | `sessions` | never | the brain + the dreamer |
+| Token counts | `token_usage` | never | every call to a model |
 
 Re-ranking is `similarity*0.7 + recency*0.3` with `1/(1+days*0.1)` decay. Every
 injection is explicitly capped so the prompt cannot bloat.

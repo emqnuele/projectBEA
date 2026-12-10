@@ -22,6 +22,7 @@ from fastapi import (
 from pydantic import BaseModel, Field, field_validator
 
 from src.core.brain import AIVtuberBrain
+from src.core.skills.platform import quote_note
 from src.utils.logger import get_logger
 from src.web.deps import current_brain, get_brain
 
@@ -54,6 +55,11 @@ class DiscordChatRequest(BaseModel):
     messageId: Optional[str] = None
     isDm: bool = False
     whitelisted: bool = True
+    mentioned: bool = False
+    replyToBot: bool = False
+    # what this message is a reply to, when it is one
+    quotedAuthor: str = Field(default="", max_length=100)
+    quotedText: str = Field(default="", max_length=4000)
 
     @field_validator("message")
     @classmethod
@@ -174,7 +180,9 @@ async def discord_chat(request: DiscordChatRequest, brain: AIVtuberBrain = Depen
     brain.perceive_discord_text(
         request.message, request.username, request.channelId,
         message_id=request.messageId, user_id=request.userId, is_dm=request.isDm,
-        whitelisted=request.whitelisted,
+        whitelisted=request.whitelisted, mentions_self=request.mentioned,
+        reply_to_self=request.replyToBot,
+        quoted=quote_note(request.quotedAuthor, request.quotedText, hers=request.replyToBot),
     )
     return {"status": "perceived"}
 

@@ -20,13 +20,14 @@ from src.core.mind.correlation import CorrelationRegistry
 from src.core.mind.handoff import HandoffWorker
 from src.core.mind.moods import DEFAULT_MOOD, normalize_mood
 from src.core.mind.operating import unarmed
-from src.core.mind.routing import STAGE, channel_of, conversation_key, platform_of
+from src.core.mind.routing import STAGE, channel_of, conversation_key, platform_of, purpose_of
 from src.core.mind.single_context import SingleContext
 from src.core.mind.token_budget import budget_from_config
 from src.core.mind.tools import MindTools
 from src.core.mind.turnlog import TurnLog, turn_record
 from src.core.perception.types import Perception, PerceptionKind
 from src.core.skills.voice.latency import CONTEXT, GATHER
+from src.core.usage import spending_on
 from src.utils import aio
 from src.utils.logger import get_logger
 from src.utils.prompts import compose
@@ -165,6 +166,8 @@ class Consciousness:
         self._steps_taken = 0
         # the calls of this step that only set something going in the background
         self._backgrounded: set = set()
+        # what the turn in flight is about, for the token count
+        self._purpose = "other"
         # this turn has already been given its one extra step by a skill
         self._pushed = False
         # a line already on its way out while the tool call that asked for it is
@@ -523,6 +526,8 @@ class Consciousness:
 
         try:
             annotated = self._annotate(batch)
+            # the perception that pulled hardest is what the turn is spent on
+            self._purpose = purpose_of(annotated[0][0]) if annotated else "other"
             t_ctx = time.perf_counter()
             system = self._system_message()
             # replayed as plain text, her past lines taught her to answer in it
@@ -639,7 +644,8 @@ class Consciousness:
         self._steps_taken += 1
         self._backgrounded = set()
         t_llm = time.perf_counter()
-        assistant = await self._think(context)
+        with spending_on(self._purpose):
+            assistant = await self._think(context)
         if label:
             tools = (" (tools: " + ", ".join(c.name for c in assistant.tool_calls) + ")"
                      if assistant.tool_calls else " (final)")
@@ -1102,9 +1108,11 @@ class Consciousness:
         elif steering:
             header = ("[STILL COMING IN — this arrived while you were mid-action, "
                       "and you have not answered it yet. Fold it into the answer you "
-                      "are about to give; do not send a separate reply for it.]")
+                      "are about to give; do not send a separate reply for it, unless "
+                      "it is from somebody else in a shared channel: they get their own.]")
         else:
-            header = "[PERCEPTIONS — answer where each arrived: `speak` for voice/stage, `send_message(platform, channel, text)` for the rest]"
+            header = ("[PERCEPTIONS — answer where each arrived: `speak` for voice/stage, "
+                      "`send_message(platform, channel, text, reply_to)` for the rest]")
         orientation = self._orientation(annotated)
         now = time.time()
         lines = [f"({p.kind.value.upper()}) [{self._provenance(p)}] {p.render(now=now)}"
@@ -1138,9 +1146,10 @@ class Consciousness:
         platform = platform_of(key)
         channel = channel_of(key) or "?"
         who = f" da {name}" if name else ""
+        message = f", message={meta['message_id']}" if meta.get("message_id") else ""
         if meta.get("is_dm"):
-            return f"via {platform} DM{who} (channel={channel})"
-        return f"via {platform} {channel}{who} (channel={channel})"
+            return f"via {platform} DM{who} (channel={channel}{message})"
+        return f"via {platform} {channel}{who} (channel={channel}{message})"
 
     def _orientation(self, annotated: List[Tuple[Perception, float]]) -> str:
         """Deterministic grounding: where she is, with whom, on what.
@@ -1151,9 +1160,14 @@ class Consciousness:
         telegram while answering on it.
         """
         seen: Dict[str, str] = {}
+        people: Dict[str, Dict[str, str]] = {}
         for p, _ in annotated:
             key = conversation_key(p)
-            if key == STAGE or key in seen:
+            if key == STAGE:
+                continue
+            if p.author and (p.meta or {}).get("message_id"):
+                people.setdefault(key, {})[p.author.identity] = p.author.display_name
+            if key in seen:
                 continue
             name = p.author.display_name if p.author else "someone"
             dm = " (DM)" if (p.meta or {}).get("is_dm") else ""
@@ -1163,19 +1177,51 @@ class Consciousness:
                          f"channel={channel_of(key) or '?'!r}) — never claim otherwise.")
         if not seen:
             return ""
+        for key, names in people.items():
+            if len(names) > 1:
+                seen[key] += (f" {len(names)} people wrote here ({', '.join(names.values())}): "
+                              f"answer each one you answer with a send_message of their own, "
+                              f"reply_to set to the message id on their line.")
         return "[WHERE YOU ARE]\n" + "\n".join(seen.values())
 
-    def _addressee_for(self, key: str) -> str:
+    def _addressee_for(self, key: str, reply_to: str = "") -> str:
         """Who she was answering in this conversation.
 
         A turn can answer several conversations at once; stamping every reply
         with the batch-dominant author misattributes all but one and blinds
-        the follow-up gate on the rest.
+        the follow-up gate on the rest. The message she quoted says it outright.
         """
+        for p in self._batch:
+            if (reply_to and p.author is not None and conversation_key(p) == key
+                    and str((p.meta or {}).get("message_id") or "") == reply_to):
+                return p.author.identity
         for p in self._batch:
             if p.author is not None and conversation_key(p) == key:
                 return p.author.identity
         return ""
+
+    def _quoted_for(self, key: str, reply_to: str) -> str:
+        """The message this answer quotes, or nothing.
+
+        The one she named; or, when she named none and only one person in a
+        shared channel is waiting, theirs. With several waiting there is no
+        telling whose it was, and a wrong quote is worse than none.
+        """
+        asked = str(reply_to or "").strip()
+        if asked:
+            return asked
+        if any(f"{s['platform']}:{s['channel']}" == key for s in self._sent):
+            return ""
+        lines = [p for p in self._batch
+                 if p.author is not None and conversation_key(p) == key
+                 and (p.meta or {}).get("message_id")]
+        if not lines or any(p.meta.get("is_dm") for p in lines):
+            return ""
+        waiting = {p.author.identity for p in lines if p.author is not None}
+        crowd = waiting | self.sliding_window.recent_authors(key)
+        if len(waiting) != 1 or len(crowd) < 2:
+            return ""
+        return str(lines[-1].meta["message_id"])
 
     def _interruption_note(self) -> Optional[str]:
         """Tells her where a barge-in actually cut her off, once.
@@ -1454,13 +1500,15 @@ class Consciousness:
             return "FAILED: there was nothing to send."
 
         key = f"{platform}:{channel}"
-        self._sent.append({"platform": platform, "channel": str(channel), "text": text})
+        quoted = self._quoted_for(key, reply_to)
+        sent = {"platform": platform, "channel": str(channel), "text": text}
+        self._sent.append({**sent, "reply_to": quoted} if quoted else sent)
         self._owed.discard(key)
         if self.attention:
             self.attention.mark_spoke(key)
-        self._log_outgoing(key, platform, str(channel), text)
+        self._log_outgoing(key, platform, str(channel), text, quoted)
         task = self._in_background(self._deliver(skill, platform, str(channel), text,
-                                                  reply_to or None))
+                                                  quoted or None))
         self._deliveries.add(task)
         task.add_done_callback(self._deliveries.discard)
         return f"Sending ({messages} message(s))."
@@ -1530,8 +1578,10 @@ class Consciousness:
                     self.sliding_window.append("user", content, key=key, author=author)
             for sent in self._sent:
                 key = f"{sent['platform']}:{sent['channel']}"
+                quoted = sent.get("reply_to", "")
                 self.sliding_window.append("assistant", sent["text"], key=key,
-                                           addressee=self._addressee_for(key))
+                                           addressee=self._addressee_for(key, quoted),
+                                           reply_to=quoted)
             if self._said and self._said.get("message"):
                 self.sliding_window.append("assistant", str(self._said["message"]),
                                            key=STAGE, mood=str(self._said.get("mood", "")))
@@ -1601,13 +1651,14 @@ class Consciousness:
             logger.warning(f"Could not write down what she said: {e}")
             return None
 
-    def _log_outgoing(self, key: str, platform: str, channel: str, text: str) -> None:
+    def _log_outgoing(self, key: str, platform: str, channel: str, text: str,
+                      reply_to: str = "") -> None:
         """Her written lines, next to what she was answering."""
         try:
             self.memory.conversations.add(
                 conversation_key=key, role="bea", kind="chat", surface=f"chat:{platform}",
                 content=text, platform=platform, channel_id=channel, display_name="bea",
-                addressee_identity=self._addressee_for(key),
+                addressee_identity=self._addressee_for(key, reply_to),
                 session_id=self._session_id,
             )
         except Exception as e:
