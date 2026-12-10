@@ -13,6 +13,7 @@ even with a lively inner monologue - gets no rescue (no chatter, no call).
 """
 
 import asyncio
+import types
 
 from src.core.agent.tools import Tool
 from src.core.agent.types import AssistantMessage, ToolCall
@@ -273,6 +274,7 @@ def test_audience_declaration_is_wired():
 
     voice = VoiceSurface.__new__(VoiceSurface)
     voice.active = True
+    voice.config = types.SimpleNamespace(skills={})
     voice.voice_channel = None
     tools = {t.name: t for t in voice.tools()}
     assert tools["discord_summon"].reaches is True

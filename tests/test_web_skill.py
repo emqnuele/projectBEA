@@ -134,7 +134,7 @@ def test_while_on_she_knows_to_look_before_she_talks(make):
     assert "strangers" in section
     # the turn log of 24 september: "let me check", then the turn was over
     assert "Look first, then talk" in section
-    assert "`speak` ends your turn" in section
+    assert "ends your turn" in section
 
 
 # --- search ------------------------------------------------------------------

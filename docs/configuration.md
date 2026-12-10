@@ -268,7 +268,7 @@ This is `config.example.json` verbatim; it matches the dataclass defaults in
 | `config_version` | `1` | Config schema version (`src/core/config.py`). Bump only on meaning change. See [Languages](languages.md#config_version) |
 | `language` | `"auto"` | The language she uses when she speaks first. What she *answers* in is the language of the message she is answering — see [Languages](languages.md) |
 | `soul_path` | `data/prompts/soul.md` | Who she is. Prepended to every context, never edited by the engine |
-| `operating_prompt_path` | `data/prompts/operating.md` | How she exists: the `speak` tool, the moods, what she notices |
+| `operating_prompt_path` | `data/prompts/operating.md` | How she exists: how she answers, what she notices. How she *talks* is `data/prompts/speak.md`, read only while she has a [voice](skills/speak.md) |
 | `system_prompt_path` | `data/prompts/chat.md` | Deprecated. Only used if the operating manual is missing |
 | `llm_provider` | `"openrouter"` | Only used when `models` has no pool for a role. One of `openrouter`, `openai`, `groq`, `google`, `claude`, `openai_compat`, `anthropic_compat`, `local` |
 | `openai_compat_base_url` / `anthropic_compat_base_url` | `""` | Your endpoint, ending in `/v1`. Empty means the provider cannot build and the pool skips it with a warning |
@@ -539,6 +539,7 @@ the single source of truth** — Bea can never arm a capability herself.
 
 | Skill | Keys | Page |
 |---|---|---|
+| `speak` | `aloud`, `calls`, `dashboard` (`voice` or `written`), `prompt_path` | [her voice](skills/speak.md) |
 | `memory` | `db_path`, `embedding_model`, `embedding_cache_dir`, `min_similarity` | [memory](skills/memory.md) |
 | `social_memory` | `enabled` only | [social](skills/social.md) |
 | `dream` | `hour` | [dream](skills/dream.md) |

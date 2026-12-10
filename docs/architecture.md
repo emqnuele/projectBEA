@@ -251,11 +251,12 @@ answering on it.
      `EventCategory.THOUGHT`, kept in the Turn Log) and is never spoken;
     - tools run, and each one publishes its own outcome — `EventCategory.TOOL`
       when it worked, `EventCategory.ERROR` when it did not;
-    - if she spoke (`speak`) or chose silence (`stay_silent`, `say_nothing`)
+    - if she spoke (`speak`), wrote back on the dashboard (`dashboard_reply`)
+      or chose silence (`stay_silent`, `say_nothing`)
       the turn ends without burning another model call.
    - if nothing she did reached anybody — a final answer written as plain
      text, or every audience-reaching tool failed — she is told so once and
-     given one more step (`_NO_TOOL_NUDGE`). Only tools that declare
+     given one more step (`_no_tool_nudge`). Only tools that declare
      `reaches=True` (audience: `speak`, chat sends, reacts, DMs, explicit
      silence) count as reaching someone; side effects (`objective_*`,
      game actions, recall) never stand in for the answer.
@@ -491,7 +492,8 @@ Python side (`src/core/skills/minecraft/`):
 **Two audiences, on purpose.** `speak` is her voice — her stream hears it.
 `mc_chat` is what she types in game — the players read it. Using both in the same
 turn is usually right, and is much of what makes a persona playing multiplayer
-worth watching.
+worth watching. With [no voice](skills/speak.md) there is only the second one,
+and typing in the game ends the turn.
 
 **The two nudges.** The heartbeat is marked `noise` so a quiet server costs
 nothing. Two perceptions ask something of her, and `surface.py` emits at most

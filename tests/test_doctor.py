@@ -231,9 +231,20 @@ async def test_a_manual_that_stopped_naming_her_tools_is_in_the_way(tmp_path):
     manual.write_text("Be funny. Say things.", encoding="utf-8")
 
     found = await check_manual(config(operating_prompt_path=str(manual),
-                                      system_prompt_path=str(manual)))
+                                      system_prompt_path=str(manual),
+                                      skills={"speak": {"prompt_path": str(manual)}}))
     assert found.stops
-    assert "speak" in found.detail
+    assert "speak" in found.detail and "stay_silent" in found.detail
+
+
+async def test_a_manual_that_never_speaks_is_fine_without_a_voice(tmp_path):
+    manual = tmp_path / "operating.md"
+    manual.write_text("Write back, or stay_silent.", encoding="utf-8")
+
+    found = await check_manual(config(operating_prompt_path=str(manual),
+                                      system_prompt_path=str(manual),
+                                      skills={"speak": {"enabled": False}}))
+    assert found.ok
 
 
 async def test_a_manual_that_lost_the_direction_is_only_a_warning(tmp_path):
@@ -242,7 +253,8 @@ async def test_a_manual_that_lost_the_direction_is_only_a_warning(tmp_path):
     manual.write_text("Call speak to talk, or stay_silent.", encoding="utf-8")
 
     found = await check_manual(config(operating_prompt_path=str(manual),
-                                      system_prompt_path=str(manual)))
+                                      system_prompt_path=str(manual),
+                                      skills={"speak": {"prompt_path": str(manual)}}))
     assert not found.ok and not found.stops
 
 

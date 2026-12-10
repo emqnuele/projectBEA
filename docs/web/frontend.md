@@ -161,7 +161,7 @@ src/web/frontend/
 | `/dashboard/activity` | Attention gate and the event stream |
 | `/dashboard/usage` | Tokens over 24 hours, 7 or 30 days, what they went on, what filled the prompts, and the dearest turns one by one |
 | `/dashboard/memory` | People, roster, diary, recall, her self-lore |
-| `/dashboard/skills` | Abilities on and off |
+| `/dashboard/skills` | What she is for, and her abilities on and off |
 | `/dashboard/maintenance` | The updater, and the `--doctor` checks |
 | `/dashboard/settings/:section` | `personality · mind · consciousness · memory · dream · affect · engine · models · attention · rhythm · discord · telegram · twitch · voice · hearing · stream · world · donations · web · access · appearance` |
 
@@ -197,6 +197,8 @@ hides the conversation altogether.
 - **Talking** is either holding the microphone button (or Space when nothing else
   has focus), or hands-free. Talking over her to stop her is a separate switch,
   off by default, because without headphones the microphone hears the speakers.
+  With [her voice off](../skills/speak.md) the control gives way to a link to
+  turn it on, and she answers in writing.
 - **The checklist** says what she needs to think, speak, hear and be seen. The
   model and the voice are only marked ready after a test you run. In an empty
   conversation it sits below the suggested openers, each of which sends on click.

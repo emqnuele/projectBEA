@@ -238,6 +238,8 @@ person, with audio of the attacker's choosing.
 | GET `/status` | state, version, session id | P | | | read | O |
 | POST `/dream/run` | consolidation pass | model output | yes | model calls, rewrites memory | **yes** (run) | O |
 | POST `/dream/wake` | wakes her | - | yes | | **yes** | O |
+| GET `/presets` | which skills are on, role sentence | P | | | read | O |
+| POST `/presets/{key}` | starts and stops skills | - | yes | starts processes and connections | refused: needs the request header | O |
 | GET `/skills` | skill blocks, mapped secrets masked | **S**: `skills.donations.secret` (run) | | | read | O |
 | POST `/skills/{name}/toggle` | starts or stops a skill | - | yes | starts processes and connections | **yes** (run) | O |
 | GET `/skills/logs` | thoughts, errors | P | | | read | O |

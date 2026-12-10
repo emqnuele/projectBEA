@@ -81,16 +81,16 @@ def test_a_less_than_followed_by_a_number_is_arithmetic_not_direction():
 
 
 def test_the_built_in_manual_teaches_it():
-    from src.core.mind.operating import BUILTIN_OPERATING
+    from src.core.mind.operating import BUILTIN_SPEAKING
 
-    assert "<mood:" in BUILTIN_OPERATING and "<do:" in BUILTIN_OPERATING
+    assert "<mood:" in BUILTIN_SPEAKING and "<do:" in BUILTIN_SPEAKING
 
 
 def test_the_manual_that_ships_teaches_it_too():
     """The file is the one actually in force; the built-in copy is the floor."""
     from pathlib import Path
 
-    shipped = Path("data/prompts/operating.md").read_text(encoding="utf-8")
+    shipped = Path("data/prompts/speak.md").read_text(encoding="utf-8")
     assert "<mood:" in shipped and "<do:" in shipped
 
 
@@ -107,9 +107,9 @@ def test_the_speaking_tool_names_the_tags_the_parser_understands():
 
 def test_what_she_is_taught_is_what_she_can_write():
     """The example in the manual has to survive the parser that reads it."""
-    from src.core.mind.operating import BUILTIN_OPERATING
+    from src.core.mind.operating import BUILTIN_SPEAKING
 
-    example = next(line for line in BUILTIN_OPERATING.splitlines() if "<mood:smug>" in line)
+    example = next(line for line in BUILTIN_SPEAKING.splitlines() if "<mood:smug>" in line)
     kinds = [beat.kind for beat in parse(example.strip())]
 
     assert MOOD in kinds and DO in kinds

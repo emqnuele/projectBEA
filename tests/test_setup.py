@@ -6,6 +6,7 @@ from pathlib import Path
 
 from src.core.config import BrainConfig
 from src.modules.STT.faster_whisper_stt import fetch_weights, weights_here
+from src.setup import wizard as setup_wizard
 from src.setup.config_plan import apply_answers, env_updates
 from src.setup.env_file import merge_env, parse_env
 from src.setup.prefetch import embedder_here, embedder_mb, fetch_embedder
@@ -502,3 +503,71 @@ def test_a_token_already_in_the_environment_is_not_asked_for_again(monkeypatch, 
 
     assert "HF_TOKEN" in printed
     assert not (tmp_path / ".env").exists()
+
+
+# --- what she is for -----------------------------------------------------------
+
+
+def asked(monkeypatch, profile, voice=None):
+    """Runs the questions of one profile; returns which were asked and the answers."""
+    from src.core import presets
+
+    seen = []
+
+    def step(name):
+        def ask(console, answers, *rest):
+            seen.append(name)
+            if name == "llm":
+                answers["llm_provider"] = "openrouter"
+            if name == "language":
+                answers["language"] = "it"
+        return ask
+
+    for name in ("llm", "language", "voice", "ears", "stage", "skills"):
+        monkeypatch.setattr(setup_wizard, f"_ask_{name}", step(name))
+    monkeypatch.setattr(setup_wizard, "_ask_surface", lambda console, name: seen.append(name) or {})
+    preset = presets.find(profile)
+    pick = voice or (preset.voices[0] if preset else "aloud")
+    monkeypatch.setattr(setup_wizard, "_choose", lambda *a, **k: pick)
+
+    class Quiet:
+        def print(self, *a, **k):
+            pass
+
+        rule = print
+
+    answers = {"skills": {}}
+    setup_wizard._ask_everything(Quiet(), profile, answers)
+    return seen, answers
+
+
+def test_somebody_who_never_wants_her_to_talk_is_not_asked_about_her_voice(monkeypatch):
+    seen, answers = asked(monkeypatch, "player")
+    assert seen == ["llm", "language", "minecraft"]
+    assert answers["voice"] == "none"
+
+
+def test_a_streamer_is_asked_about_the_voice_the_stage_and_the_stream(monkeypatch):
+    seen, _ = asked(monkeypatch, "streamer")
+    assert seen == ["llm", "language", "voice", "ears", "stage", "twitch", "donations"]
+
+
+def test_the_default_still_asks_for_one_key_and_a_voice(monkeypatch):
+    seen, _ = asked(monkeypatch, "companion")
+    assert seen == ["llm", "language", "voice", "ears"]
+
+
+def test_something_else_is_walked_through_every_choice(monkeypatch):
+    seen, _ = asked(monkeypatch, setup_wizard.CUSTOM)
+    assert seen == ["llm", "language", "voice", "ears", "stage", "skills"]
+
+
+def test_the_profile_ends_up_in_the_config(monkeypatch):
+    from src.core.expression import outlets
+
+    _, answers = asked(monkeypatch, "discord", "calls")
+    config = apply_answers(BrainConfig(), answers)
+
+    assert config.skills["discord"]["enabled"]
+    assert outlets.in_calls(config) and not outlets.aloud(config)
+    assert config.persona["role"]
