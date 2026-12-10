@@ -55,20 +55,66 @@ class PerceptionBus:
         # call has started talking again, and their words are seconds from
         # being a perception. Asked with the batch; `max_window` still caps it.
         self.holds: List[Callable[[List[Perception]], bool]] = []
+        # who wants to know the moment something lands, without taking it
+        self._arrivals: List[Tuple[Callable[[Perception], bool], "asyncio.Future"]] = []
 
     def put(self, perception: Perception) -> None:
         """Enqueues from the loop or from any other thread."""
         entry = (time.monotonic(), perception)
         loop = self._loop
         if loop is not None and not loop.is_closed() and loop is not _running_loop():
-            loop.call_soon_threadsafe(self._queue.put_nowait, entry)
+            loop.call_soon_threadsafe(self._enqueue, entry)
         else:
-            self._queue.put_nowait(entry)
+            self._enqueue(entry)
         logger.debug(f"perceived [{perception.kind}] from {perception.surface}: {perception.content[:60]}")
+
+    def _enqueue(self, entry: Tuple[float, Perception]) -> None:
+        """Queues one perception and tells whoever was waiting for one like it."""
+        self._queue.put_nowait(entry)
+        if not self._arrivals:
+            return
+        perception = entry[1]
+        keep = []
+        for wanted, future in self._arrivals:
+            if future.done():
+                continue
+            try:
+                hit = wanted(perception)
+            except Exception:
+                hit = False
+            if hit:
+                future.set_result(perception)
+            else:
+                keep.append((wanted, future))
+        self._arrivals = keep
+
+    def arrival(self, wanted: Callable[[Perception], bool]) -> "asyncio.Future":
+        """A future that resolves with the next perception `wanted` accepts.
+
+        It only looks: the perception stays queued for whoever drains it. Cancel
+        the future to stop waiting.
+        """
+        loop = asyncio.get_running_loop()
+        self._loop = self._loop or loop
+        future = loop.create_future()
+        self._arrivals.append((wanted, future))
+        return future
 
     def drain_nowait(self) -> List[Perception]:
         """Returns everything currently queued without waiting (steering input)."""
         return [p for _, p in self._waiting()]
+
+    def has_waiting(self) -> bool:
+        """Whether something worth a step is queued, without taking it.
+
+        Asked when a turn is about to end: what arrived while she was deciding
+        she was done is read in that turn instead of becoming the next one.
+        Texture does not count — a heartbeat is not somebody talking.
+        """
+        queued = getattr(self._queue, "_queue", None)
+        if queued is None:
+            return not self._queue.empty()
+        return any(not p.is_noise for _, p in list(queued))
 
     async def steer(self, wait_for_typing: bool) -> List[Perception]:
         """What arrived mid-turn, taken once whoever is typing it has stopped.

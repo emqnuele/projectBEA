@@ -16,6 +16,7 @@ import json
 
 import pytest
 
+from src.core.agent.types import AssistantMessage
 from src.core.attention.gate import Attention
 from src.core.consciousness import Consciousness
 from src.core.memory.store import MemoryStore
@@ -259,7 +260,8 @@ async def test_the_next_turn_sees_her_last_line_as_a_speak_call():
     first = speaks("Fantastic, obviously.")
     first.tool_calls[0].arguments["mood"] = "happy"
     mind = Consciousness(
-        config=config, llm=FakeLLMClient(script=[first, speaks("Still fantastic.")]),
+        config=config, llm=FakeLLMClient(script=[first, AssistantMessage(content=""),
+                                                 speaks("Still fantastic.")]),
         bus=PerceptionBus(window=0.0), expression=FakeExpression(),
         surfaces=SkillRegistry(), history_manager=FakeHistory(),
         event_manager=RecordingEvents(), soul_getter=lambda: "soul",
@@ -278,8 +280,9 @@ async def test_the_next_turn_sees_her_last_line_as_a_speak_call():
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
 
-    assert mind.llm.call_count == 2
-    second = mind.llm.calls[1]
+    # her line, the step in which she is done, then the next turn
+    assert mind.llm.call_count >= 3
+    second = mind.llm.calls[2]
     assert ("speak", {"mood": "happy", "message": "Fantastic, obviously."}) in calls_in(second)
     assert not any(m["role"] == "assistant" and m.get("content") and not m.get("tool_calls")
                    for m in second)

@@ -55,8 +55,8 @@ The page arrives whole, but only once: the perception carries
 [`keep_as`](../architecture.md#the-sliding-window), so the window keeps
 "(you read …)" rather than paying for the page on every turn after.
 
-The prompt tells her to look before she talks — `speak` ends her turn, and a
-"let me check" said first is a promise she would never keep — and, once she
+The prompt tells her to look before she talks — a "let me check" is a promise,
+kept by calling the tool in the same step or the next one — and, once she
 has read something, to react to what it says rather than announce that she
 opened it.
 

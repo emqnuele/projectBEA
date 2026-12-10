@@ -588,7 +588,8 @@ async def test_she_answers_the_whole_sentence_not_the_first_half():
     await stopped(c, loop)
 
     assert said_in_the_call(c) == ["rispondo a tutto"]
-    frame = llm.calls[-1][-1]["content"]
+    # the call that was started over, then the one that answered everything
+    frame = llm.calls[1][-1]["content"]
     assert "allora ascolta" in frame and "ieri il server è crashato" in frame
 
 
@@ -637,7 +638,8 @@ async def test_a_cough_only_delays_her_and_costs_nothing_else():
     await until(lambda: said_in_the_call(c))
     await stopped(c, loop)
     assert said_in_the_call(c) == ["ciao ema"]
-    assert llm.call_count == 1
+    # her answer, then the step in which she is done: nothing was started over
+    assert llm.call_count == 2
 
 
 async def test_nobody_talking_means_nobody_waits():

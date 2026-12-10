@@ -347,7 +347,7 @@ class BrainConfig:
         "call_window": 0.0,
         "text_window": 1.2,        # quiet gap for written text: a person is still typing
         "max_window": 8.0,         # ceiling on one batch, so a busy chat cannot hold the turn
-        "burst_steps": 6,          # max reasoning steps per perception batch
+        "burst_steps": 12,         # max steps in one turn: she loops until she calls nothing
         "correlation_timeout": 90.0,  # how long an HTTP caller waits for Bea to respond
         # the one sliding window. The ceiling is the only number anyone needs:
         # the trigger and the ongoing present follow it, so

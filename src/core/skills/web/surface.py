@@ -79,9 +79,8 @@ RULES = """## THE WEB
 You can look things up. `web_search(query)` finds pages, `web_fetch(url)` reads one.
 - Use it when you need something you do not know: news, a score, a release date,
   a link someone sent you. Not for small talk, and not for things you already know.
-- Look first, then talk. Answering ends your turn, so "let me check" with nothing
-  after it is a promise you never keep: call the web tool before you answer, or in
-  the same step.
+- Look first, then talk. "let me check" is a promise: call the web tool in the
+  same step, or in the very next one — never say it and then end your turn.
 - A quick lookup answers straight away. A slow one says it is still running: then
   you are free — tell whoever is waiting that you are checking, and the answer
   comes back to you by itself. Never start the same lookup twice.

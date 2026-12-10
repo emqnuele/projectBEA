@@ -46,6 +46,14 @@ HANDOFF_PROSE_KEY = "handoff_prose"
 _STREAM_ID_CAP = 5000
 
 
+# what an answer tool tells her mid-turn: the turn is still hers, and a
+# promise she just made is the next thing to keep. Only the live result says
+# it — the window replays her lines with the bare "Spoken." / "Sent."
+GO_ON = ("The turn is still yours: do now what you said you would, answer what "
+         "is still waiting — or, if that was all, end the turn by calling nothing.")
+SPOKEN_GO_ON = f"Spoken — they heard it; do not say it again. {GO_ON}"
+
+
 def _block(what: str, produce) -> str:
     """One part of the briefing, or nothing when building it went wrong.
 
@@ -84,10 +92,17 @@ class Consciousness:
     the same window — answering one never forgets the other.
     """
 
-    # output tools that end a turn: no follow-up llm call needed after them.
-    # written channels mirror voice: send_message may continue (multi-step
-    # written turns), but saying nothing anywhere ends the turn.
-    _TERMINAL_TOOLS = {"speak", "stay_silent", "say_nothing", "dashboard_reply"}
+    # the mind's own ways of answering that the manuals have to name; the
+    # dashboard's written reply explains itself in the schema
+    _ANSWER_TOOLS = {"speak", "stay_silent", "say_nothing"}
+
+    # the only calls that end a turn on their own: choosing to say nothing.
+    # Saying something never does. A turn is a loop, the way an agent works:
+    # she keeps going — talks, acts, talks again — until a step in which she
+    # calls nothing. `speak` used to end it, and "ok, I'll do that" was the
+    # last thing she ever did about it: the tool she had just promised was
+    # never called, because there was no step left to call it in.
+    _ENDING_TOOLS = {"stay_silent", "say_nothing"}
 
     # how long shutdown waits for a message still being typed out
     _DELIVERY_GRACE = 10.0
@@ -99,6 +114,10 @@ class Consciousness:
 
     # one rescue, not a loop: plain text is private thinking, so a text-only
     # answer means nobody heard her. Rather than staying mute, she gets told once.
+    # somebody spoke to her and is still waiting while she keeps busy: she is
+    # reminded once, after this many of her steps that answered nobody
+    _WAITING_STEPS = 2
+
     _NO_TOOL_NUDGE = (
         "[NOTICE — nobody saw your last message: plain text is private thinking. "
         "Call {doors} now with your answer, or stay_silent/say_nothing "
@@ -185,6 +204,9 @@ class Consciousness:
         self._thought: List[str] = []
         self._acted: List[Dict[str, Any]] = []
         self._said: Optional[Dict[str, Any]] = None
+        # every line she said this turn, in order: a turn is a loop now, and
+        # she may talk, act and talk again within it
+        self._spoken: List[Dict[str, Any]] = []
         self._sent: List[Dict[str, Any]] = []
         # what she wrote on the dashboard or typed into a game, this turn
         self._typed: List[Dict[str, str]] = []
@@ -196,6 +218,16 @@ class Consciousness:
         self._pushed = False
         # shown to her mid-turn, these never come back as a turn of their own
         self._owed: set = set()
+        # who spoke to her directly this turn and has had no answer yet, by
+        # conversation, with the step at which she was shown them. A loop that
+        # keeps her busy must never be one in which the people talking to her
+        # are left hanging: they are reminded to her, and the turn does not end
+        # quietly over them
+        self._waiting: Dict[str, Tuple[str, int]] = {}
+        self._reminded: set = set()
+        # a line of hers started streaming during this step: the step is no
+        # longer only thinking, and is never cut short
+        self._line_opened = False
         self._bg_tasks: set = set()
         # the written answers still going out: shutdown waits for these, so a
         # conversation does not end halfway through her own sentence
@@ -227,7 +259,7 @@ class Consciousness:
         # without it: the disk must never hold the conversation hostage
         self._dynamic_timeout = float(cc.get("dynamic_context_timeout", 5.0))
         self.idle_after = cc.get("idle_after", 30.0)
-        self.burst_steps = cc.get("burst_steps", 6)
+        self.burst_steps = cc.get("burst_steps", 12)
         self.correlation_timeout = cc.get("correlation_timeout", 90.0)
         # whether a line starts being spoken while the model is still writing it
         self.stream_speech = bool(cc.get("stream_speech", True))
@@ -428,7 +460,9 @@ class Consciousness:
         self._batch = list(batch)
         self._thought, self._acted, self._said, self._sent = [], [], None, []
         self._typed = []
+        self._spoken = []
         self._owed = set()
+        self._waiting, self._reminded = {}, set()
         self._start_over = False
         # an idle tick is her own mind wandering, not somebody waiting on an answer
         thinking = not all(p.kind == PerceptionKind.IDLE for p in batch)
@@ -565,12 +599,18 @@ class Consciousness:
         spent = Usage()
         self._thought, self._acted, self._said, self._sent = [], [], None, []
         self._typed = []
+        self._spoken = []
         self._owed = set()
+        self._waiting, self._reminded = {}, set()
+        self._wait_for(annotated, 0)
         self._unheard_words = False
         self._rescued = False
         last: Optional[AssistantMessage] = None
         for _ in range(self.burst_steps):
-            steer = await self._steering()
+            # whatever arrived since the last step joins the context. It never
+            # stops what she is doing and never makes her wait: it is simply
+            # there at her next step, to answer, fold in, or let pass
+            steer = self._steering()
             if steer:
                 self.correlations.extend_batch(steer)
                 self._remember(steer)
@@ -585,41 +625,68 @@ class Consciousness:
                         steer_frame = self._frame(steered, steering=True, after_reply=after)
                         context.append(steer_frame)
                         frames.append((steer_frame, steered))
+                        self._wait_for(steered, steps)
                     self._owed |= {self._room(p) for p in after_reply if p.is_memorable}
                     self._batch.extend(steer)
             if not self._batch:
                 break
 
+            reminder = self._reminder(steps)
+            if reminder:
+                context.append({"role": "user", "content": reminder})
+
             steps += 1
-            assistant = await self._step(context, label="" if is_idle else f"step {steps}")
+            assistant = await self._step(context, label="" if is_idle else f"step {steps}",
+                                         cuttable=True)
+            if assistant is None:
+                # somebody in the call spoke while she was only thinking: the
+                # step is dropped and the next one starts with their words in it
+                continue
             last = assistant
             spent = spent + assistant.usage
             if not self._turn_is_over(assistant):
                 continue
             undone = self._left_undone()
-            if undone is None:
-                break
-            # a world still waiting on her (a game she only talked about
-            # playing) gets one more step, and only one
-            context.append({"role": "user", "content": undone})
+            if undone is not None:
+                # a world still waiting on her (a game she only talked about
+                # playing) gets one more step, and only one
+                context.append({"role": "user", "content": undone})
+                continue
+            # she is done, but the room may not be: what arrived while she was
+            # deciding to stop is read now, in this turn, rather than queued
+            # behind it as a turn of its own
+            if self.bus.has_waiting():
+                continue
+            break
 
         # nobody heard her: either she only wrote plain text, which is
         # private thinking, or every tool she reached for failed. Both
         # end the same way and both get the same one rescue — the
         # question is whether anything landed, never whether she tried
         owed = self._still_owed(last)
-        if (self._needs_answer(batch) and not self._reached_someone()) or owed:
+        waiting = dict(self._waiting)
+        mute = self._needs_answer(batch) and not self._reached_someone()
+        if mute or owed or waiting:
             # said out loud on the way in: a turn that ends mute must read as
             # a failure in the log, never as her choice to stay quiet
             self._rescued = True
-            reason = (self._silence_reason() if not owed else
-                      f"unanswered since her reply: {', '.join(sorted(owed))}")
+            if mute or owed:
+                reason = (self._silence_reason() if not owed else
+                          f"unanswered since her reply: {', '.join(sorted(owed))}")
+                nudge = self._no_tool_nudge()
+                if waiting:
+                    nudge += "\n" + self._waiting_note(waiting, ending=True)
+            else:
+                reason = f"spoken to and never answered: {', '.join(sorted(waiting))}"
+                nudge = self._waiting_note(waiting, ending=True)
             logger.warning(f"A turn reached nobody ({reason}) - asking once more.")
-            context.append({"role": "user", "content": self._no_tool_nudge()})
+            context.append({"role": "user", "content": nudge})
             steps += 1
-            assistant = await self._step(context)
-            spent = spent + assistant.usage
-            if not self._reached_someone() or self._still_owed(assistant):
+            # never cuttable: the rescue always comes back with a message
+            rescue = await self._step(context)
+            if rescue is not None:
+                spent = spent + rescue.usage
+            if not self._reached_someone() or self._still_owed(rescue):
                 logger.error(
                     "Still unheard after the rescue: this turn ends with nobody there.")
                 self.events.publish(
@@ -629,6 +696,9 @@ class Consciousness:
                               "tools": [c["tool"] for c in self._acted],
                               "page": self._answering_page()},
                 )
+            elif self._waiting:
+                logger.warning("Still unanswered after the reminder: "
+                               f"{', '.join(sorted(self._waiting))}.")
 
         if not is_idle:
             elapsed_ms = (time.perf_counter() - t_turn) * 1000
@@ -661,13 +731,29 @@ class Consciousness:
         return any(p.kind == PerceptionKind.VOICE and p.surface == "voice:discord"
                    for p in batch)
 
-    async def _step(self, context: List[Dict[str, Any]], label: str = "") -> AssistantMessage:
-        """One model call, and every tool it asked for. `label` names it in the log."""
+    async def _step(self, context: List[Dict[str, Any]], label: str = "",
+                    cuttable: bool = False) -> Optional[AssistantMessage]:
+        """One model call, and every tool it asked for. `label` names it in the log.
+
+        A `cuttable` step in a live call is dropped — and None returned — when
+        somebody in the call says something while it is still only thinking:
+        nothing has been said or run yet, so all it costs is the thinking, and
+        waiting for it to finish before reading them was up to a whole model
+        call of dead air in front of her answer.
+        """
         self._steps_taken += 1
         self._backgrounded = set()
+        self._line_opened = False
         t_llm = time.perf_counter()
         with spending_on(self._job):
-            assistant = await self._think(context)
+            if cuttable and self._cuttable():
+                assistant = await self._think_unless_spoken_to(context)
+                if assistant is None:
+                    logger.info("Somebody in the call spoke while she was thinking: "
+                                "dropping the step and reading them first.")
+                    return None
+            else:
+                assistant = await self._think(context)
         if label:
             tools = (" (tools: " + ", ".join(c.name for c in assistant.tool_calls) + ")"
                      if assistant.tool_calls else " (final)")
@@ -690,6 +776,90 @@ class Consciousness:
         # turn: nobody is going to finish it
         await self._drop_unspoken()
         return assistant
+
+    def _cuttable(self) -> bool:
+        """Whether a step may be dropped for a line heard in the call.
+
+        Only once she has already said or done something this turn: before
+        that, the call's own start-over owns the half-heard sentence.
+        """
+        if not getattr(self.expression, "call_is_live", False):
+            return False
+        return bool(self._said or self._sent or self._acted)
+
+    async def _think_unless_spoken_to(self, context: List[Dict[str, Any]]
+                                      ) -> Optional[AssistantMessage]:
+        """The model step, or None when the call spoke first and nothing is lost."""
+        heard = self.bus.arrival(lambda p: p.kind is PerceptionKind.VOICE)
+        think = asyncio.ensure_future(self._think(context))
+        try:
+            while True:
+                await asyncio.wait({think, heard}, return_when=asyncio.FIRST_COMPLETED)
+                if think.done():
+                    return think.result()
+                if self._line_opened:
+                    # she is already saying something: let the step finish
+                    return await think
+                think.cancel()
+                await asyncio.gather(think, return_exceptions=True)
+                await self._drop_unspoken()
+                return None
+        finally:
+            heard.cancel()
+            if not think.done():
+                think.cancel()
+                await asyncio.gather(think, return_exceptions=True)
+
+    # --- who is still waiting on her ----------------------------------------
+
+    def _wait_for(self, annotated: List[Tuple[Perception, float]], step: int) -> None:
+        """Notes everyone who spoke to her directly in what she was just shown."""
+        for p, priority in annotated:
+            if priority < 1.0 or p.author is None or not p.is_memorable:
+                continue
+            key = self._room(p)
+            if key not in self._waiting:
+                self._waiting[key] = (p.author.display_name or "someone", step)
+
+    def _answered_in(self, key: str) -> None:
+        """She answered this conversation: nobody there is waiting any more."""
+        self._owed.discard(key)
+        self._waiting.pop(key, None)
+
+    def _reminder(self, steps: int) -> Optional[str]:
+        """A note for people kept waiting while she stays busy, once each."""
+        due = {key: who for key, who in self._waiting.items()
+               if key not in self._reminded and steps - who[1] >= self._WAITING_STEPS}
+        if not due:
+            return None
+        self._reminded |= set(due)
+        logger.info(f"Still waiting on her mid-turn: {', '.join(sorted(due))}")
+        return self._waiting_note(due)
+
+    def _door(self, room: str) -> str:
+        """How somebody in that room is answered, with what she has right now."""
+        registry = self.tools.registry()
+        for tool in registry.tools():
+            if tool.room == room:
+                return f"in the game: {tool.name}"
+        if room != STAGE:
+            return f"send_message to {room}"
+        if self.expression.voice_route is not None:
+            return "voice/stage: speak"
+        armed = [t for t in ("dashboard_reply", "twitch_say") if registry.get(t)]
+        return f"here: {' or '.join(armed)}" if armed else "here"
+
+    def _waiting_note(self, waiting: Dict[str, Tuple[str, int]], ending: bool = False) -> str:
+        where = "; ".join(
+            f"{who} ({self._door(key)})"
+            for key, (who, _) in sorted(waiting.items()))
+        if ending:
+            return (f"[STILL WAITING ON YOU — you are ending the turn, but these people "
+                    f"spoke to you and got no answer: {where}. Answer them now, or "
+                    f"say_nothing / stay_silent if it truly needs none.]")
+        return (f"[STILL WAITING ON YOU — {where} spoke to you and you have not answered "
+                f"yet. Say something to them now — a word is enough — then carry on with "
+                f"what you were doing; or say_nothing / stay_silent if it needs no answer.]")
 
     # --- one model step -----------------------------------------------------
 
@@ -734,6 +904,7 @@ class Consciousness:
                         readers[index] = None
                         return
                     spoken = index
+                    self._line_opened = True
                 line.say(words)
                 shown = talk.live_text(line.written)
                 if shown:
@@ -788,59 +959,46 @@ class Consciousness:
         else:
             talk.publish_talk(self.events, "dropped", line_id=line.line_id)
 
-    async def _steering(self) -> List[Perception]:
-        """What arrived mid-turn and still belongs to this turn.
+    def _steering(self) -> List[Perception]:
+        """Everything that arrived since her last step, taken without waiting.
 
-        Something that lands while she is thinking is steering: she has not
-        answered yet, and reading it now is what stops her replying to a
-        question the room has already moved past. A written line that lands
-        in a conversation she has **already** answered is the next thing that
-        person said: it goes in at the next step too, once they have stopped
-        typing, rather than waiting behind every step she has left.
+        Messages are added to her context; they do not interrupt her. Whatever
+        landed while she was thinking or acting is there at her next step —
+        from anyone, anywhere, voice or text, whether or not she has already
+        answered that conversation — and she decides what to do with it.
 
-        A call keeps the steering it had. Nothing there waits for a typist,
-        and anything from a conversation she has answered goes back on the
-        bus for the next turn; so does anything that is not written text.
+        It used to wait between steps for whoever was typing to stop, up to
+        `max_window`. With one person that was a second; with a busy chat it
+        was the whole ceiling at every single step, and a turn with something
+        to do sat frozen while the room talked. What a typist adds after this
+        step is simply there at the next one.
         """
-        in_call = any(p.kind is PerceptionKind.VOICE for p in self._batch)
-        arrived = await self.bus.steer(wait_for_typing=not in_call)
-        answered = self._answered()
-        steer: List[Perception] = []
-        for p in arrived:
-            if self._is_answered(p, answered) and (in_call or p.kind is not PerceptionKind.CHAT):
-                self.bus.put(p)
-            else:
-                steer.append(p)
-        return steer
+        return self.bus.drain_nowait()
 
     def _turn_is_over(self, assistant: AssistantMessage) -> bool:
-        """Whether this step ended the turn, before any skill has had its say."""
+        """Whether this step ended the turn, before any skill has had its say.
+
+        The turn is a loop: it goes on until she stops calling tools. Talking
+        is not stopping — "ok, I'll do it" is followed by the step that does
+        it. Two things do end it early: choosing silence and nothing else, and
+        a step that only answered and set things going in the background once
+        she has already reached someone, where another step could learn nothing
+        until those things report back (and they come back as a perception).
+        """
         if assistant.is_final:
             return True
         calls = assistant.tool_calls
-        # she spoke or chose silence: a new message becomes its own next turn.
-        # anything else keeps the turn going, so she acts first and talks after
         if not calls:
             return False
-        if all(self._ends_turn(c) for c in calls):
+        if all(c.name in self._ENDING_TOOLS for c in calls):
             return True
-        # actions started in the background only answer "started": once she has
-        # also spoken, in this step or before, another call would learn nothing
-        spoken = self._said is not None or bool(self._sent) or any(
-            self._ends_turn(c) for c in calls)
-        return spoken and all(
-            self._ends_turn(c) or c.id in self._backgrounded for c in calls)
-
-    def _ends_turn(self, call: ToolCall) -> bool:
-        """Whether this call was her answer, rather than something she did on the way to it.
-
-        With no voice, what she types in the game is the whole of her answer;
-        with one, she may still mean to say something out loud about it.
-        """
-        if call.name in self._TERMINAL_TOOLS:
-            return True
-        return (self.expression.voice_route is None
-                and any(t["tool"] == call.name for t in self._typed))
+        if not any(c.id in self._backgrounded for c in calls):
+            return False
+        answered = self._said is not None or bool(self._sent) or bool(self._typed)
+        answers = {"send_message", "react", "dashboard_reply", *self._ANSWER_TOOLS,
+                   *(t["tool"] for t in self._typed)}
+        return answered and all(
+            c.name in answers or c.id in self._backgrounded for c in calls)
 
     def _left_undone(self) -> Optional[str]:
         """What the active skills say is still waiting on her, once per turn."""
@@ -854,14 +1012,15 @@ class Consciousness:
         return "\n".join(said)
 
     def _still_owed(self, last: Optional[AssistantMessage]) -> set:
-        """Conversations shown a line after her reply that got no answer since.
+        """Conversations shown a line after her reply whose answer nobody got.
 
-        Choosing silence for them is an answer; plain text or simply stopping
-        is not.
+        Letting a line pass is hers to decide: ending the turn without a word
+        for it is a choice, like `say_nothing`. What is not a choice is an
+        answer written as plain text — her thinking, which nobody hears.
         """
-        if not self._owed or last is None:
+        if not self._owed or last is None or not self._unheard_words:
             return set()
-        if any(c.name in ("stay_silent", "say_nothing") for c in last.tool_calls):
+        if any(c.name in self._ENDING_TOOLS for c in last.tool_calls):
             return set()
         return set(self._owed)
 
@@ -1196,12 +1355,15 @@ class Consciousness:
         if after_reply:
             header = ("[NEW MESSAGE — arrived after you already replied in this "
                       "conversation: it is the next thing they said. Answer it where "
-                      "it arrived, once; do not repeat what you already sent.]")
+                      "it arrived if it needs an answer, once, or let it pass; do not "
+                      "repeat what you already said. Then carry on with what you were "
+                      "doing — it does not cancel it.]")
         elif steering:
             header = ("[STILL COMING IN — this arrived while you were mid-action, "
                       "and you have not answered it yet. Fold it into the answer you "
                       "are about to give; do not send a separate reply for it, unless "
-                      "it is from somebody else in a shared channel: they get their own.]")
+                      "it is from somebody else in a shared channel: they get their own. "
+                      "It does not cancel what you were doing: carry on with it.]")
         else:
             header = f"[PERCEPTIONS — answer where each arrived: {self._doors()}]"
         orientation = self._orientation(annotated)
@@ -1363,6 +1525,8 @@ class Consciousness:
         if said and not _went_wrong(result):
             self._typed_in_game(tool, str(call.arguments.get(said) or ""))
         failed = result.startswith(("ERROR", "FAILED"))
+        if not failed and getattr(tool, "reaches", False) and call.name not in self._MIND_TOOLS:
+            self._answered_by_skill(tool, call.arguments)
         self.events.publish(
             EventCategory.ERROR if failed else EventCategory.TOOL, "consciousness",
             f"{call.name}({call.arguments}) → {result}" if failed
@@ -1370,7 +1534,23 @@ class Consciousness:
             metadata={"tool": call.name, "arguments": call.arguments, "result": result,
                       "page": self._answering_page()},
         )
-        return result
+        # something she typed is something she said: the turn goes on after it too
+        return f"{result} {GO_ON}" if said and not _went_wrong(result) else result
+
+    # the mind's own tools settle who is waiting themselves, with the destination
+    _MIND_TOOLS = {"speak", "dashboard_reply", "stay_silent", "send_message", "react",
+                   "say_nothing"}
+
+    def _answered_by_skill(self, tool: Any, arguments: Dict[str, Any]) -> None:
+        """A skill's own way of answering: the game chat, a channel it names."""
+        if getattr(tool, "room", ""):
+            self._answered_in(tool.room)
+            return
+        channel = str((arguments or {}).get("channel") or (arguments or {}).get("channel_id") or "")
+        for key in list(self._waiting):
+            # a message to a channel is no answer to somebody on the stage
+            if key.endswith(f":{channel}") if channel else key == STAGE:
+                self._answered_in(key)
 
     def _answering_page(self) -> bool:
         """Whether this turn is about something the owner said on the dashboard."""
@@ -1512,8 +1692,10 @@ class Consciousness:
                 (self.expression.voice_route or "local"), ts=time.time())
             self.events.publish(EventCategory.OUTPUT, "consciousness", shown, metadata={"mood": mood})
         self._said = {"mood": mood, "message": message}
-        self._owed -= {STAGE} | {self._room(p) for p in self._batch
-                                 if conversation_key(p) == STAGE}
+        self._spoken.append(self._said)
+        for room in {STAGE} | {self._room(p) for p in self._batch
+                               if conversation_key(p) == STAGE}:
+            self._answered_in(room)
 
         # how she felt when she decided on this line, before it moves her
         feeling = self.affect.current if self.affect else None
@@ -1541,7 +1723,7 @@ class Consciousness:
         if self.affect:
             self.affect.spoke(mood, self._batch)
 
-        return "Spoken."
+        return SPOKEN_GO_ON
 
     async def _write_dashboard(self, message: str) -> str:
         """Answers the owner in writing: the same line, without the voice."""
@@ -1557,9 +1739,9 @@ class Consciousness:
         self.events.publish(EventCategory.OUTPUT, "consciousness", text,
                             metadata={"written": True})
         self._typed.append({"tool": "dashboard_reply", "text": text, "room": STAGE})
-        self._owed.discard(STAGE)
+        self._answered_in(STAGE)
         self.correlations.resolve(lambda r: True, {"mood": DEFAULT_MOOD, "message": text})
-        return "Sent."
+        return f"Sent. {GO_ON}"
 
     def _typed_in_game(self, tool: Any, text: str) -> None:
         """What she typed into the game is something she said, not just a thing she did."""
@@ -1567,7 +1749,7 @@ class Consciousness:
         if not text:
             return
         self._typed.append({"tool": tool.name, "text": text, "room": tool.room})
-        self._owed.discard(tool.room)
+        self._answered_in(tool.room)
         if self.attention:
             self.attention.mark_spoke()
         self._remember_spoken(text, kind="chat", surface="chat:minecraft")
@@ -1598,6 +1780,8 @@ class Consciousness:
         if latency:
             latency.abandon()
         self.correlations.resolve(lambda r: True, {"mood": DEFAULT_MOOD, "message": ""})
+        # silence chosen is an answer, for everyone still waiting
+        self._waiting.clear()
         return "Staying silent."
 
     # --- unified text tools -------------------------------------------------
@@ -1629,7 +1813,7 @@ class Consciousness:
         quoted = self._quoted_for(key, reply_to)
         sent = {"platform": platform, "channel": str(channel), "text": text}
         self._sent.append({**sent, "reply_to": quoted} if quoted else sent)
-        self._owed.discard(key)
+        self._answered_in(key)
         if self.attention:
             self.attention.mark_spoke(key)
         self._log_outgoing(key, platform, str(channel), text, quoted)
@@ -1637,7 +1821,7 @@ class Consciousness:
                                                   quoted or None))
         self._deliveries.add(task)
         task.add_done_callback(self._deliveries.discard)
-        return f"Sending ({messages} message(s))."
+        return f"Sending ({messages} message(s)). {GO_ON}"
 
     async def _deliver(self, skill, platform: str, channel: str, text: str,
                        reply_to: Optional[str]) -> None:
@@ -1669,12 +1853,13 @@ class Consciousness:
         except Exception as e:
             return f"FAILED: {e}"
         if ok:
-            self._owed.discard(f"{platform}:{channel}")
+            self._answered_in(f"{platform}:{channel}")
         if ok and self.attention:
             self.attention.mark_spoke(f"{platform}:{channel}")
         return "Reacted." if ok else "FAILED: could not react."
 
     async def _say_nothing(self, reason: str = "") -> str:
+        self._waiting.clear()
         return "Said nothing."
 
     # --- the window is the context ------------------------------------------
@@ -1712,9 +1897,10 @@ class Consciousness:
                 self.sliding_window.append("assistant", typed["text"], key=STAGE,
                                            addressee=self._addressee_for(STAGE),
                                            tool=typed["tool"])
-            if self._said and self._said.get("message"):
-                self.sliding_window.append("assistant", str(self._said["message"]),
-                                           key=STAGE, mood=str(self._said.get("mood", "")))
+            for said in self._spoken:
+                if said.get("message"):
+                    self.sliding_window.append("assistant", str(said["message"]),
+                                               key=STAGE, mood=str(said.get("mood", "")))
         except Exception as e:
             logger.warning(f"Could not mirror the turn into the window: {e}")
 

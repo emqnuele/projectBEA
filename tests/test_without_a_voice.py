@@ -216,7 +216,7 @@ async def test_without_a_voice_the_dashboard_is_answered_in_writing():
 
     assert "speak" not in w.llm.tools_seen[0]
     assert "dashboard_reply" in w.llm.tools_seen[0]
-    assert len(w.llm.calls) == 1, "the answer was sent: there is nothing left to think about"
+    assert "The turn is still yours" in str(w.llm.calls[-1]), "writing is no more the end than talking"
     assert w.spoken == []
 
 
@@ -241,8 +241,32 @@ async def test_without_a_voice_typing_in_the_game_is_the_whole_answer():
     await w.hears(typed_in_the_game())
 
     assert w.game.said == ["arrivo"]
-    assert len(w.llm.calls) == 1
+    assert len(w.llm.calls) == 2, "she ends the turn herself: nobody asks her to speak as well"
     assert w.spoken == []
+
+
+async def test_whoever_is_kept_waiting_is_named_with_a_way_she_really_has():
+    """The reminder must not send her to a voice that was switched off."""
+    quiet = AssistantMessage(content="")
+    w = World(OFF, quiet, call("mc_chat", message="arrivo"))
+    await w.hears(typed_in_the_game())
+    assert "steve (in the game: mc_chat)" in str(w.llm.calls[1])
+    assert "voice/stage: speak" not in str(w.llm.calls[1])
+    assert w.game.said == ["arrivo"]
+
+    w = World(OFF, quiet, call("dashboard_reply", message="eccomi"))
+    await w.hears(typed_on_the_dashboard())
+    assert "marco (here: dashboard_reply)" in str(w.llm.calls[1])
+
+
+def test_writing_in_a_channel_leaves_whoever_is_in_the_call_still_waiting():
+    w = World(EVERYWHERE)
+    w.mind._waiting = {"stage": ("marco", 0), "discord:42": ("anna", 0)}
+    tool = Tool(name="discord_send_message", description="", parameters={},
+                handler=lambda: "", reaches=True)
+
+    w.mind._answered_by_skill(tool, {"channel_id": "42", "text": "ciao"})
+    assert set(w.mind._waiting) == {"stage"}
 
 
 async def test_a_line_meant_to_be_spoken_without_a_voice_is_never_heard():

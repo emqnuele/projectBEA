@@ -150,9 +150,12 @@ duration: with a dozen sessions to dream, Bea goes deaf for minutes.
 
 ## How a turn ends
 
-A turn ends when the model calls `speak(mood, message)` or `stay_silent()`.
-Anything it writes as plain text is private thinking that nobody hears, which is
-what makes her inner monologue possible.
+A turn is a loop: it goes on until the model takes a step in which it calls no
+tool, or one in which it only chooses silence (`stay_silent()`, `say_nothing()`).
+Speaking does not end it — after `speak(mood, message)` she gets another step, so
+a promise is followed by the call that keeps it. Anything it writes as plain text
+is private thinking that nobody hears, which is what makes her inner monologue
+possible.
 
 `src/utils/llm_utils.parse_llm_json()` extracts JSON robustly (fenced blocks,
 raw JSON, the first balanced `{ }`) for the JSON-mode background jobs — the

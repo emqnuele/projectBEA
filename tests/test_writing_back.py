@@ -83,7 +83,7 @@ async def test_the_turn_does_not_wait_for_three_typing_pauses():
     elapsed = asyncio.get_running_loop().time() - started
 
     assert elapsed < 0.1, f"the mind waited {elapsed:.2f}s for the typing"
-    assert answer == "Sending (3 message(s))."
+    assert answer.startswith("Sending (3 message(s)).")
 
 
 async def test_every_line_still_goes_out():

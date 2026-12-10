@@ -153,11 +153,9 @@ def test_the_check_is_only_given_the_tools_the_manual_owns():
     code, which means it follows a rename."""
     from src.core.consciousness import Consciousness
 
-    assert Consciousness._TERMINAL_TOOLS == {
-        "speak", "dashboard_reply", "stay_silent", "say_nothing"}
-    # the dashboard's written reply is explained by the block that offers it
-    expected = Consciousness._TERMINAL_TOOLS - {"dashboard_reply"}
-    assert missing_tools(BUILTIN_OPERATING + BUILTIN_SPEAKING, sorted(expected)) == []
+    assert Consciousness._ANSWER_TOOLS == {"speak", "stay_silent", "say_nothing"}
+    assert missing_tools(BUILTIN_OPERATING + BUILTIN_SPEAKING,
+                         sorted(Consciousness._ANSWER_TOOLS)) == []
 
 
 def test_the_shipped_manual_names_every_terminal_tool():

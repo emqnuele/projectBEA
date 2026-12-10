@@ -69,4 +69,5 @@ async def test_a_timed_out_turn_is_named_and_the_next_one_is_answered():
 
     errors = [e[2] for e in events.of_category(EventCategory.ERROR)]
     assert any("TimeoutError" in message for message in errors)
-    assert len(llm.calls) == 2, "the loop did not survive the failed turn"
+    # the failed call, then the answer and the step in which she is done
+    assert len(llm.calls) == 3, "the loop did not survive the failed turn"

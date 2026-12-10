@@ -248,14 +248,13 @@ class AIVtuberBrain:
         save. Reporting that on the dashboard is the difference between finding
         out at startup and finding out mid-stream.
         """
-        # the voice is only explained while she has one; the dashboard's written
-        # reply explains itself in the schema
-        expected = Consciousness._TERMINAL_TOOLS - {"dashboard_reply"}
+        # the voice is only explained while she has one
+        expected = set(Consciousness._ANSWER_TOOLS)
         prompt = self.system_prompt
         if outlets.enabled(self.config):
             prompt = compose(prompt, speaking_rules(self.config))
         else:
-            expected = expected - {"speak"}
+            expected.discard("speak")
         missing = missing_tools(prompt, sorted(expected))
         if missing:
             self.event_manager.publish(

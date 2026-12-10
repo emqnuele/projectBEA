@@ -32,7 +32,7 @@ She answers where she was written to, with what the switches leave her.
 | the dashboard | `speak`, or `dashboard_reply` if set to written | `dashboard_reply` |
 | Discord or Telegram text | `send_message` | `send_message` |
 | Twitch chat | `speak`, `twitch_say` with a token | `twitch_say` with a token |
-| Minecraft chat | `mc_chat`, and `speak` | `mc_chat`, which ends the turn |
+| Minecraft chat | `mc_chat`, and `speak` | `mc_chat` |
 | a Discord call | `speak` | she does not join |
 | nobody (idle thoughts, commentary) | `speak` | the turn never starts |
 
