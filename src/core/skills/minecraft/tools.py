@@ -1,4 +1,4 @@
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
 from src.core.agent.tools import ToolRegistry
 from src.core.skills.minecraft.building import register_building_tools
@@ -13,6 +13,16 @@ GAME_CHAT = "minecraft:chat"
 # answered in a moment: they read, speak or stop, and never walk anywhere
 _QUICK = {"request_screenshot", "check_death_log", "stop_moving", "mc_chat", "look_at",
           "look_at_player", "scan"}
+
+# typing a server command: offered only while the owner allows it from the dashboard
+COMMAND_TOOL = "mc_command"
+COMMAND_DESC = (
+    "Run a server command by typing it in the game chat, like a player would: /tpa Steve, "
+    "/home, /spawn, /msg Alex hi. Give the command with or without the leading slash. What it "
+    "can do depends on the server and its plugins; the server's reply reaches you as chat. "
+    "Use it when it helps you play, not to talk: talking is mc_chat.")
+_COMMANDS_OFF = ("ERROR: server commands are off; the owner has not allowed you to type them. "
+                 "Say it in plain words instead.")
 
 # seconds the brain waits for an answer. Each is longer than the mod's own
 # budget for the action, so the mod always gives up first and says why; the
@@ -342,7 +352,8 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
     "mc_chat": (
         "TYPE a message in the game chat. This is what the people in the game read, "
         "and how you answer one of them. On clients with Baritone a line starting with its command "
-        "prefix is refused, so say it plainly.",
+        "prefix is refused, so say it plainly. A line starting with / is a server command, "
+        "not chat: that is mc_command, when you have it.",
         {
             "type": "object",
             "properties": {"message": {"type": "string"}},
@@ -354,12 +365,15 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
 def build_minecraft_tools(client: MinecraftClient, surface: str = "game:mc",
                           build_scripts: bool = True,
                           places: Optional[Places] = None,
-                          goals: Optional[Goals] = None) -> ToolRegistry:
+                          goals: Optional[Goals] = None,
+                          commands: Callable[[], bool] = lambda: False) -> ToolRegistry:
     """Builds a registry whose handlers drive the mod and return observations.
 
     Also registers what is worked out in the brain: `crafting_plan`, the
     building tools (`build_script` only when `build_scripts`) and, given a
     place book, `remember_place` and `go_to_place`; given the goals, `set_goal`.
+    `mc_command` is always registered, and answers only while `commands()` says
+    she may; while it does not, `mc_chat` refuses a line that would be one.
     """
     registry = ToolRegistry()
 
@@ -371,6 +385,10 @@ def build_minecraft_tools(client: MinecraftClient, surface: str = "game:mc",
 
         async def handler(**kwargs):
             args = {renames.get(k, k): v for k, v in kwargs.items()}
+            if tool_name == "mc_chat" and str(args.get("message", "")).lstrip().startswith("/"):
+                # a slash line runs on the server: the same switch as mc_command
+                if not commands():
+                    return _COMMANDS_OFF
             observation = await client.execute(action, args, timeout=timeout)
             if action == "craft_item" and str(observation).startswith("FAILURE"):
                 # the mod sees one step; the plan shows the chain from what she carries
@@ -398,6 +416,7 @@ def build_minecraft_tools(client: MinecraftClient, surface: str = "game:mc",
         lambda item="", count=1: book.plan(item, count),
         surface=surface,
     )
+    register_command_tool(registry, client, commands, surface)
     register_building_tools(registry, client, surface, build_scripts)
     if places is not None:
         register_place_tools(registry, client, places, surface)
@@ -405,6 +424,27 @@ def build_minecraft_tools(client: MinecraftClient, surface: str = "game:mc",
         register_goal_tool(registry, client, goals, surface)
 
     return registry
+
+
+def register_command_tool(registry: ToolRegistry, client: MinecraftClient,
+                          commands: Callable[[], bool], surface: str = "game:mc") -> None:
+    """mc_command: a server command, sent as the chat line a player would type."""
+
+    async def mc_command(command: str = "") -> str:
+        if not commands():
+            return _COMMANDS_OFF
+        # one line, one command: a newline would be a second message the server reads
+        line = " ".join(str(command or "").split()).lstrip("/").strip()
+        if not line:
+            return "ERROR: name the command to run, e.g. tpa Steve."
+        return await client.execute("chat", {"message": "/" + line}, timeout=DEFAULT_TIMEOUT)
+
+    registry.add(COMMAND_TOOL, COMMAND_DESC, {
+        "type": "object",
+        "properties": {"command": {"type": "string",
+                                   "description": "e.g. tpa Steve, or /home"}},
+        "required": ["command"],
+    }, mc_command, surface=surface)
 
 
 def register_place_tools(registry: ToolRegistry, client: MinecraftClient, places: Places,

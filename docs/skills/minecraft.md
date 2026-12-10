@@ -262,8 +262,10 @@ All of them are hers while the skill is on and the mod is connected:
 `check_death_log`, `goto_player`, `follow_player`, `look_at_player`,
 `give_item`, `mc_chat`, `pickup_items` — plus the ones worked out in the brain:
 `crafting_plan`, `remember_place`, `go_to_place`, `set_goal`, `plan_build`,
-`list_templates`, `build_template` and `build_script` (the last only with
-`build_scripts` on). `mc_chat` is the mod's `chat`: beside telegram and discord,
+`list_templates`, `build_template`, `build_script` (only with
+`build_scripts` on) and `mc_command` (only with `chat_commands` on: a server
+command such as `/tpa Steve`, typed in the chat the way a player types it, so
+the mod needs nothing new). `mc_chat` is the mod's `chat`: beside telegram and discord,
 a tool called just `chat` would not say where it goes. The mod's
 `request_screenshot` and `select_slot` are left out on purpose: [her
 eyes](#what-she-sees) take the screenshots, and `equip_item` takes anything into
@@ -651,6 +653,7 @@ locks.
   "idle_nudge_seconds": 30,
   "commentary_seconds": 20,
   "build_scripts": true,
+  "chat_commands": false,
   "vision": false,
   "vision_seconds": 10,
   "system_prompt_path": "data/prompts/minecraft.md"
@@ -663,6 +666,7 @@ locks.
 | `idle_nudge_seconds` | How long she may stand around doing nothing before she is told. `0` disables it |
 | `commentary_seconds` | The shortest gap between two words asked of her while a long action runs, and only when something in it changed. `0` disables it |
 | `build_scripts` | Whether she may draw a build with a script (`build_script`). Off, the tool is not offered; templates and ops still work |
+| `chat_commands` | Whether she may run server commands (`mc_command`: `/tpa Steve`, `/home`, `/spawn`). Off, the tool is not offered and `mc_chat` refuses a line starting with `/`. Read on every turn, so the dashboard switch needs no restart |
 | `vision` | Whether she sees the game through screenshots. Costs tokens on every turn and needs a model that accepts images |
 | `vision_seconds` | Seconds between two looks, 2 to 120. Only the newest is ever used |
 | `system_prompt_path` | How she plays: acting and talking at once, the people around her, the survival guide |

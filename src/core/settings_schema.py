@@ -299,6 +299,10 @@ MINECRAFT = Section(
         Setting("build_scripts", "Build with scripts", "bool",
                 "Let her sketch a build as a short program (towers, stairs, domes). "
                 "The program only draws; it cannot move her or touch your computer.", True),
+        Setting("chat_commands", "Server commands", "bool",
+                "Let her type server commands in the chat, like /tpa, /home or /spawn. "
+                "She can run whatever the server lets her account run. Takes effect at once.",
+                False),
         Setting("vision", "Vision", "bool",
                 "Let her see the game through screenshots. It costs more tokens every turn and "
                 "needs a model that accepts images; with one that does not, it turns itself off.",
