@@ -136,6 +136,13 @@ class DonationSkill(Skill):
     def context_section(self) -> Optional[str]:
         if not self.active:
             return None
+        if getattr(self.expression, "voice_route", "local") is None:
+            return (
+                "## DONATIONS\n"
+                "People can give you money. Nobody can hear you thank them: if the one who "
+                "gave it is somewhere you can write, thank them there by name; otherwise "
+                "let it be."
+            )
         return (
             "## DONATIONS\n"
             "People can give you money. When it happens you always react — money is "

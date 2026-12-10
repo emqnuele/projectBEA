@@ -82,7 +82,7 @@ QUESTIONS: List[Question] = [
     Question(
         "owner", "Who are you to her?",
         "She treats messages from you differently from everyone else's.",
-        placeholder="the person whose stream this is",
+        placeholder="the person who set this up",
     ),
 ]
 

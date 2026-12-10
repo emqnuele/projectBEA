@@ -45,6 +45,8 @@ class Persona:
     pronouns: str = DEFAULT_PRONOUNS
     # empty means "work them out from the name"
     configured_triggers: tuple = ()
+    # what she is there to do, in the owner's words; who she is lives in the soul
+    role: str = ""
 
     # --- pronouns -----------------------------------------------------------
 
@@ -116,6 +118,7 @@ class Persona:
         return {
             "name": self.name,
             "pronouns": self.pronouns,
+            "role": self.role,
             "trigger_words": self.trigger_words,
             "derived_triggers": not self.configured_triggers,
         }
@@ -130,4 +133,13 @@ def persona_of(config) -> Persona:
     pronouns = str(block.get("pronouns") or "").strip() or DEFAULT_PRONOUNS
     triggers = tuple(attention.get("trigger_words") or ())
 
-    return Persona(name=name, pronouns=pronouns, configured_triggers=triggers)
+    return Persona(name=name, pronouns=pronouns, configured_triggers=triggers,
+                   role=str(block.get("role") or "").strip())
+
+
+def role_section(config) -> str:
+    """What she is there for, as a block of her prompt, or nothing."""
+    persona = persona_of(config)
+    if not persona.role:
+        return ""
+    return f"## WHAT YOU ARE HERE FOR\n{persona.fill(persona.role)}"

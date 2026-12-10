@@ -57,6 +57,8 @@ _MIGRATIONS: List[tuple] = [
     ("context_window", "mood", "TEXT NOT NULL DEFAULT ''"),
     # ...and a written line has the message it quoted
     ("context_window", "reply_to", "TEXT NOT NULL DEFAULT ''"),
+    # ...and not every line of hers is spoken or sent: some are typed into a game
+    ("context_window", "tool", "TEXT NOT NULL DEFAULT ''"),
     # a consolidation that came back unusable is tried again, a bounded number of times
     ("sessions", "dream_attempts", "INTEGER NOT NULL DEFAULT 0"),
 ]

@@ -37,10 +37,13 @@ Already cloned the repo? Run the script from inside it, or skip it entirely —
 uv run bea --setup # make setup
 ```
 
-The default profile is **Solo chat**: the dashboard and her voice, one API key,
-nothing else. No OBS, no Discord bot, no Minecraft server, no virtual audio
-cable. Those are separate profiles you can pick later, or turn on one at a
-time from the Abilities screen.
+The wizard starts by asking what you want her for: a companion, a friend on
+Discord, a Minecraft player, both of those, or a streamer. It then only asks what
+that needs. Somebody who never wants her to talk is not asked about her voice.
+
+The default is **Companion**: the dashboard and her voice, one API key, nothing
+else. No OBS, no Discord bot, no Minecraft server, no virtual audio cable. You
+can change your mind later from the [Abilities screen](skills/speak.md#presets).
 
 If the script worked, skip to [Running the Engine](#running-the-engine). The
 rest of this page is the same steps by hand.

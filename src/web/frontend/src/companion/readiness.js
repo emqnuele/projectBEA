@@ -31,11 +31,12 @@ function body(kind) {
     return kind === 'none' ? { state: 'broken', note: 'There is nothing to draw yet.' } : { state: 'ready' };
 }
 
-export function readiness({ results = {}, busy = {}, items = [], blocked = null, companionBody }) {
-    return [
+export function readiness({ results = {}, busy = {}, items = [], blocked = null, companionBody, voiceOff = false }) {
+    const rows = [
         { id: 'mind', label: 'A model to think with', test: 'Ask it', settings: 'engine', ...tested(results.mind, busy.mind) },
         { id: 'voice', label: 'A voice', test: 'Render a line', settings: 'voice', ...tested(results.voice, busy.voice) },
         { id: 'ears', label: 'Ears', settings: 'hearing', ...ears(items, blocked) },
         { id: 'body', label: 'A body', settings: 'stream', ...body(companionBody) },
     ];
+    return voiceOff ? rows.filter((row) => row.id !== 'voice') : rows;
 }

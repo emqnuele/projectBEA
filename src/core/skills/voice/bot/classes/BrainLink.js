@@ -88,7 +88,8 @@ class BrainLink {
         } catch (e) {
             return;
         }
-        if (message.type === 'stop') this.voiceManager.stopSpeaking(message.ramp_ms);
+        if (message.type === 'calls') this.voiceManager.callsAllowed = message.allowed !== false;
+        else if (message.type === 'stop') this.voiceManager.stopSpeaking(message.ramp_ms);
         else if (message.type === 'duck') this.voiceManager.duck(message.gain, message.ramp_ms);
         else if (message.type === 'cancel') this.voiceManager.cancelPending();
     }

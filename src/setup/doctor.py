@@ -33,8 +33,10 @@ from src.core import config as config_module
 from src.core import language, paths
 from src.core.agent.registry import BACKGROUND, MIND, looks_like_missing_tool_support
 from src.core.config import BrainConfig
+from src.core.expression import outlets
 from src.core.expression.tags import DIRECTIONS
 from src.core.mind.operating import missing_tools
+from src.core.skills.speak import speaking_rules
 from src.core.stage import clip_path, installed_clips
 
 # the module itself is cheap; only the builders inside it import a backend
@@ -253,14 +255,19 @@ async def check_manual(config: BrainConfig) -> Finding:
                       "She falls back to the built-in manual, which works — but "
                       "anything you wrote in that file is not being used.")
 
-    missing = missing_tools(rules, ["speak", "stay_silent"])
+    speaks = outlets.enabled(config)
+    expected = ["stay_silent"]
+    if speaks:
+        rules = f"{rules}\n{speaking_rules(config)}"
+        expected.append("speak")
+    missing = missing_tools(rules, expected)
     if missing:
         return failed(
             f"the operating manual never mentions {', '.join(missing)}",
             f"Add them back to {config.operating_prompt_path}, or delete the file "
             f"to fall back to the built-in manual.")
 
-    if not any(f"<{kind}:" in rules for kind in DIRECTIONS):
+    if speaks and not any(f"<{kind}:" in rules for kind in DIRECTIONS):
         return warned(
             "the manual does not explain the direction she can write inline",
             f"Without it she never writes <{DIRECTIONS[0]}:…> or "
@@ -269,6 +276,8 @@ async def check_manual(config: BrainConfig) -> Finding:
 
 
 async def check_speakers(config: BrainConfig) -> Finding:
+    if not outlets.aloud(config):
+        return passed("not used: she does not talk out loud on this machine")
     try:
         from src.core.expression.player import output_devices, resolve, selector_of
         devices = output_devices()
@@ -305,6 +314,8 @@ async def check_speakers(config: BrainConfig) -> Finding:
 
 async def check_voice(config: BrainConfig) -> Finding:
     """She makes a sound. Nothing is played — this is about the engine."""
+    if not outlets.enabled(config):
+        return passed("not used: her voice is switched off")
     from src.modules.tts.factory import build_tts
 
     try:

@@ -17,6 +17,7 @@ from src.core.agent.registry import BACKGROUND, MIND, ModelRegistry
 from src.core.brain import AIVtuberBrain
 from src.core.config import MASK, SECRET_ENV_VARS, SECRET_SKILL_FIELDS
 from src.core.config_write import WriteRejected, plan_config, section_secrets
+from src.core.expression import outlets
 from src.core.settings_schema import ValidationError, describe, plan_section, write_section
 from src.core.settings_schema import restart_needed as _restart_needed
 from src.core.settings_schema import section as _section
@@ -70,6 +71,7 @@ async def update_config(request: ConfigUpdateRequest, brain: AIVtuberBrain = Dep
     plan.apply(brain.config)
     brain.config.save_to_file()
     brain.reload_configuration()
+    await brain.apply_outlets()
 
     msg = "Configuration updated."
     if plan.restart_required:
@@ -157,6 +159,8 @@ async def update_settings_section(
             logger.error(f"Toggling {key} failed: {e}")
 
     brain.reload_configuration()
+    if key == outlets.KEY:
+        await brain.apply_outlets()
 
     return {
         "status": "success",

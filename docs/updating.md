@@ -12,7 +12,8 @@ the person running the engine:
 | File | Read by | What an edit means |
 |---|---|---|
 | `soul.md` | every context, via `persona_store` | prose the user wrote; the character |
-| `operating.md` | `src/core/mind/operating.py` | the speak tool, moods, how perception is phrased |
+| `operating.md` | `src/core/mind/operating.py` | how she answers, how perception is phrased |
+| `speak.md` | the voice skill, while she has a voice | the speak tool, moods, direction |
 | `chat.md` | fallback when the operating manual is absent | legacy system prompt |
 | `monologue.md` | the monologue skill | what she says into silence |
 | `minecraft.md` | the Minecraft skill | how she plays: acting and talking, people, the survival guide |

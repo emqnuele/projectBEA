@@ -17,7 +17,7 @@ from src.core.mind.moods import (
     mood_table,
     normalize_mood,
 )
-from src.core.mind.operating import BUILTIN_OPERATING, missing_tools
+from src.core.mind.operating import BUILTIN_OPERATING, BUILTIN_SPEAKING, missing_tools
 from src.utils.prompts import load_text
 
 # --- a missing file has a floor ---------------------------------------------
@@ -45,7 +45,7 @@ def test_the_builtin_manual_is_not_empty():
 
 
 def test_the_builtin_manual_still_teaches_her_to_speak():
-    assert "speak" in BUILTIN_OPERATING
+    assert "`speak`" in BUILTIN_SPEAKING
     assert "stay_silent" in BUILTIN_OPERATING
 
 
@@ -60,7 +60,7 @@ def test_the_brain_never_ends_up_with_no_manual(tmp_path, monkeypatch):
 
     stub = type("B", (), {"config": Config(), "persona": Persona()})()
     rules = AIVtuberBrain._load_operating_rules(stub)
-    assert "speak" in rules
+    assert rules == BUILTIN_OPERATING
 
 
 # --- one list of moods -------------------------------------------------------
@@ -140,7 +140,7 @@ def test_the_default_avatar_map_has_a_slot_for_every_mood():
 
 
 def test_nothing_is_missing_from_the_real_manual():
-    assert missing_tools(BUILTIN_OPERATING, ["speak", "stay_silent"]) == []
+    assert missing_tools(BUILTIN_OPERATING + BUILTIN_SPEAKING, ["speak", "stay_silent"]) == []
 
 
 def test_a_tool_the_manual_never_mentions_is_reported():
@@ -154,7 +154,8 @@ def test_the_check_is_only_given_the_tools_the_manual_owns():
     from src.core.consciousness import Consciousness
 
     assert Consciousness._ANSWER_TOOLS == {"speak", "stay_silent", "say_nothing"}
-    assert missing_tools(BUILTIN_OPERATING, sorted(Consciousness._ANSWER_TOOLS)) == []
+    assert missing_tools(BUILTIN_OPERATING + BUILTIN_SPEAKING,
+                         sorted(Consciousness._ANSWER_TOOLS)) == []
 
 
 def test_the_shipped_manual_names_every_terminal_tool():
@@ -162,7 +163,8 @@ def test_the_shipped_manual_names_every_terminal_tool():
     from pathlib import Path
 
     shipped = Path("data/prompts/operating.md").read_text()
-    assert missing_tools(shipped, ["speak", "stay_silent", "say_nothing"]) == []
+    assert missing_tools(shipped, ["stay_silent", "say_nothing"]) == []
+    assert missing_tools(Path("data/prompts/speak.md").read_text(), ["speak"]) == []
 
 
 # --- the mind actually uses the normaliser -----------------------------------
@@ -228,7 +230,7 @@ def test_the_shipped_manual_lists_exactly_the_moods_the_code_knows():
     import re
     from pathlib import Path
 
-    shipped = Path("data/prompts/operating.md").read_text()
+    shipped = Path("data/prompts/speak.md").read_text()
     listed = set(re.findall(r"^\| `([a-z]+)`", shipped, re.M))
     assert listed == set(MOODS)
 
@@ -236,8 +238,9 @@ def test_the_shipped_manual_lists_exactly_the_moods_the_code_knows():
 # --- the startup check ------------------------------------------------------
 
 
-def _brain_stub(manual: str, events):
+def _brain_stub(manual: str, events, speak=None):
     from src.core.brain import AIVtuberBrain
+    from src.core.config import BrainConfig
 
     class Stub:
         pass
@@ -245,6 +248,8 @@ def _brain_stub(manual: str, events):
     stub = Stub()
     stub.event_manager = events
     stub.system_prompt = manual
+    stub.config = BrainConfig()
+    stub.config.skills["speak"] = speak or {}
     stub.check_prompt_integrity = AIVtuberBrain.check_prompt_integrity.__get__(stub)
     return stub
 
@@ -263,9 +268,18 @@ def test_a_healthy_prompt_says_nothing():
     assert events.published == []
 
 
-def test_a_prompt_that_forgot_a_tool_is_reported_loudly():
+def test_without_a_voice_nobody_complains_that_the_prompt_never_speaks():
     events = Events()
-    missing = _brain_stub("just a soul, no manual", events).check_prompt_integrity()
+    stub = _brain_stub("stay_silent or say_nothing", events, {"enabled": False})
+    assert stub.check_prompt_integrity() == []
+
+
+def test_a_prompt_that_forgot_a_tool_is_reported_loudly(tmp_path):
+    events = Events()
+    edited = tmp_path / "speak.md"
+    edited.write_text("be loud")
+    missing = _brain_stub("just a soul, no manual", events,
+                          {"prompt_path": str(edited)}).check_prompt_integrity()
     assert set(missing) == {"speak", "stay_silent", "say_nothing"}
     assert events.published, "a broken prompt must reach the dashboard, not just a log"
     assert "speak" in events.published[0][2]

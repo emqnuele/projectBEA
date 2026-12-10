@@ -120,7 +120,8 @@ CREATE TABLE IF NOT EXISTS context_window (
     author     TEXT    NOT NULL DEFAULT '',
     addressee  TEXT    NOT NULL DEFAULT '',
     mood       TEXT    NOT NULL DEFAULT '',
-    reply_to   TEXT    NOT NULL DEFAULT ''
+    reply_to   TEXT    NOT NULL DEFAULT '',
+    tool       TEXT    NOT NULL DEFAULT ''
 );
 
 -- --- long-term memory -------------------------------------------------------

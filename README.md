@@ -62,10 +62,10 @@ out to matter, and conclusions she reaches about herself overnight.
 > irm https://raw.githubusercontent.com/emqnuele/projectBEA/main/install.ps1 | iex
 > ```
 
-The default profile is **Solo chat**: the dashboard and her voice, one API key,
-nothing else. No OBS, no Discord bot, no Minecraft server, no virtual audio
-cable. Those are three separate profiles you can pick later, or turn on one at
-a time from the Abilities screen.
+Setup asks what you want her for: a companion, a friend on Discord, a Minecraft
+player, or a streamer. The default is **Companion**: the dashboard and her voice,
+one API key, nothing else. No OBS, no Discord bot, no Minecraft server. You can
+change it later from the Abilities screen, and switch her voice off altogether.
 
 Already cloned the repo? `uv run bea --setup` does the same thing — `make setup`
 if you have Make. Every `make` target here is one `uv run` command underneath, so

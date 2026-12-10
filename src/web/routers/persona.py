@@ -4,6 +4,7 @@ from typing import Any, Dict
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from src.core import presets
 from src.core.agent.registry import BACKGROUND
 from src.core.brain import AIVtuberBrain
 from src.core.onboarding import QUESTIONS, draft_soul
@@ -38,8 +39,14 @@ def update_persona(payload: Dict[str, Any], brain: AIVtuberBrain = Depends(get_b
 
 @router.get("/onboarding")
 def get_onboarding(brain: AIVtuberBrain = Depends(get_brain)):
+    questions = [q.describe() for q in QUESTIONS]
+    preset = presets.current(brain.config)
+    for question in questions:
+        # somebody who said she is not for streaming is not offered a streamer
+        if question["key"] == "what" and preset and preset["key"] != "streamer":
+            question["default"] = "someone to talk to"
     return {
-        "questions": [q.describe() for q in QUESTIONS],
+        "questions": questions,
         "needed": onboarding_needed(
             customised=persona_describe(brain.config)["customised"],
             completed=onboarding_completed(getattr(brain, "memory", None)),

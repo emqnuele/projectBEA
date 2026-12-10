@@ -7,6 +7,8 @@ test can reach it without a terminal.
 
 from typing import Any, Dict
 
+from src.core import presets
+from src.core.expression import outlets
 from src.modules.STT.factory import OWN_ENDPOINT as STT_OWN_ENDPOINT
 from src.modules.tts.providers import plan_for_language
 
@@ -104,7 +106,9 @@ def apply_answers(config, answers: Dict[str, Any]):
         # someone who named the language they speak has answered what to hear too
         config.stt_language = answers["language"]
 
-    config.tts_provider = answers.get("tts_provider", "edge")
+    # a setup that never asked about a voice has nothing to say about which one
+    if answers.get("voice") != "none":
+        config.tts_provider = answers.get("tts_provider", "edge")
     if answers.get("tts_voice"):
         config.tts_voice = answers["tts_voice"]
     if answers.get("kokoro_voice"):
@@ -151,6 +155,13 @@ def apply_answers(config, answers: Dict[str, Any]):
         block["enabled"] = settings is not None
         if settings:
             block.update({k: v for k, v in settings.items() if k != "token"})
+
+    if answers.get("voice") in presets.VOICES:
+        config.skills.setdefault(outlets.KEY, {}).update(presets.VOICES[answers["voice"]])
+    # last: a preset has its own opinion on the skills above
+    preset = presets.find(answers.get("preset", ""))
+    if preset is not None:
+        presets.configure(config, preset, answers.get("voice", ""))
 
     return config
 

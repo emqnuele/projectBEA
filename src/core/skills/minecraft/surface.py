@@ -10,7 +10,7 @@ from src.core.skills.base import Skill
 from src.core.skills.minecraft.client import MinecraftClient
 from src.core.skills.minecraft.places import DEATH, Places, server_of
 from src.core.skills.minecraft.state import count_items, render_state
-from src.core.skills.minecraft.tools import build_minecraft_tools
+from src.core.skills.minecraft.tools import GAME_CHAT, build_minecraft_tools
 from src.utils.logger import get_logger
 from src.utils.prompts import prompt_for
 
@@ -180,7 +180,7 @@ class MinecraftSurface(Skill):
         one of them with nothing. Time passing is not news; a change is.
         """
         every = float(self.skill_config.get("commentary_seconds", COMMENTARY_SECONDS))
-        if every <= 0:
+        if every <= 0 or not self._can_be_heard:
             return None
         now = time.time()
         if now - max(doing.started, self._last_commentary) < every:
@@ -191,6 +191,11 @@ class MinecraftSurface(Skill):
         self._last_commentary = now
         self._said_about = about
         return self._word(asked=False)
+
+    @property
+    def _can_be_heard(self) -> bool:
+        """A word nobody can hear is tokens spent on nothing."""
+        return getattr(self.expression, "voice_route", "local") is not None
 
     def _about(self, doing: Doing) -> Tuple:
         """What a word about this action would be about: the action, how far, what she carries."""
@@ -323,8 +328,8 @@ class MinecraftSurface(Skill):
             meta={
                 "uuid": uuid, "whisper": whisper,
                 "distance": float(distance) if distance not in (None, -1) else None,
-                # the room she is standing in: she answers out loud AND in chat
-                "conversation_key": "stage",
+                # the room she is standing in: she may answer out loud AND in chat
+                "conversation_key": "stage", "room": GAME_CHAT,
             },
             author=Author(platform="minecraft", native_id=uuid, display_name=name or uuid[:8]),
         ))

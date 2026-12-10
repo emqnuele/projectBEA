@@ -111,7 +111,7 @@ was worth reacting to.
 | `discord_react(channel_id, message_id, emoji)` | react with one emoji |
 | `discord_send_dm(user_id, text)` | private message |
 | `discord_list_voice_channels()` | who is in which call right now |
-| `discord_join_voice(channel_id)` | go hang out |
+| `discord_join_voice(channel_id)` | go hang out; only while [her voice](speak.md) is allowed in calls |
 | `discord_leave_voice()` | leave — armed only while she is actually in a call |
 | `discord_summon(user_id, channel_id, text)` | DM someone an invite link — a bot cannot ring |
 

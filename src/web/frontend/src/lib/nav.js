@@ -5,11 +5,11 @@ import {
 export const NAV = [
     { to: '/dashboard', end: true, label: 'Overview', icon: Gauge, hint: 'Everything at a glance' },
     { to: '/dashboard/companion', label: 'Companion', icon: MessageSquare, hint: 'See her, hear her, talk to her' },
-    { to: '/dashboard/plan', label: 'Today', icon: ListChecks, hint: "The stream's objectives" },
+    { to: '/dashboard/plan', label: 'Today', icon: ListChecks, hint: "Today's objectives" },
     { to: '/dashboard/activity', label: 'Activity', icon: Activity, hint: 'What she is perceiving and doing' },
     { to: '/dashboard/usage', label: 'Usage', icon: Coins, hint: 'What she spends in tokens, and on what' },
     { to: '/dashboard/memory', label: 'Memory', icon: Users, hint: 'Who she knows and what she remembers' },
-    { to: '/dashboard/skills', label: 'Abilities', icon: Blocks, hint: 'What she is able to do' },
+    { to: '/dashboard/skills', label: 'Abilities', icon: Blocks, hint: 'What she is for, and what she is able to do' },
     { to: '/dashboard/maintenance', label: 'Maintenance', icon: Wrench, hint: 'Updates, and whether anything is broken' },
 ];
 
@@ -37,6 +37,7 @@ export const SETTINGS_GROUPS = [
     {
         label: 'Voice and stage',
         sections: [
+            { id: 'speak', label: 'When she talks', hint: 'Whether she talks out loud, and where' },
             { id: 'voice', label: 'Voice', hint: 'How she sounds and where the audio goes' },
             { id: 'hearing', label: 'Hearing', hint: 'How speech becomes text' },
             { id: 'stream', label: 'Stream', hint: 'OBS, the avatar and the text bubble' },

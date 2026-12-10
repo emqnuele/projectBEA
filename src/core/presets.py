@@ -1,0 +1,228 @@
+"""What she can be used for, and what she would do as she is set up now.
+
+Not everybody runs her to stream. A preset is a starting point: it sets the
+switches once and is then forgotten, so nothing in the engine ever asks which
+one was picked. `overview` reads the switches back in plain words.
+"""
+
+import os
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
+
+from src.core.expression import outlets
+
+# how much of a voice a preset gives her, by name
+VOICES: Dict[str, Dict[str, bool]] = {
+    "none": {"enabled": False},
+    "calls": {"enabled": True, "aloud": False, "calls": True},
+    "aloud": {"enabled": True, "aloud": True, "calls": True},
+}
+
+VOICE_LABELS = {
+    "none": "Never, only in writing",
+    "calls": "Only in Discord calls",
+    "aloud": "Yes, out loud",
+}
+
+
+@dataclass(frozen=True)
+class Preset:
+    key: str
+    label: str
+    blurb: str
+    # what she is told she is there for; the owner can rewrite it
+    role: str
+    # the first is what it comes with
+    voices: Tuple[str, ...]
+    on: Tuple[str, ...] = ()
+    off: Tuple[str, ...] = ()
+
+    def describe(self) -> Dict[str, Any]:
+        return {
+            "key": self.key, "label": self.label, "blurb": self.blurb,
+            "voices": [{"key": v, "label": VOICE_LABELS[v]} for v in self.voices],
+            "on": list(self.on), "off": list(self.off),
+        }
+
+
+PRESETS: List[Preset] = [
+    Preset(
+        "companion", "Companion",
+        "Someone to talk to, from the dashboard. No audience, no stream.",
+        "You keep one person company. There is no audience and no stream: you are "
+        "talking with somebody you know, so talk with them instead of performing.",
+        voices=("aloud", "none"),
+        off=("discord", "twitch", "donations", "minecraft"),
+    ),
+    Preset(
+        "discord", "Friend on Discord",
+        "One of the group in a Discord server.",
+        "You hang out on Discord as one of the group. There is no stream and nobody "
+        "to entertain: join in when you have something to say, like everybody else.",
+        voices=("none", "calls"),
+        on=("discord",), off=("twitch", "donations", "minecraft", "monologue"),
+    ),
+    Preset(
+        "player", "Minecraft player",
+        "Plays on a server and talks to people in the game chat.",
+        "You are a player on a Minecraft server with other people. Nobody is watching "
+        "you play: you play, and you talk to the others in the game chat.",
+        voices=("none", "aloud"),
+        on=("minecraft",), off=("discord", "twitch", "donations", "monologue"),
+    ),
+    Preset(
+        "discord_minecraft", "Discord and Minecraft",
+        "Plays with people and stays in touch with them on Discord.",
+        "You play Minecraft with people you also talk to on Discord. There is no "
+        "stream: answer each of them where they write to you.",
+        voices=("none", "calls"),
+        on=("discord", "minecraft"), off=("twitch", "donations", "monologue"),
+    ),
+    Preset(
+        "streamer", "Streamer",
+        "Live in front of an audience: Twitch chat, donations, thinking out loud.",
+        "You are a streamer. People are watching you live and reading along in the "
+        "chat: you are the show, so keep it worth watching.",
+        voices=("aloud",),
+        on=("twitch", "donations", "monologue"),
+    ),
+]
+
+_BY_KEY = {p.key: p for p in PRESETS}
+
+DISCORD, TELEGRAM, TWITCH, MINECRAFT, DONATIONS, MONOLOGUE = (
+    "discord", "telegram", "twitch", "minecraft", "donations", "monologue")
+
+
+def find(key: str) -> Optional[Preset]:
+    return _BY_KEY.get(key)
+
+
+def switches(preset: Preset) -> Dict[str, bool]:
+    """Every skill the preset has an opinion about."""
+    return {**{k: False for k in preset.off}, **{k: True for k in preset.on}}
+
+
+def configure(config: Any, preset: Preset, voice: str = "") -> None:
+    """Writes the preset into the config. Raises ValueError for a voice it does not offer."""
+    voice = voice or preset.voices[0]
+    if voice not in preset.voices:
+        raise ValueError(f"'{preset.key}' cannot have the voice '{voice}'")
+    config.skills.setdefault(outlets.KEY, {}).update(VOICES[voice])
+    for key, state in switches(preset).items():
+        config.skills.setdefault(key, {})["enabled"] = state
+
+    persona = dict(getattr(config, "persona", None) or {})
+    # a sentence the owner wrote outlives any preset
+    if str(persona.get("role") or "").strip() in {"", *(p.role for p in PRESETS)}:
+        persona["role"] = preset.role
+        config.persona = persona
+
+
+# --- reading it back -----------------------------------------------------------
+
+
+def _on(config: Any, key: str) -> bool:
+    return bool((config.skills.get(key) or {}).get("enabled", False))
+
+
+def _secret(config: Any, key: str, field: str, env: str) -> bool:
+    return bool(os.getenv(env, "") or (config.skills.get(key) or {}).get(field, ""))
+
+
+def _voice_of(config: Any) -> str:
+    if outlets.aloud(config):
+        return "aloud"
+    return "calls" if outlets.in_calls(config) else "none"
+
+
+def current(config: Any) -> Optional[Dict[str, str]]:
+    """The preset the switches happen to add up to, or None."""
+    voice = _voice_of(config)
+    for preset in PRESETS:
+        if voice in preset.voices and all(
+                _on(config, k) == state for k, state in switches(preset).items()):
+            return {"key": preset.key, "voice": voice}
+    return None
+
+
+def _writes_on_twitch(config: Any) -> bool:
+    return _on(config, TWITCH) and _secret(config, TWITCH, "oauth_token", "TWITCH_OAUTH_TOKEN")
+
+
+def whereabouts(config: Any) -> List[Dict[str, str]]:
+    """Where she answers and how, one line per place."""
+    aloud, calls = outlets.aloud(config), outlets.in_calls(config)
+    discord = _on(config, DISCORD)
+    if aloud:
+        voice = "Talks on this computer" + (" and in Discord calls" if calls and discord else "")
+    elif calls and discord:
+        voice = "Only talks in Discord calls"
+    else:
+        voice = "Never talks out loud"
+    out = [
+        {"key": outlets.KEY, "where": "Voice", "what": voice},
+        {"key": "dashboard", "where": "Dashboard",
+         "what": "Answers in writing" if outlets.dashboard_written(config)
+         else "Answers out loud"},
+    ]
+    if discord:
+        out.append({"key": DISCORD, "where": "Discord",
+                    "what": "Writes, and joins calls" if calls else "Only writes"})
+    if _on(config, TELEGRAM):
+        out.append({"key": TELEGRAM, "where": "Telegram", "what": "Writes"})
+    if _on(config, MINECRAFT):
+        out.append({"key": MINECRAFT, "where": "Minecraft",
+                    "what": "Plays, and talks in the game chat"
+                    + (" and out loud" if aloud else "")})
+    if _on(config, TWITCH):
+        ways = [w for w, yes in (("out loud", aloud), ("in the chat", _writes_on_twitch(config)))
+                if yes]
+        out.append({"key": TWITCH, "where": "Twitch",
+                    "what": f"Answers {' and '.join(ways)}" if ways
+                    else "Reads the chat, and cannot answer"})
+    if _on(config, MONOLOGUE) and (aloud or (calls and discord)):
+        out.append({"key": MONOLOGUE, "where": "When it is quiet", "what": "Thinks out loud"})
+    return out
+
+
+def warnings(config: Any) -> List[Dict[str, str]]:
+    """Combinations that cannot do what they look like they do."""
+    out: List[Dict[str, str]] = []
+
+    def warn(key: str, text: str) -> None:
+        out.append({"key": key, "text": text})
+
+    aloud, calls, discord = outlets.aloud(config), outlets.in_calls(config), _on(config, DISCORD)
+    heard = aloud or (calls and discord)
+
+    if outlets.enabled(config) and not heard:
+        warn(outlets.KEY, "The voice is on, but there is nowhere to use it. Turn on talking "
+                          "out loud, or Discord with its calls.")
+    if discord and not _secret(config, DISCORD, "token", "DISCORD_TOKEN"):
+        warn(DISCORD, "Discord is on, but the bot has no token yet. Add it in Settings, Discord.")
+    if _on(config, TELEGRAM) and not _secret(config, TELEGRAM, "token", "TELEGRAM_TOKEN"):
+        warn(TELEGRAM, "Telegram is on, but the bot has no token yet. Add it in Settings, Telegram.")
+    if _on(config, TWITCH):
+        if not str((config.skills.get(TWITCH) or {}).get("channel") or "").strip():
+            warn(TWITCH, "Twitch is on, but no channel is set. Add it in Settings, Twitch.")
+        elif not aloud and not _writes_on_twitch(config):
+            warn(TWITCH, "The Twitch chat is read but never answered: there is no voice and no "
+                         "token to write with.")
+    if _on(config, DONATIONS) and not heard and not _writes_on_twitch(config):
+        warn(DONATIONS, "Donations are on, but there is no way to thank anybody: no voice, and "
+                        "no Twitch token to write with.")
+    if _on(config, MONOLOGUE) and not heard:
+        warn(MONOLOGUE, "Idle thoughts are on, but they are said out loud and there is no voice.")
+    return out
+
+
+def overview(config: Any) -> Dict[str, Any]:
+    persona = getattr(config, "persona", None) or {}
+    return {
+        "presets": [p.describe() for p in PRESETS],
+        "current": current(config),
+        "where": whereabouts(config),
+        "warnings": warnings(config),
+        "role": str(persona.get("role") or ""),
+    }

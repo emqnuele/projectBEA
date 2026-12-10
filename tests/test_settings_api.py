@@ -36,6 +36,9 @@ def client(tmp_path, monkeypatch):
         async def set_skill_enabled(self, name, enable):
             self.toggles.append((name, enable))
 
+        async def apply_outlets(self):
+            pass
+
     stub = BrainStub()
     previous = deps.brain_instance
     deps.brain_instance = stub

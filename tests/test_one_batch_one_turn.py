@@ -560,7 +560,7 @@ async def test_a_line_she_saw_mid_turn_and_wrote_her_answer_to_as_plain_text_is_
     mind, platform = await _typed_into([0.0, TYPING + MODEL / 2], llm=llm)
 
     assert platform.sent == ["reply 1", "reply 2"]
-    assert any(str(m.get("content")).startswith(mind._NO_TOOL_NUDGE) for m in llm.calls[-1])
+    assert any(str(m.get("content")).startswith(mind._no_tool_nudge()) for m in llm.calls[-1])
 
 
 async def test_choosing_silence_for_a_line_seen_mid_turn_is_respected():

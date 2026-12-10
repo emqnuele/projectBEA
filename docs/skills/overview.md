@@ -63,6 +63,7 @@ Everything is built in `AIVtuberBrain._build_consciousness()` and started by
 
 | Skill | `name` | toggle | What it does |
 |---|---|---|---|
+| `SpeakSkill` | `speak` | `speak` | [her voice](speak.md): whether she talks out loud, and where |
 | `ChatSurface` | `chat:ui` | — (core) | text from the dashboard; the author is the owner |
 | `StreamPlanSkill` | `plan` | — (core) | [today's objectives](plan.md); contributes nothing while the plan is empty |
 | `VoiceSurface` | `voice:discord` | `discord` | [Discord](discord.md) voice + text; owns the node subprocess |
@@ -80,12 +81,13 @@ Everything is built in `AIVtuberBrain._build_consciousness()` and started by
 
 ## Tools by owner
 
-`speak` and `stay_silent` belong to the mind itself (`src/core/mind/tools.py`),
-not to a skill. Everything else is armed by whichever skill is active:
+The ways of answering belong to the mind itself (`src/core/mind/tools.py`), not
+to a skill. Which of them she has follows [the switches](speak.md). Everything
+else is armed by whichever skill is active:
 
 | Owner | Tools |
 |---|---|
-| the mind | `speak`, `stay_silent` |
+| the mind | `stay_silent`, `send_message`, `react`, `say_nothing`; `speak` only while she has a voice, `dashboard_reply` only while the dashboard is answered in writing |
 | `plan` | `objective_started`, `objective_done`, `objective_dropped` |
 | `voice:discord` | `discord_send_message`, `discord_reply`, `discord_react`, `discord_send_dm`, `discord_list_voice_channels`, `discord_join_voice`, `discord_leave_voice`, `discord_summon` |
 | `chat:telegram` | `telegram_send_message` |
@@ -98,7 +100,8 @@ not to a skill. Everything else is armed by whichever skill is active:
 | `memory` | none — recall is injected every turn via `context_for` |
 
 Some of those are armed by the skill's own state rather than by its toggle:
-`discord_leave_voice` only while she is in a call, the `objective_*` tools only
+`discord_join_voice` and `discord_summon` only while she may talk in calls,
+`discord_leave_voice` only while she is in one, the `objective_*` tools only
 while there is a plan, `recall_donors` only once somebody has donated, the game
 tools only while the mod is connected. So the registry is assembled from the
 live skills on **every** read rather than cached — the whole set costs

@@ -33,6 +33,7 @@ SAMPLES = {
 EXPECTED_PATHS = {
     "/config", "/settings", "/settings/{key}", "/secrets", "/audio/devices",
     "/voices",
+    "/presets", "/presets/{key}",
     "/persona", "/onboarding", "/onboarding/draft", "/onboarding/skip",
     "/history", "/sessions", "/sessions/{session_id}",
     "/sessions/{session_id}/activate",

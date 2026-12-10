@@ -2,14 +2,14 @@ import asyncio
 import threading
 from typing import Any, Dict, List, Optional, Tuple
 
-from src.core import usage
+from src.core import presets, usage
 from src.core.affect.state import AffectState
 from src.core.agent.registry import BACKGROUND, MIND, ModelRegistry
 from src.core.attention import Attention
 from src.core.config import BrainConfig
 from src.core.consciousness import Consciousness
 from src.core.events import EventCategory, EventManager
-from src.core.expression import Expression
+from src.core.expression import Expression, outlets
 from src.core.expression.picker import clip_picker, mood_picker
 from src.core.memory.profiler import Profiler
 from src.core.memory.store import MemoryStore
@@ -29,6 +29,7 @@ from src.core.skills.minecraft.surface import MinecraftSurface
 from src.core.skills.plan.surface import StreamPlanSkill
 from src.core.skills.presence.surface import PresenceSkill
 from src.core.skills.social.social import SocialMemory
+from src.core.skills.speak import SpeakSkill, speaking_rules
 from src.core.skills.telegram.surface import TelegramSkill
 from src.core.skills.twitch.surface import TwitchSkill
 from src.core.skills.voice.echo import is_echo
@@ -62,7 +63,7 @@ def _settle_line(future: "asyncio.Future", value: str) -> None:
 # every capability the brain wires up. PresenceSkill is core: without it she can
 # only ever answer where she was spoken to.
 SKILL_CLASSES = (
-    ChatSurface, VoiceSurface, TelegramSkill, TwitchSkill, DonationSkill,
+    SpeakSkill, ChatSurface, VoiceSurface, TelegramSkill, TwitchSkill, DonationSkill,
     IdleSurface, MinecraftSurface, MemorySkill, SocialMemory, DreamSkill,
     StreamPlanSkill, PresenceSkill, ClockSkill, WebSkill,
 )
@@ -232,8 +233,8 @@ class AIVtuberBrain:
         """The operating manual, with a floor under it.
 
         The file is meant to be edited; it is not meant to be able to vanish.
-        Without the built-in copy a deleted file left her with no mood table and
-        no inner-monologue rule.
+        Without the built-in copy a deleted file left her with no
+        inner-monologue rule.
         """
         rules = load_text(self.config.operating_prompt_path)
         if not rules:
@@ -247,7 +248,14 @@ class AIVtuberBrain:
         save. Reporting that on the dashboard is the difference between finding
         out at startup and finding out mid-stream.
         """
-        missing = missing_tools(self.system_prompt, sorted(Consciousness._ANSWER_TOOLS))
+        # the voice is only explained while she has one
+        expected = set(Consciousness._ANSWER_TOOLS)
+        prompt = self.system_prompt
+        if outlets.enabled(self.config):
+            prompt = compose(prompt, speaking_rules(self.config))
+        else:
+            expected.discard("speak")
+        missing = missing_tools(prompt, sorted(expected))
         if missing:
             self.event_manager.publish(
                 EventCategory.ERROR, "prompt",
@@ -402,7 +410,29 @@ class AIVtuberBrain:
         mind = self.consciousness
         if mind is not None and mind.alive:
             await mind.set_surface_active(skill.name, state)
+            await self.apply_outlets()
         return True
+
+    async def apply_preset(self, preset: presets.Preset, voice: str = "") -> None:
+        """Sets the switches a preset is made of, live."""
+        presets.configure(self.config, preset, voice)
+        self.config.save_to_file()
+        self.reload_configuration()
+        # the voice first: a preset that silences her must not wait for a bot to connect
+        wanted = {outlets.KEY: outlets.enabled(self.config), **presets.switches(preset)}
+        for key, state in wanted.items():
+            try:
+                await self.set_skill_enabled(key, state)
+            except Exception as e:
+                logger.error(f"Toggling {key} failed: {e}")
+        await self.apply_outlets()
+
+    async def apply_outlets(self) -> None:
+        """Makes where she may be heard true right now, not from her next line on."""
+        await self.expression.silence_unwanted()
+        voice = self._surface("voice:discord")
+        if voice is not None:
+            await voice.apply_calls()
 
     def reload_configuration(self):
         """Hot-reloads configuration for all components after config.json changes."""

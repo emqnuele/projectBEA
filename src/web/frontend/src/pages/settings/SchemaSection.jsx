@@ -124,7 +124,19 @@ function Control({ setting, value, saved, fallback, onChange, error }) {
 }
 
 /** The on/off switch is not a field: it starts and stops a live connection. */
-function LiveSwitch({ label, checked, onChange, busy }) {
+const CONNECTION = {
+    on: 'She is connected and reading. Turning this off disconnects her right away.',
+    off: 'Nothing is connected. Turn it on once the settings below are filled in.',
+};
+
+const SWITCH_HELP = {
+    speak: {
+        on: 'She can be heard wherever it is allowed below. Turning this off stops her mid-sentence.',
+        off: 'She never talks out loud: she only writes.',
+    },
+};
+
+function LiveSwitch({ label, checked, onChange, busy, help = CONNECTION }) {
     return (
         <Glass quiet className="mb-2.5 flex items-center justify-between gap-4 rounded-b3 p-4 sm:p-5">
             <div className="min-w-0">
@@ -132,9 +144,7 @@ function LiveSwitch({ label, checked, onChange, busy }) {
                     {checked ? `${label} is on` : `${label} is off`}
                 </h2>
                 <p className="mt-1 text-[11px] leading-snug text-faint">
-                    {checked
-                        ? 'She is connected and reading. Turning this off disconnects her right away.'
-                        : 'Nothing is connected. Turn it on once the settings below are filled in.'}
+                    {checked ? help.on : help.off}
                 </p>
             </div>
             <Switch checked={checked} onChange={onChange} label={label} disabled={busy} />
@@ -297,6 +307,7 @@ export function createSchemaSection(sectionKey) {
             <>
                 {toggle && (
                     <LiveSwitch
+                        help={SWITCH_HELP[sectionKey]}
                         label={schema.label}
                         checked={Boolean(values.enabled)}
                         busy={saving}

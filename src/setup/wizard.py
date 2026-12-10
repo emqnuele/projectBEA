@@ -28,6 +28,7 @@ from rich.table import Table
 
 from src.core import language as language_module
 from src.core import paths
+from src.core.presets import PRESETS, VOICE_LABELS, find
 
 # which transcribers need no account, asked of the one place that builds them
 from src.modules.STT.factory import LOCAL as STT_LOCAL
@@ -52,10 +53,17 @@ from src.utils.huggingface import download_hint
 ENV_FILE = Path(paths.ENV_FILE)
 CONFIG_FILE = Path(paths.CONFIG_FILE)
 
+CUSTOM = "custom"
+
 PROFILES: List[Tuple[str, str, str]] = [
-    ("solo", "Solo chat", "Dashboard and voice only. No OBS, Discord, Twitch or Minecraft."),
-    ("stream", "Streaming", "Adds OBS: avatar swap and the animated text bubble."),
-    ("full", "Everything", "Walks through every skill, one at a time."),
+    *((p.key, p.label, p.blurb) for p in PRESETS),
+    (CUSTOM, "Something else", "Walks through every choice, one at a time."),
+]
+
+VOICE_CHOICES: List[Tuple[str, str, str]] = [
+    ("aloud", VOICE_LABELS["aloud"], "From this computer, and in Discord calls."),
+    ("calls", VOICE_LABELS["calls"], "Silent everywhere else."),
+    ("none", VOICE_LABELS["none"], "No voice to set up."),
 ]
 
 PROVIDERS: List[Tuple[str, str, str]] = [
@@ -129,9 +137,9 @@ KEY_TEST_URLS = {
 # --- small terminal helpers -------------------------------------------------
 
 
-def _rule(console: Console, step: str, title: str) -> None:
+def _rule(console: Console, title: str) -> None:
     console.print()
-    console.rule(f"[dim]{step}[/dim]  [bold]{title}[/bold]", align="left", style="dim")
+    console.rule(f"[bold]{title}[/bold]", align="left", style="dim")
     console.print()
 
 
@@ -239,7 +247,7 @@ def _preflight(console: Console) -> None:
 
 
 def _ask_llm(console: Console, answers: Dict[str, Any]) -> None:
-    _rule(console, "1/5", "The mind")
+    _rule(console, "The mind")
     console.print("  Which service should she think with?\n")
 
     provider = _choose(console, "Provider", PROVIDERS, "openrouter")
@@ -304,8 +312,8 @@ def _key_headers(provider: str, key: str) -> Dict[str, str]:
     return {"Authorization": f"Bearer {key}"}
 
 
-def _ask_voice(console: Console, answers: Dict[str, Any]) -> None:
-    _rule(console, "2/5", "Her voice")
+def _ask_language(console: Console, answers: Dict[str, Any]) -> None:
+    _rule(console, "Her language")
 
     # the language comes first and is a real answer, not a way of grouping a
     # voice menu — which is all it used to be, so it was thrown away and every
@@ -315,7 +323,22 @@ def _ask_voice(console: Console, answers: Dict[str, Any]) -> None:
     language = _choose(console, "Language", _language_options(), language_module.AUTO)
     answers["language"] = language
 
-    console.print()
+
+def _ask_whether_she_talks(console: Console, answers: Dict[str, Any],
+                           choices: Tuple[str, ...]) -> None:
+    """Whether she has a voice at all: everything about sound follows from it."""
+    options = [c for c in VOICE_CHOICES if c[0] in choices]
+    if len(options) == 1:
+        answers["voice"] = options[0][0]
+        return
+    _rule(console, "Does she talk?")
+    answers["voice"] = _choose(console, "Voice", options, choices[0])
+
+
+def _ask_voice(console: Console, answers: Dict[str, Any]) -> None:
+    _rule(console, "Her voice")
+
+    language = answers["language"]
     engines = [(p.id, p.label, p.blurb) for p in providers.for_language(language)]
     if len(engines) < len(providers.PROVIDERS):
         hidden = [p.label for p in providers.PROVIDERS.values()
@@ -358,6 +381,10 @@ def _ask_voice(console: Console, answers: Dict[str, Any]) -> None:
         console.print("\n  [dim]The weights and the voice pack are downloaded on "
                       "first use, into the project root.[/dim]")
 
+    # in a call she is heard through the bot, never through this machine
+    if answers.get("voice") == "calls":
+        return
+
     console.print()
     devices = _output_devices()
     if not devices:
@@ -373,7 +400,7 @@ def _ask_voice(console: Console, answers: Dict[str, Any]) -> None:
 
 
 def _ask_ears(console: Console, answers: Dict[str, Any]) -> None:
-    _rule(console, "3/5", "Her ears")
+    _rule(console, "Her ears")
     console.print("  Voice input runs Whisper, either on this machine or on someone else's.\n")
 
     if not _confirm(console, "  Enable voice input?"):
@@ -513,7 +540,7 @@ def needs_browser_source(avatar: str, caption: str) -> bool:
 
 
 def _ask_stage(console: Console, answers: Dict[str, Any]) -> None:
-    _rule(console, "4/5", "How she appears")
+    _rule(console, "How she appears")
     console.print("  Two separate choices: what the audience sees of her, and how her "
                   "words are shown.\n")
 
@@ -574,7 +601,7 @@ SURFACES: List[Tuple[str, str, str]] = [
 
 
 def _ask_skills(console: Console, answers: Dict[str, Any]) -> None:
-    _rule(console, "5/5", "Where she lives")
+    _rule(console, "Where she lives")
     console.print("  Every one of these is optional, and every one can be toggled later "
                   "from the dashboard.\n")
 
@@ -652,7 +679,8 @@ def _summary(console: Console, answers: Dict[str, Any]) -> None:
     table.add_column(style="bold")
 
     table.add_row("Mind", f"{answers['llm_provider']} · {answers['llm_model']}")
-    table.add_row("Voice", answers.get("tts_voice") or answers.get("tts_provider", "edge"))
+    table.add_row("Voice", "off" if answers.get("voice") == "none" else
+                  answers.get("tts_voice") or answers.get("tts_provider", "edge"))
     ears = answers.get("stt_provider") or "off"
     if answers.get("stt_model"):
         ears = f"{ears} · {answers['stt_model']}"
@@ -682,29 +710,46 @@ def _summary(console: Console, answers: Dict[str, Any]) -> None:
     ))
 
 
+def _ask_everything(console: Console, profile: str, answers: Dict[str, Any]) -> None:
+    """The questions that matter for what she is for, and none of the others."""
+    preset = find(profile)
+    answers["preset"] = profile if preset else ""
+
+    _ask_llm(console, answers)
+    _ask_language(console, answers)
+    _ask_whether_she_talks(console, answers,
+                           preset.voices if preset else ("aloud", "calls", "none"))
+    if answers["voice"] != "none":
+        _ask_voice(console, answers)
+        _ask_ears(console, answers)
+    if preset is None or preset.key == "streamer":
+        _ask_stage(console, answers)
+
+    if preset is None:
+        _ask_skills(console, answers)
+        return
+    for name, label, _ in SURFACES:
+        if name in preset.on:
+            _rule(console, label)
+            answers["skills"][name] = _ask_surface(console, name)
+
+
 def run_setup(console: Optional[Console] = None) -> int:
     """The whole wizard. Returns a process exit code."""
     console = console or Console()
 
     banner.show(console, "Let's get her talking.")
-    console.print("  [dim]Five questions, and nothing you pick here is permanent — every "
+    console.print("  [dim]A few questions, and nothing you pick here is permanent — every "
                   "answer is a\n  field in Settings afterwards. Arrow keys to move, enter "
                   "to choose.[/dim]\n")
 
     _preflight(console)
 
-    _rule(console, "0/5", "How much do you want running?")
-    profile = _choose(console, "Profile", PROFILES, "solo")
-
     answers: Dict[str, Any] = {"skills": {}}
     try:
-        _ask_llm(console, answers)
-        _ask_voice(console, answers)
-        _ask_ears(console, answers)
-        if profile in ("stream", "full"):
-            _ask_stage(console, answers)
-        if profile == "full":
-            _ask_skills(console, answers)
+        _rule(console, "What do you want her for?")
+        profile = _choose(console, "Use", PROFILES, "companion")
+        _ask_everything(console, profile, answers)
     except (KeyboardInterrupt, EOFError):
         console.print("\n\n  [yellow]Stopped. Nothing was written.[/yellow]\n")
         return 1
@@ -713,7 +758,7 @@ def run_setup(console: Optional[Console] = None) -> int:
 
     # after the write on purpose: a download interrupted here still leaves a
     # configured install behind
-    _rule(console, "last", "What she needs on disk")
+    _rule(console, "What she needs on disk")
     try:
         _ask_downloads(console, answers)
     except (KeyboardInterrupt, EOFError):

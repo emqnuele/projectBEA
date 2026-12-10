@@ -5,6 +5,7 @@ from typing import Any, Dict, List, Optional
 
 from src.core.agent.tools import Tool
 from src.core.events import EventCategory
+from src.core.expression import outlets
 from src.core.floor import FloorController
 from src.core.perception.types import Author, Perception, PerceptionKind
 from src.core.skills.platform import PlatformSkill
@@ -19,6 +20,9 @@ logger = get_logger("bea.skills.voice")
 
 # how much quieter someone she has not been introduced to arrives
 STRANGER_DAMPING = 0.55
+
+# what only makes sense while she may be in a call
+_CALL_TOOLS = {"discord_list_voice_channels", "discord_join_voice", "discord_summon"}
 
 
 class VoiceSurface(PlatformSkill):
@@ -67,6 +71,7 @@ class VoiceSurface(PlatformSkill):
         # nothing else in the codebase can put sound in a room
         self.channel = VoiceChannel()
         self.channel.on_call_change = self._on_call_change
+        self.channel.calls_allowed = lambda: outlets.in_calls(self.config)
         self.channel.on_first_sound = self._on_first_sound
         if self.expression is not None:
             self.expression.set_call(self.channel)
@@ -113,10 +118,26 @@ class VoiceSurface(PlatformSkill):
         self.voice_channel = channel_id
         if channel_id is None:
             self._alone_since = None
+        elif not self._calls:
+            self._leaving = asyncio.ensure_future(self.apply_calls())
         if self.expression is not None:
             # sitting in a call is the one moment she is plainly listening rather
             # than idle, and it is where her face should say so between lines
             self.expression.set_state("listening" if channel_id else "idle")
+
+    @property
+    def _calls(self) -> bool:
+        return outlets.in_calls(self.config)
+
+    async def apply_calls(self) -> None:
+        """Tells the bot whether she joins calls, and walks out of one she may not be in."""
+        if not self.active:
+            return
+        await self.channel.announce_calls()
+        if self.voice_channel and not self._calls:
+            logger.info("Voice calls are switched off; leaving this one.")
+            await self.transport.leave_voice()
+            self._forget_call()
 
     async def start(self) -> None:
         if not self.enabled:
@@ -403,10 +424,17 @@ class VoiceSurface(PlatformSkill):
         return (
             "## DISCORD\n"
             "You are connected to Discord.\n"
-            "- `speak` is your LIVE VOICE — the voice call and the stream. Use it here.\n"
-            "- `discord_send_message` writes in a channel, `discord_send_dm` messages someone privately, "
-            "`discord_list_voice_channels` to see where people are, `discord_join_voice` "
-            "to go hang out, `discord_summon` to call someone in.\n"
+            + (
+                "- `speak` is your LIVE VOICE in a voice call.\n"
+                if self._calls and (self.in_call or outlets.aloud(self.config)) else ""
+            )
+            + "- `discord_send_message` writes in a channel, `discord_send_dm` messages someone privately"
+            + (
+                ", `discord_list_voice_channels` to see where people are, `discord_join_voice` "
+                "to go hang out, `discord_summon` to call someone in.\n"
+                if self._calls else
+                ". You do not join voice calls here: you only write.\n"
+            )
             + (
                 "- You are in a voice call right now. `discord_leave_voice` walks out of "
                 "it, and that is yours to decide: you do not have to ask, and nobody has "
@@ -496,6 +524,9 @@ class VoiceSurface(PlatformSkill):
             ),
         ]
 
+        if not self._calls:
+            tools = [t for t in tools if t.name not in _CALL_TOOLS]
+
         # only while she is actually in one: an absent tool is a stronger
         # guarantee than a rule in the prompt, and it also stops her being
         # offered a door she is not standing at
@@ -529,6 +560,8 @@ class VoiceSurface(PlatformSkill):
         return json.dumps(channels, ensure_ascii=False)
 
     async def _tool_join_voice(self, channel_id: str) -> str:
+        if not self._calls:
+            return "FAILED: voice calls are switched off."
         result = await self.transport.join_voice(channel_id)
         if result.get("ok"):
             self.voice_channel = str(channel_id)

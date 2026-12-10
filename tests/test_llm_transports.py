@@ -624,7 +624,12 @@ async def test_an_answer_that_goes_silent_halfway_is_not_sent_again(
 
 async def test_a_slow_answer_that_keeps_coming_is_left_alone(monkeypatch, quick_watchdog):
     """The limit is on silence, not on length: each block resets it."""
-    lines = [(0.05, CHUNK % "a")] * 6 + [(0.05, 'data: [DONE]')]
+    from src.modules.llm import base
+
+    # longer in all than the limit, with room in each gap for a busy machine
+    monkeypatch.setattr(base, "STREAM_FIRST_BLOCK_BASE", 0.5)
+    monkeypatch.setattr(base, "STREAM_IDLE_TIMEOUT", 0.5)
+    lines = [(0.1, CHUNK % "a")] * 6 + [(0.1, 'data: [DONE]')]
     wire(monkeypatch, trickling(*lines))
     reply = await asyncio.wait_for(chat_client().stream_complete(
         [{"role": "user", "content": "hi"}], on_tool_delta=lambda *a: None), timeout=2)

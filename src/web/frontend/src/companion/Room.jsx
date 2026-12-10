@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Headphones, Volume2, VolumeX } from 'lucide-react';
 import { API_BASE } from '../api';
 import { cn } from '../lib/cn';
@@ -8,7 +9,7 @@ import { STAGE_FRAME } from '../lib/stageFrame';
 
 
 /** Where she is: her body, the light she is in, and the controls for hearing her. */
-export default function Room({ name, presence, voice, onClaim, compact, className, config, onBodyChanged }) {
+export default function Room({ name, presence, voice, voiceOff, onClaim, compact, className, config, onBodyChanged }) {
     const body = config?.companion_body;
 
     return (
@@ -48,7 +49,12 @@ export default function Room({ name, presence, voice, onClaim, compact, classNam
 
             {/* under her, never over her */}
             <div className={cn('flex shrink-0 items-center justify-center gap-2 border-t border-line p-2.5 sm:p-3', compact && 'max-lg:hidden')}>
-                <VoiceControls name={name} voice={voice} onClaim={onClaim} />
+                {voiceOff ? (
+                    <p className="py-1.5 text-[12px] text-dim">
+                        {name} answers in writing here.{' '}
+                        <Link to="/dashboard/skills" className="underline underline-offset-2">Give her a voice</Link>
+                    </p>
+                ) : <VoiceControls name={name} voice={voice} onClaim={onClaim} />}
             </div>
         </section>
     );

@@ -63,6 +63,9 @@ nothing is fine.
 The turn ends the way any turn ends — a step in which she calls nothing, or
 `stay_silent`.
 
+With [no voice to use](speak.md) a silence starts no turn at all: there would be
+nobody to say it to, so it costs nothing.
+
 ---
 
 ## Configuration

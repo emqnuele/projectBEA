@@ -114,6 +114,13 @@
         "allow_web_apply": true
     },
     "skills": {
+        "speak": {
+            "enabled": true,
+            "aloud": true,
+            "calls": true,
+            "dashboard": "voice",
+            "prompt_path": "data/prompts/speak.md"
+        },
         "monologue": {
             "enabled": false,
             "prompt_path": "data/prompts/monologue.md"

@@ -174,6 +174,23 @@ TELEGRAM = Section(
     ],
 )
 
+SPEAK = Section(
+    key="speak", label="Voice", scope="skills", toggleable=True,
+    blurb="Whether she talks out loud, and where. Off, she only ever writes.",
+    settings=[
+        Setting("enabled", "On", "bool", "Whether she has a voice at all.", True),
+        Setting("aloud", "Out loud", "bool",
+                "From this computer: the speakers, the dashboard, a stream.", True),
+        Setting("calls", "In Discord calls", "bool",
+                "Whether she may join a voice call and talk there. Off, she never joins one.",
+                True),
+        Setting("dashboard", "Dashboard replies", "select",
+                "Whether the dashboard chat is answered out loud or only in writing. "
+                "With the voice off it is always in writing.",
+                "voice", options=("voice", "written")),
+    ],
+)
+
 DISCORD = Section(
     key="discord", label="Discord", scope="skills", toggleable=True,
     blurb="Voice and text. The one place she has a real voice with other people.",
@@ -531,7 +548,7 @@ CONSCIOUSNESS = Section(
 )
 
 SECTIONS: List[Section] = [
-    TELEGRAM, DISCORD, TWITCH, MINECRAFT, DONATIONS, WEB,
+    SPEAK, TELEGRAM, DISCORD, TWITCH, MINECRAFT, DONATIONS, WEB,
     ATTENTION, RHYTHM, AFFECT, MODELS, CONSCIOUSNESS, MEMORY, DREAM,
 ]
 

@@ -161,6 +161,9 @@ export const api = {
     toggleSkill: (name, enable) =>
         request(`/skills/${encodeURIComponent(name)}/toggle?enable=${enable}`, { method: 'POST' }),
 
+    use: () => request('/presets'),
+    applyPreset: (key, voice) => request(`/presets/${encodeURIComponent(key)}`, { method: 'POST', body: { voice } }),
+
     plan: () => request('/plan'),
     setDirective: (text) => request('/plan/directive', { method: 'POST', body: { text } }),
     addObjective: (text, detail = '') => request('/plan/objectives', { method: 'POST', body: { text, detail } }),

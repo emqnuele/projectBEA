@@ -661,6 +661,36 @@ POST /skills/discord/toggle?enable=true
 
 ---
 
+### Presets
+
+What she is used for. A preset sets the skill switches once and is not remembered:
+everything it set stays editable. See [her voice](../skills/speak.md#presets).
+
+#### `GET /presets`
+
+```json
+{
+  "presets": [{ "key": "player", "label": "Minecraft player", "blurb": "...",
+                "voices": [{ "key": "none", "label": "Never, only in writing" }],
+                "on": ["minecraft"], "off": ["discord"] }],
+  "current": { "key": "player", "voice": "none" },
+  "where": [{ "key": "speak", "where": "Voice", "what": "Never talks out loud" }],
+  "warnings": [{ "key": "discord", "text": "..." }],
+  "role": "You are a player on a Minecraft server..."
+}
+```
+
+`current` is the preset the switches happen to add up to, or `null`. `role` is
+written through `PUT /persona`.
+
+#### `POST /presets/{key}`
+
+**Body:** `{ "voice": "none" }`, one of the preset's `voices`; empty takes the
+first. Answers like `GET /presets`. An unknown preset is a `404`, a voice it does
+not offer a `422`.
+
+---
+
 ### Stream Plan
 
 What the owner wants Bea to get done on this stream. Every endpoint returns the

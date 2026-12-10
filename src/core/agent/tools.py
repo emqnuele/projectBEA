@@ -33,6 +33,11 @@ class Tool:
     # reached anybody: a tool that only *does* something - a plan objective, a
     # game action - must never stand in for the answer she has not given yet.
     reaches: bool = False
+    # for a tool that talks in a room of its own (the game chat): which argument
+    # holds the words, and the room they land in. The mind keeps what she said
+    # there as hers instead of forgetting it the moment the call returns.
+    says: str = ""
+    room: str = ""
 
     def schema(self) -> Dict[str, Any]:
         return {
@@ -65,9 +70,11 @@ class ToolRegistry:
         long_running: bool = False,
         surface: str = "",
         reaches: bool = False,
+        says: str = "",
+        room: str = "",
     ) -> None:
         self.register(Tool(name, description, parameters, handler,
-                           long_running, surface, reaches))
+                           long_running, surface, reaches, says, room))
 
     def get(self, name: str) -> Optional[Tool]:
         return self._tools.get(name)

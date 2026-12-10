@@ -162,6 +162,10 @@ what she types in game — the players read it, the stream sees it scroll past.
 Using both in one turn is usually right: the funny thing out loud, the useful
 thing in chat.
 
+With [her voice off](speak.md) she only types: `mc_chat` is the whole of her
+answer, and is kept in her memory of the conversation like any
+other line of hers. She is not asked for running commentary.
+
 ---
 
 ## Two silences worth breaking

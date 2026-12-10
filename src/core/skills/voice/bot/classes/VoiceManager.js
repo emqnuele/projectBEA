@@ -101,6 +101,8 @@ class VoiceManager {
         this.client = client;
         this.connections = new Map(); // guildId -> connection data
         this.apiBaseUrl = config.BRAIN_API_URL;
+        // the owner may want her writing only; the brain says so as soon as it connects
+        this.callsAllowed = true;
 
         // two stages of being talked over: turn down, then stop
         this.DUCK_THRESHOLD_MS = config.DUCK_THRESHOLD_MS;
@@ -135,6 +137,7 @@ class VoiceManager {
     }
 
     async handleJoin(guildId, channelId, adapterCreator) {
+        if (!this.callsAllowed) return false;
         try {
             const connection = joinVoiceChannel(
                 buildJoinOptions(guildId, channelId, adapterCreator));

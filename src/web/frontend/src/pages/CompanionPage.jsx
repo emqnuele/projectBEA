@@ -113,11 +113,12 @@ export default function CompanionPage() {
         }
     };
 
+    const voiceOff = status?.voice?.output === 'none';
     const inCall = status?.voice?.output === 'call';
     // under an empty conversation it scrolls with the way in; over a running one it is pinned
     const checks = (
         <Checklist
-            name={name} items={items} blocked={mic.blocked} companionBody={stage?.companion_body}
+            name={name} items={items} blocked={mic.blocked} companionBody={stage?.companion_body} voiceOff={voiceOff}
             className={items.length > 0 ? 'max-h-[55%] shrink overflow-y-auto border-b px-4' : 'border-t'}
         />
     );
@@ -128,6 +129,7 @@ export default function CompanionPage() {
                 name={name}
                 presence={presence}
                 voice={voice}
+                voiceOff={voiceOff}
                 onClaim={() => voice.claim().catch((e) => toast.error('Could not start audio', e.message))}
                 compact={typing && conversationShown}
                 config={stage}
@@ -177,7 +179,7 @@ export default function CompanionPage() {
                     </Notice>
                 )}
                 {inCall && <Notice>{name} is in a Discord call, so you hear {name} there.</Notice>}
-                {noSpeakers && voice.status === 'off' && !inCall && (
+                {noSpeakers && voice.status === 'off' && !inCall && !voiceOff && (
                     <Notice>
                         The engine has no speakers. Press “Hear her here” to hear {name} in this window.
                     </Notice>

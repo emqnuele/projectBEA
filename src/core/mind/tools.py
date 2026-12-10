@@ -10,6 +10,9 @@ it has not been given invents the call. The whole set costs microseconds to
 build; correctness is worth more than that.
 
 `speak` and `stay_silent` live here: they belong to the mind, not to a skill.
+`speak` is armed only while there is somewhere she may be heard — the voice
+skill is the switch — and `dashboard_reply` only while the dashboard is
+answered in writing.
 
 One loop, one toolbox: written answers go out through `send_message` with an
 explicit destination (`platform`, `channel`) — no bound "here", because a
@@ -32,13 +35,20 @@ class MindTools:
     def __init__(self, surfaces, *, speak: Callable, stay_silent: Callable,
                  send_text: Optional[Callable] = None,
                  react_to: Optional[Callable] = None,
-                 say_nothing: Optional[Callable] = None):
+                 say_nothing: Optional[Callable] = None,
+                 write_dashboard: Optional[Callable] = None,
+                 voice: Callable[[], Optional[str]] = lambda: "local",
+                 dashboard_written: Callable[[], bool] = lambda: False):
         self.surfaces = surfaces
         self._speak = speak
         self._stay_silent = stay_silent
         self._send_text = send_text
         self._react_to = react_to
         self._say_nothing = say_nothing
+        self._write_dashboard = write_dashboard
+        # where she would be heard right now ("call", "local"), or None
+        self.voice = voice
+        self.dashboard_written = dashboard_written
 
     def platforms(self) -> List[str]:
         """The platforms she can actually write on, right now.
@@ -58,14 +68,19 @@ class MindTools:
         return (s for s in self.surfaces.active()
                 if getattr(s, "platform", "") and callable(getattr(s, "deliver", None)))
 
-    def registry(self) -> ToolRegistry:
-        """Every tool armed right now, rebuilt from the live skills."""
-        registry = ToolRegistry()
+    def _heard_where(self) -> str:
+        if self.voice() == "call" and self.dashboard_written():
+            return "It is heard in the voice call only"
+        where = "the voice call and the stream" if self.dashboard_written() else \
+            "the voice call, the stream, and the dashboard chat"
+        return f"Use this for {where}"
+
+    def _add_speak(self, registry: ToolRegistry) -> None:
         registry.add(
             "speak",
             "Say something out loud (with a facial expression). Non-blocking: you keep "
-            "acting while it plays. Use this for the voice call, the stream, and the "
-            "dashboard chat — never for telegram/discord/twitch/minecraft text.",
+            f"acting while it plays. {self._heard_where()} — never for "
+            "telegram/discord/twitch/minecraft text.",
             {"type": "object", "properties": {
                 # an enum, not a description: the model is told what exists
                 # rather than asked to remember it
@@ -83,6 +98,22 @@ class MindTools:
             self._speak,
             reaches=True,
         )
+
+    def registry(self) -> ToolRegistry:
+        """Every tool armed right now, rebuilt from the live skills."""
+        registry = ToolRegistry()
+        if self.voice() is not None:
+            self._add_speak(registry)
+        if self._write_dashboard is not None and self.dashboard_written():
+            registry.add(
+                "dashboard_reply",
+                "Answer your owner in writing, on the dashboard. This is how a line "
+                "tagged [via dashboard] is answered.",
+                {"type": "object", "properties": {"message": {"type": "string"}},
+                 "required": ["message"]},
+                self._write_dashboard,
+                reaches=True,
+            )
         registry.add(
             "stay_silent",
             "Choose to say nothing right now.",
