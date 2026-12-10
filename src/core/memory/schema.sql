@@ -109,6 +109,7 @@ CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id, id);
 -- `seq` is the window's own ordering; the bridge line written by a handoff
 -- is seq 0 and sorts first.
 -- mood: her lines are read back as the speak calls they were, face included
+-- reply_to: the message one of her written lines quoted
 CREATE TABLE IF NOT EXISTS context_window (
     seq        INTEGER PRIMARY KEY,
     ts         REAL    NOT NULL,
@@ -118,7 +119,8 @@ CREATE TABLE IF NOT EXISTS context_window (
     conv_key   TEXT    NOT NULL DEFAULT 'stage',
     author     TEXT    NOT NULL DEFAULT '',
     addressee  TEXT    NOT NULL DEFAULT '',
-    mood       TEXT    NOT NULL DEFAULT ''
+    mood       TEXT    NOT NULL DEFAULT '',
+    reply_to   TEXT    NOT NULL DEFAULT ''
 );
 
 -- --- long-term memory -------------------------------------------------------
@@ -210,6 +212,20 @@ CREATE INDEX IF NOT EXISTS idx_objectives_order ON objectives(position, id);
 CREATE TABLE IF NOT EXISTS settings (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
+);
+
+-- What the models cost, one row per hour, purpose and model: small enough to
+-- keep for ever, and enough to draw any day, week or month of it.
+CREATE TABLE IF NOT EXISTS token_usage (
+    hour              INTEGER NOT NULL,
+    purpose           TEXT    NOT NULL,
+    model             TEXT    NOT NULL,
+    calls             INTEGER NOT NULL DEFAULT 0,
+    prompt_tokens     INTEGER NOT NULL DEFAULT 0,
+    cached_tokens     INTEGER NOT NULL DEFAULT 0,
+    completion_tokens INTEGER NOT NULL DEFAULT 0,
+    reasoning_tokens  INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (hour, purpose, model)
 );
 
 -- Things she means to do later. Thin on purpose: a note and a time, so what to

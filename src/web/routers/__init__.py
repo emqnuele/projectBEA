@@ -27,6 +27,7 @@ from src.web.routers import (
     stage,
     status,
     updates,
+    usage,
     voice,
 )
 
@@ -45,6 +46,7 @@ ALL: Tuple[APIRouter, ...] = (
     stage.router,
     library.router,
     updates.router,
+    usage.router,
     health.router,
 )
 

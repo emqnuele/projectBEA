@@ -58,6 +58,7 @@ EXPECTED_PATHS = {
     "/update", "/update/check", "/update/apply", "/update/run",
     "/update/reviews", "/update/reviews/{name}",
     "/doctor", "/doctor/run",
+    "/usage",
     "/auth/session", "/auth/login", "/auth/logout", "/auth/setup", "/auth/password",
     "/auth/stage-key", "/stage/session",
     "/{full_path:path}",

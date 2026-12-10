@@ -7,6 +7,7 @@ from src.core.memory.transcript import MIN_SPOKEN_LINES, render_stream, spoken_c
 from src.core.persona import Persona
 from src.core.skills.social.people import card_for_identity, record_person
 from src.core.timeline import today_in_timezone
+from src.core.usage import spending_on
 from src.utils.logger import get_logger
 from src.utils.prompts import load_text
 
@@ -145,8 +146,9 @@ class Dreamer:
                   .replace("{date}", today)
                   .replace("{language}", write_in(self.language)))
         try:
-            res = await self.llm.complete_json(f"{self._known_self()}CONVERSATION:\n{convo}",
-                                               system)
+            with spending_on("dream"):
+                res = await self.llm.complete_json(
+                    f"{self._known_self()}CONVERSATION:\n{convo}", system)
             return res if isinstance(res, dict) else None
         except Exception as e:
             logger.error(f"Dreamer: generation failed: {e}")

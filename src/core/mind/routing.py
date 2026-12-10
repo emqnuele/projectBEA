@@ -37,6 +37,21 @@ def conversation_key(p: Perception) -> str:
     return STAGE
 
 
+def purpose_of(p: Perception) -> str:
+    """What a turn about this perception is spent on, for the token count."""
+    if p.kind in (PerceptionKind.IDLE, PerceptionKind.SYSTEM):
+        return "initiative"
+    if p.kind is PerceptionKind.VOICE:
+        return "call" if p.surface == "voice:discord" else "dashboard"
+    if p.kind is PerceptionKind.ACTION and p.surface == "web":
+        return "web"
+    if p.kind in (PerceptionKind.GAME, PerceptionKind.ACTION):
+        return "minecraft"
+    key = conversation_key(p)
+    platform = platform_of(key) if key != STAGE else (p.author.platform if p.author else "")
+    return "dashboard" if platform == "ui" else platform or "other"
+
+
 def is_stage(p: Perception) -> bool:
     return conversation_key(p) == STAGE
 

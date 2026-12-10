@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 
 import aiohttp
 
+from src.core import usage as spending
 from src.core.agent.llm_client import LLMClient
 from src.core.agent.types import AssistantMessage, ToolCall, Usage
 from src.modules.llm.reasoning import NO_STYLE, ReasoningStyle
@@ -454,6 +455,12 @@ class AsyncLLMClient(LLMClient):
     def parse_message(self, data: Dict[str, Any]) -> AssistantMessage:
         raise NotImplementedError
 
+    def _answer(self, data: Dict[str, Any]) -> AssistantMessage:
+        """A whole reply, parsed and counted."""
+        reply = self.parse_message(data)
+        spending.record(self.model_name, reply.usage)
+        return reply
+
     def iter_events(self, event: str, data: Dict[str, Any]) -> Iterator[StreamEvent]:
         """Zero or more normalized `StreamEvent`s from one stream block."""
         raise NotImplementedError
@@ -467,8 +474,7 @@ class AsyncLLMClient(LLMClient):
                        tools: Optional[List[Dict[str, Any]]] = None,
                        response_format: Optional[Dict[str, Any]] = None) -> AssistantMessage:
         del response_format  # json mode travels via complete_json, not via a flag here
-        return self.parse_message(await self._send(
-            self.build_body(messages, tools=tools)))
+        return self._answer(await self._send(self.build_body(messages, tools=tools)))
 
     async def stream_complete(self, messages, tools=None, *, on_tool_delta=None):
         """`complete`, handing over each tool call's arguments as they arrive.
@@ -545,6 +551,7 @@ class AsyncLLMClient(LLMClient):
                 logger.error(f"Bad tool arguments for {call['name']}: {call['arguments']}")
                 args = {}
             tool_calls.append(ToolCall(id=call["id"], name=call["name"], arguments=args))
+        spending.record(self.model_name, usage)
         return AssistantMessage(content=clean_model_output("".join(texts)),
                                 tool_calls=tool_calls, usage=usage, model=self.model_name)
 
