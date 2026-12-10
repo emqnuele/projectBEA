@@ -72,12 +72,12 @@ class ChatCompletionsClient(AsyncLLMClient):
         # end up spoken out loud
         return AssistantMessage(content=clean_model_output(message.get("content") or ""),
                                 tool_calls=tool_calls,
-                                usage=_usage(data.get("usage")),
+                                usage=self._priced(_usage(data.get("usage")), data.get("usage")),
                                 model=self.model_name)
 
     def iter_events(self, event: str, data: Dict[str, Any]):
         if "usage" in data and data["usage"]:
-            yield ("usage", 0, "", _usage(data["usage"]))
+            yield ("usage", 0, "", self._priced(_usage(data["usage"]), data["usage"]))
         choices = data.get("choices") or []
         delta = (choices[0].get("delta") if choices else {}) or {}
         if delta.get("content"):

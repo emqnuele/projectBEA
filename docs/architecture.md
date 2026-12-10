@@ -316,6 +316,7 @@ Details that matter:
   `spending_on("…")`. They add up by hour, purpose and model in `token_usage`,
   which the Usage page reads. `token_jobs` holds the same tokens one turn or
   errand at a time, with what set it off and the tools it used, for 32 days.
+  OpenRouter says what each call cost, and that is kept next to its tokens.
 
 ---
 

@@ -26,12 +26,16 @@ class Usage:
     because it is otherwise invisible: a model that ignores the hint to stop
     reasoning looks exactly like a model writing a long answer, and the
     difference is several seconds before she opens her mouth.
+
+    `cost` is what the call was charged, in dollars. None when nobody said,
+    which is not the same as free.
     """
 
     prompt_tokens: int = 0
     completion_tokens: int = 0
     cached_tokens: int = 0
     reasoning_tokens: int = 0
+    cost: Optional[float] = None
 
     @property
     def total(self) -> int:
@@ -48,10 +52,12 @@ class Usage:
         return max(0, self.completion_tokens - self.reasoning_tokens)
 
     def __add__(self, other: "Usage") -> "Usage":
+        costs = [cost for cost in (self.cost, other.cost) if cost is not None]
         return Usage(self.prompt_tokens + other.prompt_tokens,
                      self.completion_tokens + other.completion_tokens,
                      self.cached_tokens + other.cached_tokens,
-                     self.reasoning_tokens + other.reasoning_tokens)
+                     self.reasoning_tokens + other.reasoning_tokens,
+                     sum(costs) if costs else None)
 
 
 @dataclass

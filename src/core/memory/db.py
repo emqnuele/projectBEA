@@ -61,6 +61,11 @@ _MIGRATIONS: List[tuple] = [
     ("context_window", "tool", "TEXT NOT NULL DEFAULT ''"),
     # a consolidation that came back unusable is tried again, a bounded number of times
     ("sessions", "dream_attempts", "INTEGER NOT NULL DEFAULT 0"),
+    # calls counted before they were priced keep a cost nobody knows
+    ("token_usage", "cost", "REAL NOT NULL DEFAULT 0"),
+    ("token_usage", "priced_calls", "INTEGER NOT NULL DEFAULT 0"),
+    ("token_jobs", "cost", "REAL NOT NULL DEFAULT 0"),
+    ("token_jobs", "priced_calls", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 

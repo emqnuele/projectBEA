@@ -76,7 +76,7 @@ class AnthropicClient(AsyncLLMClient):
 
         return AssistantMessage(content=clean_model_output("".join(texts)),
                                 tool_calls=tool_calls,
-                                usage=_usage(data.get("usage")),
+                                usage=self._priced(_usage(data.get("usage")), data.get("usage")),
                                 model=data.get("model", self.model_name))
 
     def iter_events(self, event: str, data: Dict[str, Any]):
@@ -84,7 +84,7 @@ class AnthropicClient(AsyncLLMClient):
         if event == "message_start":
             usage = (data.get("message") or {}).get("usage")
             if usage:
-                yield ("usage", 0, "", _usage(usage))
+                yield ("usage", 0, "", self._priced(_usage(usage), usage))
         elif event == "content_block_start":
             block = data.get("content_block") or {}
             if block.get("type") == "tool_use":
@@ -100,7 +100,7 @@ class AnthropicClient(AsyncLLMClient):
                 yield ("tool_delta", index, "", delta["partial_json"])
         elif event == "message_delta":
             if data.get("usage"):
-                yield ("usage", 0, "", _usage(data["usage"]))
+                yield ("usage", 0, "", self._priced(_usage(data["usage"]), data["usage"]))
         elif event == "error":
             yield ("error", 0, "", (data.get("error") or {}).get("message", "stream error"))
         # ping, message_stop and block_stop carry nothing to assemble

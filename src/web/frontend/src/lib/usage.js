@@ -63,7 +63,7 @@ export const rangeOf = (value) => RANGES.find((range) => range.value === value) 
 
 const HOUR = 3600;
 
-const blank = () => ({ calls: 0, fresh: 0, cached: 0, written: 0, total: 0 });
+const blank = () => ({ calls: 0, fresh: 0, cached: 0, written: 0, total: 0, cost: 0, priced: 0 });
 
 function add(into, row) {
     const cached = Math.min(row.cached_tokens, row.prompt_tokens);
@@ -72,6 +72,8 @@ function add(into, row) {
     into.fresh += row.prompt_tokens - cached;
     into.written += row.completion_tokens;
     into.total += row.prompt_tokens + row.completion_tokens;
+    into.cost += row.cost || 0;
+    into.priced += row.priced_calls || 0;
     return into;
 }
 
@@ -112,6 +114,13 @@ export function groupBy(rows, field) {
         add(groups.get(name), row);
     }
     return [...groups.values()].sort((a, b) => b.total - a.total || b.calls - a.calls);
+}
+
+/** Dollars, with enough digits that a single call is not "$0.00". */
+export function money(dollars) {
+    if (dollars > 0 && dollars < 0.0001) return '<$0.0001';
+    const digits = dollars > 0 && dollars < 1 ? 4 : 2;
+    return `$${dollars.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: digits })}`;
 }
 
 export const totalOf = (rows) => rows.reduce(add, blank());
