@@ -224,9 +224,14 @@ export function CommandPalette({ open, onClose }) {
                         aria-label="Search commands"
                         className="bare w-full bg-transparent text-sm text-text outline-none placeholder:text-faint"
                     />
-                    <kbd className="hidden shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-faint sm:block">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Close"
+                        className="shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-faint transition-colors hover:border-line-strong hover:text-text"
+                    >
                         esc
-                    </kbd>
+                    </button>
                 </div>
 
                 <div ref={listRef} className="max-h-[52vh] overflow-y-auto p-2">

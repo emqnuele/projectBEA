@@ -70,7 +70,7 @@ export function ToastProvider({ children }) {
                                 animate={{ opacity: 1, y: 0, scale: 1 }}
                                 exit={{ opacity: 0, y: 6, scale: 0.97 }}
                                 transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                                className="glass-quiet pointer-events-auto flex items-start gap-3 rounded-b2 p-3"
+                                className="glass-quiet glass-thick pointer-events-auto flex items-start gap-3 rounded-b2 p-3"
                             >
                                 <span
                                     className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full"

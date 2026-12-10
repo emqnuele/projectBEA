@@ -64,17 +64,18 @@ export function Modal({ open, onClose, title, description, children, footer, siz
     return (
         <AnimatePresence>
             {open && (
-                <motion.div
-                    className="fixed inset-0 z-[150] grid place-items-center p-4"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                >
-                    <div
+                // Only the scrim and the panel fade, each on itself. Fading this
+                // wrapper would make it the panel's backdrop root, and the glass
+                // would have nothing to frost until the fade had finished.
+                <div key="modal" className="fixed inset-0 z-[150] grid place-items-center p-4">
+                    <motion.div
                         className="absolute inset-0 bg-black/50 backdrop-blur-[3px]"
                         onClick={onClose}
                         aria-hidden="true"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.18 }}
                     />
                     <motion.div
                         ref={panelRef}
@@ -89,12 +90,12 @@ export function Modal({ open, onClose, title, description, children, footer, siz
                         exit={{ opacity: 0, y: 8, scale: 0.985 }}
                         transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                         className={cn(
-                            'glass relative flex w-full flex-col overflow-hidden rounded-b4 outline-none',
+                            'glass glass-thick relative flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-b4 outline-none',
                             width,
                         )}
                     >
                         <span className="glass-sheen" aria-hidden="true" />
-                        {(title || onClose) && (
+                        {title && (
                             <header className="flex items-start gap-4 border-b border-line px-5 py-4">
                                 <div className="min-w-0 flex-1">
                                     {title && (
@@ -122,7 +123,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
                             </footer>
                         )}
                     </motion.div>
-                </motion.div>
+                </div>
             )}
         </AnimatePresence>
     );

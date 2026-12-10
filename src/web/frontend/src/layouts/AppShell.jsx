@@ -76,9 +76,12 @@ export default function AppShell() {
                     <AnimatePresence mode="wait">
                         <motion.div
                             key={sectionKey}
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0, transition: { duration: 0.26, ease: [0.16, 1, 0.3, 1] } }}
-                            exit={{ opacity: 0, transition: { duration: 0.09, ease: 'easeIn' } }}
+                            // Slide, never fade: this wrapper holds every pane on the
+                            // page, and fading it would leave all of them clear (no
+                            // frost behind them) until the fade was over.
+                            initial={{ y: 8 }}
+                            animate={{ y: 0, transition: { duration: 0.26, ease: [0.16, 1, 0.3, 1] } }}
+                            exit={{ opacity: 0, transition: { duration: 0 } }}
                             className="h-full"
                         >
                             {/* a page is its own chunk: show its shape while it arrives */}

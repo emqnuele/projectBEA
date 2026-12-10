@@ -134,7 +134,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                 as="nav"
                 aria-label="Sections"
                 className={cn(
-                    'fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col overflow-hidden rounded-none border-y-0 border-l-0 p-3',
+                    'glass-drawer fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col overflow-hidden rounded-none border-y-0 border-l-0 p-3',
                     'max-lg:pt-[max(0.75rem,env(safe-area-inset-top))] max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]',
                     'transition-transform duration-300 lg:static lg:z-auto lg:h-full lg:rounded-b4 lg:border',
                     'lg:translate-x-0 lg:transition-[width] lg:duration-300',
