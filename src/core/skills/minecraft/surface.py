@@ -13,7 +13,7 @@ from src.core.skills.minecraft.goals import Goals
 from src.core.skills.minecraft.people import People, find
 from src.core.skills.minecraft.places import DEATH, Places, server_of
 from src.core.skills.minecraft.state import count_items, render_state
-from src.core.skills.minecraft.tools import GAME_CHAT, build_minecraft_tools
+from src.core.skills.minecraft.tools import COMMAND_TOOL, GAME_CHAT, build_minecraft_tools
 from src.utils.logger import get_logger
 from src.utils.prompts import prompt_for
 
@@ -140,7 +140,7 @@ class MinecraftSurface(Skill):
         self.goals = await asyncio.to_thread(Goals)
         self._registry = build_minecraft_tools(
             self.client, build_scripts=bool(self.skill_config.get("build_scripts", True)),
-            places=self.places, goals=self.goals)
+            places=self.places, goals=self.goals, commands=self._commands_allowed)
         self.client.connect()
         self.active = True
         self._idle_since = time.time()
@@ -658,8 +658,14 @@ class MinecraftSurface(Skill):
     def tools(self) -> List[Tool]:
         if not self.active or self.client is None or self._registry is None:
             return []
+        # read on every turn, so the dashboard switch takes effect without a restart
+        commands = self._commands_allowed()
         return [self._tracked(t) if t.long_running else
-                self._parting(t) if t.frees_hands else t for t in self._registry.tools()]
+                self._parting(t) if t.frees_hands else t for t in self._registry.tools()
+                if commands or t.name != COMMAND_TOOL]
+
+    def _commands_allowed(self) -> bool:
+        return bool(self.skill_config.get("chat_commands", False))
 
     def _parting(self, tool: Tool) -> Tool:
         """Stopping is also leaving whoever she was following, or she would walk right back."""
