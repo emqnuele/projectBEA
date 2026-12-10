@@ -532,10 +532,10 @@ like a normal client — nothing is required server-side, and it works on vanill
 | Source | Link |
 |---|---|
 | Modrinth | [modrinth.com/project/projectbea](https://modrinth.com/project/projectbea/) |
-| GitHub, Fabric | [BeaCraft 3.0.0 for 26.2](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.0.0%2B26.2) |
-| GitHub, NeoForge | [BeaCraft 3.0.0 for NeoForge](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.0.0%2B26.2-neoforge) |
-| GitHub, Forge | [BeaCraft 3.0.0 for Forge](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.0.0%2B26.2-forge) |
-| GitHub, NeoForge 1.21.1 | [BeaCraft 3.0.0 for NeoForge 1.21.1](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.0.0%2B1.21.1-neoforge) |
+| GitHub, Fabric | [BeaCraft 3.1.0 for 26.2](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.1.0%2B26.2) |
+| GitHub, NeoForge | [BeaCraft 3.1.0 for NeoForge](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.1.0%2B26.2-neoforge) |
+| GitHub, Forge | [BeaCraft 3.1.0 for Forge](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.1.0%2B26.2-forge) |
+| GitHub, NeoForge 1.21.1 | [BeaCraft 3.1.0 for NeoForge 1.21.1](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.1.0%2B1.21.1-neoforge) |
 
 1. Install the loader that matches the jar: [Fabric Loader](https://fabricmc.net/use/installer/),
    [NeoForge](https://neoforged.net/) 26.2.0.90 or newer (21.1.0 or newer for the 1.21.1 jar), or
