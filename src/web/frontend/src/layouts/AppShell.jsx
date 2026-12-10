@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { WifiOff } from 'lucide-react';
 import { Sidebar } from '../components/Sidebar';
 import { TopBar } from '../components/TopBar';
+import { DreamWatcher } from '../components/dreams/DreamWatcher';
 import { CommandPalette } from '../components/CommandPalette';
 import { useBrain } from '../state/BrainProvider';
 import { cn } from '../lib/cn';
@@ -87,6 +88,7 @@ export default function AppShell() {
                 </main>
             </div>
 
+            <DreamWatcher />
             <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
         </div>
     );

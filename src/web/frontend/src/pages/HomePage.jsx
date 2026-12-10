@@ -13,10 +13,13 @@ import { useBrain } from '../state/BrainProvider';
 import { useToast } from '../state/ToastProvider';
 import { usePresence } from '../components/TopBar';
 import { AttentionFlux } from '../components/AttentionFlux';
+import { DreamBanner } from '../components/dreams/DreamBanner';
+import { DreamSteps } from '../components/dreams/DreamSteps';
 import { StarNudge } from '../components/StarNudge';
 import { Glass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
 import { Badge, EmptyState, Skeleton } from '../components/ui/feedback';
+import { useDream, useLatestDream } from '../hooks/useDreams';
 import { useStageConfig } from '../companion/useStageConfig';
 import { AnimatedIcon, CountUp, ProgressRing } from '../components/motion/effects';
 import { STAGE_FRAME } from '../lib/stageFrame';
@@ -61,6 +64,7 @@ export default function HomePage() {
     return (
         <div className="h-full overflow-y-auto pb-2 pr-0.5">
             <MeetHerBanner />
+            <DreamBanner />
             <motion.div
                 variants={TILES}
                 initial="hidden"
@@ -91,21 +95,25 @@ export default function HomePage() {
                             <Badge color={presence.color} dot>{isSleeping ? 'asleep' : 'awake'}</Badge>
                         </div>
 
-                        <p className="mt-4 min-h-[3.2em] text-[13px] leading-relaxed text-dim">
-                            {lastSpoken
-                                ? <>“{lastSpoken.message}”</>
-                                : 'She has not said anything yet in this run.'}
-                        </p>
-                        {lastSpoken && (
-                            <p className="mt-1 font-mono text-[10px] text-faint">
-                                said {relativeTime(lastSpoken.timestamp)}
-                            </p>
+                        {isSleeping ? <DreamNow /> : (
+                            <>
+                                <p className="mt-4 min-h-[3.2em] text-[13px] leading-relaxed text-dim">
+                                    {lastSpoken
+                                        ? <>“{lastSpoken.message}”</>
+                                        : 'She has not said anything yet in this run.'}
+                                </p>
+                                {lastSpoken && (
+                                    <p className="mt-1 font-mono text-[10px] text-faint">
+                                        said {relativeTime(lastSpoken.timestamp)}
+                                    </p>
+                                )}
+                            </>
                         )}
 
                         <div className="mt-auto grid grid-cols-3 gap-2 pt-5">
-                            <MiniStat label="Awake for" value={duration(status?.uptime)} />
+                            <MiniStat label="Running for" value={duration(status?.uptime)} />
                             <MiniStat label="This chat" value={`${session.message_count} msgs`} />
-                            <MiniStat label="Running" value={`${enabledSkills.length}/${skills.length}`} />
+                            <MiniStat label="Abilities" value={`${enabledSkills.length}/${skills.length}`} />
                         </div>
 
                         <div className="mt-3 flex flex-wrap gap-2">
@@ -340,6 +348,25 @@ const OBJECTIVE_COLOR = {
     done: 'var(--flux-act)',
     dropped: 'var(--flux-mute)',
 };
+
+/** What she is dreaming, as it happens. */
+function DreamNow() {
+    const latest = useLatestDream();
+    const { dream } = useDream(latest?.status === 'running' ? latest.id : 0);
+    return (
+        <div className="mt-4 min-h-[3.2em]">
+            {dream?.steps.length
+                ? <DreamSteps steps={dream.steps.slice(-4)} live />
+                : <p className="text-[13px] leading-relaxed text-dim">She has just fallen asleep.</p>}
+            <Link
+                to="/dashboard/dreams"
+                className="mt-3 inline-flex items-center gap-1 text-[12px] font-medium text-dim transition-colors hover:text-text"
+            >
+                Watch the whole dream
+            </Link>
+        </div>
+    );
+}
 
 /** Her, when there is somebody to draw. Mounted only with this page, so it costs nothing elsewhere. */
 function HeroBody() {

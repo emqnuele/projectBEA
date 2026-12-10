@@ -10,7 +10,7 @@ export function useDialog() {
     return value;
 }
 
-const EMPTY = { open: false, title: '', message: '', confirmLabel: 'Confirm', danger: false };
+const EMPTY = { open: false, title: '', message: '', confirmLabel: 'Confirm', cancelLabel: 'Cancel', danger: false };
 
 /**
  * Only confirmations live here now — a dialog that exists to say "saved" is a
@@ -26,10 +26,10 @@ export function DialogProvider({ children }) {
         resolver.current = null;
     }, []);
 
-    const confirm = useCallback(({ title, message, confirmLabel = 'Confirm', danger = false }) =>
+    const confirm = useCallback(({ title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger = false }) =>
         new Promise((resolve) => {
             resolver.current = resolve;
-            setDialog({ open: true, title, message, confirmLabel, danger });
+            setDialog({ open: true, title, message, confirmLabel, cancelLabel, danger });
         }), []);
 
     const value = useMemo(() => ({ confirm }), [confirm]);
@@ -45,7 +45,7 @@ export function DialogProvider({ children }) {
                 size="sm"
                 footer={
                     <>
-                        <Button variant="ghost" onClick={() => settle(false)}>Cancel</Button>
+                        <Button variant="ghost" onClick={() => settle(false)}>{dialog.cancelLabel}</Button>
                         <Button
                             variant={dialog.danger ? 'danger' : 'primary'}
                             onClick={() => settle(true)}

@@ -1,10 +1,17 @@
-from typing import Any, Dict, List, Optional, Tuple, TypeGuard
+import time
+from typing import Any, Callable, Dict, List, Optional, Tuple, TypeGuard
 
 from src.core.language import write_in
 from src.core.memory.rag import SOURCE_PERSON
 from src.core.memory.store import PersonCard
-from src.core.memory.transcript import MIN_SPOKEN_LINES, render_stream, spoken_count
+from src.core.memory.transcript import (
+    MIN_SPOKEN_LINES,
+    group_by_conversation,
+    render_stream,
+    spoken_count,
+)
 from src.core.persona import Persona
+from src.core.skills.dream.journal import silent
 from src.core.skills.social.people import card_for_identity, record_person
 from src.core.timeline import today_in_timezone
 from src.core.usage import spending_on
@@ -68,6 +75,11 @@ class Dreamer:
         self.language = language
         self.timezone = timezone or ""
         self.prompt_path = prompt_path or DEFAULT_PROMPT_PATH
+        # told of everything she does, as she does it
+        self.note: Callable[..., None] = silent
+        # when this pass began: a card younger than it was made by it
+        self._began = time.time()
+        self._trouble = ""
 
     @property
     def _prompt(self) -> str:
@@ -104,18 +116,24 @@ class Dreamer:
                                    "hot_facts": 0, "failed": 0, "carry_over": "",
                                    "sittings": []}
 
+        self._began = time.time()
         for sid in self._pending():
             rows = self.conversations.stream(sid)
             if spoken_count(rows) < MIN_SPOKEN_LINES:
                 self._mark_processed(sid)
                 continue
             summary["sittings"].append(sid)
+            self._note_reading(sid, rows)
 
             result = await self._dream_session(rows)
             if not _usable(result):
-                if self._give_up(sid):
+                given_up = self._give_up(sid)
+                if given_up:
                     self._mark_processed(sid)
                 summary["failed"] += 1
+                self.note("unusable", "Could not make sense of it, and will not try again."
+                          if given_up else "Could not make sense of it. The next dream tries again.",
+                          session=sid, given_up=given_up, why=self._trouble)
                 continue
 
             self._apply(sid, result, summary, rows)
@@ -123,6 +141,17 @@ class Dreamer:
             summary["sessions"] += 1
 
         return {"ok": True, **summary}
+
+    def _note_reading(self, sid: str, rows: List[Dict]) -> None:
+        rooms = [{"key": key, "with": _names(group), "lines": spoken_count(group)}
+                 for key, group in group_by_conversation(rows).items() if spoken_count(group)]
+        people = list(dict.fromkeys(name for room in rooms for name in room["with"]))
+        lines = spoken_count(rows)
+        self.note("reading", f"Going back over {_count(lines, 'line')}"
+                  + (f" with {_listed(people)}." if people else "."),
+                  session=sid, lines=lines, rooms=rooms,
+                  from_ts=rows[0].get("ts"), to_ts=rows[-1].get("ts"),
+                  left_out=self.conversations.stream_overflow(sid))
 
     def _give_up(self, sid: str) -> bool:
         """Whether a sitting that came back unusable is left for good.
@@ -145,12 +174,15 @@ class Dreamer:
         system = (self._prompt
                   .replace("{date}", today)
                   .replace("{language}", write_in(self.language)))
+        self._trouble = "the model's answer was not a usable one"
         try:
             with spending_on("dream"):
                 res = await self.llm.complete_json(
                     f"{self._known_self()}CONVERSATION:\n{convo}", system)
             return res if isinstance(res, dict) else None
         except Exception as e:
+            # a timeout's message is empty: the type is then all there is
+            self._trouble = f"{type(e).__name__}: {e}"
             logger.error(f"Dreamer: generation failed: {e}")
             return None
 
@@ -172,18 +204,31 @@ class Dreamer:
         carry = str(result.get("carry_over") or "").strip()
         if carry:
             summary["carry_over"] = carry
+            self.note("carry_over", f"Keeping in mind: {carry}", session=sid, text=carry)
 
         title = (result.get("title") or "").strip()
         if title:
             self.history.set_session_title(sid, title)
             self.sessions.set_title(sid, title)
+            self.note("title", f"Called it “{title}”.", session=sid, title=title)
 
         # structured profile bits (e.g. birthday) the morning pass needs
-        self.selflore.update_profile(result.get("profile") or {})
+        profile = result.get("profile") or {}
+        known = self.selflore.profile()
+        self.selflore.update_profile(profile)
+        for key, value in self.selflore.profile().items():
+            if known.get(key) != value:
+                self.note("profile", f"Her {key} is {value}.", session=sid, key=key, value=value)
 
         for fact in result.get("self_facts", []) or []:
-            if self.selflore.append_fact(_as_text(fact)):
+            text = _as_text(fact)
+            new = self.selflore.append_fact(text)
+            if new:
                 summary["self_facts"] += 1
+            if text:
+                self.note("self_fact", f"About herself: {text}" if new
+                          else f"Already knew about herself: {text}",
+                          session=sid, text=text, new=new)
 
         speakers = _speakers(rows or [])
         for person in result.get("people", []) or []:
@@ -191,7 +236,11 @@ class Dreamer:
                 summary["people"] += 1
 
         for conversation in result.get("conversations", []) or []:
-            self._remember_conversation(conversation)
+            kept = self._remember_conversation(conversation)
+            recap = str(conversation.get("recap", "")).strip()
+            if recap:
+                self.note("recap", f"How it was left: {recap}", session=sid,
+                          key=str(conversation.get("key", "")).strip(), text=recap, kept=kept)
 
         for hot in result.get("hot_facts", []) or []:
             text = str(hot.get("text", "")).strip()
@@ -199,25 +248,29 @@ class Dreamer:
             if text:
                 self.recent.add(text, ttl_days * DAY_SECONDS, source="dreamer")
                 summary["hot_facts"] += 1
+                self.note("hot_fact", f"For the next few days: {text}", session=sid,
+                          text=text, until=time.time() + ttl_days * DAY_SECONDS)
 
-    def _remember_conversation(self, conversation: Dict) -> None:
-        """One recap per conversation, recallable on its own.
+    def _remember_conversation(self, conversation: Dict) -> bool:
+        """One recap per conversation, recallable on its own. Whether it was kept.
 
         Scoped by conversation key rather than by session: "what did marco and
         I talk about" is a question about a thread, and a session is a sitting
         that may hold four of them.
         """
         if self.rag is None:
-            return
+            return False
         key = str(conversation.get("key", "")).strip()
         recap = str(conversation.get("recap", "")).strip()
         if not key or not recap:
-            return
+            return False
         try:
             self.rag.remember(scope="conversation", scope_key=key, text=recap,
                               source=SOURCE_PERSON)
         except Exception as e:
             logger.warning(f"Dreamer: could not keep the recap for {key}: {e}")
+            return False
+        return True
 
     def _remember_person(self, key: str, name: str, facts: List[str],
                          attitude: str) -> None:
@@ -250,13 +303,37 @@ class Dreamer:
         card, key = self._card_for(name, session_id, speakers or {})
         self._remember_person(card.person_id if card else key, name, facts, attitude)
         if not card:
+            if facts or attitude:
+                self.note("person", f"{name} has not earned a card yet.", session=session_id,
+                          name=name, card=None, learned=facts, attitude=attitude)
             return False
 
         for f in facts:
             self.people.add_fact(card.person_id, f)
         if attitude:
             self.people.set_attitude(card.person_id, attitude)
+        self._note_person(card, facts, attitude, session_id)
         return True
+
+    def _note_person(self, before: PersonCard, facts: List[str], attitude: str,
+                     session_id: str) -> None:
+        """What a card gained and lost, against how it was before the pass touched it."""
+        after = self.people.get(before.person_id)
+        if after is None:
+            return
+        new_card = before.created_at >= self._began
+        learned = [f for f in after.facts if f in facts and f not in before.facts]
+        changed = bool(attitude) and attitude != before.bea_attitude
+        # a card only holds so many facts, so the oldest make room
+        forgot = [f for f in before.facts if f not in after.facts]
+        if not (new_card or learned or changed or forgot):
+            return
+        line = f"{before.primary_name}: " + ("; ".join(learned) or attitude or "nothing new") + "."
+        self.note("person", f"Wrote down someone new. {line}" if new_card else line,
+                  session=session_id, name=before.primary_name, card=before.person_id,
+                  new_card=new_card, learned=learned, forgot=forgot,
+                  attitude=attitude if changed else "",
+                  attitude_was=before.bea_attitude if changed else "")
 
     def _card_for(self, name: str, session_id: str,
                   speakers: Dict[str, set]) -> Tuple[Optional[PersonCard], str]:
@@ -294,6 +371,23 @@ def _as_text(item: Any) -> str:
 
 def _usable(result: Any) -> TypeGuard[Dict]:
     return isinstance(result, dict) and bool(_SCHEMA_KEYS & result.keys())
+
+
+def _names(rows: List[Dict]) -> List[str]:
+    """Who spoke in these rows, in the order they first did."""
+    names = (str(r.get("display_name") or "").strip() for r in rows if r.get("role") == "user")
+    return list(dict.fromkeys(n for n in names if n))
+
+
+def _count(n: int, noun: str) -> str:
+    return f"{n} {noun}" if n == 1 else f"{n} {noun}s"
+
+
+def _listed(names: List[str], most: int = 3) -> str:
+    shown = names[:most]
+    if len(names) > most:
+        shown.append(f"{len(names) - most} more")
+    return shown[0] if len(shown) == 1 else f"{', '.join(shown[:-1])} and {shown[-1]}"
 
 
 def _speakers(rows: List[Dict]) -> Dict[str, set]:

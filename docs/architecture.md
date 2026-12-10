@@ -576,6 +576,7 @@ single transaction, and "who have I seen most" is a query rather than a scan.
 | Standing mood | `settings` (`affect.state`) | only past a threshold | every line she speaks |
 | Standing with a person | `people.warmth` | with their card | a strong reaction |
 | Sessions | `sessions` | never | the brain + the dreamer |
+| Dreams | `dreams` + `dream_steps` | never, the dashboard only | the dream skill |
 | Token counts | `token_usage`, `token_jobs` | never | every call to a model |
 
 Re-ranking is `similarity*0.7 + recency*0.3` with `1/(1+days*0.1)` decay. Every

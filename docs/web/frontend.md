@@ -138,6 +138,7 @@ src/web/frontend/
     │   ├── ActivityPage.jsx
     │   ├── UsagePage.jsx       what she spends in tokens, and on what
     │   ├── MemoryPage.jsx
+    │   ├── DreamsPage.jsx      what she did and concluded in her sleep
     │   ├── SkillsPage.jsx
     │   ├── MaintenancePage.jsx updates and the health checks
     │   ├── SettingsPage.jsx
@@ -161,6 +162,7 @@ src/web/frontend/
 | `/dashboard/activity` | Attention gate and the event stream |
 | `/dashboard/usage` | Tokens over 24 hours, 7 or 30 days, what they cost on OpenRouter, what they went on, what filled the prompts, and the dearest turns one by one |
 | `/dashboard/memory` | People, roster, diary, recall, her self-lore |
+| `/dashboard/dreams/:dreamId` | Every dream: what she went over, what she concluded, and each step of it, live while she sleeps. Without an id, the latest |
 | `/dashboard/skills` | What she is for, and her abilities on and off |
 | `/dashboard/maintenance` | The updater, and the `--doctor` checks |
 | `/dashboard/settings/:section` | `personality · mind · consciousness · memory · dream · affect · engine · models · attention · rhythm · discord · telegram · twitch · voice · hearing · stream · world · donations · web · access · appearance` |

@@ -164,7 +164,9 @@ class AIVtuberBrain:
         return await self.dream_skill.run_dream()
 
     def wake_up(self) -> None:
-        """Force Bea awake (UI button)."""
+        """Force Bea awake (UI button), leaving any dream unfinished."""
+        if self.dream_skill:
+            self.dream_skill.wake_up()
         if self.consciousness:
             self.consciousness.wake()
 

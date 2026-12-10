@@ -177,6 +177,9 @@ export const api = {
     stopMinecraft: () => request('/minecraft/stop', { method: 'POST' }),
 
     dreamRun: () => request('/dream/run', { method: 'POST' }),
+    dreams: ({ limit = 30, before } = {}, signal) =>
+        request(`/dreams?limit=${limit}${before ? `&before=${before}` : ''}`, { signal }),
+    dream: (id, signal) => request(`/dreams/${id}`, { signal }),
     dreamWake: () => request('/dream/wake', { method: 'POST' }),
     saveMemory: () => request('/memory/save', { method: 'POST' }),
 

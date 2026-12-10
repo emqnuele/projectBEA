@@ -17,7 +17,7 @@ export function usePresence() {
     const { events, isSpeaking, isSleeping, now } = useBrain();
 
     return useMemo(() => {
-        if (isSleeping) return { key: 'sleeping', label: 'Sleeping', detail: 'Consolidating memory', color: 'var(--flux-think)', icon: Moon, motion: 'breathe' };
+        if (isSleeping) return { key: 'sleeping', label: 'Sleeping', detail: events.find((e) => e.source === 'dream')?.message || 'Going back over the day', color: 'var(--flux-think)', icon: Moon, motion: 'breathe' };
         if (isSpeaking) return { key: 'speaking', label: 'Speaking', detail: 'Audio is going out', color: 'var(--vital)', icon: Radio, motion: 'pulse' };
 
         const latest = events.find((e) => e.source !== 'attention');

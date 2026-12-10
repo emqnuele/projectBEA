@@ -21,6 +21,7 @@ from src.web.app import app
 # a concrete value for every path parameter the api declares
 SAMPLES = {
     "key": "discord",
+    "dream_id": "1",
     "session_id": "abc",
     "objective_id": "7",
     "name": "clipname",
@@ -40,7 +41,7 @@ EXPECTED_PATHS = {
     "/sessions/{session_id}/messages", "/chat", "/interrupt",
     "/voice/ws", "/companion/voice", "/companion/listening", "/audio", "/voice/transcript", "/voice/early", "/discord/chat", "/discord/audio",
     "/webhook/donation",
-    "/status", "/dream/run", "/dream/wake", "/context", "/skills", "/skills/{name}/toggle",
+    "/status", "/dream/run", "/dream/wake", "/dreams", "/dreams/{dream_id}", "/context", "/skills", "/skills/{name}/toggle",
     "/skills/logs", "/events", "/events/stream", "/overview", "/health",
     "/plan", "/plan/directive", "/plan/objectives",
     "/plan/objectives/{objective_id}", "/plan/order", "/plan/reset",
