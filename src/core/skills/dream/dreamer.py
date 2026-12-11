@@ -82,8 +82,11 @@ class Dreamer:
         self.prompt_path = prompt_path or DEFAULT_PROMPT_PATH
         # told of everything she does, as she does it
         self.note: Callable[..., None] = silent
-        # when this pass began: a card younger than it was made by it
-        self._began = time.time()
+        # the cards there were when this pass began: one not among them was
+        # made by it. Compared by id, not by age: on a clock that ticks in
+        # 15ms steps (windows) a card minted just before the pass carries the
+        # very timestamp the pass began at
+        self._cards_before: set = set()
         self._trouble = ""
 
     @property
@@ -121,7 +124,7 @@ class Dreamer:
                                    "hot_facts": 0, "failed": 0, "carry_over": "",
                                    "sittings": []}
 
-        self._began = time.time()
+        self._cards_before = self._card_ids()
         for sid in self._pending():
             rows = self.conversations.stream(sid)
             if spoken_count(rows) < MIN_SPOKEN_LINES:
@@ -324,13 +327,19 @@ class Dreamer:
         self._note_person(card, facts, attitude, session_id)
         return True
 
+    def _card_ids(self) -> set:
+        db = getattr(self.people, "db", None)
+        if db is None:
+            return set()
+        return {r["person_id"] for r in db.query("SELECT person_id FROM people")}
+
     def _note_person(self, before: PersonCard, facts: List[str], attitude: str,
                      session_id: str) -> None:
         """What a card gained and lost, against how it was before the pass touched it."""
         after = self.people.get(before.person_id)
         if after is None:
             return
-        new_card = before.created_at >= self._began
+        new_card = before.person_id not in self._cards_before
         learned = [f for f in after.facts if f in facts and f not in before.facts]
         changed = bool(attitude) and attitude != before.bea_attitude
         # a card only holds so many facts, so the oldest make room
