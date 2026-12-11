@@ -27,6 +27,8 @@ REGULAR_SESSION_THRESHOLD = 3
 # keep cards lean so they never bloat the prompt
 MAX_FACTS_STORED = 12
 MAX_FACTS_SHOWN = 6
+# other names a card shows in the prompt, after its own
+MAX_ALIASES_SHOWN = 3
 
 
 @dataclass
@@ -72,6 +74,10 @@ class PersonCard:
 
     def render(self) -> str:
         line = f"- **{self.primary_name}**"
+        # the other names they go by, so a name she reads in chat lands on them
+        others = self.display_names[1:MAX_ALIASES_SHOWN + 1]
+        if others:
+            line += " (also known as " + ", ".join(others) + ")"
         # the settled attitude and the recent one, in that order: what she
         # thinks of them, then how the last few days went
         feelings = [f for f in (self.bea_attitude, warmth_phrase(self.warmth)) if f]
@@ -287,6 +293,47 @@ class PeopleStore:
             "SELECT * FROM people WHERE LOWER(primary_name) = ? ORDER BY created_at",
             (low,))]
 
+    def known_as(self, name: str) -> List[PersonCard]:
+        """Every card that answers to exactly this name, oldest first.
+
+        Its primary name, or the name one of its accounts or aliases wears,
+        case-insensitive. Exact like `named_exactly`, and for the same reason:
+        it decides merges.
+        """
+        low = (name or "").strip().lower()
+        if not low:
+            return []
+        return [self.card_from_row(r) for r in self.db.query(
+            "SELECT DISTINCT p.* FROM people p "
+            "LEFT JOIN identities i ON i.person_id = p.person_id "
+            "WHERE LOWER(p.primary_name) = ? OR LOWER(i.display_name) = ? "
+            "ORDER BY p.created_at", (low, low))]
+
+    def add_alias(self, person_id: str, name: str) -> None:
+        """Another name the person goes by, with no account behind it.
+
+        Kept as a `named:` identity, the same shape a person known only by a
+        name has always had, so every lookup by name already finds it.
+        """
+        name = (name or "").strip()
+        if not name:
+            return
+        with self.db.cursor() as cur:
+            _upsert_identity(cur, f"named:{name.lower()}", "named", name)
+            cur.execute("UPDATE identities SET person_id = ? WHERE identity = ?",
+                        (person_id, f"named:{name.lower()}"))
+
+    def drop_identity(self, identity: str) -> None:
+        """Forgets an account row (its tally goes with it). Only for `named:` ones."""
+        self.db.execute("DELETE FROM identities WHERE identity = ?", (identity,))
+
+    def rename(self, person_id: str, name: str) -> None:
+        name = (name or "").strip()
+        if name:
+            self.db.execute(
+                "UPDATE people SET primary_name = ?, updated_at = ? WHERE person_id = ?",
+                (name, time.time(), person_id))
+
     def create_from_entry(self, entry: RosterEntry, reason: str = "",
                           seed_facts: Optional[List[str]] = None,
                           attitude: str = "") -> PersonCard:
@@ -392,8 +439,11 @@ class PeopleStore:
             "SELECT text FROM facts WHERE person_id = ? ORDER BY id", (pid,)
         )
         names = [row["primary_name"]] if row["primary_name"] else []
-        names += [r["display_name"] for r in idents
-                  if r["display_name"] and r["display_name"] not in names]
+        for r in idents:
+            # case-insensitive: an alias and an account spelled "Mela" and
+            # "mela" are one name, and the card should show it once
+            if r["display_name"] and r["display_name"].lower() not in {n.lower() for n in names}:
+                names.append(r["display_name"])
         return PersonCard(
             person_id=pid,
             identities=[r["identity"] for r in idents],

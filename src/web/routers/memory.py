@@ -3,6 +3,7 @@
 from typing import Any, Dict, List
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 
 from src.core.affect.rules import warmth_phrase
 from src.core.brain import AIVtuberBrain
@@ -66,6 +67,37 @@ def memory_people(brain: AIVtuberBrain = Depends(get_brain)):
         }
         for card in brain.memory.people.all()
     ]
+
+
+class MergePeople(BaseModel):
+    # the card that stays, and the ones folded into it
+    into: str
+    others: List[str] = Field(default_factory=list)
+    # extra names the person goes by, kept as aliases on the card
+    aliases: List[str] = Field(default_factory=list)
+
+
+@router.post("/memory/people/merge")
+def memory_people_merge(body: MergePeople, brain: AIVtuberBrain = Depends(get_brain)):
+    """The owner says these cards are one person: fold them, keep every name."""
+    from src.core.skills.social.people import merge_cards, unite
+
+    people = brain.memory.people
+    survivor = people.get(body.into)
+    if survivor is None:
+        raise HTTPException(status_code=404, detail="No such person")
+    for other in body.others:
+        loser = people.get(other)
+        if loser is None or loser.person_id == survivor.person_id:
+            continue
+        name = loser.primary_name
+        survivor = merge_cards(people, survivor, loser) or survivor
+        # a card's own name lives on the card, not on an account: keep it
+        if name.lower() not in {n.lower() for n in survivor.display_names}:
+            people.add_alias(survivor.person_id, name)
+    survivor = unite(brain.memory.roster, people, survivor, body.aliases) or survivor
+    card = people.get(survivor.person_id) or survivor
+    return {"person_id": card.person_id, "name": card.primary_name, "names": card.display_names}
 
 
 @router.get("/memory/roster")

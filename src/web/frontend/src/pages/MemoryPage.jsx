@@ -128,8 +128,13 @@ function PeopleGrid({ people }) {
                             </span>
                             <div className="min-w-0 flex-1">
                                 <p className="truncate font-display text-sm font-semibold text-text">{person.name}</p>
+                                {person.names?.length > 1 && (
+                                    <p className="truncate text-[11px] text-dim" title={person.names.slice(1).join(', ')}>
+                                        aka {person.names.slice(1).join(', ')}
+                                    </p>
+                                )}
                                 <p className="truncate font-mono text-[10px] text-faint">
-                                    {person.identities.map((id) => id.split(':')[0]).filter((v, i, a) => a.indexOf(v) === i).join(' · ') || 'unknown'}
+                                    {person.identities.map((id) => id.split(':')[0]).filter((v, i, a) => v !== 'named' && a.indexOf(v) === i).join(' · ') || 'name only'}
                                 </p>
                             </div>
                         </div>

@@ -184,6 +184,8 @@ export const api = {
     saveMemory: () => request('/memory/save', { method: 'POST' }),
 
     people: () => request('/memory/people'),
+    mergePeople: (into, others = [], aliases = []) =>
+        request('/memory/people/merge', { method: 'POST', body: { into, others, aliases } }),
     roster: (limit = 60) => request(`/memory/roster?limit=${limit}`),
     selfLore: () => request('/memory/self'),
     recall: (q, k = 8) => request(`/memory/search?q=${encodeURIComponent(q)}&k=${k}`),

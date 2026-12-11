@@ -12,7 +12,12 @@ from src.core.memory.transcript import (
 )
 from src.core.persona import Persona
 from src.core.skills.dream.journal import silent
-from src.core.skills.social.people import card_for_identity, record_person
+from src.core.skills.social.people import (
+    card_for_identity,
+    record_person,
+    split_aliases,
+    unite,
+)
 from src.core.timeline import today_in_timezone
 from src.core.usage import spending_on
 from src.utils.logger import get_logger
@@ -77,8 +82,11 @@ class Dreamer:
         self.prompt_path = prompt_path or DEFAULT_PROMPT_PATH
         # told of everything she does, as she does it
         self.note: Callable[..., None] = silent
-        # when this pass began: a card younger than it was made by it
-        self._began = time.time()
+        # the cards there were when this pass began: one not among them was
+        # made by it. Compared by id, not by age: on a clock that ticks in
+        # 15ms steps (windows) a card minted just before the pass carries the
+        # very timestamp the pass began at
+        self._cards_before: set = set()
         self._trouble = ""
 
     @property
@@ -116,7 +124,7 @@ class Dreamer:
                                    "hot_facts": 0, "failed": 0, "carry_over": "",
                                    "sittings": []}
 
-        self._began = time.time()
+        self._cards_before = self._card_ids()
         for sid in self._pending():
             rows = self.conversations.stream(sid)
             if spoken_count(rows) < MIN_SPOKEN_LINES:
@@ -301,6 +309,10 @@ class Dreamer:
         attitude = str(person.get("attitude", "")).strip()
 
         card, key = self._card_for(name, session_id, speakers or {})
+        aka = _aka(person.get("aka"))
+        if card is not None and aka:
+            # the sitting said who else they are: one card, whatever it was before
+            card = unite(self.roster, self.people, card, split_aliases(name) + aka) or card
         self._remember_person(card.person_id if card else key, name, facts, attitude)
         if not card:
             if facts or attitude:
@@ -315,13 +327,19 @@ class Dreamer:
         self._note_person(card, facts, attitude, session_id)
         return True
 
+    def _card_ids(self) -> set:
+        db = getattr(self.people, "db", None)
+        if db is None:
+            return set()
+        return {r["person_id"] for r in db.query("SELECT person_id FROM people")}
+
     def _note_person(self, before: PersonCard, facts: List[str], attitude: str,
                      session_id: str) -> None:
         """What a card gained and lost, against how it was before the pass touched it."""
         after = self.people.get(before.person_id)
         if after is None:
             return
-        new_card = before.created_at >= self._began
+        new_card = before.person_id not in self._cards_before
         learned = [f for f in after.facts if f in facts and f not in before.facts]
         changed = bool(attitude) and attitude != before.bea_attitude
         # a card only holds so many facts, so the oldest make room
@@ -355,6 +373,17 @@ class Dreamer:
         card = record_person(self.roster, self.people, name, session_id=session_id)
         entry = self.roster.find_by_name(name)
         return card, (entry.identity if entry else "")
+
+
+def _aka(value: Any) -> List[str]:
+    """The other names a person entry says they go by: a list, or one string."""
+    items = value if isinstance(value, list) else [value] if value else []
+    out: List[str] = []
+    for item in items:
+        for name in split_aliases(str(item or "")):
+            if name.lower() not in {o.lower() for o in out}:
+                out.append(name)
+    return out
 
 
 def _as_text(item: Any) -> str:
