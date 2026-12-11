@@ -105,3 +105,11 @@ describe('moving between sections', () => {
         assert.equal(neighbours(first).next.id, SETTINGS_SECTIONS[1].id);
     });
 });
+
+it('a person and a memory section sit under the memory screen', () => {
+    const person = whereAmI('/dashboard/memory/people/abc');
+    assert.deepEqual(person.trail.map((c) => c.label), ['Memory', 'One person']);
+    assert.equal(person.up, '/dashboard/memory');
+    const notebook = whereAmI('/dashboard/memory/notebook');
+    assert.deepEqual(notebook.trail.map((c) => c.label), ['Memory', 'Notebook']);
+});

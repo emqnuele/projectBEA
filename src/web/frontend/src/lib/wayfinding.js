@@ -5,6 +5,12 @@ import { docsPage } from './links.js';
 const SETTINGS = { label: 'Settings', to: '/dashboard/settings', icon: Settings, hint: 'Everything she can be told to do differently' };
 const HOME = NAV[0];
 
+// the memory screen's sections, each its own address
+const MEMORY_SECTIONS = {
+    people: 'People', roster: 'Everyone met', notebook: 'Notebook', recall: 'Recall',
+    herself: 'Herself', agenda: 'Intentions', mind: 'Right now',
+};
+
 /**
  * Where a path is in the dashboard: the trail from the top to it, the screen
  * one level up, its docs page and the screens related to it.
@@ -15,7 +21,7 @@ const HOME = NAV[0];
 export function whereAmI(pathname) {
     const path = pathname.replace(/\/+$/, '') || '/dashboard';
     const parts = path.split('/').filter(Boolean); // ['dashboard', 'settings', 'world']
-    const [, area, detail] = parts;
+    const [, area, detail, item] = parts;
 
     if (!area) return place([HOME], HOME);
 
@@ -41,6 +47,12 @@ export function whereAmI(pathname) {
     const page = NAV.find((n) => n.to === `/dashboard/${area}`);
     if (!page) return place([HOME], HOME);
     if (detail && area === 'dreams') return place([page, { label: 'One night', to: path }], page);
+    if (area === 'memory' && detail === 'people' && item) {
+        return place([page, { label: 'One person', to: path }], page);
+    }
+    if (area === 'memory' && detail && MEMORY_SECTIONS[detail]) {
+        return place([page, { label: MEMORY_SECTIONS[detail], to: path }], page);
+    }
     return place([page], page);
 }
 
