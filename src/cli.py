@@ -59,7 +59,10 @@ def bootstrap() -> None:
 
 
 def parse_args(argv=None):
-    parser = argparse.ArgumentParser(description="ProjectBEA - AI Persona Engine")
+    parser = argparse.ArgumentParser(
+        description="ProjectBEA - AI Persona Engine",
+        epilog="Everything else (settings, skills, keys, memory, chat, logs...) is a command: "
+               "run `bea help` for the list.")
 
     parser.add_argument("--setup", action="store_true",
                         help="Interactive first-run setup: writes .env and config.json")
@@ -352,11 +355,19 @@ async def main(args=None):
         await shutdown_once()
 
 
-def run():
+def run(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    # `bea config ...`, `bea status`, `bea web`...: a first word naming a command
+    # is the command line's, and only the flags start her from here
+    from src.commands import first_word
+    from src.commands import main as command_main
+
+    if first_word(argv) is not None:
+        raise SystemExit(command_main(argv))
     # before parse_args: --doctor and --setup build a BrainConfig, whose secrets
     # default off the environment `.env` carries
     bootstrap()
-    args = parse_args()
+    args = parse_args(argv)
     # the wizard runs before anything heavy is imported: it exists precisely
     # for the case where config.json and .env do not exist yet
     if args.setup:

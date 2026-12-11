@@ -521,6 +521,18 @@ uv run bea --web                 # or: make web   (dashboard on :8000)
 uv run bea --llm-provider openrouter --tts-provider kokoro --web
 ```
 
+Everything the dashboard does also works from a terminal, running or not:
+`uv run bea help` lists it, and [the command line guide](docs/cli.md) explains it.
+
+```bash
+uv run bea status                        # is she running, and how is she
+uv run bea config set llm_provider groq  # any setting, checked like the dashboard does
+uv run bea secrets set groq_key          # keys go to .env, asked hidden
+uv run bea skills enable telegram        # live if she runs, at next start if not
+uv run bea chat                          # talk to her
+uv run bea logs -f                       # watch her think
+```
+
 **Tests and diagnostics:**
 
 ```bash
@@ -569,6 +581,7 @@ same source.
 | [Architecture](docs/architecture.md) | System design, data flow, the event system |
 | [Setup & Install](docs/setup.md) | Installation, OBS setup, audio routing |
 | [Configuration](docs/configuration.md) | Every config field, CLI arg and `.env` var |
+| [Command line](docs/cli.md) | `bea config`, `bea skills`, `bea chat`, `bea logs`...: everything the dashboard does, from a terminal |
 | [Languages](docs/languages.md) | How a language is resolved, and what each voice engine can say |
 | [Updating](docs/updating.md) | How an update keeps the prompts you edited |
 | [Skills Overview](docs/skills/overview.md) | The `Skill` API, the registry, every tool |

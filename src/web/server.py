@@ -69,9 +69,16 @@ async def run_server(brain, host: str = "127.0.0.1", port: int = 8000,
     set_brain(brain)
     security.current().announce(logger)
 
+    from src.commands import runtime
+
     @asynccontextmanager
     async def lifespan(_app):
-        yield
+        # `bea status` and the other commands find her here, on whatever port
+        runtime.announce(host, port)
+        try:
+            yield
+        finally:
+            runtime.withdraw()
         if on_shutdown is not None:
             await on_shutdown()
 
