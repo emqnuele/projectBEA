@@ -431,6 +431,17 @@ async def test_following_is_a_body_action():
 
     registry = build_minecraft_tools(_RecordingClient())
     assert registry.get("follow_player").long_running is True
+    # its answer is a start, not an end: only a failure wakes her
+    assert registry.get("follow_player").ongoing is True
+    assert registry.get("goto_player").ongoing is False
+
+
+async def test_smelting_is_let_finish():
+    """Cut short by the next decision, it left the iron in the furnace."""
+    from src.core.skills.minecraft.tools import build_minecraft_tools
+
+    registry = build_minecraft_tools(_RecordingClient())
+    assert [t.name for t in registry.tools() if t.finish_first] == ["smelt_item"]
 
 
 class _RecordingClient:

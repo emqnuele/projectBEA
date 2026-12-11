@@ -304,6 +304,25 @@ def test_the_brain_never_waits_less_than_the_mod_works(loop):
     assert client.wait_for("pillar_up", None) >= client.budgets["default"] + 5
 
 
+def test_what_the_mod_answers_at_once_waits_seconds_not_a_minute(loop):
+    """A chat line and a glance each held a turn for over a minute."""
+    from src.core.skills.minecraft.client import QUICK_WAITS
+    from src.core.skills.minecraft.tools import DEFAULT_TIMEOUT
+
+    client = client_on(loop)
+    for action in ("chat", "look_at", "scan", "check_death_log", "stop_moving"):
+        assert client.wait_for(action, DEFAULT_TIMEOUT) <= 8.0, action
+    assert client.wait_for("chat", None) == QUICK_WAITS["chat"] == 5.0
+
+
+def test_every_side_action_of_the_mod_is_a_quick_one():
+    """What the mod runs beside the body answers on its next ticks."""
+    from src.core.skills.minecraft.client import QUICK_WAITS
+
+    side = {"chat", "check_death_log", "request_screenshot", "look_at", "scan"}
+    assert side | {"stop_moving"} == set(QUICK_WAITS)
+
+
 def test_an_open_ended_action_keeps_the_brain_timeout(loop):
     client = client_on(loop)
     assert client.wait_for("follow_player", 60.0) == 60.0

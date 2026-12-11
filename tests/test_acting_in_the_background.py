@@ -304,3 +304,96 @@ async def test_a_world_with_nothing_to_do_changes_nothing():
     m, hands = mind(says("ciao"), DONE, says("should not be asked"))
     await turn(m, chat())
     assert m.llm.call_count == 2
+
+
+# --- not starting over, not waking for nothing ------------------------------------
+
+
+def with_args(name: str, **arguments) -> AssistantMessage:
+    return AssistantMessage(tool_calls=[ToolCall(id=f"w-{name}", name=name, arguments=arguments)])
+
+
+async def test_the_same_action_asked_again_in_a_later_turn_goes_on():
+    """She restarted one build five times in three minutes: each turn's call
+    cancelled the one running and began it again from nothing."""
+    hands = Hands(Config(), None, None, delay=0.3)
+    m, hands = mind(with_args("chop", target="Oak"), says("ok"), DONE,
+                    with_args("chop", target=" oak "), says("ancora"), DONE, hands=hands)
+    await turn(m, game())
+    await turn(m, game("Still chopping."))
+    await until(lambda: hands.done == ["chop"])
+    await asyncio.sleep(0.4)
+    assert hands.done == ["chop"]
+    said = [str(msg.get("content")) for msg in m.llm.calls[4] if msg.get("role") == "tool"]
+    assert any("already doing that chop" in s for s in said)
+
+
+async def test_the_same_action_with_other_arguments_still_replaces_it():
+    hands = Hands(Config(), None, None, delay=0.3)
+    m, hands = mind(with_args("chop", target="oak"), says("ok"), DONE,
+                    with_args("chop", target="birch"), says("no, betulla"), DONE, hands=hands)
+    await turn(m, game())
+    await turn(m, game("A birch."))
+    await until(lambda: hands.done == ["chop"])
+    await asyncio.sleep(0.4)
+    assert hands.done == ["chop"]
+    assert len(m.bus.drain_nowait()) == 1
+
+
+class Furnace(Hands):
+    """Smelting leaves the ore in the furnace when it is cut short."""
+
+    def tools(self):
+        own = super().tools()
+
+        async def smelt(**kwargs):
+            await asyncio.sleep(self.delay)
+            self.done.append("smelt")
+            return "SUCCESS: smelted 3 iron"
+        return [*own, Tool("smelt", "smelt", {"type": "object", "properties": {}}, smelt,
+                           long_running=True, surface=self.name, finish_first=True)]
+
+
+async def test_a_later_decision_waits_for_the_smelting_to_finish():
+    hands = Furnace(Config(), None, None, delay=0.2)
+    m, hands = mind(calls("smelt"), says("ok"), DONE, calls("craft"), says("e ora"), DONE,
+                    hands=hands)
+    await turn(m, game())
+    await turn(m, game("Waiting."))
+    await until(lambda: hands.done == ["smelt", "craft"])
+    back = await drained_actions(m)
+    assert len(back) == 1 and "smelted" in back[0].content and "craft" in back[0].content
+
+
+class Follower(Hands):
+    def __init__(self, *a, answer="SUCCESS: following Tommy until told to stop", **k):
+        super().__init__(*a, **k)
+        self.answer = answer
+
+    def tools(self):
+        async def follow(**kwargs):
+            self.done.append("follow")
+            return self.answer
+        return [*super().tools(),
+                Tool("follow", "follow", {"type": "object", "properties": {}}, follow,
+                     long_running=True, surface=self.name, ongoing=True)]
+
+
+async def test_setting_off_after_somebody_wakes_nobody():
+    """The answer came as she set off, woke her as if something had ended, and
+    she said a line about it and asked to follow again: every three seconds."""
+    m, hands = mind(calls("follow"), DONE, hands=Follower(Config(), None, None))
+    await turn(m, game())
+    await until(lambda: hands.done == ["follow"])
+    await asyncio.sleep(0.05)
+    assert await drained_actions(m) == []
+
+
+async def test_failing_to_follow_still_reaches_her():
+    hands = Follower(Config(), None, None, answer="FAILURE_NOT_FOUND: no Tommy in sight")
+    m, hands = mind(calls("follow"), DONE, hands=hands)
+    await turn(m, game())
+    await until(lambda: hands.done == ["follow"])
+    await until(lambda: m.bus.has_waiting())
+    back = await drained_actions(m)
+    assert "FAILURE_NOT_FOUND" in back[0].content

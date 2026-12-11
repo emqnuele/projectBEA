@@ -156,6 +156,23 @@ async def test_following_is_not_standing_still():
     assert s._nudge() is None
 
 
+async def test_following_the_one_she_already_follows_changes_nothing():
+    """Asked again, the mod started the following over every few seconds."""
+    s = await with_marco()
+    sent = len(s.client.calls)
+    result = await tool(s, "follow_player").handler(name=" marco ")
+    assert result.startswith("SUCCESS") and "already following Marco" in result
+    assert len(s.client.calls) == sent
+    assert "following them around" in s.live_state()
+
+
+async def test_following_somebody_else_is_a_new_following():
+    s = await with_marco()
+    s.client.latest_state = world(person(), person("Luca"))
+    await tool(s, "follow_player").handler(name="Luca")
+    assert s.client.calls[-1] == ("follow_player", {"name": "Luca"})
+
+
 async def test_she_goes_back_to_them_after_doing_something_else():
     s = await with_marco()
     task = await start(s, "find_block", block="log")
