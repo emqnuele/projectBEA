@@ -181,7 +181,7 @@ spawn where the block light is 0), the biome and the dimension; the state says
 radius)` looks up to 64 blocks for one kind, beside whatever she is doing. The
 name can be a block, a creature (`sheep`, `skeletons`), a player, an item lying
 on the ground (`bones`) or a group (`animals`, `mobs`, `players`, `items`); with
-beacraft 3.3 and later the answer lists them all nearest first, each with what
+beacraft 3.2 and later the answer lists them all nearest first, each with what
 it is. An older jar looks at blocks only.
 
 ---
@@ -332,7 +332,7 @@ test fails when the mod offers an action she neither has nor leaves out by name.
 Every description says what the tool does and what it answers when it fails.
 `use_block` walks into reach, clicks the face turned towards her and says what
 changed and what the game said about it; a screen it opens is closed again. On
-a bed (beacraft 3.3) she lies down or gets `FAILURE_CANNOT_SLEEP` with the
+a bed (beacraft 3.2) she lies down or gets `FAILURE_CANNOT_SLEEP` with the
 game's own reason, "You can sleep only at night" by day. `mine_down` stops before lava, fire,
 water or a drop deeper than three. `follow_player` answers as soon as she is on
 her way, and only a failure wakes her; from then on she is [with them](#being-with-people), and the end reaches
@@ -602,10 +602,10 @@ like a normal client — nothing is required server-side, and it works on vanill
 | Source | Link |
 |---|---|
 | Modrinth | [modrinth.com/project/projectbea](https://modrinth.com/project/projectbea/) |
-| GitHub, Fabric | [BeaCraft 3.1.0 for 26.2](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.1.0%2B26.2) |
-| GitHub, NeoForge | [BeaCraft 3.1.0 for NeoForge](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.1.0%2B26.2-neoforge) |
-| GitHub, Forge | [BeaCraft 3.1.0 for Forge](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.1.0%2B26.2-forge) |
-| GitHub, NeoForge 1.21.1 | [BeaCraft 3.1.0 for NeoForge 1.21.1](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.1.0%2B1.21.1-neoforge) |
+| GitHub, Fabric | [BeaCraft 3.2.0 for 26.2](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.2.0%2B26.2) |
+| GitHub, NeoForge | [BeaCraft 3.2.0 for NeoForge](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.2.0%2B26.2-neoforge) |
+| GitHub, Forge | [BeaCraft 3.2.0 for Forge](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.2.0%2B26.2-forge) |
+| GitHub, NeoForge 1.21.1 | [BeaCraft 3.2.0 for NeoForge 1.21.1](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.2.0%2B1.21.1-neoforge) |
 
 1. Install the loader that matches the jar: [Fabric Loader](https://fabricmc.net/use/installer/),
    [NeoForge](https://neoforged.net/) 26.2.0.90 or newer (21.1.0 or newer for the 1.21.1 jar), or
