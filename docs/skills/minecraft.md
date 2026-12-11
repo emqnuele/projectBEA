@@ -18,6 +18,7 @@ calls `find_block`, she is the one chopping the tree.
 ```
 src/core/skills/minecraft/
 ├── surface.py   MinecraftSurface — the senses, her tools, what she is doing now
+├── hurts.py     what hurt her, from the mod's combat packet, in words
 ├── client.py    WebSocket bridge to the mod
 ├── state.py     the state packet, rendered as a few readable lines
 ├── tools.py     the game tools
@@ -120,13 +121,25 @@ The mod streams a lot. Most of it is filtered before it costs a thought.
 | `INTERRUPTED` | declared in `meta`, so the gate always lets it through |
 | chat from a player | a `CHAT` perception with a real `Author`, on the stage |
 | join / leave | a `CHAT` perception |
-| combat | `GAME`; a hit **by a player** is a social event, at higher salience |
+| combat | `GAME`, saying what the game says hurt her (see below); a hit **by a player** is a social event, at higher salience |
 | death | `GAME` at salience 1.0, with cause, coordinates and what she dropped |
 | the answer to an action of hers | `ACTION`, always addressed |
 | a reflex: fighting back, respawning | `GAME`, *On reflex: …* |
 | a reflex: eating, getting unstuck, a clutch | nothing wakes her; it sits in her live state for a minute |
 | following someone ends on its own | `GAME`, *You stopped follow player: …* (not when she stopped it) |
 | a build's progress | into her live state: *last you heard: building: 10 placed, 38 to go* |
+
+**What hurt her is never guessed.** From mod 3.2 every blow is one `combat`
+packet, paired by the mod with the damage event the server sent for it.
+`source` is `player` or `mob` only when the game names who did it (`by`, with
+`type_id`); `direct` is what struck her when it is something else (an arrow, a
+trident); `cause.id` is the damage type (`minecraft:fall`, `minecraft:lava`,
+`minecraft:arrow`…) and `cause.text` the line the death screen would show.
+`environment` is damage nobody dealt, and `unknown` a health drop the game
+never explained. `hurts.py` turns that into her line: *You took damage: you
+fell (6 damage, 14 health left). Nobody hit you.*, *A Skeleton hit you with an
+arrow (…)*, *You lost health and the game did not say why (…)*. An older mod
+sends no `cause`, and the line says the cause was not reported.
 
 The game itself lives in `live_state()` rather than in a perception: it is
 *where she is*, always true, not an event that should make her think. It opens
