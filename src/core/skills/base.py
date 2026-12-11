@@ -139,6 +139,10 @@ class Skill:
         """What she sees right now, for a turn about this batch."""
         return None
 
+    def attachments(self, batch) -> List[Picture]:
+        """Pictures somebody sent her in this batch, through this skill."""
+        return []
+
     def went_blind(self) -> None:
         """The model turned out not to see images: stop offering them."""
 
@@ -236,6 +240,15 @@ class SkillRegistry:
             seen = self._contribution(s, "picture", lambda s=s: s.picture(batch))
             if seen is not None:
                 out.append(seen)
+        return out + self.attachments(batch)
+
+    def attachments(self, batch) -> List[Picture]:
+        """Only what people sent: for a line that arrives mid-turn, where a
+        fresh look at the game would be one more picture nobody asked about."""
+        out: List[Picture] = []
+        for s in self.active():
+            out.extend(self._contribution(s, "picture somebody sent",
+                                          lambda s=s: s.attachments(batch)) or [])
         return out
 
     def went_blind(self) -> None:

@@ -15,6 +15,7 @@ from typing import Any, List, Optional
 
 from src.core.perception.types import Author
 from src.core.persona import persona_of
+from src.core.skills import pictures
 from src.core.skills.platform import PlatformSkill, quote_note
 from src.core.skills.telegram.handlers import (
     describe_message,
@@ -27,6 +28,19 @@ from src.core.skills.telegram.handlers import (
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.skills.telegram")
+
+
+# the side a photo is looked at in: past it, a picture costs more and shows no more
+PHOTO_SIDE = 1280
+
+
+def _fitting(sizes) -> Any:
+    """The largest size of a photo that fits PHOTO_SIDE, or the smallest there is."""
+    sizes = sorted(sizes or [], key=lambda s: (s.width or 0) * (s.height or 0))
+    if not sizes:
+        return None
+    fitting = [s for s in sizes if max(s.width or 0, s.height or 0) <= PHOTO_SIDE]
+    return fitting[-1] if fitting else sizes[0]
 
 
 class TelegramSkill(PlatformSkill):
@@ -170,6 +184,7 @@ class TelegramSkill(PlatformSkill):
                 text = await self._transcribed(message) or text
             if not text:
                 return
+            seen = await self._looked_at(message, kind, display_name(user))
 
             reply = getattr(message, "reply_to_message", None)
             reply_user_id = getattr(getattr(reply, "from_user", None), "id", None)
@@ -201,7 +216,8 @@ class TelegramSkill(PlatformSkill):
                 # a DM pulls like a DM; a group line pulls what the owner chose
                 salience=0.9 if private else self._group_salience,
                 meta={"chat_title": getattr(message.chat, "title", "") or "",
-                      "media": kind},
+                      "media": kind,
+                      **({"pictures": seen} if seen else {})},
             )
         except Exception as e:
             # an handler must never take the bot down
@@ -230,6 +246,34 @@ class TelegramSkill(PlatformSkill):
         caption = message_text(message)
         line = f"[voice note] {transcript}"
         return f"{line} — {caption}" if caption else line
+
+    async def _looked_at(self, message, kind: str, who: str) -> list:
+        """The picture in a message, for the model to see. Empty when there is none.
+
+        A photo arrives in several sizes: the largest that is still small
+        enough to be cheap is plenty to tell what is in it.
+        """
+        if not self.sees or self.app is None:
+            return []
+        file_id = ""
+        if kind == "photo":
+            file_id = getattr(_fitting(message.photo), "file_id", "")
+        elif kind == "document":
+            doc = message.document
+            if str(getattr(doc, "mime_type", "") or "").startswith("image/") and \
+                    int(getattr(doc, "file_size", 0) or 0) <= pictures.MAX_BYTES:
+                file_id = doc.file_id
+        if not file_id:
+            return []
+        try:
+            handle = await self.app.bot.get_file(file_id)
+            data = await handle.download_as_bytearray()
+        except Exception as e:
+            # a picture she cannot see still arrives as "[photo]"
+            logger.warning(f"Telegram picture download failed: {e}")
+            return []
+        return pictures.attached(pictures.caption_for(who, "telegram"),
+                                 [pictures.data_url(bytes(data))])
 
     def _author(self, user) -> Author:
         owner = self._owner_id()
