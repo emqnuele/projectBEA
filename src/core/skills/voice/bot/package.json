@@ -1,6 +1,7 @@
 {
     "name": "bea-discord-bot",
     "version": "1.0.0",
+    "license": "AGPL-3.0-only",
     "description": "Discord bot service for BEA",
     "main": "index.js",
     "scripts": {

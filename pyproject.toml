@@ -1,9 +1,10 @@
 [project]
 name = "projectbea"
-version = "2.21.0"
+version = "2.22.0"
 description = "ProjectBEA - AI Vtuber Engine"
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "AGPL-3.0-only"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.11,<3.13"
 dependencies = [
     "edge-tts",
