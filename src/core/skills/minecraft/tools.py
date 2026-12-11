@@ -2,6 +2,7 @@ from typing import Any, Callable, Dict, Optional, Tuple
 
 from src.core.agent.tools import ToolRegistry
 from src.core.skills.minecraft.building import register_building_tools
+from src.core.skills.minecraft.chat import GameChat
 from src.core.skills.minecraft.client import MinecraftClient
 from src.core.skills.minecraft.goals import Goals, register_goal_tool
 from src.core.skills.minecraft.places import Places, server_of
@@ -42,6 +43,10 @@ _ALIASES = {
     # beside telegram and discord, a tool called just "chat" says nothing about where it goes
     "mc_chat": ("chat", {}),
 }
+
+# parameters worked out in the brain and never sent to the mod as they are:
+# `to` turns her line into the `/msg` a player would type
+BRAIN_ONLY: Dict[str, set] = {"mc_chat": {"to"}}
 
 _PILLARING = {"type": "boolean",
               "description": "May tower straight up on placed blocks to get there."}
@@ -350,13 +355,20 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
             "required": ["name", "item"],
         }),
     "mc_chat": (
-        "TYPE a message in the game chat. This is what the people in the game read, "
-        "and how you answer one of them. On clients with Baritone a line starting with its command "
-        "prefix is refused, so say it plainly. A line starting with / is a server command, "
-        "not chat: that is mc_command, when you have it.",
+        "TYPE in the game chat: what the people in the game read, and how you answer one of "
+        "them. Each LINE becomes its own chat message, typed out one after the other like "
+        "you would; keep them short, the way people write in a game. Somebody writing to "
+        "you before you finish stops the lines not typed yet. `to` whispers it to one "
+        "player only (/msg): answer a whisper that way. On clients with Baritone a line "
+        "starting with its command prefix is refused, so say it plainly. A line starting "
+        "with / is a server command, not chat: that is mc_command, when you have it.",
         {
             "type": "object",
-            "properties": {"message": {"type": "string"}},
+            "properties": {
+                "message": {"type": "string"},
+                "to": {"type": "string",
+                       "description": "A player name to whisper to; omit to say it to everyone."},
+            },
             "required": ["message"],
         }),
 }
@@ -366,8 +378,12 @@ def build_minecraft_tools(client: MinecraftClient, surface: str = "game:mc",
                           build_scripts: bool = True,
                           places: Optional[Places] = None,
                           goals: Optional[Goals] = None,
-                          commands: Callable[[], bool] = lambda: False) -> ToolRegistry:
+                          commands: Callable[[], bool] = lambda: False,
+                          chat: Optional[GameChat] = None) -> ToolRegistry:
     """Builds a registry whose handlers drive the mod and return observations.
+
+    Given `chat`, `mc_chat` types through it, line by line and stoppable;
+    without one each call is a single line handed straight to the mod.
 
     Also registers what is worked out in the brain: `crafting_plan`, the
     building tools (`build_script` only when `build_scripts`) and, given a
@@ -385,10 +401,18 @@ def build_minecraft_tools(client: MinecraftClient, surface: str = "game:mc",
 
         async def handler(**kwargs):
             args = {renames.get(k, k): v for k, v in kwargs.items()}
-            if tool_name == "mc_chat" and str(args.get("message", "")).lstrip().startswith("/"):
+            if tool_name == "mc_chat":
+                message = str(args.get("message", ""))
                 # a slash line runs on the server: the same switch as mc_command
-                if not commands():
+                if not commands() and any(line.lstrip().startswith("/")
+                                          for line in message.splitlines()):
                     return _COMMANDS_OFF
+                if chat is not None:
+                    return await chat.say(message, to=str(args.get("to") or ""))
+                if args.get("to"):
+                    args = {"message": f"/msg {args['to']} {message}"}
+                else:
+                    args.pop("to", None)
             observation = await client.execute(action, args, timeout=timeout)
             if action == "craft_item" and str(observation).startswith("FAILURE"):
                 # the mod sees one step; the plan shows the chain from what she carries
