@@ -217,6 +217,35 @@ what she types in game — the players read it, the stream sees it scroll past.
 Using both in one turn is usually right: the funny thing out loud, the useful
 thing in chat.
 
+### Typing in the game chat
+
+`mc_chat` writes the way she writes on [Telegram](telegram.md), through
+`GameChat` (`minecraft/chat.py`):
+
+- **One line, one message.** Each line of her answer becomes its own chat
+  message. Characters the server kicks for (newlines, control characters, `§`)
+  never leave, and a line longer than the 256 characters a chat packet takes is
+  split by sentence.
+- **Typed out, off the mind's clock.** The first line goes out at once and its
+  answer comes back to her (a Baritone prefix is still refused); the rest are
+  typed one after the other with a pause as long as typing them takes, while
+  she goes on playing. A second answer waits behind the first, and the tool
+  says how many of her lines are still ahead of it.
+- **Somebody writing to her stops her.** A line meant for her (a whisper, her
+  name or her account's `@name`, standing within 6 blocks, or a player she was
+  talking with in the last 90 seconds going on talking) drops whatever she has
+  not typed yet, and the frame tells her which lines never went out. Two players
+  talking between themselves across the map do not stop her.
+- **Whispers stay whispers.** A whisper reaches her without the vanilla
+  "X whispers to you:" frame (English and Italian clients, or the mod's own
+  `whisper` flag), and the frame tells her to answer with `mc_chat(to=X)`,
+  which types `/msg X ...`. That is talking, so it does not need `chat_commands`.
+
+The game going on beside a conversation (somebody joining, an action of hers
+ending, a server line) is `patient` on the bus: it never closes a batch early on
+a player who is still typing their second line, the way nothing does on Telegram.
+A hit, a death or an interrupted action still sets the pace.
+
 With [her voice off](speak.md) she only types: `mc_chat` is the whole of her
 answer, and is kept in her memory of the conversation like any
 other line of hers. She is not asked for running commentary.

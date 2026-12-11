@@ -1502,6 +1502,10 @@ class Consciousness:
             if p.kind is PerceptionKind.GAME or p.surface == "game:mc":
                 return "via minecraft"
             if meta.get("room"):
+                if meta.get("whisper") and name:
+                    # answered in the open, a whisper is read by the whole server
+                    return (f"via a whisper in the game chat: only you read it; answer "
+                            f"with mc_chat to={name!r} to keep it between you")
                 if not self._hears_her(p):
                     return "via the game chat: they READ, they cannot hear you"
                 return "via the game chat"
