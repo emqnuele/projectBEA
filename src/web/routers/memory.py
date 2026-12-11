@@ -96,7 +96,7 @@ def memory_people_merge(body: MergePeople, brain: AIVtuberBrain = Depends(get_br
         if name.lower() not in {n.lower() for n in survivor.display_names}:
             people.add_alias(survivor.person_id, name)
     survivor = unite(brain.memory.roster, people, survivor, body.aliases) or survivor
-    card = people.get(survivor.person_id)
+    card = people.get(survivor.person_id) or survivor
     return {"person_id": card.person_id, "name": card.primary_name, "names": card.display_names}
 
 
