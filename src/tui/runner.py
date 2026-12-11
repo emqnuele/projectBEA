@@ -64,8 +64,9 @@ def run(args: Any, engine_main: Callable[[Any], Any]) -> int:
         if engine.is_alive():
             # a second Q, or a stop that hung: the daemon thread goes with the process,
             # without the interpreter waiting at exit on a loop that will not end
-            sys.stdout.flush()
-            sys.stderr.flush()
+            for stream in (sys.stdout, sys.stderr):
+                if stream is not None:
+                    stream.flush()
             os._exit(code or 130)
     if progress.error:
         print(f"She stopped: {progress.error}", file=sys.stderr)
