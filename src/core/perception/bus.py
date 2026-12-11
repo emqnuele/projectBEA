@@ -130,7 +130,8 @@ class PerceptionBus:
         if not wait_for_typing or not self._only_typing(entries):
             return [p for _, p in entries]
 
-        last = max(arrived for arrived, p in entries if p.kind is PerceptionKind.CHAT)
+        last = max(arrived for arrived, p in entries
+                   if p.kind is PerceptionKind.CHAT and not self._patient(p))
         ceiling = time.monotonic() + self.max_window
         while True:
             now = time.monotonic()
@@ -143,9 +144,9 @@ class PerceptionBus:
             except asyncio.TimeoutError:
                 continue
             entries.append((arrived, perception))
-            if perception.kind is PerceptionKind.CHAT:
+            if perception.kind is PerceptionKind.CHAT and not self._patient(perception):
                 last = max(last, arrived)
-            elif not perception.is_noise:
+            elif not perception.is_noise and not self._patient(perception):
                 break
         return [p for _, p in entries]
 
@@ -154,9 +155,9 @@ class PerceptionBus:
         """Written text is waiting, and nothing live is waiting beside it."""
         typing = False
         for _, p in entries:
-            if p.kind is PerceptionKind.CHAT:
+            if p.kind is PerceptionKind.CHAT and not PerceptionBus._patient(p):
                 typing = True
-            elif not p.is_noise:
+            elif not p.is_noise and not PerceptionBus._patient(p):
                 return False
         return typing
 
@@ -195,8 +196,8 @@ class PerceptionBus:
         for arrived, perception in self._waiting():
             items.append(perception)
             last = max(last, arrived)
-            if window is None:
-                gap = min(gap, self._gap([perception]))
+        if window is None:
+            gap = self._gap(items)
         # nothing to wait for, unless a sense says more of this batch is coming:
         # a gap of zero is "do not wait for luck", not "do not wait for a sentence"
         if gap <= 0 and not self._held(items):
@@ -233,7 +234,7 @@ class PerceptionBus:
             items.append(perception)
             last = max(last, arrived)
             if window is None:
-                gap = min(gap, self._gap([perception]))
+                gap = self._gap(items)
 
         items.sort(key=lambda p: p.ts)
         return items
@@ -257,9 +258,20 @@ class PerceptionBus:
         return False
 
     def _gap(self, items: List[Perception]) -> float:
-        """How long this batch waits for one more thing to arrive."""
-        gaps = [self._gap_of(p) for p in items]
+        """How long this batch waits for one more thing to arrive.
+
+        Set by the most impatient thing in it, except what declares itself
+        `patient`: a game going on beside a conversation (somebody joining, an
+        action of hers ending) is never urgent enough to cut short somebody
+        still typing, and in a game it lands every few seconds.
+        """
+        pacing = [p for p in items if not self._patient(p)] or items
+        gaps = [self._gap_of(p) for p in pacing]
         return min(gaps) if gaps else self.window
+
+    @staticmethod
+    def _patient(perception: Perception) -> bool:
+        return bool((perception.meta or {}).get("patient"))
 
     def _gap_of(self, perception: Perception) -> float:
         """The quiet gap one perception asks for.

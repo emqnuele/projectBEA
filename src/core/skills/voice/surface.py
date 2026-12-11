@@ -449,7 +449,8 @@ class VoiceSurface(PlatformSkill):
             "message, replying to the id of the one you are answering, "
             "so everybody sees who you are talking to.\n"
             "- When you write, every LINE becomes a separate message with a typing pause "
-            "in between. Two short lines beat one paragraph."
+            "in between. One or two short lines are an answer; more is a monologue. "
+            "Then wait for them to write back."
         )
 
     # --- tools (brain -> bot) ----------------------------------------------

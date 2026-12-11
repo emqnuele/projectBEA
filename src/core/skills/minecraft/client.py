@@ -26,6 +26,17 @@ LOG_LINES = 8
 # seconds the brain waits past the mod's own budget for an action
 BUDGET_MARGIN = 5.0
 
+# what the mod answers on its next tick or two: a line of chat, a glance, a
+# look around. Held to a few seconds, not to the long default: the mod's default
+# budget is for walking somewhere, and a chat line that went unanswered kept her
+# whole turn waiting a minute. `look_at` waits up to 5 s in the mod for a busy
+# head before saying so; `scan` reads up to 64 blocks around her; a screenshot
+# goes through the renderer.
+QUICK_WAITS: Dict[str, float] = {
+    "chat": 5.0, "check_death_log": 5.0, "stop_moving": 5.0,
+    "look_at": 7.0, "scan": 8.0, "request_screenshot": 10.0,
+}
+
 # what a protocol-1 jar never answers: waiting on these costs the whole timeout
 _LEGACY_UNANSWERED = {"request_screenshot", "check_death_log", "stop_moving", "chat"}
 
@@ -142,6 +153,9 @@ class MinecraftClient:
         try:
             return await aio.wait_for(fut, timeout=self.wait_for(action, timeout))
         except asyncio.TimeoutError:
+            if action in QUICK_WAITS:
+                return (f"TIMEOUT: the game did not answer within {QUICK_WAITS[action]:g} s "
+                        "(it may be lagging); it may still happen.")
             return "TIMEOUT: no completion event from the mod (action may still be running)."
         finally:
             self._waiting.pop(request_id, None)
@@ -166,7 +180,13 @@ class MinecraftClient:
 
     def wait_for(self, action: str, timeout: Optional[float] = None) -> float:
         """How long to wait for an answer: never less than the mod's own budget
-        plus a margin, so the mod always gives up first and says why."""
+        plus a margin, so the mod always gives up first and says why.
+
+        A quick action is the exception: it never waits past its own few
+        seconds, whatever the caller or the mod's default budget says.
+        """
+        if action in QUICK_WAITS:
+            return min(timeout or QUICK_WAITS[action], QUICK_WAITS[action])
         wait = timeout or ACTION_TIMEOUT
         budget = self.budgets.get(action, self.budgets.get("default", 0.0))
         if budget > 0:

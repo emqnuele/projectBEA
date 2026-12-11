@@ -170,6 +170,7 @@
     "mine_block": {
       "skill": "MineSkill",
       "accepts": [
+        "anyway",
         "pickup",
         "vein",
         "x",

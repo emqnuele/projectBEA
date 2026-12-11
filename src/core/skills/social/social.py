@@ -10,6 +10,8 @@ from src.core.skills.social.people import (
     promotion_reason,
     resolve_or_create_card,
     should_promote,
+    split_aliases,
+    unite,
 )
 from src.core.timeline import today_in_timezone
 from src.utils.logger import get_logger
@@ -127,11 +129,19 @@ class SocialMemory(Skill):
                 "remember_person",
                 "Decide to remember someone you're talking to (because they stood out, "
                 "you like them, or they annoy you). Give their display name and what to "
-                "remember about them.",
+                "remember about them. If they go by another name too (a nickname, "
+                "their account somewhere else), put it in also_known_as: never inside "
+                "name, and never only as a note.",
                 {"type": "object", "properties": {
-                    "name": {"type": "string"},
+                    "name": {"type": "string", "description": "one name, the one they use here"},
                     "note": {"type": "string", "description": "a fact worth keeping"},
                     "attitude": {"type": "string", "description": "how you feel about them (optional)"},
+                    "also_known_as": {
+                        "type": "string",
+                        "description": "other names the same person goes by, comma "
+                                       "separated (optional). Only when you know it, "
+                                       "never a guess: it merges what you know about them.",
+                    },
                 }, "required": ["name", "note"]},
                 self._tool_remember_person,
             ),
@@ -160,12 +170,17 @@ class SocialMemory(Skill):
             ),
         ]
 
-    def _tool_remember_person(self, name: str, note: str, attitude: str = "") -> str:
+    def _tool_remember_person(self, name: str, note: str, attitude: str = "",
+                              also_known_as: str = "") -> str:
         # Bea decided to remember them, so this always persists (creates the card
         # by name if the platform never gave us a stable identity)
         card = resolve_or_create_card(self.roster, self.people, name)
         if not card:
             return f"Couldn't pin down '{name}'."
+        others = _names_in(also_known_as)
+        if others:
+            card = unite(self.roster, self.people, card,
+                         split_aliases(name) + others) or card
         self.people.add_fact(card.person_id, note)
         if attitude:
             self.people.set_attitude(card.person_id, attitude)
@@ -187,7 +202,10 @@ class SocialMemory(Skill):
         Links only, never creates: remembering someone new is remember_person's
         job, and someone she never heard of is a no-op rather than a card.
         """
-        card = self.people.find_by_name((name or "").strip())
+        name = (name or "").strip()
+        card = self.people.find_by_name(name)
+        if not card and len(split_aliases(name)) > 1:
+            card = unite(self.roster, self.people, None, split_aliases(name))
         if not card:
             return f"You don't know anyone called '{name}'."
         found = self._speaker_identity((speaking_as or "").strip())
@@ -231,3 +249,11 @@ class SocialMemory(Skill):
         if len(speakers) == 1:
             return speakers[0]
         return None
+
+
+def _names_in(text: str) -> List[str]:
+    """The names in a free-form "also known as": commas and the usual separators."""
+    out: List[str] = []
+    for chunk in (text or "").replace(";", ",").split(","):
+        out += [n for n in split_aliases(chunk) if n.lower() not in {o.lower() for o in out}]
+    return out

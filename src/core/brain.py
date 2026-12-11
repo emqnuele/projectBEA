@@ -710,7 +710,8 @@ class AIVtuberBrain:
                               message_id: Optional[str] = None, user_id: Optional[str] = None,
                               is_dm: bool = False, whitelisted: bool = True,
                               mentions_self: bool = False, reply_to_self: bool = False,
-                              quoted: str = "") -> None:
+                              quoted: str = "",
+                              pictures: Optional[List[Dict[str, str]]] = None) -> None:
         """Discord text: deposit a CHAT perception on the bus and return immediately.
         Bea decides on her own whether/how to answer, using the discord tools
         (reply/send_message/react) with the ids carried in the perception. This is
@@ -721,8 +722,14 @@ class AIVtuberBrain:
                 text, author=surface.build_author(user_id or username, username),
                 channel_id=channel_id, message_id=message_id, is_dm=is_dm,
                 mentions_self=mentions_self, reply_to_self=reply_to_self,
-                meta={"whitelisted": whitelisted, "quoted": quoted},
+                meta={"whitelisted": whitelisted, "quoted": quoted,
+                      **({"pictures": pictures} if pictures else {})},
             )
+
+    def discord_sees(self) -> bool:
+        """Whether a picture sent on discord is worth fetching for the model."""
+        surface = self._surface("voice:discord")
+        return bool(surface is not None and getattr(surface, "sees", False))
 
     async def _read_line(self, prompt: str) -> str:
         """One line of stdin, without parking a thread the loop has to join.

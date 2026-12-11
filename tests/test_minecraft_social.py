@@ -312,10 +312,84 @@ def test_being_hit_by_a_mob_is_not_a_social_event(surface):
 
 
 def test_fall_damage_is_just_damage(surface):
+    """Somebody standing next to her when she falls did not hit her."""
+    s, _, bus = surface
+    s._on_mod_event("combat", {"type": "combat", "event": "hurt", "source": "environment",
+                               "damage": 6.0, "health": 14.0,
+                               "cause": {"id": "minecraft:fall", "msg_id": "fall"}})
+    p = bus.drain_nowait()[0]
+    assert "you fell" in p.content and "6 damage" in p.content
+    assert "Nobody hit you" in p.content
+    assert p.author is None
+    assert p.meta["cause"] == "fall"
+    assert is_addressed(p, trigger_words=["bea"]) is None
+
+
+def test_an_old_mod_that_names_no_cause_is_not_guessed(surface):
     s, _, bus = surface
     s._on_mod_event("combat", {"type": "combat", "event": "hurt", "source": "environment",
                                "damage": 6.0, "health": 14.0})
-    assert "took 6 damage" in bus.drain_nowait()[0].content
+    p = bus.drain_nowait()[0]
+    assert "6 damage" in p.content and "not reported" in p.content
+
+
+def test_a_drop_the_game_never_explained_blames_nobody(surface):
+    s, _, bus = surface
+    s._on_mod_event("combat", {"type": "combat", "event": "hurt", "source": "unknown",
+                               "damage": 1.0, "health": 19.0})
+    p = bus.drain_nowait()[0]
+    assert "did not say why" in p.content and "do not assume" in p.content
+    assert p.author is None
+    assert is_addressed(p, trigger_words=["bea"]) is None
+
+
+def test_an_arrow_says_who_shot_it(surface):
+    s, _, bus = surface
+    s._on_mod_event("combat", {"type": "combat", "event": "hurt", "source": "mob",
+                               "damage": 3.0, "health": 15.0,
+                               "cause": {"id": "minecraft:arrow"},
+                               "by": {"name": "Skeleton", "type": "Skeleton",
+                                      "type_id": "minecraft:skeleton", "distance": 12.0},
+                               "direct": {"name": "Arrow", "type": "Arrow"}})
+    assert bus.drain_nowait()[0].content.startswith("A Skeleton hit you with an arrow (3 damage")
+
+
+def test_a_player_shooting_her_is_still_a_player(surface):
+    s, _, bus = surface
+    s._on_mod_event("combat", {"type": "combat", "event": "hurt", "source": "player",
+                               "damage": 4.0, "health": 16.0,
+                               "cause": {"id": "minecraft:arrow"},
+                               "by": {"uuid": MARCO, "name": "Marco", "distance": 20.0}})
+    p = bus.drain_nowait()[0]
+    assert "Marco just hit you with an arrow" in p.content
+    assert is_addressed(p, trigger_words=["bea"]) == "addressed:attacked"
+
+
+def test_a_named_pet_is_named(surface):
+    s, _, bus = surface
+    s._on_mod_event("combat", {"type": "combat", "event": "hurt", "source": "mob",
+                               "damage": 2.0, "health": 18.0,
+                               "cause": {"id": "minecraft:mob_attack"},
+                               "by": {"name": "Fido", "type": "Wolf"}})
+    assert bus.drain_nowait()[0].content.startswith("Fido (a Wolf) hit you (2 damage")
+
+
+def test_a_cause_with_no_words_of_its_own_uses_the_death_screen(surface):
+    s, _, bus = surface
+    s._on_mod_event("combat", {"type": "combat", "event": "hurt", "source": "environment",
+                               "damage": 2.0, "health": 18.0,
+                               "cause": {"id": "somemod:acid", "text": "Bea dissolved in acid"}})
+    assert "Bea dissolved in acid" in bus.drain_nowait()[0].content
+
+
+def test_dying_says_what_the_death_screen_said(surface):
+    s, _, bus = surface
+    s._on_mod_event("death_event", {
+        "type": "death_event",
+        "details": {"cause": "fall", "cause_id": "minecraft:fall",
+                    "message": "Bea fell from a high place", "death_pos": {"x": 0.0, "y": 64.0, "z": 0.0}},
+    })
+    assert "Bea fell from a high place" in bus.drain_nowait()[0].content
 
 
 def test_dying_reaches_her_with_the_whole_story(surface):
@@ -339,6 +413,27 @@ def test_someone_joining_is_noticed(surface):
     p = bus.drain_nowait()[0]
     assert "Marco joined" in p.content
     assert p.author.identity == f"minecraft:{MARCO}"
+
+
+def test_who_leaves_keeps_the_name_she_saw(surface):
+    """An old jar sends a leave without the name: it used to read "6ba7b810 left the server"."""
+    s, _, bus = surface
+    s._on_mod_event("state", {"players_online": [{"uuid": MARCO, "name": "Marco"}]})
+    bus.drain_nowait()
+    s._on_mod_event("player_event", {"type": "player_event", "event": "leave",
+                                     "player": {"uuid": MARCO, "name": ""}})
+    p = bus.drain_nowait()[0]
+    assert p.content == "Marco left the server."
+    assert p.author.identity == f"minecraft:{MARCO}"
+
+
+def test_a_stranger_leaving_is_not_a_code(surface):
+    s, _, bus = surface
+    s._on_mod_event("player_event", {"type": "player_event", "event": "leave",
+                                     "player": {"uuid": MARCO, "name": ""}})
+    p = bus.drain_nowait()[0]
+    assert MARCO[:8] not in p.content
+    assert "left the server" in p.content
 
 
 def test_her_own_join_is_not_news(surface):
@@ -431,6 +526,17 @@ async def test_following_is_a_body_action():
 
     registry = build_minecraft_tools(_RecordingClient())
     assert registry.get("follow_player").long_running is True
+    # its answer is a start, not an end: only a failure wakes her
+    assert registry.get("follow_player").ongoing is True
+    assert registry.get("goto_player").ongoing is False
+
+
+async def test_smelting_is_let_finish():
+    """Cut short by the next decision, it left the iron in the furnace."""
+    from src.core.skills.minecraft.tools import build_minecraft_tools
+
+    registry = build_minecraft_tools(_RecordingClient())
+    assert [t.name for t in registry.tools() if t.finish_first] == ["smelt_item"]
 
 
 class _RecordingClient:

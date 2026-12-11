@@ -5,8 +5,9 @@ people who made themselves matter earn a card, so the prompt never fills up
 with strangers.
 """
 
+import re
 import time
-from typing import List, Optional
+from typing import Iterable, List, Optional
 
 from src.core.memory.store import (
     MAX_FACTS_SHOWN,
@@ -25,7 +26,7 @@ NAMED_PREFIX = "named:"
 __all__ = [
     "should_promote", "promotion_reason", "record_person", "resolve_or_create_card",
     "promote_entry", "repair_duplicate_cards", "card_for_identity", "is_placeholder",
-    "merge_cards", "NAMED_PREFIX",
+    "merge_cards", "NAMED_PREFIX", "split_aliases", "unite", "repair_alias_cards",
     "PersonCard", "RosterEntry", "REGULAR_SESSION_THRESHOLD",
     "MAX_FACTS_STORED", "MAX_FACTS_SHOWN",
 ]
@@ -68,9 +69,18 @@ def record_person(roster, people, name: str, session_id: Optional[str] = None,
     if not name:
         return None
 
+    # "mela (tommycommandos)" is one person under two names, not a third
+    # person: whatever card either name already has is who this is
+    aliases = _other_names(people, name)
+    if aliases:
+        known = unite(roster, people, None, aliases)
+        if known is not None:
+            return known
+        name = aliases[0]
+
     card = people.find_by_name(name)
     if card:
-        return card
+        return _with_aliases(roster, people, card, aliases)
 
     entry = roster.find_by_name(name)
     if entry is None:
@@ -92,8 +102,15 @@ def record_person(roster, people, name: str, session_id: Optional[str] = None,
         return None
 
     if should_promote(entry):
-        return promote_entry(roster, people, entry)
+        return _with_aliases(roster, people, promote_entry(roster, people, entry), aliases)
     return None
+
+
+def _with_aliases(roster, people, card: Optional[PersonCard],
+                  aliases: List[str]) -> Optional[PersonCard]:
+    if card is None or len(aliases) < 2:
+        return card
+    return unite(roster, people, card, aliases)
 
 
 def resolve_or_create_card(roster, people, name: str) -> Optional[PersonCard]:
@@ -299,3 +316,165 @@ def _prune_facts(people, person_id: str) -> None:
         "  SELECT id FROM facts WHERE person_id = ? ORDER BY id DESC LIMIT ?)",
         (person_id, person_id, MAX_FACTS_STORED),
     )
+
+
+# --- one person, several names ----------------------------------------------
+
+# what separates two names for one person when she, or the dream, writes them
+# in one go: "mela (tommycommandos)", "mela aka tommy", "mela / tommy",
+# "mela, detta tommy". Never a plain space or comma: "Mario Rossi" is one name.
+_ALIAS_SPLIT = re.compile(
+    r"\s*(?:[()\[\]|/=]|\ba\.?k\.?a\.?(?=\s|$)|\balias\b|\bdett[oa]\b"
+    r"|\bovvero\b|\bknown as\b|\bconosciut[oa] come\b)\s*",
+    re.IGNORECASE,
+)
+_ALIAS_TRIM = " \t\r\n-–—:;,.@\"'`*"
+
+
+def split_aliases(name: str) -> List[str]:
+    """The names one string holds, in order, each once (case ignored).
+
+    "mela (tommycommandos)" is ["mela", "tommycommandos"]; a plain name is a
+    list of itself. Fragments shorter than two characters are not names.
+    """
+    out: List[str] = []
+    for part in _ALIAS_SPLIT.split(name or ""):
+        part = part.strip(_ALIAS_TRIM)
+        if len(part) >= 2 and part.lower() not in {o.lower() for o in out}:
+            out.append(part)
+    if not out and (name or "").strip():
+        out.append(name.strip())
+    return out
+
+
+def _other_names(people, name: str) -> List[str]:
+    """The names in `name` when it holds more than one and is not itself known.
+
+    A display name may contain a bracket ("Mario (work)" on telegram): when
+    a card already answers to the whole string, it is a name, not two.
+    """
+    parts = split_aliases(name)
+    if len(parts) < 2 or people.known_as(name):
+        return []
+    return parts
+
+
+def unite(roster, people, card: Optional[PersonCard],
+          names: Iterable[str]) -> Optional[PersonCard]:
+    """One card for a person known by several names, or None if none is known.
+
+    Every card that answers to one of `names` (and `card`, when given) is
+    folded into one, the survivor answers to all of the names afterwards, and
+    a primary name that was really two names is put right. A name is only
+    ever told to belong here by her, the dream or the owner, which is what
+    makes merging on it safe where a shared name alone is not.
+    """
+    names = [n for n in (str(x or "").strip() for x in names) if n]
+    found = {}
+    if card is not None:
+        found[card.person_id] = card
+    for name in names:
+        for match in people.known_as(name):
+            found.setdefault(match.person_id, match)
+    if not found:
+        return None
+
+    cards = sorted(found.values(), key=_survivor_rank)
+    survivor = cards[0]
+    for loser in cards[1:]:
+        # the name the folded card went by is one of theirs too: its accounts
+        # move over with their own names, but a card's own name lives on it
+        names += [n for n in split_aliases(loser.primary_name) if n not in names]
+        _fold(people, survivor, loser)
+        logger.info(f"SocialMemory: {loser.primary_name} is {survivor.primary_name}, merged.")
+    survivor = people.get(survivor.person_id) or survivor
+
+    have = {n.lower() for n in survivor.display_names}
+    for name in names:
+        if name.lower() not in have and len(split_aliases(name)) == 1:
+            people.add_alias(survivor.person_id, name)
+            have.add(name.lower())
+    return _tidy(people, survivor.person_id)
+
+
+def _survivor_rank(card: PersonCard):
+    """Who keeps the card: a real account over a name, a clean name over a
+    composite one, then the card that knows the most, then the oldest."""
+    return (is_placeholder(card), _is_composite(card.primary_name),
+            -len(card.facts), card.created_at)
+
+
+def _is_composite(name: str) -> bool:
+    return len(split_aliases(name)) > 1
+
+
+def _account_names(people, person_id: str) -> List[str]:
+    return [r["display_name"] for r in people.db.query(
+        "SELECT display_name FROM identities WHERE person_id = ? AND platform != 'named' "
+        "AND display_name != '' ORDER BY last_seen DESC", (person_id,))]
+
+
+def _tidy(people, person_id: str) -> Optional[PersonCard]:
+    """A card whose name is really several names gets one, and keeps the rest.
+
+    "mela (tommycommandos)" becomes "mela" with tommycommandos as an alias,
+    unless one of its accounts really is called that on its platform, in
+    which case it is a name and stays. Composite `named:` rows go: each name
+    in them is an alias of its own now, and the composite would show up on
+    the card as one more name.
+    """
+    card = people.get(person_id)
+    if card is None:
+        return None
+    accounts = {n.lower() for n in _account_names(people, person_id)}
+    composites = [card.primary_name] if (
+        _is_composite(card.primary_name) and card.primary_name.lower() not in accounts) else []
+    rows = people.db.query(
+        "SELECT identity, display_name FROM identities WHERE person_id = ? AND platform = 'named'",
+        (person_id,))
+    stale = [r for r in rows if _is_composite(r["display_name"] or "")]
+    if not composites and not stale:
+        return card
+
+    parts: List[str] = []
+    for name in composites + [r["display_name"] for r in stale]:
+        parts += [p for p in split_aliases(name) if p.lower() not in {x.lower() for x in parts}]
+    if composites:
+        # the name they actually wear somewhere wins, then the first one written
+        first = next((p for p in parts if p.lower() in accounts), parts[0])
+        people.rename(person_id, first)
+    for r in stale:
+        people.drop_identity(r["identity"])
+    have = {n.lower() for n in (people.get(person_id) or card).display_names}
+    for p in parts:
+        if p.lower() not in have:
+            people.add_alias(person_id, p)
+            have.add(p.lower())
+    return people.get(person_id)
+
+
+def repair_alias_cards(roster, people) -> int:
+    """Puts back together a person split across cards by a name with two names in it.
+
+    "mela (tommycommandos)" next to "TommyCommandos" and "mela": the name
+    said all along they were one person, the cards just never listened.
+    Runs at boot with `repair_duplicate_cards`, idempotent. Returns how many
+    cards were folded away.
+    """
+    before = people.count()
+    for card in people.all():
+        if people.get(card.person_id) is None:
+            continue  # folded already, earlier in this pass
+        accounts = {a.lower() for a in _account_names(people, card.person_id)}
+        named = [r["display_name"] or "" for r in people.db.query(
+            "SELECT display_name FROM identities WHERE person_id = ? AND platform = 'named'",
+            (card.person_id,))]
+        composite = [n for n in [card.primary_name] + named
+                     if _is_composite(n) and n.lower() not in accounts]
+        if not composite:
+            continue
+        parts: List[str] = []
+        for n in composite:
+            parts += [p for p in split_aliases(n) if p not in parts]
+        unite(roster, people, card, parts)
+    return before - people.count()

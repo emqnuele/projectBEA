@@ -1,7 +1,10 @@
+import asyncio
+import signal
 from contextlib import asynccontextmanager
 
 import uvicorn
 
+from src.core import lifecycle
 from src.utils.logger import get_logger
 from src.web import security
 from src.web.app import app
@@ -69,9 +72,29 @@ async def run_server(brain, host: str = "127.0.0.1", port: int = 8000,
     set_brain(brain)
     security.current().announce(logger)
 
+    from src.commands import runtime
+
+    server = None
+
+    async def announce_when_listening():
+        # the lifespan starts before the socket is bound: a port already taken
+        # fails after it, and must not have been called ready first
+        while server is not None and not getattr(server, "started", True):
+            if getattr(server, "should_exit", False):
+                return
+            await asyncio.sleep(0.05)
+        lifecycle.current.ready(f"http://{host}:{port}")
+
     @asynccontextmanager
     async def lifespan(_app):
-        yield
+        # `bea status` and the other commands find her here, on whatever port
+        runtime.announce(host, port)
+        watcher = asyncio.create_task(announce_when_listening())
+        try:
+            yield
+        finally:
+            watcher.cancel()
+            runtime.withdraw()
         if on_shutdown is not None:
             await on_shutdown()
 
@@ -96,6 +119,12 @@ async def run_server(brain, host: str = "127.0.0.1", port: int = 8000,
                 begin_shutdown(brain)
                 _original(sig, frame)
             server.handle_exit = handle_exit
-        await server.serve()
+        # the console screen's quit key: the same way down as ctrl+c, a second one forcing it
+        forget = lifecycle.current.on_stop(
+            lambda: server.handle_exit(signal.SIGINT, None))
+        try:
+            await server.serve()
+        finally:
+            forget()
     finally:
         app.router.lifespan_context = previous

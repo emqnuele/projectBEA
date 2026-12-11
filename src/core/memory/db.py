@@ -68,6 +68,19 @@ _MIGRATIONS: List[tuple] = [
     ("token_jobs", "priced_calls", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
+# rows written wrong by an older version, put right on open. Each one is an
+# idempotent UPDATE: once a row is fixed it no longer matches, so a store that
+# is already clean costs one indexed lookup per entry and changes nothing.
+_REPAIRS: List[tuple] = [
+    # diary pages were filed as something a person said ("owner", or whatever
+    # name the model put in `user_id`), so recall read them back to her as
+    # "owner: Caro diario...". A page is hers and has no speaker.
+    ("diary pages filed under a speaker",
+     "UPDATE memories SET source = 'bea', who_name = '', who_identity = NULL "
+     "WHERE scope = 'diary' AND (source != 'bea' OR who_name != '' "
+     "OR who_identity IS NOT NULL)"),
+]
+
 
 class Database:
     def __init__(self, path: str = "data/bea.db") -> None:
@@ -120,6 +133,7 @@ class Database:
             conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
             conn.commit()
         self._drop_retired()
+        self._repair_rows()
         logger.info(f"Memory schema ready ({self.path}).")
         return self
 
@@ -134,6 +148,21 @@ class Database:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ctype}")
                 conn.commit()
                 logger.info(f"Migration: added {table}.{column}")
+
+    def _repair_rows(self) -> None:
+        """Puts right rows an older version wrote wrong. Idempotent, never fatal."""
+        for what, sql in _REPAIRS:
+            with self._lock:
+                conn = self.connect()
+                try:
+                    fixed = conn.execute(sql).rowcount
+                    conn.commit()
+                except sqlite3.Error as e:
+                    conn.rollback()
+                    logger.warning(f"Migration: could not repair {what} ({e})")
+                    continue
+                if fixed:
+                    logger.info(f"Migration: repaired {fixed} row(s): {what}")
 
     def _drop_retired(self) -> None:
         """Drops tables no code reads or writes anymore. Idempotent."""

@@ -13,7 +13,8 @@ from typing import Any, Dict, List, Optional
 
 from src.core.expression.humanizer import TextHumanizer
 from src.core.perception.types import Author, Perception, PerceptionKind
-from src.core.skills.base import Skill
+from src.core.skills import pictures
+from src.core.skills.base import Picture, Skill
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.skills.platform")
@@ -79,6 +80,28 @@ class PlatformSkill(Skill):
         # to a message that arrived meanwhile queued up behind lines written
         # before she had read it
         self._typing: Dict[str, List[_Typing]] = {}
+        # set once the model refuses a picture: she reads "[photo]" from then on
+        self._blind = False
+
+    # --- pictures -----------------------------------------------------------
+
+    @property
+    def sees(self) -> bool:
+        """Whether pictures people send here go to the model."""
+        return not getattr(self, "_blind", False)
+
+    def attachments(self, batch) -> List[Picture]:
+        if not self.sees:
+            return []
+        return [Picture(caption=seen["caption"], url=seen["url"])
+                for p in batch or [] if getattr(p, "surface", "") == self.name
+                for seen in pictures.of(p)]
+
+    def went_blind(self) -> None:
+        if self.sees:
+            self._blind = True
+            logger.warning(f"{self.platform}: the model does not take images, "
+                           "so pictures sent here are only named from now on.")
 
     # --- identity -----------------------------------------------------------
 

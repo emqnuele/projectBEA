@@ -1,11 +1,18 @@
-"""What she remembers: the people, the roster, her own lore, and recall."""
+"""What she remembers: the people, the roster, her own lore, and recall.
 
-from typing import Any, Dict, List
+Read and written: everything she notes down on her own can be corrected or
+taken back from the dashboard. The edits themselves live in
+`src/core/memory/curation.py`; this file only maps them onto HTTP.
+"""
+
+from contextlib import contextmanager
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
 
-from src.core.affect.rules import warmth_phrase
 from src.core.brain import AIVtuberBrain
+from src.core.memory import curation
 from src.utils.logger import get_logger
 from src.web.deps import get_brain
 
@@ -49,23 +56,53 @@ def memory_overview(brain: AIVtuberBrain = Depends(get_brain)):
     return counts(brain)
 
 
+@contextmanager
+def answered():
+    """The curation's refusals, as the status codes they mean."""
+    try:
+        yield
+    except curation.NotFound as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    except RuntimeError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+
 @router.get("/memory/people")
 def memory_people(brain: AIVtuberBrain = Depends(get_brain)):
-    return [
-        {
-            "person_id": card.person_id,
-            "name": card.primary_name,
-            "names": card.display_names,
-            "identities": card.identities,
-            "facts": card.facts,
-            "attitude": card.bea_attitude,
-            "mood": warmth_phrase(card.warmth),
-            "reason": card.promoted_reason,
-            "created_at": card.created_at,
-            "last_updated": card.last_updated,
-        }
-        for card in brain.memory.people.all()
-    ]
+    return [curation.person_summary(card) for card in brain.memory.people.all()]
+
+
+class MergePeople(BaseModel):
+    # the card that stays, and the ones folded into it
+    into: str
+    others: List[str] = Field(default_factory=list)
+    # extra names the person goes by, kept as aliases on the card
+    aliases: List[str] = Field(default_factory=list)
+
+
+@router.post("/memory/people/merge")
+def memory_people_merge(body: MergePeople, brain: AIVtuberBrain = Depends(get_brain)):
+    """The owner says these cards are one person: fold them, keep every name."""
+    from src.core.skills.social.people import merge_cards, unite
+
+    people = brain.memory.people
+    survivor = people.get(body.into)
+    if survivor is None:
+        raise HTTPException(status_code=404, detail="No such person")
+    for other in body.others:
+        loser = people.get(other)
+        if loser is None or loser.person_id == survivor.person_id:
+            continue
+        name = loser.primary_name
+        survivor = merge_cards(people, survivor, loser) or survivor
+        # a card's own name lives on the card, not on an account: keep it
+        if name.lower() not in {n.lower() for n in survivor.display_names}:
+            people.add_alias(survivor.person_id, name)
+    survivor = unite(brain.memory.roster, people, survivor, body.aliases) or survivor
+    card = people.get(survivor.person_id) or survivor
+    return {"person_id": card.person_id, "name": card.primary_name, "names": card.display_names}
 
 
 @router.get("/memory/roster")
@@ -91,14 +128,7 @@ def memory_roster(limit: int = 60, brain: AIVtuberBrain = Depends(get_brain)):
 
 @router.get("/memory/self")
 def memory_self(brain: AIVtuberBrain = Depends(get_brain)):
-    return {
-        "facts": brain.memory.selflore.facts(),
-        "profile": brain.memory.selflore.profile(),
-        "hot_facts": [
-            {"text": f.text, "source": f.source, "expires_at": f.expires_at}
-            for f in brain.memory.hot.active()
-        ],
-    }
+    return curation.self_snapshot(brain.memory)
 
 
 @router.get("/memory/search")
@@ -116,6 +146,7 @@ def memory_search(q: str, k: int = 8, brain: AIVtuberBrain = Depends(get_brain))
                 "text": r.text, "who": r.who, "source": r.source,
                 "similarity": round(r.similarity, 4),
                 "created_at": r.created_at, "scope": r.scope, "scope_key": r.scope_key,
+                "id": r.id,
             }
             for r in recollections
         ]
@@ -145,8 +176,262 @@ def memory_browse(scope: str = "diary", limit: int = 20,
         )
     return [
         {
-            "text": r.text, "who": r.who, "source": r.source,
+            "text": r.text, "who": r.who, "source": r.source, "id": r.id,
             "created_at": r.created_at, "scope": r.scope, "scope_key": r.scope_key,
         }
         for r in brain.memory.rag.browse(scope, limit=limit)
     ]
+
+
+# --- one person ---------------------------------------------------------------
+
+
+class PersonUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, max_length=120)
+    attitude: Optional[str] = Field(default=None, max_length=500)
+    reason: Optional[str] = Field(default=None, max_length=300)
+    warmth: Optional[float] = Field(default=None, ge=-1.0, le=1.0)
+
+
+class TextBody(BaseModel):
+    text: str = Field(..., max_length=4000)
+
+
+@router.get("/memory/people/{person_id}")
+def memory_person(person_id: str, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        return curation.person_detail(brain.memory, person_id)
+
+
+@router.patch("/memory/people/{person_id}")
+def update_person(person_id: str, body: PersonUpdate, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.update_person(brain.memory, person_id, **body.model_dump())
+        return curation.person_detail(brain.memory, person_id)
+
+
+@router.delete("/memory/people/{person_id}")
+def delete_person(person_id: str, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.delete_person(brain.memory, person_id)
+    return {"status": "success"}
+
+
+@router.post("/memory/people/{person_id}/facts")
+def add_person_fact(person_id: str, body: TextBody, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.add_person_fact(brain.memory, person_id, body.text)
+        return curation.person_detail(brain.memory, person_id)
+
+
+@router.patch("/memory/people/{person_id}/facts/{fact_id}")
+def edit_person_fact(person_id: str, fact_id: int, body: TextBody,
+                     brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.edit_person_fact(brain.memory, person_id, fact_id, body.text)
+        return curation.person_detail(brain.memory, person_id)
+
+
+@router.delete("/memory/people/{person_id}/facts/{fact_id}")
+def delete_person_fact(person_id: str, fact_id: int, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.delete_person_fact(brain.memory, person_id, fact_id)
+        return curation.person_detail(brain.memory, person_id)
+
+
+@router.delete("/memory/people/{person_id}/accounts")
+def unlink_account(person_id: str, identity: str, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.unlink_account(brain.memory, person_id, identity)
+        return curation.person_detail(brain.memory, person_id)
+
+
+# --- the roster -----------------------------------------------------------------
+
+
+class NoticedBody(BaseModel):
+    identity: str = Field(..., max_length=300)
+    noticed: bool
+
+
+class IdentityBody(BaseModel):
+    identity: str = Field(..., max_length=300)
+
+
+@router.post("/memory/roster/noticed")
+def roster_noticed(body: NoticedBody, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.set_noticed(brain.memory, body.identity, body.noticed)
+    return {"status": "success"}
+
+
+@router.post("/memory/roster/forget")
+def roster_forget(body: IdentityBody, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        forgotten = curation.forget_account(brain.memory, body.identity)
+    return {"status": "success", "memories": forgotten}
+
+
+# --- the notebook: every long-term memory, one row at a time -------------------
+
+
+class MemoryEntry(BaseModel):
+    scope: str = Field(..., max_length=20)
+    text: str = Field(..., max_length=4000)
+    who: str = Field(default="", max_length=120)
+
+
+@router.get("/memory/entries")
+def memory_entries(scope: str = "", q: str = "", source: str = "", limit: int = 50,
+                   offset: int = 0, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        return curation.list_memories(brain.memory, scope=scope or None, q=q, source=source,
+                                      limit=limit, offset=offset)
+
+
+@router.post("/memory/entries")
+def add_memory_entry(body: MemoryEntry, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        new_id = curation.add_memory(brain.memory, scope=body.scope, text=body.text, who=body.who)
+    return {"status": "success" if new_id else "duplicate", "id": new_id}
+
+
+@router.patch("/memory/entries/{memory_id}")
+def edit_memory_entry(memory_id: int, body: TextBody, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        new_id = curation.edit_memory(brain.memory, memory_id, body.text)
+    return {"status": "success", "id": new_id}
+
+
+@router.delete("/memory/entries/{memory_id}")
+def delete_memory_entry(memory_id: int, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.delete_memory(brain.memory, memory_id)
+    return {"status": "success"}
+
+
+# --- herself ----------------------------------------------------------------------
+
+
+class ProfileBody(BaseModel):
+    key: str = Field(..., max_length=60)
+    value: str = Field(default="", max_length=500)
+
+
+class HotBody(BaseModel):
+    text: str = Field(..., max_length=300)
+    hours: float = Field(default=6.0, gt=0, le=24 * 30)
+
+
+@router.post("/memory/self/facts")
+def add_self_fact(body: TextBody, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.add_self_fact(brain.memory, body.text)
+        return curation.self_snapshot(brain.memory)
+
+
+@router.patch("/memory/self/facts/{fact_id}")
+def edit_self_fact(fact_id: int, body: TextBody, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.edit_self_fact(brain.memory, fact_id, body.text)
+        return curation.self_snapshot(brain.memory)
+
+
+@router.delete("/memory/self/facts/{fact_id}")
+def delete_self_fact(fact_id: int, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.delete_self_fact(brain.memory, fact_id)
+        return curation.self_snapshot(brain.memory)
+
+
+@router.put("/memory/self/profile")
+def set_self_profile(body: ProfileBody, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.set_profile(brain.memory, body.key, body.value)
+        return curation.self_snapshot(brain.memory)
+
+
+@router.delete("/memory/self/profile")
+def delete_self_profile(key: str, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.delete_profile(brain.memory, key)
+        return curation.self_snapshot(brain.memory)
+
+
+@router.post("/memory/self/hot")
+def add_hot_fact(body: HotBody, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.add_hot_fact(brain.memory, body.text, body.hours)
+        return curation.self_snapshot(brain.memory)
+
+
+@router.delete("/memory/self/hot/{fact_id}")
+def delete_hot_fact(fact_id: int, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.delete_hot_fact(brain.memory, fact_id)
+        return curation.self_snapshot(brain.memory)
+
+
+# --- what she means to do -----------------------------------------------------------
+
+
+class AgendaBody(BaseModel):
+    note: str = Field(..., max_length=300)
+    due_ts: float
+    person_id: str = Field(default="", max_length=64)
+    conversation_key: str = Field(default="", max_length=200)
+
+
+class AgendaUpdate(BaseModel):
+    note: Optional[str] = Field(default=None, max_length=300)
+    due_ts: Optional[float] = None
+    done: Optional[bool] = None
+
+
+@router.get("/memory/agenda")
+def memory_agenda(brain: AIVtuberBrain = Depends(get_brain)):
+    return curation.list_agenda(brain.memory)
+
+
+@router.post("/memory/agenda")
+def add_agenda(body: AgendaBody, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.add_agenda(brain.memory, body.note, body.due_ts, body.person_id,
+                            body.conversation_key)
+    return curation.list_agenda(brain.memory)
+
+
+@router.patch("/memory/agenda/{item_id}")
+def update_agenda(item_id: int, body: AgendaUpdate, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.update_agenda(brain.memory, item_id, **body.model_dump())
+    return curation.list_agenda(brain.memory)
+
+
+@router.delete("/memory/agenda/{item_id}")
+def delete_agenda(item_id: int, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.delete_agenda(brain.memory, item_id)
+    return curation.list_agenda(brain.memory)
+
+
+# --- what is in her head right now -------------------------------------------------
+
+
+@router.get("/memory/window")
+async def memory_window(brain: AIVtuberBrain = Depends(get_brain)):
+    """The live context window, line by line, and the prose carried over from
+    the last one. Async on purpose: it reads the window the event loop writes,
+    from the loop itself, so it never sees one half-appended."""
+    mind = getattr(brain, "consciousness", None)
+    window = getattr(mind, "sliding_window", None)
+    if mind is None or window is None:
+        rows = brain.memory.window.load() if getattr(brain, "memory", None) else []
+        return {"enabled": False, "rows": rows, "status": {}, "continuity": ""}
+    status = mind.window_status()
+    return {
+        "enabled": True,
+        "rows": window.to_rows(),
+        "continuity": status.get("last_prose", ""),
+        "status": {k: v for k, v in status.items() if k != "last_prose"},
+    }

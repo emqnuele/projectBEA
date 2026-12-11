@@ -36,6 +36,10 @@ def client(tmp_path, monkeypatch):
 
         def perceive_discord_text(self, message, username, channel_id, **kw):
             self.perceived.append((username, message))
+            self.pictures = kw.get("pictures")
+
+        def discord_sees(self):
+            return True
 
     stub = BrainStub()
     previous = deps.brain_instance
@@ -135,3 +139,29 @@ def test_a_transcription_that_throws_is_reported_not_raised(client):
 
     assert answer.status_code == 200
     assert answer.json()["status"] == "error"
+
+
+def test_a_picture_on_discord_is_fetched_and_handed_to_her(client, monkeypatch):
+    from src.core.skills import pictures
+    api, stub = client
+    asked = []
+
+    async def fetch(url, **kw):
+        asked.append(url)
+        return "data:image/png;base64,AAAA"
+
+    monkeypatch.setattr(pictures, "fetch", fetch)
+    answer = api.post("/discord/chat", json={
+        "username": "ema", "message": "[image] guarda",
+        "images": [{"url": "https://media.discordapp.net/attachments/1/2/a.png", "name": "a.png"}]})
+
+    assert answer.status_code == 200
+    assert asked == ["https://media.discordapp.net/attachments/1/2/a.png"]
+    assert stub.pictures[0]["url"] == "data:image/png;base64,AAAA"
+    assert "ema" in stub.pictures[0]["caption"]
+
+
+def test_a_message_without_pictures_carries_none(client):
+    api, stub = client
+    api.post("/discord/chat", json={"username": "ema", "message": "ciao"})
+    assert not stub.pictures

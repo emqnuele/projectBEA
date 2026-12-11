@@ -1,10 +1,12 @@
+import math
 from typing import Any, Callable, Dict, Optional, Tuple
 
 from src.core.agent.tools import ToolRegistry
 from src.core.skills.minecraft.building import register_building_tools
+from src.core.skills.minecraft.chat import GameChat
 from src.core.skills.minecraft.client import MinecraftClient
 from src.core.skills.minecraft.goals import Goals, register_goal_tool
-from src.core.skills.minecraft.places import Places, server_of
+from src.core.skills.minecraft.places import Places, death_index, normalize, server_of
 from src.core.skills.minecraft.recipebook import PLAN_DESC, RecipeBook
 
 # the room she types into with `mc_chat`
@@ -24,6 +26,9 @@ COMMAND_DESC = (
 _COMMANDS_OFF = ("ERROR: server commands are off; the owner has not allowed you to type them. "
                  "Say it in plain words instead.")
 
+# a name saved again within this many blocks is the same place, nudged; further, it is another
+SAME_PLACE_BLOCKS = 16
+
 # seconds the brain waits for an answer. Each is longer than the mod's own
 # budget for the action, so the mod always gives up first and says why; the
 # other way round, the brain moved on while the mod kept going, and its late
@@ -41,7 +46,13 @@ _ALIASES = {
     "look_at_player": ("look_at", {"name": "player"}),
     # beside telegram and discord, a tool called just "chat" says nothing about where it goes
     "mc_chat": ("chat", {}),
+    # it finds creatures and items too: "block" told her it was only for blocks
+    "scan": ("scan", {"name": "block"}),
 }
+
+# parameters worked out in the brain and never sent to the mod as they are:
+# `to` turns her line into the `/msg` a player would type
+BRAIN_ONLY: Dict[str, set] = {"mc_chat": {"to"}}
 
 _PILLARING = {"type": "boolean",
               "description": "May tower straight up on placed blocks to get there."}
@@ -53,9 +64,16 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
     "mine_block": (
         "Walk into reach of a block and break it, with the rest of its tree or ore vein, then "
         "pick up the drops. The answer says what was mined, what was picked up and what was "
-        "left out of reach; FAILURE_WRONG_TOOL names the tool the block needs.", {
+        "left out of reach; FAILURE_WRONG_TOOL names the tool the block needs. Someone's place "
+        "is left alone: worked wood (stripped logs), logs with no leaves that grew, and anything "
+        "near a door, bed, chest or lantern that is not yours answer FAILURE_SOMEONES_BUILD.", {
         "type": "object",
-        "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}},
+        "properties": {
+            "x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"},
+            "anyway": {"type": "boolean",
+                       "description": "Mine that one block even though it looks like part of someone's "
+                                      "build: only when it is yours, or its owner asked you to."},
+        },
         "required": ["x", "y", "z"],
     }),
     "attack_entity": (
@@ -160,17 +178,21 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
                       "description": "Left out: only cells meant to be 'air' are emptied. "
                                      "true: also break blocks in the way of a different "
                                      "block. false: break nothing. Doors, chests, beds, "
-                                     "furnaces, glass and torches are never broken by a build: "
-                                     "they are reported, and you mine one yourself if it must go."},
+                                     "furnaces, glass and torches are never broken by a build, nor "
+                                     "the rest of someone's house around them: they are reported, "
+                                     "and you mine one yourself if it must go. On land where the "
+                                     "server refuses your blocks (a claim, spawn protection) the "
+                                     "build stops at once with FAILURE_PROTECTED_LAND."},
             "dry_run": {"type": "boolean"},
         },
         "required": ["origin"],
     }),
     "find_block": (
         "Collect `count` items of a block kind: find the nearest ones (open ones first), mine "
-        "them and pick up the drops, until you carry that many more. FAILURE_NOT_ENOUGH says "
-        "how many you got when there is no more nearby; FAILURE_NONE_REACHABLE and "
-        "FAILURE_NONE_FOUND mean look somewhere else.",
+        "them and pick up the drops, until you carry that many more. Other people's houses are "
+        "skipped (worked wood, trees beside a door, bed or chest that is not yours). "
+        "FAILURE_NOT_ENOUGH says how many you got when there is no more nearby; "
+        "FAILURE_NONE_REACHABLE and FAILURE_NONE_FOUND mean look somewhere else.",
         {
             "type": "object",
             "properties": {
@@ -182,18 +204,22 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
             "required": ["block"],
         }),
     "scan": (
-        "Where the nearest blocks of a kind are, up to 64 blocks away, without moving and "
-        "without stopping what you are doing. The state already lists what is within 20 "
-        "blocks; scan is for looking further, or for one kind. Names match like find_block "
-        "('log' is any log). FAILURE_NONE_FOUND means there is none that close.",
+        "Where the nearest things of a kind are, up to 64 blocks away, without moving and "
+        "without stopping what you are doing: blocks, animals and monsters, players, and "
+        "items lying on the ground, nearest first, each with what it is and where. Use the "
+        "English game name, singular or plural (iron_ore, log, sheep, skeleton, bones), a "
+        "player's name, or a group: animals, mobs, players, items. Block names match like "
+        "find_block ('log' is any log). FAILURE_NONE_FOUND means there is none that close; "
+        "FAILURE_UNKNOWN_NAME means the game has nothing by that name.",
         {
             "type": "object",
             "properties": {
-                "block": {"type": "string"},
+                "name": {"type": "string",
+                         "description": "What to look for: a block, a creature, an item, a player."},
                 "radius": {"type": "integer", "maximum": 64, "description": "Defaults to 32."},
                 "count": {"type": "integer", "maximum": 20, "description": "How many to list; defaults to 5."},
             },
-            "required": ["block"],
+            "required": ["name"],
         }),
     "pickup_items": (
         "Walk over the items lying on the ground around you, nearest first, and pick them up. "
@@ -241,7 +267,8 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
     }),
     "use_block": (
         "Right-click a block (a lever, a button, a door, a bed), walking into reach first. The "
-        "answer says what changed. Chests, furnaces and tables have their own tools; a screen "
+        "answer says what changed and what the game said. On a bed you lie down, or get "
+        "FAILURE_CANNOT_SLEEP with the game's reason (only at night, monsters nearby). Chests, furnaces and tables have their own tools; a screen "
         "a click opens is closed again. FAILURE_OUT_OF_REACH, FAILURE_NOTHING_THERE.", {
         "type": "object",
         "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}},
@@ -328,8 +355,9 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
         "re-path as they go. FAILURE_NOT_FOUND, FAILURE_UNREACHABLE.",
         {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}),
     "follow_player": (
-        "Stay with a player, keeping a few blocks behind them. The answer comes as soon as "
-        "you are on your way (FAILURE_NOT_FOUND if they are not in sight). From then on you are "
+        "Stay with a player, keeping a few blocks behind them. You hear back only if it fails "
+        "(FAILURE_NOT_FOUND if they are not in sight); once you are on your way your state "
+        "says who you are following, and asking again changes nothing. From then on you are "
         "with them: anything else you do, you go back to them by yourself when it is over, "
         "until stop_moving. If you lose them you are told (FAILURE_LOST).",
         {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}),
@@ -350,13 +378,20 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
             "required": ["name", "item"],
         }),
     "mc_chat": (
-        "TYPE a message in the game chat. This is what the people in the game read, "
-        "and how you answer one of them. On clients with Baritone a line starting with its command "
-        "prefix is refused, so say it plainly. A line starting with / is a server command, "
-        "not chat: that is mc_command, when you have it.",
+        "TYPE in the game chat: what the people in the game read, and how you answer one of "
+        "them. Each LINE becomes its own chat message, typed out one after the other like "
+        "you would; keep them short, the way people write in a game. Somebody writing to "
+        "you before you finish stops the lines not typed yet. `to` whispers it to one "
+        "player only (/msg): answer a whisper that way. On clients with Baritone a line "
+        "starting with its command prefix is refused, so say it plainly. A line starting "
+        "with / is a server command, not chat: that is mc_command, when you have it.",
         {
             "type": "object",
-            "properties": {"message": {"type": "string"}},
+            "properties": {
+                "message": {"type": "string"},
+                "to": {"type": "string",
+                       "description": "A player name to whisper to; omit to say it to everyone."},
+            },
             "required": ["message"],
         }),
 }
@@ -366,8 +401,12 @@ def build_minecraft_tools(client: MinecraftClient, surface: str = "game:mc",
                           build_scripts: bool = True,
                           places: Optional[Places] = None,
                           goals: Optional[Goals] = None,
-                          commands: Callable[[], bool] = lambda: False) -> ToolRegistry:
+                          commands: Callable[[], bool] = lambda: False,
+                          chat: Optional[GameChat] = None) -> ToolRegistry:
     """Builds a registry whose handlers drive the mod and return observations.
+
+    Given `chat`, `mc_chat` types through it, line by line and stoppable;
+    without one each call is a single line handed straight to the mod.
 
     Also registers what is worked out in the brain: `crafting_plan`, the
     building tools (`build_script` only when `build_scripts`) and, given a
@@ -385,10 +424,18 @@ def build_minecraft_tools(client: MinecraftClient, surface: str = "game:mc",
 
         async def handler(**kwargs):
             args = {renames.get(k, k): v for k, v in kwargs.items()}
-            if tool_name == "mc_chat" and str(args.get("message", "")).lstrip().startswith("/"):
+            if tool_name == "mc_chat":
+                message = str(args.get("message", ""))
                 # a slash line runs on the server: the same switch as mc_command
-                if not commands():
+                if not commands() and any(line.lstrip().startswith("/")
+                                          for line in message.splitlines()):
                     return _COMMANDS_OFF
+                if chat is not None:
+                    return await chat.say(message, to=str(args.get("to") or ""))
+                if args.get("to"):
+                    args = {"message": f"/msg {args['to']} {message}"}
+                else:
+                    args.pop("to", None)
             observation = await client.execute(action, args, timeout=timeout)
             if action == "craft_item" and str(observation).startswith("FAILURE"):
                 # the mod sees one step; the plan shows the chain from what she carries
@@ -403,7 +450,9 @@ def build_minecraft_tools(client: MinecraftClient, surface: str = "game:mc",
                      reaches=name == "mc_chat",
                      says="message" if name == "mc_chat" else "",
                      room=GAME_CHAT if name == "mc_chat" else "",
-                     frees_hands=name == "stop_moving")
+                     frees_hands=name == "stop_moving",
+                     ongoing=name == "follow_player",
+                     finish_first=name == "smelt_item")
     registry.add(
         "crafting_plan",
         PLAN_DESC,
@@ -458,12 +507,29 @@ def register_place_tools(registry: ToolRegistry, client: MinecraftClient, places
         here = (float(pos["x"]), float(pos["y"]), float(pos["z"])) if {"x", "y", "z"} <= set(pos) else None
         return here, server_of(state), str(world.get("dimension") or "minecraft:overworld")
 
-    async def remember_place(name: str) -> str:
+    async def remember_place(name: str, replace: bool = False) -> str:
         here, server, dimension = where()
         if here is None:
             return "ERROR: the game has not said where you are yet."
         if not str(name or "").strip():
             return "ERROR: a place needs a name."
+        if death_index(name) is not None:
+            return (f"ERROR: {normalize(name)} is kept for where you died; give this place "
+                    "a name of its own.")
+        old = places.get(server, name)
+        if old is not None and not replace:
+            # casa_pietra became Scopa's bed without a word: a name far from here is another place
+            there = (old["x"], old["y"], old["z"])
+            other_world = old.get("dimension", dimension) != dimension
+            far = math.dist(here, there)
+            if other_world or far > SAME_PLACE_BLOCKS:
+                key = normalize(name)
+                where_it_is = (f"in {str(old['dimension']).split(':')[-1]}" if other_world
+                               else f"{far:.0f}m from here")
+                return (f"FAILURE_NAME_TAKEN: {key} is already a place, at ({old['x']}, {old['y']}, "
+                        f"{old['z']}), {where_it_is}. Is this the same place? If it is another one, "
+                        f"remember it under its own name; if {key} has really moved here, call "
+                        f"remember_place again with replace=true.")
         key = places.remember(server, name, *here, dimension=dimension)
         await places.save()
         p = places.get(server, key) or {}
@@ -485,10 +551,18 @@ def register_place_tools(registry: ToolRegistry, client: MinecraftClient, places
 
     registry.add("remember_place", (
         "Remember where you stand under a name (home, mine, the village), for this world. "
-        "The same name again moves it. Your places are listed with the game state; where "
-        "you last died is remembered for you as last_death."), {
+        "Your places are listed with the game state. A name you already use for a place "
+        f"further than {SAME_PLACE_BLOCKS} blocks away is refused (FAILURE_NAME_TAKEN), so one "
+        "place never replaces another by mistake: pick a new name, or pass replace=true when it "
+        "really has moved. Where you died is remembered for you, the last few times with what "
+        "you dropped: death_1 is the last (also last_death), death_2 the one before. Dropped "
+        "things vanish about five minutes after you die while someone is near."), {
         "type": "object",
-        "properties": {"name": {"type": "string"}},
+        "properties": {
+            "name": {"type": "string"},
+            "replace": {"type": "boolean",
+                        "description": "Move a place you already have under this name to here."},
+        },
         "required": ["name"],
     }, remember_place, surface=surface)
     registry.add("go_to_place", (

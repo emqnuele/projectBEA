@@ -1,21 +1,28 @@
 import asyncio
+import re
 import time
 from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.core.agent.tools import Tool, ToolRegistry
+from src.core.attention.rules import NEARBY_BLOCKS
 from src.core.mind.routing import is_stage
 from src.core.perception.types import Author, Perception, PerceptionKind
 from src.core.persona import persona_of
 from src.core.skills.base import Picture, Skill
+from src.core.skills.minecraft.chat import GameChat
 from src.core.skills.minecraft.client import MinecraftClient
 from src.core.skills.minecraft.goals import Goals
+from src.core.skills.minecraft.hurts import cause_id as hurt_cause
+from src.core.skills.minecraft.hurts import death_cause
+from src.core.skills.minecraft.hurts import describe as describe_hurt
 from src.core.skills.minecraft.people import People, find
-from src.core.skills.minecraft.places import DEATH, Places, server_of
+from src.core.skills.minecraft.places import Places, server_of
 from src.core.skills.minecraft.state import count_items, render_state
-from src.core.skills.minecraft.tools import COMMAND_TOOL, GAME_CHAT, build_minecraft_tools
+from src.core.skills.minecraft.tools import COMMAND_TOOL, DEFAULT_TIMEOUT, GAME_CHAT, build_minecraft_tools
 from src.utils.logger import get_logger
 from src.utils.prompts import prompt_for
+from src.utils.text_match import contains_any_word_fuzzy
 
 logger = get_logger("bea.skills.minecraft")
 
@@ -51,6 +58,17 @@ _LOUD_REFLEXES = ("defend", "respawn")
 
 # the most one clipped line carries into her frame
 LINE_LIMIT = 220
+
+# how long after somebody last spoke to her a line of theirs is still taken as
+# meant for her: the game has no "reply", so going on talking is the reply
+TALKING_WITH_SECONDS = 90.0
+
+# how a vanilla client renders a whisper, in the languages it is likely played in.
+# The mod says so outright when it is new enough; this is for the jars that do not
+_WHISPER = (
+    re.compile(r"^(?P<name>\S+) whispers to you: (?P<text>.*)$", re.S),
+    re.compile(r"^(?P<name>\S+) ti sussurra: (?P<text>.*)$", re.S),
+)
 
 # where a perception comes from when it is about the game she is in
 _GAME_SURFACES = ("game:mc", "chat:mc")
@@ -112,6 +130,9 @@ class MinecraftSurface(Skill):
         self._said_about: Optional[Tuple] = None
         self._reflexes: List[Tuple[float, str]] = []
         self.people = People()
+        # uuid -> name of every player seen on this run: whoever left is no longer listed
+        # anywhere, and a leave read "8dbe006b left the server"
+        self._player_names: Dict[str, str] = {}
         # who she is with: she follows them, and goes back to them after anything else
         self.companion: Optional[str] = None
         # whether the mod is walking after them right now
@@ -124,6 +145,10 @@ class MinecraftSurface(Skill):
         self._look: Optional[Tuple[float, str]] = None
         # set when the model refuses images, until she is switched off and on again
         self._blind = False
+        # her hands on the keyboard: lines typed out one by one, stopped by an answer
+        self.chat: Optional[GameChat] = None
+        # who spoke to her lately, by uuid: a line of theirs is an answer to her
+        self._talking_with: Dict[str, float] = {}
 
     @property
     def skill_config(self) -> dict:
@@ -138,9 +163,11 @@ class MinecraftSurface(Skill):
         self.client = MinecraftClient(url, loop, on_event=self._on_mod_event)
         self.places = await asyncio.to_thread(Places)
         self.goals = await asyncio.to_thread(Goals)
+        self.chat = GameChat(self._type_line)
         self._registry = build_minecraft_tools(
             self.client, build_scripts=bool(self.skill_config.get("build_scripts", True)),
-            places=self.places, goals=self.goals, commands=self._commands_allowed)
+            places=self.places, goals=self.goals, commands=self._commands_allowed,
+            chat=self.chat)
         self.client.connect()
         self.active = True
         self._idle_since = time.time()
@@ -162,6 +189,10 @@ class MinecraftSurface(Skill):
             self._look_task.cancel()
             self._look_task = None
         self._look = None
+        if self.chat is not None:
+            self.chat.close()
+            self.chat = None
+        self._talking_with.clear()
         if self.client:
             self.client.stop()
             self.client = None
@@ -406,6 +437,7 @@ class MinecraftSurface(Skill):
     def _on_state(self, state: dict) -> None:
         """Once a second: where everybody is, and whether to go back to somebody."""
         self.people.update(state)
+        self._learn_names(state)
         if self._should_return(state):
             self._last_return = time.time()
             self._returning = asyncio.get_running_loop().create_task(self._return())
@@ -431,6 +463,11 @@ class MinecraftSurface(Skill):
         result = str(await client.execute("follow_player", {"name": who}))
         if self.companion == who and self.doing is None:
             self._following = result.startswith("SUCCESS")
+
+    def _following_already(self, who: str) -> bool:
+        """Already on the heels of this very player, with nothing else in her hands."""
+        return (self._following and self.doing is None and bool(who) and self.companion is not None
+                and who.strip().lower() == self.companion.lower())
 
     def _part_ways(self) -> None:
         self.companion = None
@@ -459,6 +496,12 @@ class MinecraftSurface(Skill):
 
         The whole social stack (roster, person cards, attention) is keyed on
         `Author`, so building one here is what switches it on in Minecraft.
+
+        Read the way telegram reads a message: whether it is meant for her (a
+        whisper, her name, standing next to her, or somebody going on with a
+        conversation she is in) is worked out here, and a line meant for her
+        stops whatever she was still typing. She is told which of her lines
+        never went out, in the same turn.
         """
         text = str(data.get("text", "")).strip()
         if not text:
@@ -466,76 +509,155 @@ class MinecraftSurface(Skill):
 
         author_data = data.get("author") or {}
         uuid = str(author_data.get("uuid", "") or "")
-        name = str(author_data.get("name", "") or "")
+        name = str(author_data.get("name", "") or "") or (self._name_of(uuid) if uuid else "")
 
         if data.get("kind") == "system" or not uuid:
             # server lines: joins, deaths, /me. Nobody said them TO her.
             self.bus.put(Perception(
                 PerceptionKind.CHAT, "chat:mc", f"(server) {text}", salience=0.3,
-                meta={"conversation_key": "stage", "system": True},
+                # never what closes a batch early: a player may still be typing
+                meta={"conversation_key": "stage", "system": True, "patient": True},
             ))
             return
 
         if uuid == self._self_uuid():
             return  # her own message coming back
+        self._remember_name(uuid, name)
 
         self._glance_at(name)
-        whisper = self._is_whisper(text, name)
+        whisper, said = self._whispered(data, text, name)
         distance = data.get("distance")
+        distance = float(distance) if distance not in (None, -1) else None
+        # her own names the gate finds by itself; the account she plays on it is told
+        named = self._named(said)
+        mentions = not named and self._mentions_account(said)
+        named = named or mentions
+        nearby = distance is not None and distance <= NEARBY_BLOCKS
+        now = time.time()
+        going_on = now - self._talking_with.get(uuid, 0.0) < TALKING_WITH_SECONDS
+        addressed = whisper or named or nearby
+        if addressed:
+            self._talking_with[uuid] = now
+        stopped = self._interrupted_by(addressed or going_on)
+        where = "whispering to you, in game" if whisper else "in game"
         self.bus.put(Perception(
             kind=PerceptionKind.CHAT,
             surface="chat:mc",
-            content=f"[{name}] (in game): {text}",
+            content=f"[{name}] ({where}): {said}",
             salience=0.9 if whisper else 0.7,
             meta={
-                "uuid": uuid, "whisper": whisper,
-                "distance": float(distance) if distance not in (None, -1) else None,
+                **stopped,
+                "uuid": uuid, "whisper": whisper, "mentions_self": mentions,
+                "distance": distance,
                 # the room she is standing in: she may answer out loud AND in chat
                 "conversation_key": "stage", "room": GAME_CHAT,
             },
             author=Author(platform="minecraft", native_id=uuid, display_name=name or uuid[:8]),
         ))
 
+    def _interrupted_by(self, addressed: bool) -> Dict[str, Any]:
+        """Somebody wrote to her while she was still typing: she stops.
+
+        Only a line meant for her: two players talking between themselves
+        would otherwise cut every answer of hers short.
+        """
+        if not addressed or self.chat is None:
+            return {}
+        unsent = self.chat.stop()
+        return {"unsent": unsent} if unsent else {}
+
+    def _whispered(self, data: dict, text: str, name: str) -> Tuple[bool, str]:
+        """Whether this was whispered to her, and what was said without the frame around it."""
+        for pattern in _WHISPER:
+            match = pattern.match(text)
+            if match and match.group("name").lower() == (name or "").lower():
+                return True, match.group("text").strip() or text
+        return bool(data.get("whisper")), text
+
+    def _mentions_account(self, text: str) -> bool:
+        """The name of the account she plays on, which need not be any of hers."""
+        me = str(((self._latest_state() or {}).get("player") or {}).get("name") or "").lower()
+        low = (text or "").lower()
+        return bool(me) and (f"@{me}" in low or contains_any_word_fuzzy(low, [me]))
+
+    def _named(self, text: str) -> bool:
+        """One of her own names in it, a typo included."""
+        words = list(persona_of(self.config).trigger_words)
+        return bool(words) and contains_any_word_fuzzy((text or "").lower(), words)
+
+    def _type_line(self, line: str):
+        """One line into the game chat, through whichever client is connected now."""
+        client = self.client
+        if client is None:
+            async def gone() -> str:
+                return "FAILED: not connected to the game; nothing was sent."
+            return gone()
+        return client.execute("chat", {"message": line}, timeout=DEFAULT_TIMEOUT)
+
+    def _learn_names(self, state: dict) -> None:
+        """Every player the state names, by uuid: the tab list, the people near, old jars' entities."""
+        listed = list(state.get("players_online") or []) + list(state.get("people") or [])
+        listed += [e for e in state.get("entities") or [] if isinstance(e, dict) and e.get("is_player")]
+        for p in listed:
+            if isinstance(p, dict):
+                self._remember_name(str(p.get("uuid", "") or ""), str(p.get("name", "") or ""))
+
+    def _remember_name(self, uuid: str, name: str) -> None:
+        if uuid and name.strip():
+            self._player_names[uuid] = name.strip()
+
+    def _name_of(self, uuid: str) -> str:
+        """The name a uuid went by, from what she has seen; empty when she never saw it."""
+        if uuid in self._player_names:
+            return self._player_names[uuid]
+        self._learn_names(self._latest_state() or {})
+        return self._player_names.get(uuid, "")
+
     def _on_player_event(self, data: dict) -> None:
         player = data.get("player") or {}
         uuid = str(player.get("uuid", "") or "")
-        name = str(player.get("name", "") or "") or uuid[:8]
         if not uuid or uuid == self._self_uuid():
             return
+        name = str(player.get("name", "") or "").strip()
+        if name:
+            self._remember_name(uuid, name)
+        else:
+            # a mod older than 3.2 sends a leave without the name
+            name = self._name_of(uuid)
         event = data.get("event", "join")
+        who = name or "A player whose name you never saw"
         self.bus.put(Perception(
             PerceptionKind.CHAT, "chat:mc",
-            f"{name} {'joined' if event == 'join' else 'left'} the server.",
+            f"{who} {'joined' if event == 'join' else 'left'} the server.",
             salience=0.5,
-            meta={"uuid": uuid, "event": f"player_{event}", "conversation_key": "stage"},
-            author=Author(platform="minecraft", native_id=uuid, display_name=name),
+            meta={"uuid": uuid, "event": f"player_{event}", "conversation_key": "stage",
+                  "patient": True},
+            author=Author(platform="minecraft", native_id=uuid, display_name=name or uuid[:8]),
         ))
 
     def _on_combat(self, data: dict) -> None:
-        """Being hit. By a person it is a social event, not a number going down."""
+        """Being hit. By a person it is a social event, not a number going down.
+
+        The line says what the game says hurt her, and nothing else: a fall
+        with somebody nearby is a fall, and a drop the game never explains is
+        said to be unexplained, so she has nothing to guess.
+        """
         source = str(data.get("source", "environment"))
         by = data.get("by") or {}
         health = data.get("health")
-        damage = data.get("damage", 0)
 
+        author = None
         if source == "player":
             name = str(by.get("name", "someone"))
             self._glance_at(name)
-            content = f"{name} just hit you ({damage:g} damage, {health:g} health left)."
             author = Author(platform="minecraft", native_id=str(by.get("uuid", name)),
                             display_name=name)
-        elif source == "mob":
-            content = (f"A {by.get('name', 'mob')} is hitting you "
-                       f"({damage:g} damage, {health:g} health left).")
-            author = None
-        else:
-            content = f"You took {damage:g} damage ({health:g} health left)."
-            author = None
 
         self.bus.put(Perception(
-            PerceptionKind.GAME, "game:mc", content,
+            PerceptionKind.GAME, "game:mc", describe_hurt(data),
             salience=0.95 if source == "player" else 0.8,
-            meta={"event": "hurt", "source": source, "health": health},
+            meta={"event": "hurt", "source": source, "health": health,
+                  "cause": hurt_cause(data) or None},
             author=author,
         ))
 
@@ -543,14 +665,20 @@ class MinecraftSurface(Skill):
         details = data.get("details") or {}
         pos = details.get("death_pos") or {}
         lost = details.get("lost_items") or []
-        self._remember_death(pos, str(details.get("dimension") or "minecraft:overworld"))
+        kept = self._remember_death(pos, str(details.get("dimension") or "minecraft:overworld"),
+                                    str(details.get("cause") or ""), [str(i) for i in lost])
 
         where = ""
         if pos.get("x") is not None:
             where = f" at ({pos.get('x', 0):.0f}, {pos.get('y', 0):.0f}, {pos.get('z', 0):.0f})"
         lines = [f"YOU DIED{where}. Cause: {details.get('cause', 'unknown')}."]
+        screen = death_cause(details)
+        if screen:
+            lines.append(f"The death screen said: {screen}")
         if lost:
             lines.append("You dropped: " + ", ".join(str(i) for i in lost[:10]))
+        if kept:
+            lines.append(f"You remember the spot as {kept}; your earlier deaths are still listed with your places.")
         lines.append("You respawned.")
 
         self.bus.put(Perception(
@@ -604,13 +732,8 @@ class MinecraftSurface(Skill):
             return
         self.bus.put(Perception(
             PerceptionKind.GAME, self.name, f"You stopped {action}: {message}.", salience=0.6,
-            meta={"event": "activity_ended"},
+            meta={"event": "activity_ended", "patient": True},
         ))
-
-    def _is_whisper(self, text: str, name: str) -> bool:
-        """Vanilla renders a whisper as "Marco whispers to you: ..."."""
-        low = text.lower()
-        return "whispers to you" in low or low.startswith(f"{name.lower()} whispers")
 
     def _self_uuid(self) -> str:
         player = (self._latest_state() or {}).get("player") or {}
@@ -638,16 +761,18 @@ class MinecraftSurface(Skill):
     def _goal(self) -> str:
         return self.goals.render(server_of(self._latest_state())) if self.goals is not None else ""
 
-    def _remember_death(self, pos: dict, dimension: str) -> None:
-        """Where she died, kept as last_death: what she dropped is lying there."""
+    def _remember_death(self, pos: dict, dimension: str, cause: str = "", lost: Optional[List[str]] = None) -> str:
+        """Where she died, kept with the deaths before it: what she dropped is lying there.
+        Returns the name it is kept under, empty when it could not be."""
         if self.places is None or not {"x", "y", "z"} <= set(pos):
-            return
-        self.places.remember(server_of(self._latest_state()), DEATH, float(pos["x"]), float(pos["y"]),
-                             float(pos["z"]), dimension=dimension)
+            return ""
+        name = self.places.died(server_of(self._latest_state()), float(pos["x"]), float(pos["y"]),
+                                float(pos["z"]), dimension=dimension, cause=cause, lost=lost)
         task = asyncio.get_running_loop().create_task(self.places.save())
         # a task nobody holds can be collected before it runs
         self._saving.add(task)
         task.add_done_callback(self._saving.discard)
+        return name
 
     @property
     def context_section(self) -> Optional[str]:
@@ -678,6 +803,10 @@ class MinecraftSurface(Skill):
     def _tracked(self, tool: Tool) -> Tool:
         """The same tool, with what she is in the middle of kept for her frame."""
         async def handler(**kwargs):
+            if tool.name == "follow_player" and self._following_already(str(kwargs.get("name") or "")):
+                # asked again, the mod used to start the following over: nothing to do
+                return (f"SUCCESS: you are already following {self.companion}; nothing changed. "
+                        "stop_moving to part ways.")
             doing = Doing(tool.name, dict(kwargs))
             self.doing = doing
             # the body has one thing to do: anything else ends the following

@@ -35,7 +35,11 @@ HARD RULES:
   At most 3. Nothing already listed under ALREADY KNOWN ABOUT YOU, reworded or
   not; empty when the sitting taught her nothing new about herself.
 - people: only REAL people actually named in the conversation. Skip generic terms
-  like "user", "chat", "someone". Use the exact display name shown.
+  like "user", "chat", "someone". Use the exact display name shown, ONE name per
+  entry: never "mela (tommy)". If the sitting made clear that the same person
+  also goes by another name (a nickname, their account on another platform),
+  put the other names in `aka` and write them as one entry, not two. Only what
+  was said, never a guess.
 - hot_facts: only time-sensitive things worth remembering for a few days.
 - profile: ONLY include a key if {name} herself stated it as a hard fact in this
   conversation. birthday MUST be "MM-DD". Omit the whole object if nothing applies.
@@ -56,7 +60,7 @@ OUTPUT VALID JSON ONLY, exactly this shape:
   "carry_over": "",
   "self_facts": [],
   "people": [
-    {"name": "string", "facts": ["short concrete fact"], "attitude": "one short phrase or empty"}
+    {"name": "string", "aka": [], "facts": ["short concrete fact"], "attitude": "one short phrase or empty"}
   ],
   "conversations": [
     {"key": "telegram:55", "recap": "what that thread was about, where it stopped"}

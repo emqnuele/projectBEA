@@ -43,6 +43,13 @@ class Tool:
     # for a tool whose answer is written by strangers or is huge (a web page): what
     # the window keeps in its place once the turn is over
     keep_as: str = ""
+    # an action that answers as soon as it has begun and then goes on by itself
+    # (following someone): its SUCCESS is a start, not something that finished,
+    # so it wakes nobody. Only a failure comes back to her.
+    ongoing: bool = False
+    # an action that, cut short, leaves things half done (ore left in a
+    # furnace): a decision taken later waits for it instead of replacing it
+    finish_first: bool = False
 
     def schema(self) -> Dict[str, Any]:
         return {
@@ -78,9 +85,12 @@ class ToolRegistry:
         says: str = "",
         room: str = "",
         frees_hands: bool = False,
+        ongoing: bool = False,
+        finish_first: bool = False,
     ) -> None:
         self.register(Tool(name, description, parameters, handler,
-                           long_running, surface, reaches, says, room, frees_hands))
+                           long_running, surface, reaches, says, room, frees_hands,
+                           ongoing=ongoing, finish_first=finish_first))
 
     def get(self, name: str) -> Optional[Tool]:
         return self._tools.get(name)

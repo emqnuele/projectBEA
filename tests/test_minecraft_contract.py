@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from src.core.skills.minecraft.tools import _ALIASES, _QUICK, _TOOLS
+from src.core.skills.minecraft.tools import _ALIASES, _QUICK, _TOOLS, BRAIN_ONLY
 
 CONTRACT = json.loads(
     (Path(__file__).parent / "fixtures/minecraft_contract.json").read_text(encoding="utf-8"))
@@ -62,7 +62,8 @@ def exposed_by(action: str) -> set:
         target, renames = _ALIASES.get(name, (name, {}))
         if target != action:
             continue
-        sent |= {renames.get(p, p) for p in (schema.get("properties") or {})}
+        kept = BRAIN_ONLY.get(name, set())
+        sent |= {renames.get(p, p) for p in (schema.get("properties") or {}) if p not in kept}
     return sent
 
 

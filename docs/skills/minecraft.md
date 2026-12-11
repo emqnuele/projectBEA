@@ -18,6 +18,7 @@ calls `find_block`, she is the one chopping the tree.
 ```
 src/core/skills/minecraft/
 ├── surface.py   MinecraftSurface — the senses, her tools, what she is doing now
+├── hurts.py     what hurt her, from the mod's combat packet, in words
 ├── client.py    WebSocket bridge to the mod
 ├── state.py     the state packet, rendered as a few readable lines
 ├── tools.py     the game tools
@@ -72,8 +73,19 @@ that order, one after the other, however many steps she takes to ask for it, and
 reported together once it is over; the first one that fails stops the rest, and
 the report names what was not done. A later turn, or something new reaching her
 in the middle of this one, makes a new plan, and its first action replaces
-whatever is still going: a queue never makes anybody wait. `stop_moving` drops
-it all at once. A turn is a loop, as for every skill: tools,
+whatever is still going: a queue never makes anybody wait. Two exceptions. The
+very action her hands are on, asked again with the same arguments (however she
+spells them), goes on instead of starting over: she once restarted the same
+`build` five times in three minutes. And a `smelt_item` is let finish, the next
+action queued behind it, because cut short it leaves the ore in the furnace.
+`stop_moving` drops it all at once.
+
+**Following is not news.** `follow_player` answers the moment she sets off, and
+that answer used to wake her as if something had finished: she said something
+about it and asked to follow again, a line every three seconds. A successful
+start now reaches her through her state ("you are with Tommy, following them
+around") and wakes nobody; only a failure comes back. Asked to follow the
+player she is already following, nothing is sent to the mod. A turn is a loop, as for every skill: tools,
 their answers, more tools, until she speaks or stays silent — so she acts first
 and talks after. Once she has spoken, a step that only started actions ends the
 turn: "started" is nothing new to read.
@@ -120,13 +132,25 @@ The mod streams a lot. Most of it is filtered before it costs a thought.
 | `INTERRUPTED` | declared in `meta`, so the gate always lets it through |
 | chat from a player | a `CHAT` perception with a real `Author`, on the stage |
 | join / leave | a `CHAT` perception |
-| combat | `GAME`; a hit **by a player** is a social event, at higher salience |
+| combat | `GAME`, saying what the game says hurt her (see below); a hit **by a player** is a social event, at higher salience |
 | death | `GAME` at salience 1.0, with cause, coordinates and what she dropped |
 | the answer to an action of hers | `ACTION`, always addressed |
 | a reflex: fighting back, respawning | `GAME`, *On reflex: …* |
 | a reflex: eating, getting unstuck, a clutch | nothing wakes her; it sits in her live state for a minute |
 | following someone ends on its own | `GAME`, *You stopped follow player: …* (not when she stopped it) |
 | a build's progress | into her live state: *last you heard: building: 10 placed, 38 to go* |
+
+**What hurt her is never guessed.** From mod 3.2 every blow is one `combat`
+packet, paired by the mod with the damage event the server sent for it.
+`source` is `player` or `mob` only when the game names who did it (`by`, with
+`type_id`); `direct` is what struck her when it is something else (an arrow, a
+trident); `cause.id` is the damage type (`minecraft:fall`, `minecraft:lava`,
+`minecraft:arrow`…) and `cause.text` the line the death screen would show.
+`environment` is damage nobody dealt, and `unknown` a health drop the game
+never explained. `hurts.py` turns that into her line: *You took damage: you
+fell (6 damage, 14 health left). Nobody hit you.*, *A Skeleton hit you with an
+arrow (…)*, *You lost health and the game did not say why (…)*. An older mod
+sends no `cause`, and the line says the cause was not reported.
 
 The game itself lives in `live_state()` rather than in a perception: it is
 *where she is*, always true, not an event that should make her think. It opens
@@ -153,8 +177,12 @@ the nearest, and the nearest she can reach without digging. `state.py` turns it
 into one line, ores first, eight kinds at most. A `world` block adds the time of
 day, whether it is dark outside, the weather, the light at her feet (hostiles
 spawn where the block light is 0), the biome and the dimension; the state says
-"night" when monsters are about. Beyond twenty blocks she asks: `scan(block,
-radius)` looks up to 64 blocks for one kind, beside whatever she is doing.
+"night" when monsters are about. Beyond twenty blocks she asks: `scan(name,
+radius)` looks up to 64 blocks for one kind, beside whatever she is doing. The
+name can be a block, a creature (`sheep`, `skeletons`), a player, an item lying
+on the ground (`bones`) or a group (`animals`, `mobs`, `players`, `items`); with
+beacraft 3.2 and later the answer lists them all nearest first, each with what
+it is. An older jar looks at blocks only.
 
 ---
 
@@ -217,6 +245,35 @@ what she types in game — the players read it, the stream sees it scroll past.
 Using both in one turn is usually right: the funny thing out loud, the useful
 thing in chat.
 
+### Typing in the game chat
+
+`mc_chat` writes the way she writes on [Telegram](telegram.md), through
+`GameChat` (`minecraft/chat.py`):
+
+- **One line, one message.** Each line of her answer becomes its own chat
+  message. Characters the server kicks for (newlines, control characters, `§`)
+  never leave, and a line longer than the 256 characters a chat packet takes is
+  split by sentence.
+- **Typed out, off the mind's clock.** The first line goes out at once and its
+  answer comes back to her (a Baritone prefix is still refused); the rest are
+  typed one after the other with a pause as long as typing them takes, while
+  she goes on playing. A second answer waits behind the first, and the tool
+  says how many of her lines are still ahead of it.
+- **Somebody writing to her stops her.** A line meant for her (a whisper, her
+  name or her account's `@name`, standing within 6 blocks, or a player she was
+  talking with in the last 90 seconds going on talking) drops whatever she has
+  not typed yet, and the frame tells her which lines never went out. Two players
+  talking between themselves across the map do not stop her.
+- **Whispers stay whispers.** A whisper reaches her without the vanilla
+  "X whispers to you:" frame (English and Italian clients, or the mod's own
+  `whisper` flag), and the frame tells her to answer with `mc_chat(to=X)`,
+  which types `/msg X ...`. That is talking, so it does not need `chat_commands`.
+
+The game going on beside a conversation (somebody joining, an action of hers
+ending, a server line) is `patient` on the bus: it never closes a batch early on
+a player who is still typing their second line, the way nothing does on Telegram.
+A hit, a death or an interrupted action still sets the pace.
+
 With [her voice off](speak.md) she only types: `mc_chat` is the whole of her
 answer, and is kept in her memory of the conversation like any
 other line of hers. She is not asked for running commentary.
@@ -274,9 +331,11 @@ test fails when the mod offers an action she neither has nor leaves out by name.
 
 Every description says what the tool does and what it answers when it fails.
 `use_block` walks into reach, clicks the face turned towards her and says what
-changed; a screen it opens is closed again. `mine_down` stops before lava, fire,
+changed and what the game said about it; a screen it opens is closed again. On
+a bed (beacraft 3.2) she lies down or gets `FAILURE_CANNOT_SLEEP` with the
+game's own reason, "You can sleep only at night" by day. `mine_down` stops before lava, fire,
 water or a drop deeper than three. `follow_player` answers as soon as she is on
-her way; from then on she is [with them](#being-with-people), and the end reaches
+her way, and only a failure wakes her; from then on she is [with them](#being-with-people), and the end reaches
 her when she lost them.
 
 **Mining counts what the server keeps.** The client shows a broken block at
@@ -297,9 +356,15 @@ a build cell breaks only the cell asked for.
 
 **Places** are kept per world, under the address the mod puts in `world.server`,
 in `data/minecraft/places.json`: `remember_place(name)` stores where she stands,
-`go_to_place(name)` walks there with `move_to`, a place in another dimension is
-refused, and her live state lists them. Where she died is stored for her as
-`last_death` when the death event arrives. A save takes its text on the event
+and refuses (`FAILURE_NAME_TAKEN`) a name she already uses for a place more than
+16 blocks away or in another dimension, so one place never silently replaces
+another: she picks a new name, or passes `replace=true` when it has really
+moved. `go_to_place(name)` walks there with `move_to`, a place in another dimension is
+refused, and her live state lists them. Where she died is stored for her when
+the death event arrives, apart from the places she names: the last five
+deaths, newest first, each with its cause and what she dropped. She walks back
+to them as `death_1` (the last, also `last_death`), `death_2` and so on, and her
+live state lists them with how long ago and the first things she lost. A save takes its text on the event
 loop, where the places change, and writes it in a thread to a file of its own
 before moving it into place; an older save never lands over a newer one.
 
@@ -308,7 +373,10 @@ happened: `RESULT: sentence`, followed by the last lines of the action's own log
 when it sent one. How long the brain waits depends on the action
 (`ACTION_TIMEOUTS` in `tools.py`), and is always longer than the mod's own
 budget for it (announced in the handshake), so the mod gives up first and says
-why.
+why. What the mod answers on its next tick (a chat line, `look_at`, `scan`,
+`check_death_log`, `stop_moving`, a screenshot) is the exception: it waits a few
+seconds at most (`QUICK_WAITS` in `client.py`), since these were waiting out the
+default minute and holding her whole turn with them.
 
 ---
 
@@ -534,10 +602,10 @@ like a normal client — nothing is required server-side, and it works on vanill
 | Source | Link |
 |---|---|
 | Modrinth | [modrinth.com/project/projectbea](https://modrinth.com/project/projectbea/) |
-| GitHub, Fabric | [BeaCraft 3.1.0 for 26.2](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.1.0%2B26.2) |
-| GitHub, NeoForge | [BeaCraft 3.1.0 for NeoForge](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.1.0%2B26.2-neoforge) |
-| GitHub, Forge | [BeaCraft 3.1.0 for Forge](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.1.0%2B26.2-forge) |
-| GitHub, NeoForge 1.21.1 | [BeaCraft 3.1.0 for NeoForge 1.21.1](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.1.0%2B1.21.1-neoforge) |
+| GitHub, Fabric | [BeaCraft 3.2.0 for 26.2](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.2.0%2B26.2) |
+| GitHub, NeoForge | [BeaCraft 3.2.0 for NeoForge](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.2.0%2B26.2-neoforge) |
+| GitHub, Forge | [BeaCraft 3.2.0 for Forge](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.2.0%2B26.2-forge) |
+| GitHub, NeoForge 1.21.1 | [BeaCraft 3.2.0 for NeoForge 1.21.1](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.2.0%2B1.21.1-neoforge) |
 
 1. Install the loader that matches the jar: [Fabric Loader](https://fabricmc.net/use/installer/),
    [NeoForge](https://neoforged.net/) 26.2.0.90 or newer (21.1.0 or newer for the 1.21.1 jar), or

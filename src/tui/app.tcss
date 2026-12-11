@@ -1,0 +1,117 @@
+/* the console screen; colours come from the "bea" theme in app.py */
+
+Screen {
+    layout: vertical;
+    background: $background;
+}
+
+#top {
+    height: 1;
+    background: $panel;
+    padding: 0 1;
+}
+
+#body {
+    height: 1fr;
+}
+
+#side {
+    width: 44;
+    padding: 0 0 0 1;
+    scrollbar-size-vertical: 1;
+}
+
+Screen.narrow #side {
+    width: 36;
+}
+
+Screen.tiny #side {
+    display: none;
+}
+
+Card {
+    height: auto;
+    border: round $panel-lighten-2;
+    border-title-color: $text-muted;
+    border-title-style: bold;
+    padding: 0 1;
+    margin: 1 0 0 0;
+}
+
+#dash {
+    border: round $primary;
+    border-title-color: $primary;
+}
+
+#dash-url {
+    margin: 1 0 0 0;
+}
+
+#dash-buttons {
+    height: auto;
+    margin: 1 0 0 0;
+}
+
+#dash-buttons Button {
+    min-width: 10;
+    margin: 0 1 0 0;
+}
+
+#open {
+    width: 1fr;
+}
+
+#copy {
+    width: auto;
+}
+
+#dash-note {
+    margin: 0;
+}
+
+#main {
+    padding: 0 1;
+}
+
+#tabs {
+    height: 1fr;
+}
+
+TabPane {
+    padding: 0;
+}
+
+#feed, #logs {
+    height: 1fr;
+    background: $surface;
+    border: none;
+    padding: 0 1;
+    scrollbar-size-vertical: 1;
+}
+
+#log-bar {
+    height: 1;
+    background: $surface;
+}
+
+#say {
+    margin: 1 0 0 0;
+    border: round $panel-lighten-2;
+    border-title-color: $text-muted;
+    border-subtitle-color: $primary;
+}
+
+#say:focus {
+    border: round $primary;
+}
+
+#feed, #logs {
+    overflow-x: hidden;
+}
+
+#side, #feed, #logs {
+    scrollbar-color: $panel-lighten-2;
+    scrollbar-color-hover: $primary;
+    scrollbar-background: $background;
+    scrollbar-background-hover: $background;
+}

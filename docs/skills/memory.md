@@ -42,6 +42,12 @@ comes back **split by who said it**:
 - [yesterday] you told chat you own four ferraris
 ```
 
+Her diary pages come back in a third block of their own, `[YOUR DIARY: ...]`,
+with a date and no name in front: a page is hers, not something a person told
+her, and not a line she said to someone. They are stored with `source = 'bea'`
+and no `who_name`; older stores that filed them under `owner` are put right
+when the database opens (`_REPAIRS` in `db.py`).
+
 Bea invents on purpose. Without that split her own inventions come back as
 retrieved facts, she builds on them as if they were true, and the fiction
 compounds into incoherence. `memories.source` is `'person'` or `'bea'`, and
@@ -82,8 +88,8 @@ shutdown()
 each of them:
     └─ DiaryGenerator.generate_diary(transcript)
             ├─ background model, JSON mode
-            └─ {"diary_content", "tags", "user_id"}
-    └─ rag.remember(text, scope="diary", ...)
+            └─ {"diary_content", "tags"}
+    └─ rag.remember(text, scope="diary", source="bea")   her own page, no speaker
 ```
 
 A boot opens a new session without rotating, so a session whose shutdown save
