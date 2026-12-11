@@ -77,14 +77,24 @@ class Dreamer:
         self.prompt_path = prompt_path or DEFAULT_PROMPT_PATH
         # told of everything she does, as she does it
         self.note: Callable[..., None] = silent
-        # when this pass began: a card younger than it was made by it
+        # when this pass began, and the cards there were then: one not among
+        # them was made by it. Asked by id, not by time: on a coarse clock a
+        # card made just before the pass shares its tick and looked new
         self._began = time.time()
+        self._known: set = set()
         self._trouble = ""
 
     @property
     def _prompt(self) -> str:
         """Read per pass, not cached: it is an editable file like every other."""
         return self.persona.fill(load_text(self.prompt_path, fallback=FALLBACK))
+
+    def _card_ids(self) -> set:
+        try:
+            return {card.person_id for card in self.people.all()}
+        except Exception as e:
+            logger.warning(f"Could not list the cards before dreaming: {e}")
+            return set()
 
     def _processed(self) -> set:
         return self.sessions.dreamed()
@@ -117,6 +127,7 @@ class Dreamer:
                                    "sittings": []}
 
         self._began = time.time()
+        self._known = self._card_ids()
         for sid in self._pending():
             rows = self.conversations.stream(sid)
             if spoken_count(rows) < MIN_SPOKEN_LINES:
@@ -321,7 +332,7 @@ class Dreamer:
         after = self.people.get(before.person_id)
         if after is None:
             return
-        new_card = before.created_at >= self._began
+        new_card = before.person_id not in self._known
         learned = [f for f in after.facts if f in facts and f not in before.facts]
         changed = bool(attitude) and attitude != before.bea_attitude
         # a card only holds so many facts, so the oldest make room
