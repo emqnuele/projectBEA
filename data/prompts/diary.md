@@ -14,6 +14,5 @@ INSTRUCTIONS:
 FORMAT:
 {
   "diary_content": "Dear Diary, today I talked to... They told me about...",
-  "tags": ["topic:minecraft", "user_preference:likes_blue", "user_fact:has_a_dog"],
-  "user_id": "owner"
+  "tags": ["topic:minecraft", "user_preference:likes_blue", "user_fact:has_a_dog"]
 }
