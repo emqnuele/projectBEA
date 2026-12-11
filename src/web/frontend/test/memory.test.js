@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    byDay, filterRoster, fromLocalInput, initials, matchesPerson, platformsOf, sortPeople, sortRoster,
-    toLocalInput, warmthReading,
+    byDay, filterRoster, fromLocalInput, fromNow, initials, matchesPerson, platformsOf, sortPeople, sortRoster,
+    toLocalInput,
 } from '../src/lib/memory.js';
 
 const marco = {
@@ -18,22 +18,15 @@ test('a person is found by any of their names, accounts or facts', () => {
     assert.ok(matchesPerson(luca, '  '));
 });
 
-test('people sort by recency, name, how much is known and warmth', () => {
+test('people sort by recency, name and how much is known', () => {
     assert.deepEqual(sortPeople([marco, luca]).map((p) => p.person_id), ['b', 'a']);
     assert.deepEqual(sortPeople([marco, luca], 'name').map((p) => p.person_id), ['b', 'a']);
     assert.deepEqual(sortPeople([luca, marco], 'facts').map((p) => p.person_id), ['a', 'b']);
-    assert.deepEqual(sortPeople([luca, marco], 'warmth').map((p) => p.person_id), ['a', 'b']);
 });
 
 test('a card lists each platform once', () => {
     assert.deepEqual(platformsOf(marco.identities), ['minecraft', 'telegram']);
-});
-
-test('warmth reads as words and a bar position', () => {
-    assert.deepEqual(warmthReading(0), { value: 0, label: 'Neutral', percent: 50 });
-    assert.equal(warmthReading(-1).percent, 0);
-    assert.equal(warmthReading(5).label, 'Very warm');
-    assert.equal(warmthReading(-0.3).label, 'Cool');
+    assert.deepEqual(platformsOf(['named:mela', 'discord:1']), ['discord']);
 });
 
 const rows = [
@@ -73,4 +66,12 @@ test('initials come from up to two words', () => {
     assert.equal(initials('TommyCommandos'), 'TO');
     assert.equal(initials('mela (tommy)'), 'MT');
     assert.equal(initials(''), '?');
+});
+
+test('a time ahead reads as ahead, a time behind as behind', () => {
+    const now = 1_000_000;
+    assert.match(fromNow(now + 7200, now), /2 hours/);
+    assert.match(fromNow(now + 7200, now), /in/);
+    assert.match(fromNow(now - 3 * 86400, now), /3 days ago/);
+    assert.equal(fromNow(now + 10, now), 'now');
 });

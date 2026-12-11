@@ -53,7 +53,8 @@ def person_summary(card) -> Dict[str, Any]:
         "identities": card.identities,
         "facts": card.facts,
         "attitude": card.bea_attitude,
-        "warmth": round(card.warmth, 3),
+        # the words, never the number: a value nobody can read is a value
+        # nobody can tell is stuck
         "mood": warmth_phrase(card.warmth),
         "reason": card.promoted_reason,
         "created_at": card.created_at,
@@ -238,8 +239,18 @@ def delete_person(memory, person_id: str) -> None:
 
 
 def unlink_account(memory, person_id: str, identity: str) -> None:
-    """One account was put on the wrong card: take it off, keep its tally."""
+    """One account was put on the wrong card: take it off, keep its tally.
+
+    An alias (`named:`) is only a name the card answers to, with no account
+    and no tally behind it, so taking it off forgets it.
+    """
     with memory.db.cursor() as cur:
+        if identity.startswith("named:"):
+            cur.execute("DELETE FROM identities WHERE identity = ? AND person_id = ?",
+                        (identity, person_id))
+            if not cur.rowcount:
+                raise NotFound(f"{identity} is not on this card")
+            return
         cur.execute("UPDATE identities SET person_id = NULL WHERE identity = ? AND person_id = ?",
                     (identity, person_id))
         if not cur.rowcount:

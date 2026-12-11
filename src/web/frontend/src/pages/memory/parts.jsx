@@ -224,26 +224,6 @@ export function Chips({ value, onChange, options, className }) {
     );
 }
 
-/** The warmth bar: where she stands with someone, cold to warm. */
-export function WarmthBar({ reading, className }) {
-    return (
-        <div className={cn('flex items-center gap-2', className)}>
-            <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-fill-3">
-                <span className="absolute inset-y-0 left-1/2 w-px bg-[color:var(--line-strong)]" />
-                <span
-                    className="absolute inset-y-0 rounded-full"
-                    style={{
-                        left: `${Math.min(50, reading.percent)}%`,
-                        right: `${100 - Math.max(50, reading.percent)}%`,
-                        background: reading.value < 0 ? 'var(--text-faint)' : 'var(--vital)',
-                    }}
-                />
-            </div>
-            <span className="w-16 shrink-0 text-right font-mono text-[10px] text-faint">{reading.label}</span>
-        </div>
-    );
-}
-
 export function SectionSkeleton() {
     return (
         <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">

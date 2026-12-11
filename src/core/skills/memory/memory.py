@@ -81,8 +81,12 @@ class MemorySkill(Skill):
         if memory is None:
             return
         try:
-            from src.core.skills.social.people import repair_duplicate_cards
-            merged = repair_duplicate_cards(memory.roster, memory.people)
+            from src.core.skills.social.people import (
+                repair_alias_cards,
+                repair_duplicate_cards,
+            )
+            merged = repair_alias_cards(memory.roster, memory.people)
+            merged += repair_duplicate_cards(memory.roster, memory.people)
             if merged:
                 logger.info(f"MemorySkill: folded {merged} duplicate card(s).")
         except Exception as e:

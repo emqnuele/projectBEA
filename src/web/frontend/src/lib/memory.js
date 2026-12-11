@@ -13,6 +13,7 @@ export const PLATFORMS = {
     ui: 'Dashboard',
     voice: 'Voice',
     youtube: 'YouTube',
+    named: 'Alias',
 };
 
 export function platformOf(identity = '') {
@@ -29,7 +30,8 @@ export function platformsOf(identities = []) {
     const out = [];
     for (const identity of identities) {
         const platform = platformOf(identity);
-        if (!out.includes(platform)) out.push(platform);
+        // an alias is a name, not a place she meets them
+        if (platform !== 'named' && !out.includes(platform)) out.push(platform);
     }
     return out;
 }
@@ -44,16 +46,17 @@ export function scopeLabel(scope) {
     return SCOPES[scope]?.one || scope || 'memory';
 }
 
-/** -1 … 1 as words and a position on a bar, 0 … 100. */
-export function warmthReading(warmth = 0) {
-    const w = Math.max(-1, Math.min(1, Number(warmth) || 0));
-    const label =
-        w <= -0.6 ? 'Cold' :
-        w <= -0.2 ? 'Cool' :
-        w < 0.2 ? 'Neutral' :
-        w < 0.6 ? 'Warm' : 'Very warm';
-    return { value: w, label, percent: Math.round((w + 1) * 50) };
-}
+/**
+ * How the owner can say where she stands with someone. The engine never shows
+ * the number, only words, so the dashboard sets it in words too.
+ */
+export const WARMTH_CHOICES = [
+    { label: 'Cold', value: -0.8 },
+    { label: 'Cool', value: -0.4 },
+    { label: 'Neutral', value: 0 },
+    { label: 'Warm', value: 0.4 },
+    { label: 'Very warm', value: 0.8 },
+];
 
 /** Every word must be found in a name, an account, the attitude or a fact. */
 export function matchesPerson(person, query) {
@@ -70,7 +73,6 @@ export const PEOPLE_SORTS = {
     recent: { label: 'Recently updated', compare: (a, b) => (b.last_updated || 0) - (a.last_updated || 0) },
     name: { label: 'Name', compare: (a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' }) },
     facts: { label: 'Most known', compare: (a, b) => (b.facts?.length || 0) - (a.facts?.length || 0) },
-    warmth: { label: 'Warmest', compare: (a, b) => (b.warmth || 0) - (a.warmth || 0) },
 };
 
 export function sortPeople(people, by = 'recent') {
@@ -143,4 +145,24 @@ export function initials(name = '') {
     if (words.length === 0) return '?';
     if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
     return (words[0][0] + words[1][0]).toUpperCase();
+}
+
+const RELATIVE = [
+    [3600, 'minute', 60],
+    [86400, 'hour', 3600],
+    [604800, 'day', 86400],
+    [2629800, 'week', 604800],
+];
+
+/** Past or future, as "in 2 hours" or "3 days ago": a due date is usually ahead. */
+export function fromNow(seconds, now = Date.now() / 1000) {
+    if (!seconds) return '';
+    const delta = seconds - now;
+    const size = Math.abs(delta);
+    if (size < 45) return 'now';
+    const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+    for (const [limit, unit, divisor] of RELATIVE) {
+        if (size < limit) return rtf.format(Math.round(delta / divisor), unit);
+    }
+    return rtf.format(Math.round(delta / 2629800), 'month');
 }

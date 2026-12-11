@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarClock, Check, CheckCircle2, RotateCcw } from 'lucide-react';
 import { api } from '../../api';
-import { dayAndTime, relativeTime } from '../../lib/format';
-import { fromLocalInput, toLocalInput } from '../../lib/memory';
+import { dayAndTime } from '../../lib/format';
+import { fromLocalInput, fromNow, toLocalInput } from '../../lib/memory';
 import { useToast } from '../../state/ToastProvider';
 import { Button } from '../../components/ui/controls';
 import { Badge } from '../../components/ui/feedback';
@@ -99,7 +99,7 @@ function AgendaRow({ item, apply, showPerson }) {
                         />
                     ) : (
                         <button type="button" onClick={() => setMoving(true)} className="hover:text-text" title="Move it">
-                            {item.done ? 'was due' : 'due'} {relativeTime(item.due_ts)} · {dayAndTime(item.due_ts)}
+                            {item.done ? 'was due' : 'due'} {fromNow(item.due_ts)} · {dayAndTime(item.due_ts)}
                         </button>
                     )}
                     {overdue && <Badge color="var(--flux-err)">overdue</Badge>}
@@ -142,7 +142,9 @@ function AgendaAdd({ people, personId, onAdd }) {
 
     return (
         <form onSubmit={submit} className="flex flex-wrap gap-1.5 pt-2">
-            <TextInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="Something she should do later" className="h-8 min-w-[12rem] flex-1 py-0 text-[12px]" />
+            <div className="min-w-[14rem] flex-1 basis-full sm:basis-0">
+                <TextInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="Something she should do later" className="h-8 py-0! text-[12px]" />
+            </div>
             <input
                 type="datetime-local"
                 value={when}
@@ -151,10 +153,12 @@ function AgendaAdd({ people, personId, onAdd }) {
                 className="h-8 rounded-b2 border border-line bg-fill px-2 text-[12px] text-text"
             />
             {!personId && people.length > 0 && (
-                <Select value={who} onChange={(e) => setWho(e.target.value)} className="h-8 w-36 py-0 text-[12px]" aria-label="With whom">
-                    <option value="">with nobody</option>
-                    {people.map((p) => <option key={p.person_id} value={p.person_id}>{p.name}</option>)}
-                </Select>
+                <div className="w-36 shrink-0">
+                    <Select value={who} onChange={(e) => setWho(e.target.value)} className="h-8 py-0! text-[12px]" aria-label="With whom">
+                        <option value="">with nobody</option>
+                        {people.map((p) => <option key={p.person_id} value={p.person_id}>{p.name}</option>)}
+                    </Select>
+                </div>
             )}
             <Button size="sm" variant="outline" type="submit" disabled={!note.trim()}>Add</Button>
         </form>

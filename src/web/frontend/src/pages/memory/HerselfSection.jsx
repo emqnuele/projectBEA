@@ -6,6 +6,7 @@ import { useToast } from '../../state/ToastProvider';
 import { Button } from '../../components/ui/controls';
 import { Badge } from '../../components/ui/feedback';
 import { Select, TextInput } from '../../components/ui/fields';
+import { fromNow } from '../../lib/memory';
 import { AddRow, EditableRow, Panel, SectionSkeleton } from './parts';
 
 const LIFETIMES = [
@@ -86,7 +87,7 @@ export default function HerselfSection({ onChanged }) {
                             meta={(
                                 <>
                                     <Badge>{fact.source === 'owner' ? 'you' : fact.source.replace('_', ' ')}</Badge>
-                                    <span>fades {relativeTime(fact.expires_at)}</span>
+                                    <span>fades {fromNow(fact.expires_at)}</span>
                                 </>
                             )}
                         />
@@ -96,9 +97,11 @@ export default function HerselfSection({ onChanged }) {
                         placeholder="e.g. today is the server's anniversary"
                         onAdd={(text) => apply(api.addHotFact(text, hours))}
                         extra={(
-                            <Select value={hours} onChange={(e) => setHours(Number(e.target.value))} className="h-8 w-24 py-0 text-[12px]" aria-label="How long it stays true">
-                                {LIFETIMES.map((l) => <option key={l.hours} value={l.hours}>{l.label}</option>)}
-                            </Select>
+                            <div className="w-24 shrink-0">
+                                <Select value={hours} onChange={(e) => setHours(Number(e.target.value))} className="h-8 py-0! text-[12px]" aria-label="How long it stays true">
+                                    {LIFETIMES.map((l) => <option key={l.hours} value={l.hours}>{l.label}</option>)}
+                                </Select>
+                            </div>
                         )}
                     />
                 </Panel>
@@ -140,8 +143,12 @@ function ProfileAdd({ onAdd }) {
     };
     return (
         <form onSubmit={submit} className="flex gap-1.5 pt-2">
-            <TextInput value={key} onChange={(e) => setKey(e.target.value)} placeholder="name" className="h-8 w-28 py-0 text-[12px]" />
-            <TextInput value={value} onChange={(e) => setValue(e.target.value)} placeholder="value" className="h-8 min-w-0 flex-1 py-0 text-[12px]" />
+            <div className="w-28 shrink-0">
+                <TextInput value={key} onChange={(e) => setKey(e.target.value)} placeholder="name" className="h-8 py-0! text-[12px]" />
+            </div>
+            <div className="min-w-0 flex-1">
+                <TextInput value={value} onChange={(e) => setValue(e.target.value)} placeholder="value" className="h-8 py-0! text-[12px]" />
+            </div>
             <Button size="sm" variant="outline" type="submit" disabled={!key.trim() || !value.trim()}>Add</Button>
         </form>
     );

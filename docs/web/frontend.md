@@ -108,7 +108,8 @@ src/web/frontend/
     │   ├── nav.js              every page and settings section: icon, docs page, related screens
     │   ├── wayfinding.js       where a path is: breadcrumb, one level up, settings search
     │   ├── lens.js             the displacement map behind each glass pane
-    │   └── usage.js            token rows folded into bars, totals and rankings
+    │   ├── usage.js            token rows folded into bars, totals and rankings
+    │   └── memory.js           finding people by any name, sorting the roster, warmth, dates
     ├── state/
     │   ├── AuthProvider.jsx    the gate: signed in, signing in, first run
     │   ├── BrainProvider.jsx   the single SSE + status/overview + controls
@@ -141,7 +142,9 @@ src/web/frontend/
     │   ├── PlanPage.jsx
     │   ├── ActivityPage.jsx
     │   ├── UsagePage.jsx       what she spends in tokens, and on what
-    │   ├── MemoryPage.jsx
+    │   ├── MemoryPage.jsx      the memory screen's frame and its seven sections
+    │   ├── PersonPage.jsx      everything she knows about one person
+    │   ├── memory/             one component per memory section, and the editable row they share
     │   ├── DreamsPage.jsx      what she did and concluded in her sleep
     │   ├── SkillsPage.jsx
     │   ├── MaintenancePage.jsx updates and the health checks
@@ -165,7 +168,8 @@ src/web/frontend/
 | `/dashboard/plan` | Today's orders and objectives |
 | `/dashboard/activity` | Attention gate and the event stream |
 | `/dashboard/usage` | Tokens over 24 hours, 7 or 30 days, what they cost on OpenRouter, what they went on, what filled the prompts, and the dearest turns one by one |
-| `/dashboard/memory` | People, roster, diary, recall, her self-lore |
+| `/dashboard/memory` | Everything she remembers, editable. Seven sections, each its own address (`/dashboard/memory/:section`): `people` (her cards), `roster` (everyone met, sortable and filterable, noticed or forgotten in one click), `notebook` (every diary page, recap and note, searchable, rewritten or deleted line by line), `recall` (semantic search, with the same corrections), `herself` (self-lore, profile, live facts), `agenda` (her intentions: add, move, close) and `mind` (the live context window) |
+| `/dashboard/memory/people/:personId` | One person, all of it: the card's facts, how she feels about them, every name and account, every note and diary line that names them, what they said to her, what she means to do with them. Merge another card in, add or remove a name, take a wrong account off |
 | `/dashboard/dreams/:dreamId` | Every dream: what she went over, what she concluded, and each step of it, live while she sleeps. Without an id, the latest |
 | `/dashboard/skills` | What she is for, and her abilities on and off |
 | `/dashboard/maintenance` | The updater, and the `--doctor` checks |

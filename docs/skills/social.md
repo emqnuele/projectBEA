@@ -76,7 +76,7 @@ double them.
 
 | Tool | Effect |
 |---|---|
-| `remember_person(name, note, attitude)` | her own in-character decision. Always persists — if the platform never gave a stable id, a `named:<name>` identity is synthesized so the card exists anyway |
+| `remember_person(name, note, attitude, also_known_as?)` | her own in-character decision. `also_known_as` names the other names the same person goes by and merges their cards. Always persists — if the platform never gave a stable id, a `named:<name>` identity is synthesized so the card exists anyway |
 | `recall_person(name)` | what she knows. Falls back to the raw tally ("seen 12 times across 2 sessions") when there is no card |
 | `link_person(name, speaking_as?)` | declares that whoever is talking right now is someone she knows under another name. Links only, never creates — only when they told her so themselves |
 
@@ -112,6 +112,20 @@ condition. `link_person` folds the card the speaker was on into the one they
 named, once no identity points at it any more.
 
 When two cards do share a name, name lookups answer with the oldest.
+
+### One person, several names
+
+A name with two names written in it (`mela (tommycommandos)`, `mela aka tommy`,
+`mela / tommy`, `mela, detta tommy`) is read as one person under both, not as a
+third person: `split_aliases` takes it apart, and `unite` folds every card that
+answers to one of the names into one. The survivor is the card with a real
+account behind it, then the one with a clean name, then the one that knows most.
+The other names stay on it as aliases (`named:<name>` identities, so every
+lookup by name finds them) and the prompt shows them as "also known as". A name
+an account really wears on its platform is never split. The dream's `aka` field
+and `remember_person`'s `also_known_as` go through the same `unite`;
+`repair_alias_cards` puts back together, at boot, the cards older versions split
+this way. The dashboard can merge cards by hand with `POST /memory/people/merge`.
 
 Facts are capped per card (`MAX_FACTS_STORED`) and only the most recent are
 shown, so a card that keeps growing never eats the prompt.

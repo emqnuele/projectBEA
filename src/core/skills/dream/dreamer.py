@@ -12,7 +12,12 @@ from src.core.memory.transcript import (
 )
 from src.core.persona import Persona
 from src.core.skills.dream.journal import silent
-from src.core.skills.social.people import card_for_identity, record_person
+from src.core.skills.social.people import (
+    card_for_identity,
+    record_person,
+    split_aliases,
+    unite,
+)
 from src.core.timeline import today_in_timezone
 from src.core.usage import spending_on
 from src.utils.logger import get_logger
@@ -301,6 +306,10 @@ class Dreamer:
         attitude = str(person.get("attitude", "")).strip()
 
         card, key = self._card_for(name, session_id, speakers or {})
+        aka = _aka(person.get("aka"))
+        if card is not None and aka:
+            # the sitting said who else they are: one card, whatever it was before
+            card = unite(self.roster, self.people, card, split_aliases(name) + aka) or card
         self._remember_person(card.person_id if card else key, name, facts, attitude)
         if not card:
             if facts or attitude:
@@ -355,6 +364,17 @@ class Dreamer:
         card = record_person(self.roster, self.people, name, session_id=session_id)
         entry = self.roster.find_by_name(name)
         return card, (entry.identity if entry else "")
+
+
+def _aka(value: Any) -> List[str]:
+    """The other names a person entry says they go by: a list, or one string."""
+    items = value if isinstance(value, list) else [value] if value else []
+    out: List[str] = []
+    for item in items:
+        for name in split_aliases(str(item or "")):
+            if name.lower() not in {o.lower() for o in out}:
+                out.append(name)
+    return out
 
 
 def _as_text(item: Any) -> str:

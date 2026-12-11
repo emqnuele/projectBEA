@@ -1,16 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, Heart, Search, User } from 'lucide-react';
+import { ArrowRight, Heart, Search, Thermometer, User } from 'lucide-react';
 import { api } from '../../api';
 import { relativeTime } from '../../lib/format';
 import {
-    initials, matchesPerson, PEOPLE_SORTS, platformLabel, platformsOf, sortPeople, warmthReading,
+    initials, matchesPerson, PEOPLE_SORTS, platformLabel, platformsOf, sortPeople,
 } from '../../lib/memory';
 import { useToast } from '../../state/ToastProvider';
 import { Glass } from '../../components/glass/Glass';
 import { Badge, EmptyState } from '../../components/ui/feedback';
-import { Chips, SearchBox, SectionSkeleton, WarmthBar } from './parts';
+import { Chips, SearchBox, SectionSkeleton } from './parts';
 
 export default function PeopleSection() {
     const [people, setPeople] = useState(null);
@@ -82,7 +82,6 @@ export default function PeopleSection() {
 function PersonTile({ person }) {
     const aliases = (person.names || []).filter((n) => n && n !== person.name);
     const platforms = platformsOf(person.identities);
-    const warmth = warmthReading(person.warmth);
 
     return (
         <Link to={`/dashboard/memory/people/${encodeURIComponent(person.person_id)}`} className="group block h-full">
@@ -128,7 +127,11 @@ function PersonTile({ person }) {
                 )}
 
                 <div className="mt-auto space-y-2 pt-3">
-                    <WarmthBar reading={warmth} />
+                    {person.mood && (
+                        <p className="flex items-center gap-1.5 text-[11px] italic text-dim">
+                            <Thermometer size={11} className="shrink-0 text-faint" /> {person.mood}
+                        </p>
+                    )}
                     <p className="flex justify-between font-mono text-[10px] text-faint">
                         <span>{person.facts.length} {person.facts.length === 1 ? 'fact' : 'facts'} · {person.identities.length} {person.identities.length === 1 ? 'account' : 'accounts'}</span>
                         <span>{relativeTime(person.last_updated)}</span>

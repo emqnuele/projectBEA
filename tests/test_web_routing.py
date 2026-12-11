@@ -49,7 +49,7 @@ EXPECTED_PATHS = {
     "/minecraft/now",
     "/minecraft/stop",
     "/memory/save", "/memory/overview", "/memory/people", "/memory/roster",
-    "/memory/self", "/memory/search", "/memory/browse",
+    "/memory/self", "/memory/search", "/memory/browse", "/memory/people/merge",
     "/memory/people/{person_id}", "/memory/people/{person_id}/facts",
     "/memory/people/{person_id}/facts/{fact_id}", "/memory/people/{person_id}/accounts",
     "/memory/roster/noticed", "/memory/roster/forget",

@@ -52,7 +52,8 @@ def test_a_card_can_be_renamed_and_its_attitude_rewritten(memory):
     detail = curation.person_detail(memory, person.person_id)
     assert detail["name"] == "Marco"
     assert detail["attitude"] == "mi sta simpatico"
-    assert detail["warmth"] == pytest.approx(0.6, abs=0.01)
+    assert memory.people.get(person.person_id).warmth == pytest.approx(0.6, abs=0.01)
+    assert detail["mood"] and "warmth" not in detail
 
 
 def test_a_card_refuses_an_empty_name(memory):
@@ -117,6 +118,16 @@ def test_an_account_on_the_wrong_card_can_be_taken_off(memory):
     assert memory.people.get(person.person_id).identities == ["telegram:1"]
     with pytest.raises(curation.NotFound):
         curation.unlink_account(memory, person.person_id, "discord:9")
+
+
+def test_an_alias_taken_off_a_card_is_forgotten(memory):
+    person = card(memory)
+    memory.people.add_alias(person.person_id, "Mela")
+
+    curation.unlink_account(memory, person.person_id, "named:mela")
+
+    assert memory.people.get(person.person_id).display_names == ["marco"]
+    assert memory.db.query_one("SELECT 1 FROM identities WHERE identity = 'named:mela'") is None
 
 
 def test_the_detail_carries_the_notes_written_about_them(memory):

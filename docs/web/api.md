@@ -903,8 +903,8 @@ Every identity she has ever seen, newest first, with message and session tallies
 Most of these will never earn a card.
 
 #### `GET /memory/self`
-Her self-lore (`facts`), her `profile`, and the `hot_facts` that are true right
-now and decay on their own.
+Her self-lore (`facts`, each `{id, text, created_at}`), her `profile`, and the
+`hot_facts` that are true right now and decay on their own (each with its `id`).
 
 #### `GET /memory/search?q=…&k=8`
 The same semantic recall she runs on herself, returned split:
@@ -927,7 +927,39 @@ The latest entries of one scope, newest first, without a semantic query.
 `scope` is one of `diary` (one page per session), `conversation` (one recap
 per thread) or `person` (one note per person met). Recall finds "what was
 said about x"; this is "what is written down at all" — what the diary screen
-reads. Anything else is a `400`.
+reads. Anything else is a `400`. Each entry carries its `id`, as recall does.
+
+### Correcting what she remembers
+
+Everything she writes down on her own can be corrected or taken back. Rows are
+addressed by id, never by their text. A missing row is a `404`, an empty text a
+`422`, and anything touching the notebook while the memory skill is off a `400`.
+What the owner writes is marked `owner` (`source` on facts and live facts, `tags`
+on memories), so it can be told apart from what she worked out herself. The
+logic lives in `src/core/memory/curation.py`.
+
+| Method and path | What it does |
+|---|---|
+| `GET /memory/people/{id}` | Everything about one person: the card, `fact_rows` with ids, every account with its tally, the `notes` written about them, the `mentions` of any of their names in diary pages and recaps, their latest `messages` from every account, and the `agenda` about them |
+| `PATCH /memory/people/{id}` | `name`, `attitude`, `reason`, `warmth` (-1 to 1, set rather than nudged; it still fades) |
+| `DELETE /memory/people/{id}` | The card goes; its accounts stay on the roster as strangers, unmarked, so they can earn a fresh card |
+| `POST /memory/people/{id}/facts` · `PATCH`/`DELETE …/facts/{fact_id}` | Add, rewrite or remove one fact. A rewrite that repeats another fact folds into it |
+| `DELETE /memory/people/{id}/accounts?identity=…` | Take an account off the wrong card (its tally stays). An alias (`named:`) is forgotten |
+| `POST /memory/roster/noticed` | `{identity, noticed}` |
+| `POST /memory/roster/forget` | `{identity}`: the tally and every memory about or by them. Answers how many memories went |
+| `GET /memory/entries?scope=&q=&source=&limit=&offset=` | The notebook, a page at a time, filtered by plain text: `{total, items, by_scope}` |
+| `POST /memory/entries` | `{scope, text, who}`: write something down by hand. `status: "duplicate"` when it was already there |
+| `PATCH /memory/entries/{id}` | Rewrite one memory: stored as a new row (so it is embedded again) with the old date, scope and author; answers the new `id` |
+| `DELETE /memory/entries/{id}` | Forget one memory, vector included |
+| `POST /memory/self/facts` · `PATCH`/`DELETE /memory/self/facts/{id}` | Her self-lore |
+| `PUT /memory/self/profile` · `DELETE /memory/self/profile?key=` | `{key, value}`; an empty value removes the key |
+| `POST /memory/self/hot` · `DELETE /memory/self/hot/{id}` | `{text, hours}`: something true for a while |
+| `GET /memory/agenda` | Her intentions: `{pending, done}`, each with the person's name |
+| `POST /memory/agenda` · `PATCH`/`DELETE /memory/agenda/{id}` | `{note, due_ts, person_id?, conversation_key?}`; a patch takes `note`, `due_ts`, `done` |
+| `GET /memory/window` | Her working memory: the live context window line by line, its token budget, and the prose carried over from the last window |
+
+Every write on a person, her self-lore or the agenda answers with the whole
+updated object, so the dashboard never has to guess what is stored.
 
 ---
 

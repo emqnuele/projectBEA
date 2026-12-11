@@ -1,18 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-    ArrowLeft, AtSign, BookOpen, Heart, ListChecks, MessageSquareQuote, Quote, StickyNote, Trash2, Unlink, User,
+    ArrowLeft, AtSign, BookOpen, Combine, Heart, ListChecks, MessageSquareQuote, Quote, StickyNote, Tag, Trash2, Unlink, User, X,
 } from 'lucide-react';
 import { api } from '../api';
 import { compact, dayAndTime, relativeTime } from '../lib/format';
-import { byDay, initials, platformLabel, platformsOf, warmthReading } from '../lib/memory';
+import { byDay, initials, matchesPerson, platformLabel, platformsOf, WARMTH_CHOICES } from '../lib/memory';
 import { useDialog } from '../state/DialogProvider';
 import { useToast } from '../state/ToastProvider';
 import { Glass } from '../components/glass/Glass';
 import { Button, IconButton } from '../components/ui/controls';
 import { Badge, EmptyState, Skeleton } from '../components/ui/feedback';
-import { Slider } from '../components/ui/fields';
-import { AddRow, EditableRow, Panel, WarmthBar } from './memory/parts';
+import { Modal } from '../components/ui/Modal';
+import { AddRow, Chips, EditableRow, Panel } from './memory/parts';
 import { MemoryRow } from './memory/NotebookSection';
 import AgendaSection from './memory/AgendaSection';
 
@@ -28,6 +28,7 @@ export default function PersonPage() {
     const { personId } = useParams();
     const [person, setPerson] = useState(null);
     const [missing, setMissing] = useState(false);
+    const [merging, setMerging] = useState(false);
     const navigate = useNavigate();
     const dialog = useDialog();
     const toast = useToast();
@@ -101,7 +102,7 @@ export default function PersonPage() {
         { id: 'notes', label: 'Notes', count: person.notes.length },
         { id: 'mentions', label: 'Mentions', count: person.mentions.length },
         { id: 'said', label: 'What they said', count: person.messages.length },
-        { id: 'accounts', label: 'Accounts', count: person.accounts.length },
+        { id: 'accounts', label: 'Accounts', count: person.accounts.filter((a) => a.platform !== 'named').length },
         { id: 'plans', label: 'Intentions', count: person.agenda.filter((a) => !a.done).length },
     ];
 
@@ -131,7 +132,12 @@ export default function PersonPage() {
                                 </span>
                             </div>
                         </div>
-                        <Button size="sm" variant="danger" onClick={deleteCard}><Trash2 size={12} /> Delete card</Button>
+                        <div className="flex gap-1.5">
+                            <Button size="sm" variant="outline" onClick={() => setMerging(true)} title="Another card is the same person: fold it into this one">
+                                <Combine size={12} /> Merge a card in
+                            </Button>
+                            <Button size="sm" variant="danger" onClick={deleteCard}><Trash2 size={12} /> Delete card</Button>
+                        </div>
                     </div>
 
                     <nav className="mt-4 flex flex-wrap gap-1" aria-label="On this page">
@@ -233,6 +239,7 @@ export default function PersonPage() {
 
                     <div className="space-y-2.5 lg:sticky lg:top-0">
                         <FeelingPanel person={person} apply={apply} />
+                        <AliasPanel person={person} apply={apply} reload={() => load()} />
                         <AccountsPanel person={person} apply={apply} />
                         <div id="plans" className="scroll-mt-4">
                             <AgendaSection personId={person.person_id} compact onChanged={() => load()} />
@@ -240,6 +247,7 @@ export default function PersonPage() {
                     </div>
                 </div>
             </div>
+            <MergeDialog open={merging} person={person} onClose={() => setMerging(false)} onMerged={() => { setMerging(false); load(); }} />
         </div>
     );
 }
@@ -275,9 +283,7 @@ function MemoryList({ id, icon, title, hint, items, empty, reload }) {
 }
 
 function FeelingPanel({ person, apply }) {
-    const [warmth, setWarmth] = useState(person.warmth);
-    useEffect(() => setWarmth(person.warmth), [person.warmth]);
-    const changed = Math.abs(warmth - person.warmth) > 0.01;
+    const [chosen, setChosen] = useState(null);
     const save = (patch) => apply(api.updatePerson(person.person_id, patch));
 
     return (
@@ -291,26 +297,19 @@ function FeelingPanel({ person, apply }) {
                 </EditableRow>
             </div>
             <div>
-                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-faint">Lately</p>
-                <WarmthBar reading={warmthReading(person.warmth)} />
-                {person.mood && <p className="mt-1.5 text-[12px] italic text-dim">{person.mood}</p>}
-                <div className="mt-3 rounded-b2 border border-line bg-fill p-2.5">
-                    <Slider
-                        label="Set how she stands with them"
-                        min={-1}
-                        max={1}
-                        step={0.05}
-                        value={warmth}
-                        onChange={setWarmth}
-                        format={(v) => warmthReading(v).label}
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-faint">Lately</p>
+                <p className="text-[12.5px] italic text-dim">{person.mood || 'Nothing in particular: neutral.'}</p>
+                <div className="mt-2.5 rounded-b2 border border-line bg-fill p-2.5">
+                    <p className="mb-2 text-[11px] text-dim">Set how she stands with them now</p>
+                    <Chips
+                        value={chosen}
+                        onChange={async (value) => {
+                            setChosen(value);
+                            await save({ warmth: value });
+                        }}
+                        options={WARMTH_CHOICES.map((c) => ({ value: c.value, label: c.label }))}
                     />
-                    <p className="mt-1.5 text-[10.5px] leading-snug text-faint">It fades back toward neutral over the following days, as it does on its own.</p>
-                    {changed && (
-                        <div className="mt-2 flex justify-end gap-1.5">
-                            <Button size="sm" variant="ghost" onClick={() => setWarmth(person.warmth)}>Reset</Button>
-                            <Button size="sm" variant="primary" onClick={() => save({ warmth })}>Set</Button>
-                        </div>
-                    )}
+                    <p className="mt-2 text-[10.5px] leading-snug text-faint">It fades back toward neutral over the following days, as it does on its own.</p>
                 </div>
             </div>
             <div>
@@ -324,6 +323,7 @@ function FeelingPanel({ person, apply }) {
 }
 
 function AccountsPanel({ person, apply }) {
+    const accounts = person.accounts.filter((a) => a.platform !== 'named');
     const dialog = useDialog();
     const toast = useToast();
 
@@ -344,10 +344,10 @@ function AccountsPanel({ person, apply }) {
     };
 
     return (
-        <Panel icon={AtSign} title="Accounts" hint="Every account she knows is this person." count={person.accounts.length} bodyClassName="space-y-1">
+        <Panel icon={AtSign} title="Accounts" hint="Every account she knows is this person, on any platform." count={accounts.length} bodyClassName="space-y-1">
             <span id="accounts" className="block scroll-mt-4" />
-            {person.accounts.length === 0 && <p className="py-3 text-center text-[12px] text-faint">No account is linked.</p>}
-            {person.accounts.map((a) => (
+            {accounts.length === 0 && <p className="py-3 text-center text-[12px] text-faint">No account is linked: she knows them by name only.</p>}
+            {accounts.map((a) => (
                 <div key={a.identity} className="group flex items-start gap-2.5 rounded-b2 border border-line bg-fill px-2.5 py-2">
                     <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-2 text-[12.5px] text-text">
@@ -362,7 +362,7 @@ function AccountsPanel({ person, apply }) {
                             {' · '}first {relativeTime(a.first_seen)} · last {relativeTime(a.last_seen)}
                         </p>
                     </div>
-                    {person.accounts.length > 1 && (
+                    {accounts.length > 1 && (
                         <IconButton size="sm" label="Not the same person: take it off" onClick={() => unlink(a)}>
                             <Unlink size={12} />
                         </IconButton>
@@ -370,5 +370,129 @@ function AccountsPanel({ person, apply }) {
                 </div>
             ))}
         </Panel>
+    );
+}
+
+/** The other names a card answers to: a nickname, an old username, a name in-game. */
+function AliasPanel({ person, apply, reload }) {
+    const toast = useToast();
+    const aliases = person.accounts.filter((a) => a.platform === 'named');
+    const accountNames = person.accounts.filter((a) => a.platform !== 'named' && a.name && a.name !== person.name);
+
+    return (
+        <Panel icon={Tag} title="Names she knows them by" hint="Any of these, said in chat, lands on this card." count={aliases.length + accountNames.length} bodyClassName="space-y-2">
+            <div className="flex flex-wrap gap-1.5">
+                {accountNames.map((a) => (
+                    <span key={a.identity} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[11.5px] text-dim" title={`${platformLabel(a.platform)} account`}>
+                        {a.name} <span className="font-mono text-[9px] uppercase text-faint">{platformLabel(a.platform)}</span>
+                    </span>
+                ))}
+                {aliases.map((a) => (
+                    <span key={a.identity} className="inline-flex h-7 items-center gap-1 rounded-full border border-line-strong bg-fill-2 pl-2.5 pr-1 text-[11.5px] text-text">
+                        {a.name}
+                        <button
+                            type="button"
+                            aria-label={`Forget the name ${a.name}`}
+                            title="Forget this name"
+                            onClick={() => apply(api.unlinkAccount(person.person_id, a.identity)).catch((e) => toast.error('Could not remove it', e.message))}
+                            className="grid h-5 w-5 place-items-center rounded-full text-faint hover:bg-fill-3 hover:text-text"
+                        >
+                            <X size={10} />
+                        </button>
+                    </span>
+                ))}
+                {aliases.length + accountNames.length === 0 && <p className="text-[12px] text-faint">Only {person.name}.</p>}
+            </div>
+            <AddRow
+                placeholder="Another name they go by"
+                onAdd={async (name) => {
+                    await api.mergePeople(person.person_id, [], [name]);
+                    reload();
+                }}
+            />
+        </Panel>
+    );
+}
+
+/** Two cards, one human: pick the ones to fold into this card. */
+function MergeDialog({ open, person, onClose, onMerged }) {
+    const [people, setPeople] = useState([]);
+    const [query, setQuery] = useState('');
+    const [chosen, setChosen] = useState([]);
+    const [busy, setBusy] = useState(false);
+    const toast = useToast();
+
+    useEffect(() => {
+        if (!open) return;
+        setChosen([]);
+        setQuery('');
+        api.people().then(setPeople).catch((e) => toast.error('Could not read her cards', e.message));
+    }, [open, toast]);
+
+    const others = people.filter((p) => p.person_id !== person.person_id && matchesPerson(p, query));
+    const toggle = (id) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+
+    const merge = async () => {
+        setBusy(true);
+        try {
+            await api.mergePeople(person.person_id, chosen, []);
+            toast.success(`Merged into ${person.name}`, 'Their facts, accounts and names are on this card now.');
+            onMerged();
+        } catch (e) {
+            toast.error('Could not merge', e.message);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <Modal
+            open={open}
+            onClose={onClose}
+            title={`Merge cards into ${person.name}`}
+            description="Pick the cards that are the same person. Their facts, accounts and names move here; the other cards go away."
+            footer={(
+                <>
+                    <Button variant="ghost" onClick={onClose}>Cancel</Button>
+                    <Button variant="primary" onClick={merge} loading={busy} disabled={chosen.length === 0}>
+                        <Combine size={13} /> Merge {chosen.length || ''}
+                    </Button>
+                </>
+            )}
+        >
+            <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Find a card"
+                aria-label="Find a card"
+                className="mb-2 w-full rounded-b2 border border-line bg-fill px-3 py-2 text-[13px] text-text outline-none placeholder:text-faint"
+            />
+            <div className="max-h-72 space-y-1 overflow-y-auto">
+                {others.length === 0 && <p className="py-6 text-center text-[12px] text-faint">No other card matches.</p>}
+                {others.map((p) => {
+                    const on = chosen.includes(p.person_id);
+                    return (
+                        <button
+                            key={p.person_id}
+                            type="button"
+                            onClick={() => toggle(p.person_id)}
+                            aria-pressed={on}
+                            className={`flex w-full items-center gap-2.5 rounded-b2 border px-2.5 py-2 text-left transition-colors ${on ? 'border-line-strong bg-fill-3' : 'border-line hover:bg-fill'}`}
+                        >
+                            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-b1 font-display text-[11px] font-bold" style={{ background: 'var(--cognition-soft)', color: 'var(--cognition)' }}>
+                                {initials(p.name)}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                                <span className="block truncate text-[12.5px] text-text">{p.name}</span>
+                                <span className="block truncate font-mono text-[10px] text-faint">
+                                    {[...(p.names || []).slice(1), ...platformsOf(p.identities).map(platformLabel)].join(' · ') || 'no account'} · {p.facts.length} facts
+                                </span>
+                            </span>
+                            <span className={`h-4 w-4 shrink-0 rounded-full border ${on ? 'border-transparent' : 'border-line-strong'}`} style={on ? { background: 'var(--vital)' } : undefined} />
+                        </button>
+                    );
+                })}
+            </div>
+        </Modal>
     );
 }
