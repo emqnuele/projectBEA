@@ -298,8 +298,11 @@ a build cell breaks only the cell asked for.
 **Places** are kept per world, under the address the mod puts in `world.server`,
 in `data/minecraft/places.json`: `remember_place(name)` stores where she stands,
 `go_to_place(name)` walks there with `move_to`, a place in another dimension is
-refused, and her live state lists them. Where she died is stored for her as
-`last_death` when the death event arrives. A save takes its text on the event
+refused, and her live state lists them. Where she died is stored for her when
+the death event arrives, apart from the places she names: the last five
+deaths, newest first, each with its cause and what she dropped. She walks back
+to them as `death_1` (the last, also `last_death`), `death_2` and so on, and her
+live state lists them with how long ago and the first things she lost. A save takes its text on the event
 loop, where the places change, and writes it in a thread to a file of its own
 before moving it into place; an older save never lands over a newer one.
 

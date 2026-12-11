@@ -11,7 +11,7 @@ from src.core.skills.base import Picture, Skill
 from src.core.skills.minecraft.client import MinecraftClient
 from src.core.skills.minecraft.goals import Goals
 from src.core.skills.minecraft.people import People, find
-from src.core.skills.minecraft.places import DEATH, Places, server_of
+from src.core.skills.minecraft.places import Places, server_of
 from src.core.skills.minecraft.state import count_items, render_state
 from src.core.skills.minecraft.tools import COMMAND_TOOL, GAME_CHAT, build_minecraft_tools
 from src.utils.logger import get_logger
@@ -543,7 +543,8 @@ class MinecraftSurface(Skill):
         details = data.get("details") or {}
         pos = details.get("death_pos") or {}
         lost = details.get("lost_items") or []
-        self._remember_death(pos, str(details.get("dimension") or "minecraft:overworld"))
+        kept = self._remember_death(pos, str(details.get("dimension") or "minecraft:overworld"),
+                                    str(details.get("cause") or ""), [str(i) for i in lost])
 
         where = ""
         if pos.get("x") is not None:
@@ -551,6 +552,8 @@ class MinecraftSurface(Skill):
         lines = [f"YOU DIED{where}. Cause: {details.get('cause', 'unknown')}."]
         if lost:
             lines.append("You dropped: " + ", ".join(str(i) for i in lost[:10]))
+        if kept:
+            lines.append(f"You remember the spot as {kept}; your earlier deaths are still listed with your places.")
         lines.append("You respawned.")
 
         self.bus.put(Perception(
@@ -638,16 +641,18 @@ class MinecraftSurface(Skill):
     def _goal(self) -> str:
         return self.goals.render(server_of(self._latest_state())) if self.goals is not None else ""
 
-    def _remember_death(self, pos: dict, dimension: str) -> None:
-        """Where she died, kept as last_death: what she dropped is lying there."""
+    def _remember_death(self, pos: dict, dimension: str, cause: str = "", lost: Optional[List[str]] = None) -> str:
+        """Where she died, kept with the deaths before it: what she dropped is lying there.
+        Returns the name it is kept under, empty when it could not be."""
         if self.places is None or not {"x", "y", "z"} <= set(pos):
-            return
-        self.places.remember(server_of(self._latest_state()), DEATH, float(pos["x"]), float(pos["y"]),
-                             float(pos["z"]), dimension=dimension)
+            return ""
+        name = self.places.died(server_of(self._latest_state()), float(pos["x"]), float(pos["y"]),
+                                float(pos["z"]), dimension=dimension, cause=cause, lost=lost)
         task = asyncio.get_running_loop().create_task(self.places.save())
         # a task nobody holds can be collected before it runs
         self._saving.add(task)
         task.add_done_callback(self._saving.discard)
+        return name
 
     @property
     def context_section(self) -> Optional[str]:

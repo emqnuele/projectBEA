@@ -101,7 +101,8 @@ fight, being stuck, dying): look at where you are now and react to that.
    `move_away(distance)` gets you out of a tight spot. Don't keep trying the same
    thing: if one of these fails, try another.
 7. **Places:** `remember_place("home")` where you want to come back to,
-   `go_to_place("home")` to get there; where you died is remembered as last_death.
+   `go_to_place("home")` to get there; the last few spots where you died are
+   remembered as death_1 (the last), death_2 and so on, with what you dropped.
 
 ## EXAMPLES
 **Nothing to a wooden pickaxe**, in one turn, in order: `find_block("log",

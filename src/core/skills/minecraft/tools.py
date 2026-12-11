@@ -4,7 +4,7 @@ from src.core.agent.tools import ToolRegistry
 from src.core.skills.minecraft.building import register_building_tools
 from src.core.skills.minecraft.client import MinecraftClient
 from src.core.skills.minecraft.goals import Goals, register_goal_tool
-from src.core.skills.minecraft.places import Places, server_of
+from src.core.skills.minecraft.places import Places, death_index, normalize, server_of
 from src.core.skills.minecraft.recipebook import PLAN_DESC, RecipeBook
 
 # the room she types into with `mc_chat`
@@ -53,9 +53,16 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
     "mine_block": (
         "Walk into reach of a block and break it, with the rest of its tree or ore vein, then "
         "pick up the drops. The answer says what was mined, what was picked up and what was "
-        "left out of reach; FAILURE_WRONG_TOOL names the tool the block needs.", {
+        "left out of reach; FAILURE_WRONG_TOOL names the tool the block needs. Someone's place "
+        "is left alone: worked wood (stripped logs), logs with no leaves that grew, and anything "
+        "near a door, bed, chest or lantern that is not yours answer FAILURE_SOMEONES_BUILD.", {
         "type": "object",
-        "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}},
+        "properties": {
+            "x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"},
+            "anyway": {"type": "boolean",
+                       "description": "Mine that one block even though it looks like part of someone's "
+                                      "build: only when it is yours, or its owner asked you to."},
+        },
         "required": ["x", "y", "z"],
     }),
     "attack_entity": (
@@ -160,17 +167,21 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
                       "description": "Left out: only cells meant to be 'air' are emptied. "
                                      "true: also break blocks in the way of a different "
                                      "block. false: break nothing. Doors, chests, beds, "
-                                     "furnaces, glass and torches are never broken by a build: "
-                                     "they are reported, and you mine one yourself if it must go."},
+                                     "furnaces, glass and torches are never broken by a build, nor "
+                                     "the rest of someone's house around them: they are reported, "
+                                     "and you mine one yourself if it must go. On land where the "
+                                     "server refuses your blocks (a claim, spawn protection) the "
+                                     "build stops at once with FAILURE_PROTECTED_LAND."},
             "dry_run": {"type": "boolean"},
         },
         "required": ["origin"],
     }),
     "find_block": (
         "Collect `count` items of a block kind: find the nearest ones (open ones first), mine "
-        "them and pick up the drops, until you carry that many more. FAILURE_NOT_ENOUGH says "
-        "how many you got when there is no more nearby; FAILURE_NONE_REACHABLE and "
-        "FAILURE_NONE_FOUND mean look somewhere else.",
+        "them and pick up the drops, until you carry that many more. Other people's houses are "
+        "skipped (worked wood, trees beside a door, bed or chest that is not yours). "
+        "FAILURE_NOT_ENOUGH says how many you got when there is no more nearby; "
+        "FAILURE_NONE_REACHABLE and FAILURE_NONE_FOUND mean look somewhere else.",
         {
             "type": "object",
             "properties": {
@@ -464,6 +475,9 @@ def register_place_tools(registry: ToolRegistry, client: MinecraftClient, places
             return "ERROR: the game has not said where you are yet."
         if not str(name or "").strip():
             return "ERROR: a place needs a name."
+        if death_index(name) is not None:
+            return (f"ERROR: {normalize(name)} is kept for where you died; give this place "
+                    "a name of its own.")
         key = places.remember(server, name, *here, dimension=dimension)
         await places.save()
         p = places.get(server, key) or {}
@@ -485,8 +499,10 @@ def register_place_tools(registry: ToolRegistry, client: MinecraftClient, places
 
     registry.add("remember_place", (
         "Remember where you stand under a name (home, mine, the village), for this world. "
-        "The same name again moves it. Your places are listed with the game state; where "
-        "you last died is remembered for you as last_death."), {
+        "The same name again moves it. Your places are listed with the game state. Where you "
+        "died is remembered for you, the last few times with what you dropped: death_1 is the "
+        "last (also last_death), death_2 the one before. Dropped things vanish about five "
+        "minutes after you die while someone is near."), {
         "type": "object",
         "properties": {"name": {"type": "string"}},
         "required": ["name"],
