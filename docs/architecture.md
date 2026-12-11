@@ -492,7 +492,9 @@ The bot token is read from `DISCORD_TOKEN`. It is never written to
 
 ## Minecraft
 
-The mod is a separate project (BeaCraft, Fabric 1.21.1, Java 21). It is
+The mod is a separate project, [BeaCraft](https://github.com/emqnuele/beacraft)
+(Fabric, NeoForge and Forge on Minecraft 26.2 with Java 25, NeoForge on 1.21.1
+with Java 21). It is
 **client-side**: it drives the local player by simulating input and sends normal
 packets, so to a server it looks like an ordinary client.
 
@@ -812,4 +814,4 @@ make migrate        # one-shot: import a chroma/json store into data/bea.db
 ```
 
 Discord bot: `cd src/core/skills/voice/bot && npm install` (once).
-Minecraft mod: `make build && make run` from the BeaCraft repo.
+Minecraft mod: `make build && make run` from the [BeaCraft repo](https://github.com/emqnuele/beacraft).
