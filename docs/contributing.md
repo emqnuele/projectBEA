@@ -175,6 +175,18 @@ Commit messages are lowercase and say what was done, in a few words. Look at
 
 ---
 
+## Licence
+
+ProjectBEA is [AGPL-3.0-only](../LICENSE). A pull request is released under the
+same licence once merged.
+
+Code or data taken from another project needs a licence that can live inside
+AGPL-3.0: MIT, BSD, Apache-2.0, LGPL and GPL-3.0 can; GPL-2.0-only and
+non-commercial licences cannot. Keep its copyright notice and add it to
+[NOTICE](../NOTICE).
+
+---
+
 ## Reporting a bug
 
 Include what you ran, what happened, and what you expected. If a model is

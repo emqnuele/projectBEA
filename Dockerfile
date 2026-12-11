@@ -53,7 +53,7 @@ COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /app
 
 # dependencies resolve in their own layer, so editing source does not re-install them
-COPY pyproject.toml uv.lock README.md LICENSE ./
+COPY pyproject.toml uv.lock README.md LICENSE NOTICE ./
 RUN uv sync --locked --no-dev --no-install-project
 COPY src/ ./src/
 RUN uv sync --locked --no-dev

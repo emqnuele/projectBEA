@@ -606,4 +606,11 @@ Pull requests are welcome. [Start here](docs/contributing.md).
 
 ## License
 
-MIT. Use it, fork it, ship something with it. See [LICENSE](LICENSE).
+[GNU AGPL v3.0](LICENSE) (AGPL-3.0-only), from version 2.22.0.
+
+Use it, fork it, change it, even sell it. What you build on it stays open: if
+you hand someone a changed version, or run one that other people use over a
+network (a hosted Bea, a bot they talk to), you give them its source under the
+same licence. [NOTICE](NOTICE) has the copyright and the third-party parts.
+
+Versions up to 2.21.0 were released under MIT, and those releases keep it.
