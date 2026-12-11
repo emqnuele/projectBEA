@@ -9,6 +9,9 @@ _loggers = {}
 # set by quieten(): an explicit choice outranks the environment
 _override: Optional[int] = None
 
+# set by route_to(): while the console screen is up, new loggers write to it
+_screen: Optional[logging.Handler] = None
+
 
 def _level() -> int:
     """The level in force right now.
@@ -25,7 +28,9 @@ def _level() -> int:
 def _apply(logger: logging.Logger, level: int) -> None:
     logger.setLevel(level)
     for handler in logger.handlers:
-        handler.setLevel(level)
+        # the screen's handler is shared by every logger: each filters on its own level
+        if handler is not _screen:
+            handler.setLevel(level)
 
 
 def get_logger(name: str) -> logging.Logger:
@@ -44,12 +49,25 @@ def get_logger(name: str) -> logging.Logger:
     logger.propagate = False
 
     if not logger.handlers:
-        handler = RichHandler(rich_tracebacks=True, markup=False, show_path=False)
-        handler.setLevel(level)
-        logger.addHandler(handler)
+        if _screen is not None:
+            logger.addHandler(_screen)
+        else:
+            handler = RichHandler(rich_tracebacks=True, markup=False, show_path=False)
+            handler.setLevel(level)
+            logger.addHandler(handler)
 
     _loggers[name] = logger
     return logger
+
+
+def route_to(handler: Optional[logging.Handler]) -> None:
+    """Where a logger made from now on writes: `handler`, or the terminal again with None.
+
+    The console screen takes the loggers that already exist itself; this is for
+    the ones imported while it is up.
+    """
+    global _screen
+    _screen = handler
 
 
 def quieten(level: int = logging.WARNING) -> None:

@@ -517,7 +517,7 @@ which skills are enabled.
 
 ```bash
 uv run bea                       # or: make run   (CLI mode)
-uv run bea --web                 # or: make web   (dashboard on :8000)
+uv run bea --web                 # or: make web   (dashboard on :8000, one key away)
 uv run bea --llm-provider openrouter --tts-provider kokoro --web
 ```
 

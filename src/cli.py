@@ -8,6 +8,7 @@ import time
 
 from dotenv import load_dotenv
 
+from src.core import lifecycle
 from src.core.agent.registry import ModelPoolError, ModelRegistry
 from src.core.brain import AIVtuberBrain
 from src.core.config import BrainConfig
@@ -77,6 +78,8 @@ def parse_args(argv=None):
     parser.add_argument("--host", default="127.0.0.1",
                         help="Bind address for the web interface (default: loopback only)")
     parser.add_argument("--port", type=int, default=8000, help="Port for the web interface")
+    parser.add_argument("--no-tui", action="store_true",
+                        help="Plain log lines instead of the console screen (also: BEA_NO_TUI=1)")
 
     # core config
     parser.add_argument("--system-file", dest="system_prompt_path", metavar="SYSTEM_FILE", default=None,
@@ -263,6 +266,8 @@ async def main(args=None):
     # BrainConfig() loads config.json in __post_init__ (via load_from_file),
     # giving us: config.json values on top of dataclass defaults.
     # We then apply any explicitly-provided CLI args on top, so CLI always wins.
+    progress = lifecycle.current
+    progress.reach("config")
     config = BrainConfig()
     apply_cli_overrides(config, args)
 
@@ -291,21 +296,25 @@ async def main(args=None):
     # afterwards is a start nobody can tell from a hang
 
     # stt
+    progress.reach("ears")
     logger.info("Loading her ears…")
     from src.modules.STT.factory import build_stt
     stt = build_stt(config)
 
     # llm: one pool per role, so a provider outage does not silence her and the
     # dreamer never competes with the mind
+    progress.reach("mind")
     logger.info("Wiring her mind…")
     registry = ModelRegistry(config)
     try:
         registry.get("mind")
     except ModelPoolError as e:
         logger.error(str(e))
+        progress.fail(str(e))
         return
 
     # tts
+    progress.reach("voice")
     logger.info("Loading her voice…")
     from src.modules.tts.factory import build_tts
     tts = build_tts(config)
@@ -320,7 +329,9 @@ async def main(args=None):
     )
 
     # 3. Brain
+    progress.reach("body")
     brain = AIVtuberBrain(config, registry, tts, stt, obs)
+    progress.attach(brain)
 
     # shutdown runs on the server's way down (see run_server's lifespan) and
     # again here as the fallback for the paths without one. The flag keeps the
@@ -332,6 +343,7 @@ async def main(args=None):
         if shutdown_done:
             return
         shutdown_done = True
+        progress.closing()
         await shutdown(brain)
 
     try:
@@ -340,9 +352,16 @@ async def main(args=None):
 
         if args.web:
             from src.web.server import run_server
+            progress.reach("server")
             logger.info(f"Starting Web Interface at http://{args.host}:{args.port}")
             await run_server(brain, host=args.host, port=args.port,
                              on_shutdown=shutdown_once)
+        elif getattr(args, "attended", False):
+            # the console screen has the keyboard: she is written to there, not on stdin
+            stop = asyncio.Event()
+            progress.on_stop(stop.set)
+            progress.ready()
+            await stop.wait()
         else:
             await brain.run_loop()
 
@@ -389,6 +408,12 @@ def run():
     if args.update:
         from src.core.update.console import run_update
         raise SystemExit(run_update(rebuild=not args.no_rebuild))
+    # a person at a terminal gets the console screen; a pipe, a container or
+    # `--no-tui` gets the log lines it always had
+    from src.tui import wanted
+    if wanted(args):
+        from src.tui import run_tui
+        raise SystemExit(run_tui(args, main))
     try:
         asyncio.run(main(args))
     except KeyboardInterrupt:
