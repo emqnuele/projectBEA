@@ -112,6 +112,9 @@ class MinecraftSurface(Skill):
         self._said_about: Optional[Tuple] = None
         self._reflexes: List[Tuple[float, str]] = []
         self.people = People()
+        # uuid -> name of every player seen on this run: whoever left is no longer listed
+        # anywhere, and a leave read "8dbe006b left the server"
+        self._player_names: Dict[str, str] = {}
         # who she is with: she follows them, and goes back to them after anything else
         self.companion: Optional[str] = None
         # whether the mod is walking after them right now
@@ -406,6 +409,7 @@ class MinecraftSurface(Skill):
     def _on_state(self, state: dict) -> None:
         """Once a second: where everybody is, and whether to go back to somebody."""
         self.people.update(state)
+        self._learn_names(state)
         if self._should_return(state):
             self._last_return = time.time()
             self._returning = asyncio.get_running_loop().create_task(self._return())
@@ -466,7 +470,7 @@ class MinecraftSurface(Skill):
 
         author_data = data.get("author") or {}
         uuid = str(author_data.get("uuid", "") or "")
-        name = str(author_data.get("name", "") or "")
+        name = str(author_data.get("name", "") or "") or (self._name_of(uuid) if uuid else "")
 
         if data.get("kind") == "system" or not uuid:
             # server lines: joins, deaths, /me. Nobody said them TO her.
@@ -478,6 +482,7 @@ class MinecraftSurface(Skill):
 
         if uuid == self._self_uuid():
             return  # her own message coming back
+        self._remember_name(uuid, name)
 
         self._glance_at(name)
         whisper = self._is_whisper(text, name)
@@ -496,19 +501,44 @@ class MinecraftSurface(Skill):
             author=Author(platform="minecraft", native_id=uuid, display_name=name or uuid[:8]),
         ))
 
+    def _learn_names(self, state: dict) -> None:
+        """Every player the state names, by uuid: the tab list, the people near, old jars' entities."""
+        listed = list(state.get("players_online") or []) + list(state.get("people") or [])
+        listed += [e for e in state.get("entities") or [] if isinstance(e, dict) and e.get("is_player")]
+        for p in listed:
+            if isinstance(p, dict):
+                self._remember_name(str(p.get("uuid", "") or ""), str(p.get("name", "") or ""))
+
+    def _remember_name(self, uuid: str, name: str) -> None:
+        if uuid and name.strip():
+            self._player_names[uuid] = name.strip()
+
+    def _name_of(self, uuid: str) -> str:
+        """The name a uuid went by, from what she has seen; empty when she never saw it."""
+        if uuid in self._player_names:
+            return self._player_names[uuid]
+        self._learn_names(self._latest_state() or {})
+        return self._player_names.get(uuid, "")
+
     def _on_player_event(self, data: dict) -> None:
         player = data.get("player") or {}
         uuid = str(player.get("uuid", "") or "")
-        name = str(player.get("name", "") or "") or uuid[:8]
         if not uuid or uuid == self._self_uuid():
             return
+        name = str(player.get("name", "") or "").strip()
+        if name:
+            self._remember_name(uuid, name)
+        else:
+            # a mod older than 3.3 sends a leave without the name
+            name = self._name_of(uuid)
         event = data.get("event", "join")
+        who = name or "A player whose name you never saw"
         self.bus.put(Perception(
             PerceptionKind.CHAT, "chat:mc",
-            f"{name} {'joined' if event == 'join' else 'left'} the server.",
+            f"{who} {'joined' if event == 'join' else 'left'} the server.",
             salience=0.5,
             meta={"uuid": uuid, "event": f"player_{event}", "conversation_key": "stage"},
-            author=Author(platform="minecraft", native_id=uuid, display_name=name),
+            author=Author(platform="minecraft", native_id=uuid, display_name=name or uuid[:8]),
         ))
 
     def _on_combat(self, data: dict) -> None:

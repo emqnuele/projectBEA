@@ -1,10 +1,11 @@
+import math
 from typing import Any, Callable, Dict, Optional, Tuple
 
 from src.core.agent.tools import ToolRegistry
 from src.core.skills.minecraft.building import register_building_tools
 from src.core.skills.minecraft.client import MinecraftClient
 from src.core.skills.minecraft.goals import Goals, register_goal_tool
-from src.core.skills.minecraft.places import Places, server_of
+from src.core.skills.minecraft.places import Places, normalize, server_of
 from src.core.skills.minecraft.recipebook import PLAN_DESC, RecipeBook
 
 # the room she types into with `mc_chat`
@@ -24,6 +25,9 @@ COMMAND_DESC = (
 _COMMANDS_OFF = ("ERROR: server commands are off; the owner has not allowed you to type them. "
                  "Say it in plain words instead.")
 
+# a name saved again within this many blocks is the same place, nudged; further, it is another
+SAME_PLACE_BLOCKS = 16
+
 # seconds the brain waits for an answer. Each is longer than the mod's own
 # budget for the action, so the mod always gives up first and says why; the
 # other way round, the brain moved on while the mod kept going, and its late
@@ -41,6 +45,8 @@ _ALIASES = {
     "look_at_player": ("look_at", {"name": "player"}),
     # beside telegram and discord, a tool called just "chat" says nothing about where it goes
     "mc_chat": ("chat", {}),
+    # it finds creatures and items too: "block" told her it was only for blocks
+    "scan": ("scan", {"name": "block"}),
 }
 
 _PILLARING = {"type": "boolean",
@@ -182,18 +188,22 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
             "required": ["block"],
         }),
     "scan": (
-        "Where the nearest blocks of a kind are, up to 64 blocks away, without moving and "
-        "without stopping what you are doing. The state already lists what is within 20 "
-        "blocks; scan is for looking further, or for one kind. Names match like find_block "
-        "('log' is any log). FAILURE_NONE_FOUND means there is none that close.",
+        "Where the nearest things of a kind are, up to 64 blocks away, without moving and "
+        "without stopping what you are doing: blocks, animals and monsters, players, and "
+        "items lying on the ground, nearest first, each with what it is and where. Use the "
+        "English game name, singular or plural (iron_ore, log, sheep, skeleton, bones), a "
+        "player's name, or a group: animals, mobs, players, items. Block names match like "
+        "find_block ('log' is any log). FAILURE_NONE_FOUND means there is none that close; "
+        "FAILURE_UNKNOWN_NAME means the game has nothing by that name.",
         {
             "type": "object",
             "properties": {
-                "block": {"type": "string"},
+                "name": {"type": "string",
+                         "description": "What to look for: a block, a creature, an item, a player."},
                 "radius": {"type": "integer", "maximum": 64, "description": "Defaults to 32."},
                 "count": {"type": "integer", "maximum": 20, "description": "How many to list; defaults to 5."},
             },
-            "required": ["block"],
+            "required": ["name"],
         }),
     "pickup_items": (
         "Walk over the items lying on the ground around you, nearest first, and pick them up. "
@@ -241,7 +251,8 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
     }),
     "use_block": (
         "Right-click a block (a lever, a button, a door, a bed), walking into reach first. The "
-        "answer says what changed. Chests, furnaces and tables have their own tools; a screen "
+        "answer says what changed and what the game said. On a bed you lie down, or get "
+        "FAILURE_CANNOT_SLEEP with the game's reason (only at night, monsters nearby). Chests, furnaces and tables have their own tools; a screen "
         "a click opens is closed again. FAILURE_OUT_OF_REACH, FAILURE_NOTHING_THERE.", {
         "type": "object",
         "properties": {"x": {"type": "integer"}, "y": {"type": "integer"}, "z": {"type": "integer"}},
@@ -458,12 +469,26 @@ def register_place_tools(registry: ToolRegistry, client: MinecraftClient, places
         here = (float(pos["x"]), float(pos["y"]), float(pos["z"])) if {"x", "y", "z"} <= set(pos) else None
         return here, server_of(state), str(world.get("dimension") or "minecraft:overworld")
 
-    async def remember_place(name: str) -> str:
+    async def remember_place(name: str, replace: bool = False) -> str:
         here, server, dimension = where()
         if here is None:
             return "ERROR: the game has not said where you are yet."
         if not str(name or "").strip():
             return "ERROR: a place needs a name."
+        old = places.get(server, name)
+        if old is not None and not replace:
+            # casa_pietra became Scopa's bed without a word: a name far from here is another place
+            there = (old["x"], old["y"], old["z"])
+            other_world = old.get("dimension", dimension) != dimension
+            far = math.dist(here, there)
+            if other_world or far > SAME_PLACE_BLOCKS:
+                key = normalize(name)
+                where_it_is = (f"in {str(old['dimension']).split(':')[-1]}" if other_world
+                               else f"{far:.0f}m from here")
+                return (f"FAILURE_NAME_TAKEN: {key} is already a place, at ({old['x']}, {old['y']}, "
+                        f"{old['z']}), {where_it_is}. Is this the same place? If it is another one, "
+                        f"remember it under its own name; if {key} has really moved here, call "
+                        f"remember_place again with replace=true.")
         key = places.remember(server, name, *here, dimension=dimension)
         await places.save()
         p = places.get(server, key) or {}
@@ -485,10 +510,17 @@ def register_place_tools(registry: ToolRegistry, client: MinecraftClient, places
 
     registry.add("remember_place", (
         "Remember where you stand under a name (home, mine, the village), for this world. "
-        "The same name again moves it. Your places are listed with the game state; where "
-        "you last died is remembered for you as last_death."), {
+        "Your places are listed with the game state; where you last died is remembered for "
+        "you as last_death. A name you already use for a place further than "
+        f"{SAME_PLACE_BLOCKS} blocks away is refused (FAILURE_NAME_TAKEN), so one place never "
+        "replaces another by mistake: pick a new name, or pass replace=true when it really "
+        "has moved."), {
         "type": "object",
-        "properties": {"name": {"type": "string"}},
+        "properties": {
+            "name": {"type": "string"},
+            "replace": {"type": "boolean",
+                        "description": "Move a place you already have under this name to here."},
+        },
         "required": ["name"],
     }, remember_place, surface=surface)
     registry.add("go_to_place", (

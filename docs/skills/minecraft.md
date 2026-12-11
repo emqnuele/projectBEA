@@ -153,8 +153,12 @@ the nearest, and the nearest she can reach without digging. `state.py` turns it
 into one line, ores first, eight kinds at most. A `world` block adds the time of
 day, whether it is dark outside, the weather, the light at her feet (hostiles
 spawn where the block light is 0), the biome and the dimension; the state says
-"night" when monsters are about. Beyond twenty blocks she asks: `scan(block,
-radius)` looks up to 64 blocks for one kind, beside whatever she is doing.
+"night" when monsters are about. Beyond twenty blocks she asks: `scan(name,
+radius)` looks up to 64 blocks for one kind, beside whatever she is doing. The
+name can be a block, a creature (`sheep`, `skeletons`), a player, an item lying
+on the ground (`bones`) or a group (`animals`, `mobs`, `players`, `items`); with
+beacraft 3.3 and later the answer lists them all nearest first, each with what
+it is. An older jar looks at blocks only.
 
 ---
 
@@ -274,7 +278,9 @@ test fails when the mod offers an action she neither has nor leaves out by name.
 
 Every description says what the tool does and what it answers when it fails.
 `use_block` walks into reach, clicks the face turned towards her and says what
-changed; a screen it opens is closed again. `mine_down` stops before lava, fire,
+changed and what the game said about it; a screen it opens is closed again. On
+a bed (beacraft 3.3) she lies down or gets `FAILURE_CANNOT_SLEEP` with the
+game's own reason, "You can sleep only at night" by day. `mine_down` stops before lava, fire,
 water or a drop deeper than three. `follow_player` answers as soon as she is on
 her way; from then on she is [with them](#being-with-people), and the end reaches
 her when she lost them.
@@ -297,7 +303,10 @@ a build cell breaks only the cell asked for.
 
 **Places** are kept per world, under the address the mod puts in `world.server`,
 in `data/minecraft/places.json`: `remember_place(name)` stores where she stands,
-`go_to_place(name)` walks there with `move_to`, a place in another dimension is
+and refuses (`FAILURE_NAME_TAKEN`) a name she already uses for a place more than
+16 blocks away or in another dimension, so one place never silently replaces
+another: she picks a new name, or passes `replace=true` when it has really
+moved. `go_to_place(name)` walks there with `move_to`, a place in another dimension is
 refused, and her live state lists them. Where she died is stored for her as
 `last_death` when the death event arrives. A save takes its text on the event
 loop, where the places change, and writes it in a thread to a file of its own
