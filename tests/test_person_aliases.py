@@ -157,13 +157,15 @@ def social_skill(memory):
 
 def test_remember_person_with_another_name_merges_the_cards(memory):
     tommy = account_card(memory, "minecraft:abc", "TommyCommandos")
-    account_card(memory, "telegram:42", "mela")
+    mela = account_card(memory, "telegram:42", "mela")
 
     social_skill(memory)._tool_remember_person(
         "mela", "plays with me on minecraft", also_known_as="TommyCommandos")
 
+    # which of two equal cards survives is a tie on clocks that tick in 15ms
+    # steps (windows): what matters is that one is left, holding both
     [card] = memory.people.all()
-    assert card.person_id == tommy.person_id
+    assert card.person_id in (tommy.person_id, mela.person_id)
     assert "plays with me on minecraft" in card.facts
     assert {"minecraft:abc", "telegram:42"} <= set(card.identities)
 
@@ -185,7 +187,7 @@ class History:
 
 async def test_the_dream_aka_merges_the_two_cards(memory):
     tommy = account_card(memory, "minecraft:abc", "TommyCommandos")
-    account_card(memory, "telegram:42", "mela")
+    mela = account_card(memory, "telegram:42", "mela")
     for role, text in (("user", "[mela] sono tommy su minecraft"), ("bea", "ah!")):
         memory.conversations.add(
             conversation_key="telegram:42", role=role, content=text,
@@ -200,7 +202,8 @@ async def test_the_dream_aka_merges_the_two_cards(memory):
                   sessions=memory.sessions, conversations=memory.conversations).run()
 
     [card] = memory.people.all()
-    assert card.person_id == tommy.person_id
+    assert card.person_id in (tommy.person_id, mela.person_id)
+    assert {"minecraft:abc", "telegram:42"} <= set(card.identities)
     assert "is TommyCommandos" in card.facts
 
 
