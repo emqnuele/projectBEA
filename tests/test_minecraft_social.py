@@ -415,6 +415,27 @@ def test_someone_joining_is_noticed(surface):
     assert p.author.identity == f"minecraft:{MARCO}"
 
 
+def test_who_leaves_keeps_the_name_she_saw(surface):
+    """An old jar sends a leave without the name: it used to read "6ba7b810 left the server"."""
+    s, _, bus = surface
+    s._on_mod_event("state", {"players_online": [{"uuid": MARCO, "name": "Marco"}]})
+    bus.drain_nowait()
+    s._on_mod_event("player_event", {"type": "player_event", "event": "leave",
+                                     "player": {"uuid": MARCO, "name": ""}})
+    p = bus.drain_nowait()[0]
+    assert p.content == "Marco left the server."
+    assert p.author.identity == f"minecraft:{MARCO}"
+
+
+def test_a_stranger_leaving_is_not_a_code(surface):
+    s, _, bus = surface
+    s._on_mod_event("player_event", {"type": "player_event", "event": "leave",
+                                     "player": {"uuid": MARCO, "name": ""}})
+    p = bus.drain_nowait()[0]
+    assert MARCO[:8] not in p.content
+    assert "left the server" in p.content
+
+
 def test_her_own_join_is_not_news(surface):
     s, _, bus = surface
     s._on_mod_event("player_event", {"type": "player_event", "event": "join",

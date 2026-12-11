@@ -42,6 +42,38 @@ def test_a_place_is_kept_where_she_stands_and_walked_back_to(book, tmp_path):
     assert client.sent[-1][:2] == ("move_to", {"x": 10, "y": -57, "z": 3})
 
 
+def test_a_name_already_used_far_away_is_not_overwritten(book):
+    """casa_pietra became Scopa's bed without a word: now she is asked first."""
+    client = FakeClient(x=100.0, y=64.0, z=100.0)
+    tools = build_minecraft_tools(client, places=book)
+    call(tools, "remember_place", name="casa_pietra")
+    client.latest_state["player"]["position"] = {"x": 300.0, "y": 70.0, "z": 100.0}
+    answer = call(tools, "remember_place", name="Casa Pietra")
+    assert answer.startswith("FAILURE_NAME_TAKEN: casa_pietra is already a place, at (100, 64, 100), 200m")
+    assert "replace=true" in answer
+    assert book.get("play.example.net", "casa_pietra")["x"] == 100
+
+    assert call(tools, "remember_place", name="casa_pietra", replace=True) == \
+        "remembered casa_pietra at (300, 70, 100)."
+
+
+def test_a_name_saved_again_close_by_just_moves(book):
+    client = FakeClient(x=100.0, y=64.0, z=100.0)
+    tools = build_minecraft_tools(client, places=book)
+    call(tools, "remember_place", name="home")
+    client.latest_state["player"]["position"] = {"x": 105.0, "y": 64.0, "z": 100.0}
+    assert call(tools, "remember_place", name="home") == "remembered home at (105, 64, 100)."
+
+
+def test_a_name_used_in_another_dimension_is_not_overwritten(book):
+    client = FakeClient()
+    tools = build_minecraft_tools(client, places=book)
+    call(tools, "remember_place", name="base")
+    client.latest_state["world"]["dimension"] = "minecraft:the_nether"
+    assert call(tools, "remember_place", name="base").startswith(
+        "FAILURE_NAME_TAKEN: base is already a place, at (10, -57, 3), in overworld")
+
+
 def test_places_belong_to_their_world(book):
     here = build_minecraft_tools(FakeClient(server="a.example"), places=book)
     there = build_minecraft_tools(FakeClient(server="b.example"), places=book)

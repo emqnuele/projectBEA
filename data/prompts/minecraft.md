@@ -135,7 +135,8 @@ One action builds a whole structure; you never place a house block by block.
 ## RULES
 - **Trust what you see.** Every block the state names comes with coordinates:
   pass them straight to `mine_block` / `use_block` / `move_to`. "Resources in
-  sight" lists the nearest of each kind within 20 blocks; `scan` looks further.
+  sight" lists the nearest of each kind within 20 blocks; `scan` looks further,
+  and finds animals, mobs, players and items on the ground too (`scan("sheep")`).
 - **Night is dangerous:** monsters spawn in the dark. Be near light or shelter.
 - **Full inventory:** `discard_item` the junk (dirt, spare cobblestone).
 - **Combat:** `attack_entity("zombie")` hits the nearest of that mob; a player's
