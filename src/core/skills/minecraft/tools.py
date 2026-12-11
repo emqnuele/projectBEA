@@ -333,8 +333,9 @@ _TOOLS: Dict[str, Tuple[str, Dict[str, Any]]] = {
         "re-path as they go. FAILURE_NOT_FOUND, FAILURE_UNREACHABLE.",
         {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}),
     "follow_player": (
-        "Stay with a player, keeping a few blocks behind them. The answer comes as soon as "
-        "you are on your way (FAILURE_NOT_FOUND if they are not in sight). From then on you are "
+        "Stay with a player, keeping a few blocks behind them. You hear back only if it fails "
+        "(FAILURE_NOT_FOUND if they are not in sight); once you are on your way your state "
+        "says who you are following, and asking again changes nothing. From then on you are "
         "with them: anything else you do, you go back to them by yourself when it is over, "
         "until stop_moving. If you lose them you are told (FAILURE_LOST).",
         {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}),
@@ -427,7 +428,9 @@ def build_minecraft_tools(client: MinecraftClient, surface: str = "game:mc",
                      reaches=name == "mc_chat",
                      says="message" if name == "mc_chat" else "",
                      room=GAME_CHAT if name == "mc_chat" else "",
-                     frees_hands=name == "stop_moving")
+                     frees_hands=name == "stop_moving",
+                     ongoing=name == "follow_player",
+                     finish_first=name == "smelt_item")
     registry.add(
         "crafting_plan",
         PLAN_DESC,

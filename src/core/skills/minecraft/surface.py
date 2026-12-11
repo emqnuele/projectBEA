@@ -460,6 +460,11 @@ class MinecraftSurface(Skill):
         if self.companion == who and self.doing is None:
             self._following = result.startswith("SUCCESS")
 
+    def _following_already(self, who: str) -> bool:
+        """Already on the heels of this very player, with nothing else in her hands."""
+        return (self._following and self.doing is None and bool(who) and self.companion is not None
+                and who.strip().lower() == self.companion.lower())
+
     def _part_ways(self) -> None:
         self.companion = None
         self._following = False
@@ -763,6 +768,10 @@ class MinecraftSurface(Skill):
     def _tracked(self, tool: Tool) -> Tool:
         """The same tool, with what she is in the middle of kept for her frame."""
         async def handler(**kwargs):
+            if tool.name == "follow_player" and self._following_already(str(kwargs.get("name") or "")):
+                # asked again, the mod used to start the following over: nothing to do
+                return (f"SUCCESS: you are already following {self.companion}; nothing changed. "
+                        "stop_moving to part ways.")
             doing = Doing(tool.name, dict(kwargs))
             self.doing = doing
             # the body has one thing to do: anything else ends the following

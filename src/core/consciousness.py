@@ -106,6 +106,15 @@ def _went_wrong(result: str) -> bool:
     return result.lstrip().upper().startswith(_WENT_WRONG)
 
 
+def _same_args(a: Dict[str, Any], b: Dict[str, Any]) -> bool:
+    """The same request, however the model spelled it this time: "TommyCommandos"
+    and "tommycommandos", 3 and "3", an empty argument and a missing one."""
+    def plain(args: Dict[str, Any]) -> Dict[str, str]:
+        return {str(k): " ".join(str(v).split()).lower() for k, v in (args or {}).items()
+                if v not in (None, "", [], {})}
+    return plain(a) == plain(b)
+
+
 def with_pictures(frame: Dict[str, Any], pictures: List[Any]) -> Dict[str, Any]:
     """The frame with what she sees beside it, for this one request.
 
@@ -1702,26 +1711,48 @@ class Consciousness:
         One pair of hands: what she asks for within one turn is one plan, done
         in that order, however many steps she takes to ask for it. A decision
         taken in a later turn, or after something new reached her in this one,
-        replaces whatever is still going.
+        replaces whatever is still going, with two exceptions: the very action
+        she is already doing, asked again, goes on instead of starting over
+        (she restarted one build five times in three minutes), and an action
+        that cut short would leave things half done finishes first.
         """
         running = self._action_task is not None and not self._action_task.done()
         if running and self._action_plan == self._plan_id:
             # twice in one breath is meant; again a step later is her forgetting she asked
-            if any(step != self._steps_taken and name == tool.name and given == args
+            if any(step != self._steps_taken and name == tool.name and _same_args(given, args)
                    for step, name, given in self._unfinished):
                 return (f"You are already on that {tool.name}: it was not asked for twice. "
                         "Its result will reach you as a perception.")
-            self._action_queue.append((tool, args))
-            self._unfinished.append((self._steps_taken, tool.name, args))
-            return (f"{tool.name} queued: you do it right after the one before. To drop what "
-                    "you are on and do it now, stop first.")
+            return self._queue_action(tool, args)
+        if running and self._unfinished:
+            _, name, given = self._unfinished[0]
+            if name == tool.name and _same_args(given, args):
+                # a later turn asking for what her hands are already on: it goes on
+                return (f"You are already doing that {tool.name}: it goes on, it was not "
+                        "started again. Its result will reach you as a perception.")
+            current = self._action_queue[0][0] if self._action_queue else None
+            if getattr(current, "finish_first", False) and not tool.finish_first:
+                return self._queue_action(
+                    tool, args,
+                    f"{tool.name} queued: you do it once the {name} you are on is over "
+                    f"(cut short, a {name} leaves things half done). To drop it now, stop first.")
         if running and self._action_task is not None:
             self._action_task.cancel()
         self._action_plan = self._plan_id
         self._action_queue = [(tool, args)]
         self._unfinished = [(self._steps_taken, tool.name, args)]
         self._action_task = asyncio.create_task(self._run_actions(self._action_queue))
+        if tool.ongoing:
+            return (f"{tool.name} started: you hear back only if it fails; from then on it "
+                    "goes on by itself and your state shows it.")
         return f"{tool.name} started (running in the background; its result will reach you as a perception)."
+
+    def _queue_action(self, tool: Tool, args: Dict[str, Any], answer: str = "") -> str:
+        """After whatever her hands are on now, in the same report."""
+        self._action_queue.append((tool, args))
+        self._unfinished.append((self._steps_taken, tool.name, args))
+        return answer or (f"{tool.name} queued: you do it right after the one before. To drop "
+                          "what you are on and do it now, stop first.")
 
     async def _run_actions(self, queue: List[Tuple[Tool, Dict[str, Any]]]):
         """Does each queued action in turn and reports them together once over.
@@ -1731,6 +1762,8 @@ class Consciousness:
         """
         lines: List[str] = []
         surface = queue[0][0].surface if queue else ""
+        # whether all that happened is something that began and goes on
+        news = False
         index = 0
         while index < len(queue):
             tool, args = queue[index]
@@ -1747,10 +1780,15 @@ class Consciousness:
             if queue is self._action_queue and self._unfinished:
                 self._unfinished.pop(0)
             lines.append(f"[{tool.name}] result: {result}")
+            # following someone answers the moment she sets off: woken by that,
+            # she said something about it and asked to follow again, every 3 s
+            news = news or not tool.ongoing or _went_wrong(str(result))
             if _went_wrong(str(result)) and index < len(queue):
                 rest = ", ".join(t.name for t, _ in queue[index:])
                 lines.append(f"not done: {rest} (after the failure above)")
                 break
+        if not news:
+            return
         # attributed to the surface that owns the tool, not to minecraft
         self.bus.put(Perception(
             PerceptionKind.ACTION, surface or "body", "\n".join(lines), salience=0.7,
