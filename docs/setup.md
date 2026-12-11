@@ -425,7 +425,9 @@ You only need to repeat this step when the frontend source code changes.
 uv run bea          # or: make run
 ```
 
-Type messages at the `You >` prompt. Type `exit` to quit.
+Write to her in the box at the bottom of the console screen (see below). With
+`--no-tui`, or when the output is not a terminal, she reads a `You >` prompt
+instead; type `exit` there to quit.
 
 ### Web Dashboard mode
 
@@ -442,6 +444,29 @@ in step 8) is served from the same port at `/`.
 > default. Binding anything else, or setting a public URL, also asks for a setup
 > code from the console, and refuses to send a password over plain http unless you
 > say so. To use her from elsewhere, follow [putting her online](security/online.md).
+
+### The console screen
+
+In a terminal, `uv run bea` and `uv run bea --web` open a full-screen console
+instead of a stream of log lines:
+
+- **Dashboard**: the address, an *Open dashboard* button (or press `D`) and
+  *Copy link* (`C`). The first time, it also shows the setup code or tells you to
+  create your account, and warns when the dashboard pages were never built.
+- **Starting up**: each step of the start ticked off as it happens, so a first
+  start that is downloading models does not look like a hang. If she cannot
+  start, the reason stays on screen with what to run to fix it.
+- **Status**, **Running on** and **Skills**: whether she is online, speaking or
+  asleep, the model, voice and transcriber in use, and which skills are on.
+- **Activity**: what she reads, what she says and (`T` to hide them) what she
+  thinks, as it happens. **Log** (`L`) has every log line, filtered with `F`.
+- **Chat**: press `W` and write to her; `Esc` leaves the box.
+
+`Q` (or ctrl+c) saves what she learned and stops her, the same way ctrl+c did
+before; press it again to close without waiting.
+
+The screen only appears when both input and output are a terminal. A pipe, a
+container, a service, `--no-tui` or `BEA_NO_TUI=1` keep the plain log lines.
 
 ### CLI argument overrides
 

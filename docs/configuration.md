@@ -585,6 +585,7 @@ everywhere.
 | `HF_TOKEN` | Optional, and no account is needed to run anything here — the whisper and embedding models are public. It buys a higher Hugging Face rate limit, which is what makes the first download crawl, or get refused, on a shared IP |
 | `BEA_ALLOWED_ORIGINS` | Extra CORS origins, comma-separated |
 | `LOG_LEVEL` | `DEBUG` for verbose output |
+| `BEA_NO_TUI` | `1` keeps the plain log lines in a terminal instead of the [console screen](setup.md#the-console-screen) |
 
 ---
 
@@ -600,6 +601,7 @@ uv run bea --web --llm-provider openrouter --tts-provider kokoro --device-id 22
 |---|---|
 | `--web` | Serve the dashboard instead of the terminal loop |
 | `--host` / `--port` | Default `127.0.0.1:8000`. See below before changing the host |
+| `--no-tui` | Plain log lines instead of the [console screen](setup.md#the-console-screen). Without a terminal it is off anyway |
 | `--llm-provider` | `openrouter`, `openai`, `groq`, `google`, `claude`, `openai_compat`, `anthropic_compat`, `local`. Only affects the legacy single-model path |
 | `--openrouter-key` / `--openrouter-model` | and the same pair for `--openai-*`, `--groq-*`, `--google-*` and `--claude-*` |
 | `--openai-compat-key` / `--openai-compat-base-url` / `--openai-compat-model` / `--openai-compat-api` | the custom OpenAI-protocol endpoint |

@@ -33,6 +33,8 @@ dependencies = [
     "ddgs>=9.0",
     "psutil>=7.2.2",
     "argon2-cffi>=23.1",
+    # the console screen `bea` opens in a terminal (src/tui)
+    "textual>=8.0",
 ]
 
 [project.scripts]
