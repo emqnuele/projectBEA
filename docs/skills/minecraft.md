@@ -598,6 +598,8 @@ any screen releases every key she is holding, which would end a walk.
 **BeaCraft** is a client-side mod for Fabric, NeoForge and Forge (Minecraft 26.2, Java 25), and for NeoForge on 1.21.1 (Java 21). It drives the local
 player by simulating input and sends ordinary packets, so to a server it looks
 like a normal client — nothing is required server-side, and it works on vanilla.
+Its source is [emqnuele/beacraft](https://github.com/emqnuele/beacraft), one
+branch per loader and game version.
 
 | Source | Link |
 |---|---|
