@@ -10,6 +10,9 @@ from src.core.persona import persona_of
 from src.core.skills.base import Picture, Skill
 from src.core.skills.minecraft.client import MinecraftClient
 from src.core.skills.minecraft.goals import Goals
+from src.core.skills.minecraft.hurts import cause_id as hurt_cause
+from src.core.skills.minecraft.hurts import death_cause
+from src.core.skills.minecraft.hurts import describe as describe_hurt
 from src.core.skills.minecraft.people import People, find
 from src.core.skills.minecraft.places import DEATH, Places, server_of
 from src.core.skills.minecraft.state import count_items, render_state
@@ -512,30 +515,28 @@ class MinecraftSurface(Skill):
         ))
 
     def _on_combat(self, data: dict) -> None:
-        """Being hit. By a person it is a social event, not a number going down."""
+        """Being hit. By a person it is a social event, not a number going down.
+
+        The line says what the game says hurt her, and nothing else: a fall
+        with somebody nearby is a fall, and a drop the game never explains is
+        said to be unexplained, so she has nothing to guess.
+        """
         source = str(data.get("source", "environment"))
         by = data.get("by") or {}
         health = data.get("health")
-        damage = data.get("damage", 0)
 
+        author = None
         if source == "player":
             name = str(by.get("name", "someone"))
             self._glance_at(name)
-            content = f"{name} just hit you ({damage:g} damage, {health:g} health left)."
             author = Author(platform="minecraft", native_id=str(by.get("uuid", name)),
                             display_name=name)
-        elif source == "mob":
-            content = (f"A {by.get('name', 'mob')} is hitting you "
-                       f"({damage:g} damage, {health:g} health left).")
-            author = None
-        else:
-            content = f"You took {damage:g} damage ({health:g} health left)."
-            author = None
 
         self.bus.put(Perception(
-            PerceptionKind.GAME, "game:mc", content,
+            PerceptionKind.GAME, "game:mc", describe_hurt(data),
             salience=0.95 if source == "player" else 0.8,
-            meta={"event": "hurt", "source": source, "health": health},
+            meta={"event": "hurt", "source": source, "health": health,
+                  "cause": hurt_cause(data) or None},
             author=author,
         ))
 
@@ -549,6 +550,9 @@ class MinecraftSurface(Skill):
         if pos.get("x") is not None:
             where = f" at ({pos.get('x', 0):.0f}, {pos.get('y', 0):.0f}, {pos.get('z', 0):.0f})"
         lines = [f"YOU DIED{where}. Cause: {details.get('cause', 'unknown')}."]
+        screen = death_cause(details)
+        if screen:
+            lines.append(f"The death screen said: {screen}")
         if lost:
             lines.append("You dropped: " + ", ".join(str(i) for i in lost[:10]))
         lines.append("You respawned.")
