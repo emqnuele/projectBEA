@@ -1,0 +1,166 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CalendarClock, Check, CheckCircle2, RotateCcw } from 'lucide-react';
+import { api } from '../../api';
+import { dayAndTime } from '../../lib/format';
+import { fromLocalInput, fromNow, toLocalInput } from '../../lib/memory';
+import { useToast } from '../../state/ToastProvider';
+import { Button } from '../../components/ui/controls';
+import { Badge } from '../../components/ui/feedback';
+import { Select, TextInput } from '../../components/ui/fields';
+import { EditableRow, Panel, SectionSkeleton } from './parts';
+
+/**
+ * What she means to do later: "ask Marco tomorrow how the exam went". She
+ * writes these herself; here they can be read, moved, closed or added.
+ */
+export default function AgendaSection({ onChanged, personId, compact = false }) {
+    const [agenda, setAgenda] = useState(null);
+    const [people, setPeople] = useState([]);
+    const [showDone, setShowDone] = useState(false);
+    const toast = useToast();
+
+    const load = useCallback(() => api.agenda().then(setAgenda).catch((e) => {
+        setAgenda({ pending: [], done: [] });
+        toast.error('Could not read her intentions', e.message);
+    }), [toast]);
+
+    useEffect(() => {
+        load();
+        if (!personId) api.people().then(setPeople).catch(() => {});
+    }, [load, personId]);
+
+    const apply = (promise) => promise.then((next) => { setAgenda(next); onChanged?.(); });
+
+    if (agenda === null) return <SectionSkeleton />;
+
+    const mine = (list) => (personId ? list.filter((i) => i.person_id === personId) : list);
+    const pending = mine(agenda.pending);
+    const done = mine(agenda.done);
+
+    return (
+        <div className={compact ? 'space-y-2.5' : 'mx-auto w-full max-w-3xl space-y-2.5'}>
+            <Panel
+                icon={CalendarClock}
+                tone="var(--vital)"
+                title="She means to"
+                hint="Each one opens a conversation by itself when it comes due. One left a week past due is dropped."
+                count={pending.length}
+                bodyClassName="space-y-1"
+            >
+                {pending.length === 0 && <p className="py-4 text-center text-[12px] text-faint">Nothing planned.</p>}
+                {pending.map((item) => (
+                    <AgendaRow key={item.id} item={item} apply={apply} showPerson={!personId} />
+                ))}
+                <AgendaAdd people={people} personId={personId} onAdd={(item) => apply(api.addAgenda(item))} />
+            </Panel>
+
+            {done.length > 0 && (
+                <div className="text-center">
+                    <Button size="sm" variant="ghost" onClick={() => setShowDone(!showDone)}>
+                        {showDone ? 'Hide' : 'Show'} {done.length} done or dropped
+                    </Button>
+                </div>
+            )}
+            {showDone && (
+                <Panel icon={CheckCircle2} title="Done or dropped" bodyClassName="space-y-1">
+                    {done.map((item) => (
+                        <AgendaRow key={item.id} item={item} apply={apply} showPerson={!personId} />
+                    ))}
+                </Panel>
+            )}
+        </div>
+    );
+}
+
+function AgendaRow({ item, apply, showPerson }) {
+    const [moving, setMoving] = useState(false);
+    const [now] = useState(() => Date.now());
+    const overdue = !item.done && item.due_ts * 1000 < now;
+    return (
+        <EditableRow
+            text={item.note}
+            onSave={(note) => apply(api.updateAgenda(item.id, { note }))}
+            onDelete={() => apply(api.deleteAgenda(item.id))}
+            className={item.done ? 'opacity-60' : undefined}
+            meta={(
+                <>
+                    {moving ? (
+                        <input
+                            type="datetime-local"
+                            defaultValue={toLocalInput(item.due_ts)}
+                            autoFocus
+                            onBlur={() => setMoving(false)}
+                            onChange={(e) => {
+                                const at = fromLocalInput(e.target.value);
+                                if (at) apply(api.updateAgenda(item.id, { due_ts: at }));
+                            }}
+                            className="rounded-b1 border border-line bg-fill px-1.5 py-0.5 font-mono text-[10px] text-text"
+                        />
+                    ) : (
+                        <button type="button" onClick={() => setMoving(true)} className="hover:text-text" title="Move it">
+                            {item.done ? 'was due' : 'due'} {fromNow(item.due_ts)} · {dayAndTime(item.due_ts)}
+                        </button>
+                    )}
+                    {overdue && <Badge color="var(--flux-err)">overdue</Badge>}
+                    {showPerson && item.person && (
+                        <Link to={`/dashboard/memory/people/${encodeURIComponent(item.person_id)}`} className="underline-offset-2 hover:text-text hover:underline">
+                            with {item.person}
+                        </Link>
+                    )}
+                    {item.conversation_key && <span>in {item.conversation_key}</span>}
+                    <button
+                        type="button"
+                        onClick={() => apply(api.updateAgenda(item.id, { done: !item.done }))}
+                        className="inline-flex items-center gap-1 rounded-full border border-line px-1.5 py-px hover:border-line-strong hover:text-text"
+                    >
+                        {item.done ? <><RotateCcw size={9} /> reopen</> : <><Check size={9} /> mark done</>}
+                    </button>
+                </>
+            )}
+        />
+    );
+}
+
+function AgendaAdd({ people, personId, onAdd }) {
+    const [note, setNote] = useState('');
+    const [when, setWhen] = useState(() => toLocalInput(Date.now() / 1000 + 86400));
+    const [who, setWho] = useState('');
+    const toast = useToast();
+
+    const submit = async (e) => {
+        e.preventDefault();
+        const due = fromLocalInput(when);
+        if (!note.trim() || !due) return;
+        try {
+            await onAdd({ note: note.trim(), due_ts: due, person_id: personId || who });
+            setNote('');
+        } catch (err) {
+            toast.error('Could not add it', err.message);
+        }
+    };
+
+    return (
+        <form onSubmit={submit} className="flex flex-wrap gap-1.5 pt-2">
+            <div className="min-w-[14rem] flex-1 basis-full sm:basis-0">
+                <TextInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="Something she should do later" className="h-8 py-0! text-[12px]" />
+            </div>
+            <input
+                type="datetime-local"
+                value={when}
+                onChange={(e) => setWhen(e.target.value)}
+                aria-label="When"
+                className="h-8 rounded-b2 border border-line bg-fill px-2 text-[12px] text-text"
+            />
+            {!personId && people.length > 0 && (
+                <div className="w-36 shrink-0">
+                    <Select value={who} onChange={(e) => setWho(e.target.value)} className="h-8 py-0! text-[12px]" aria-label="With whom">
+                        <option value="">with nobody</option>
+                        {people.map((p) => <option key={p.person_id} value={p.person_id}>{p.name}</option>)}
+                    </Select>
+                </div>
+            )}
+            <Button size="sm" variant="outline" type="submit" disabled={!note.trim()}>Add</Button>
+        </form>
+    );
+}

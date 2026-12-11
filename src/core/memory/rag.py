@@ -74,10 +74,14 @@ __all__ = ["MIN_REMEMBER_LEN", "SOURCE_BEA", "SOURCE_PERSON", "Rag", "Recollecti
 class Recollection:
     """One retrieved memory, with everything the prompt renderer needs."""
 
-    __slots__ = ("text", "who", "source", "similarity", "created_at", "scope", "scope_key")
+    __slots__ = ("text", "who", "source", "similarity", "created_at", "scope", "scope_key",
+                 "id")
 
     def __init__(self, text: str, who: str, source: str, similarity: float,
-                 created_at: float, scope: str = "", scope_key: str = ""):
+                 created_at: float, scope: str = "", scope_key: str = "",
+                 id: Optional[int] = None):
+        # the row it came from, so the dashboard can take a wrong one back
+        self.id = id
         self.text = text
         self.who = who
         self.source = source
@@ -390,7 +394,7 @@ class Rag:
         return self._recall_python(scope, scope_key, qvec, k)
 
     def _select(self, scope: Optional[str], scope_key: Optional[str]) -> Tuple[str, tuple]:
-        sql = ("SELECT who_name, text, embedding, source, created_at, scope, scope_key "
+        sql = ("SELECT id, who_name, text, embedding, source, created_at, scope, scope_key "
                "FROM memories WHERE embedding IS NOT NULL")
         params: List = []
         if scope is not None:
@@ -450,7 +454,7 @@ class Rag:
             chunk = ids[start:start + FETCH_CHUNK]
             placeholders = ",".join("?" * len(chunk))
             rows.extend(dict(r) for r in self.db.query(
-                "SELECT who_name, text, embedding, source, created_at, scope, scope_key "
+                "SELECT id, who_name, text, embedding, source, created_at, scope, scope_key "
                 f"FROM memories WHERE id IN ({placeholders}) AND embedding IS NOT NULL",
                 tuple(chunk)))
         return rows
@@ -481,6 +485,7 @@ class Rag:
                 text=row["text"], who=row["who_name"] or "", source=row["source"],
                 similarity=similarity, created_at=float(row["created_at"] or 0),
                 scope=row["scope"] or "", scope_key=row["scope_key"] or "",
+                id=row.get("id"),
             )))
         scored.sort(key=lambda t: t[0], reverse=True)
         return [rec for _, rec in scored[: k * 2]]
@@ -510,6 +515,13 @@ class Rag:
     def forget_person(self, who_identity: str) -> int:
         """Everything attributed to one identity — someone asking to be forgotten."""
         return self._forget("who_identity = ?", (who_identity,))
+
+    def forget_ids(self, ids: List[int]) -> int:
+        """Exactly these memories, by row: what the dashboard takes back."""
+        ids = [int(i) for i in ids]
+        if not ids:
+            return 0
+        return self._forget(f"id IN ({','.join('?' * len(ids))})", tuple(ids))
 
     def _forget(self, where: str, params: tuple) -> int:
         rows = self.db.query(f"SELECT id FROM memories WHERE {where}", params)
@@ -556,7 +568,7 @@ class Rag:
         a caller passing one straight through from a query string is safe.
         """
         rows = self.db.query(
-            "SELECT who_name, text, embedding, source, created_at, scope, scope_key "
+            "SELECT id, who_name, text, embedding, source, created_at, scope, scope_key "
             "FROM memories WHERE scope = ? ORDER BY id DESC LIMIT ?",
             (scope, max(1, min(limit, 200))),
         )
@@ -570,5 +582,6 @@ class Rag:
                 text=row["text"], who=row["who_name"] or "", source=row["source"],
                 similarity=1.0, created_at=created,
                 scope=row["scope"] or "", scope_key=row["scope_key"] or "",
+                id=row["id"],
             ))
         return out

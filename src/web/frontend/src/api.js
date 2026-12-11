@@ -192,6 +192,40 @@ export const api = {
     browse: (scope = 'diary', limit = 20) =>
         request(`/memory/browse?scope=${encodeURIComponent(scope)}&limit=${limit}`),
 
+    // what she writes down, and the hand that corrects it
+    person: (id, signal) => request(`/memory/people/${encodeURIComponent(id)}`, { signal }),
+    updatePerson: (id, patch) => request(`/memory/people/${encodeURIComponent(id)}`, { method: 'PATCH', body: patch }),
+    deletePerson: (id) => request(`/memory/people/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    addPersonFact: (id, text) => request(`/memory/people/${encodeURIComponent(id)}/facts`, { method: 'POST', body: { text } }),
+    editPersonFact: (id, factId, text) =>
+        request(`/memory/people/${encodeURIComponent(id)}/facts/${factId}`, { method: 'PATCH', body: { text } }),
+    deletePersonFact: (id, factId) =>
+        request(`/memory/people/${encodeURIComponent(id)}/facts/${factId}`, { method: 'DELETE' }),
+    unlinkAccount: (id, identity) =>
+        request(`/memory/people/${encodeURIComponent(id)}/accounts?identity=${encodeURIComponent(identity)}`, { method: 'DELETE' }),
+    setNoticed: (identity, noticed) => request('/memory/roster/noticed', { method: 'POST', body: { identity, noticed } }),
+    forgetAccount: (identity) => request('/memory/roster/forget', { method: 'POST', body: { identity } }),
+    entries: ({ scope = '', q = '', source = '', limit = 30, offset = 0 } = {}, signal) => {
+        const params = new URLSearchParams({ scope, q, source, limit: String(limit), offset: String(offset) });
+        return request(`/memory/entries?${params}`, { signal });
+    },
+    addEntry: (entry) => request('/memory/entries', { method: 'POST', body: entry }),
+    editEntry: (id, text) => request(`/memory/entries/${id}`, { method: 'PATCH', body: { text } }),
+    deleteEntry: (id) => request(`/memory/entries/${id}`, { method: 'DELETE' }),
+    addSelfFact: (text) => request('/memory/self/facts', { method: 'POST', body: { text } }),
+    editSelfFact: (id, text) => request(`/memory/self/facts/${id}`, { method: 'PATCH', body: { text } }),
+    deleteSelfFact: (id) => request(`/memory/self/facts/${id}`, { method: 'DELETE' }),
+    setProfile: (key, value) => request('/memory/self/profile', { method: 'PUT', body: { key, value } }),
+    deleteProfile: (key) => request(`/memory/self/profile?key=${encodeURIComponent(key)}`, { method: 'DELETE' }),
+    addHotFact: (text, hours) => request('/memory/self/hot', { method: 'POST', body: { text, hours } }),
+    deleteHotFact: (id) => request(`/memory/self/hot/${id}`, { method: 'DELETE' }),
+    agenda: () => request('/memory/agenda'),
+    addAgenda: (item) => request('/memory/agenda', { method: 'POST', body: item }),
+    updateAgenda: (id, patch) => request(`/memory/agenda/${id}`, { method: 'PATCH', body: patch }),
+    deleteAgenda: (id) => request(`/memory/agenda/${id}`, { method: 'DELETE' }),
+    memoryWindow: () => request('/memory/window'),
+    memoryOverview: () => request('/memory/overview'),
+
     secrets: () => request('/secrets'),
 
     testLlm: () => request('/test/llm', { method: 'POST' }),
