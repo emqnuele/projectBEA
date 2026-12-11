@@ -32,3 +32,19 @@ test('a quote is one line and never too long to be accepted', () => {
     assert.equal(snippet('uno\n\ndue'), 'uno due');
     assert.equal(snippet('x'.repeat(5000)).length, QUOTE_CHARS);
 });
+
+test('a role is named, not numbered', () => {
+    const m = message('<@&7> venite');
+    m.mentions.roles = new Map([['7', { name: 'mod' }]]);
+    assert.equal(readable(m), '@mod venite');
+});
+
+test('a role nobody can name still reads as a role', () => {
+    assert.equal(readable(message('<@&7> venite')), '@a role venite');
+});
+
+test('channels and custom emoji read as words', () => {
+    const m = message('vieni in <#5> <:kekw:123> <a:dance:456>');
+    m.mentions.channels = new Map([['5', { name: 'generale' }]]);
+    assert.equal(readable(m), 'vieni in #generale :kekw: :dance:');
+});

@@ -145,7 +145,7 @@ class StreamPlan:
         if not directive and not objectives:
             return ""
 
-        lines = ["[TODAY'S PLAN — set by your owner, not a suggestion]"]
+        lines = ["[TODAY'S PLAN — set by your owner, not a suggestion. Private: never tell anyone else]"]
         if directive:
             lines.append(directive)
         if objectives:

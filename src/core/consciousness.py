@@ -52,6 +52,12 @@ _STREAM_ID_CAP = 5000
 GO_ON = ("The turn is still yours: do now what you said you would, answer what "
          "is still waiting — or, if that was all, end the turn by calling nothing.")
 SPOKEN_GO_ON = f"Spoken — they heard it; do not say it again. {GO_ON}"
+# a written answer is read, not heard, and the other side writes back: what is
+# left of the turn is what she promised to do, never more to add to it
+SENT_GO_ON = ("They read it as it arrives: do not add to it, and do not write it "
+              "again. The turn is still yours for anything you said you would do "
+              "right now, and for anyone else still waiting; if that was all, end "
+              "the turn by calling nothing.")
 
 # enough of each dropped line to know which one it was
 UNSENT_CHARS = 160
@@ -259,6 +265,9 @@ class Consciousness:
 
         # tools she is not given on the step in flight: act first, then talk
         self._held_back: Set[str] = set()
+        self._room_checked: Set[str] = set()
+        self._chatty: Set[str] = set()
+        self._heard_at: Dict[Tuple[str, str], int] = {}
         # the turn whose actions share one queue: what she asks for across the
         # steps of one turn is one plan, until something new reaches her
         self._plan_id = 0
@@ -679,7 +688,8 @@ class Consciousness:
                             continue
                         steered = self._annotate(part)
                         steer_frame = self._frame(steered, steering=True, after_reply=after)
-                        context.append(steer_frame)
+                        # a photo sent mid-turn is seen too; the game is not looked at again
+                        context.append(with_pictures(steer_frame, self.surfaces.attachments(part)))
                         self._note("shown", steered)
                         # a decision taken on news replaces the plan made before it
                         self._plan_id += 1
@@ -791,6 +801,11 @@ class Consciousness:
         # left set it was one push for the whole run: she stood still for an hour
         self._pushed = False
         self._held_back = set()
+        # the reply tools already sent back once for the wrong room, this turn
+        self._room_checked: Set[str] = set()
+        # the chats a second message was already held back from once, this turn
+        self._chatty: Set[str] = set()
+        self._heard_at: Dict[Tuple[str, str], int] = {}
         self._plan_id += 1
 
     def _note(self, what: str, detail: Any) -> None:
@@ -1685,12 +1700,51 @@ class Consciousness:
             return f"ERROR: unknown tool '{call.name}'."
         if call.name in self._held_back:
             return f"FAILED: {call.name} has to wait: do something first, then talk about it."
+        wrong = self._wrong_room(call.name, tool)
+        if wrong:
+            return wrong
 
         if tool.long_running:
             self._backgrounded.add(call.id)
             return self._start_action(tool, call.arguments)
 
         return await registry.dispatch(call)
+
+    @staticmethod
+    def _written_elsewhere(p: Perception) -> bool:
+        """A line written on a platform of its own: discord, telegram, a DM."""
+        return p.kind is PerceptionKind.CHAT and conversation_key(p) != STAGE
+
+    def _wrong_room(self, name: str, tool: Any) -> Optional[str]:
+        """A reply aimed at a room that nothing in this turn came from.
+
+        Measured on a real evening: she answered a joke made on discord by
+        typing in the game, where nobody had read it, and answered a game
+        event on the dashboard. Both rooms are where she happened to be, not
+        where she was spoken to. The first such call is sent back with where
+        the turn did come from; asked again, it goes, because "tell tommy in
+        the game" is a real thing to be asked on discord.
+        """
+        batch = [p for p in self._batch if p.kind not in (PerceptionKind.IDLE, PerceptionKind.SYSTEM)]
+        if not batch or name in self._room_checked:
+            return None
+        if getattr(tool, "room", ""):
+            misplaced = all(self._written_elsewhere(p) for p in batch)
+            room = "the game chat"
+        elif name == "dashboard_reply":
+            misplaced = all(self._written_elsewhere(p) or p.kind is PerceptionKind.GAME
+                            or (p.meta or {}).get("room") for p in batch)
+            room = "the dashboard"
+        else:
+            return None
+        if not misplaced:
+            return None
+        self._room_checked.add(name)
+        came = "; ".join(dict.fromkeys(self._provenance(p) for p in batch))
+        logger.info(f"{name} held once: nothing in this turn came from {room} ({came}).")
+        return (f"FAILED: not sent, nobody wrote to you in {room} this turn. What you are answering "
+                f"came {came}: answer it there ({self._doors()}). Only if you really mean "
+                f"to write in {room} as well, call {name} again.")
 
     def _start_action(self, tool: Tool, args: Dict[str, Any]) -> str:
         """Starts an action that takes time, beside her.
@@ -1951,7 +2005,11 @@ class Consciousness:
 
         key = f"{platform}:{channel}"
         quoted = self._quoted_for(key, reply_to)
+        again = self._said_enough(key, quoted)
+        if again:
+            return again
         sent = {"platform": platform, "channel": str(channel), "text": text}
+        self._heard_at[(key, quoted)] = sum(1 for p in self._batch if conversation_key(p) == key)
         self._sent.append({**sent, "reply_to": quoted} if quoted else sent)
         self._note("sent", self._sent[-1])
         self._answered_in(key)
@@ -1969,8 +2027,30 @@ class Consciousness:
             # this she adds "still waiting?" to lines they have not read yet
             return (f"Sending ({messages} message(s)) — behind {ahead} line(s) of "
                     "yours still being typed in this chat: they have not read "
-                    f"those yet. {GO_ON}")
-        return f"Sending ({messages} message(s)). {GO_ON}"
+                    f"those yet. {SENT_GO_ON}")
+        return f"Sending ({messages} message(s)). {SENT_GO_ON}"
+
+    def _said_enough(self, key: str, quoted: str) -> Optional[str]:
+        """A second message into the same chat, with nothing new from there.
+
+        Measured on discord: two to five messages for every one received,
+        each one answering the result of the one before it rather than
+        anybody in the chat. A person who has answered waits for the other
+        side. So the second message to the same person, when nobody there has
+        written since the first, is sent back once; called again, it goes.
+        Answering somebody else in the same chat is not held.
+        """
+        heard = sum(1 for p in self._batch if conversation_key(p) == key)
+        before = self._heard_at.get((key, quoted))
+        # a message she starts on her own is hers to shape; this is about answers
+        if not heard or before is None or key in self._chatty or heard > before:
+            return None
+        self._chatty.add(key)
+        logger.info(f"A second message to {key} held once: nobody there wrote since her last.")
+        return ("FAILED: not sent. You already wrote here this turn and nobody has "
+                "written back since: they are reading you, not waiting for more. "
+                "Wait for their answer, and end the turn by calling nothing. Only if "
+                "this is something new that cannot wait, call send_message again.")
 
     async def _deliver(self, skill, platform: str, channel: str, text: str,
                        reply_to: Optional[str]) -> None:

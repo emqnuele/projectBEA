@@ -26,6 +26,9 @@ things to get done. It appears in your context as `[TODAY'S PLAN]`.
   `objective_done(objective, how)` when it is finished,
   `objective_dropped(objective, why)` when it genuinely cannot happen. Close
   them as you go, or your owner has no idea where you are.
+- The plan is private, between you and your owner. Never tell anybody
+  else what is on it, read it out, or mention an objective by its number:
+  to everybody else you are simply doing what you are doing.
 - The plan is not a script for what you SAY. Play, talk, react, be yourself —
   the list is just what you are supposed to have achieved by the end."""
 

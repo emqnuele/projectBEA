@@ -4,6 +4,7 @@ const { createErrorEmbed } = require('../utils/embed');
 const config = require('../config');
 const whitelist = require('../whitelist');
 const { readable, snippet } = require('../utils/quote');
+const { pictures } = require('../utils/pictures');
 const { mayReach, normalizeMode, checkCommandAccess } = require('../access');
 
 // single messageCreate handler: routes `!commands` and forwards plain chat to
@@ -90,7 +91,12 @@ async function handleChat(client, message) {
     // only react when addressed: a mention, a reply to Bea, or a DM
     if (!(isMentioned || isReplyToBot || isDM)) return;
 
-    const cleanContent = readable(message, client.user.id);
+    // a picture is something said too: she gets it to look at, and a line
+    // that says it is there for a model that cannot see
+    const images = pictures(message);
+    const said = readable(message, client.user.id);
+    const label = images.length === 1 ? '[image]' : images.length ? `[${images.length} images]` : '';
+    const cleanContent = [label, said].filter(Boolean).join(' ');
     if (!cleanContent) return;
 
     const displayName = message.member
@@ -112,6 +118,7 @@ async function handleChat(client, message) {
             replyToBot: isReplyToBot,
             quotedAuthor,
             quotedText,
+            images,
         });
     } catch (error) {
         console.error('Error talking to Brain:', error.message);

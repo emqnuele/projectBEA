@@ -7,7 +7,7 @@ import shutil
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Iterator, Literal, Optional
+from typing import Any, Iterator, List, Literal, Optional
 
 from fastapi import (
     APIRouter,
@@ -22,6 +22,7 @@ from fastapi import (
 from pydantic import BaseModel, Field, field_validator
 
 from src.core.brain import AIVtuberBrain
+from src.core.skills import pictures
 from src.core.skills.platform import quote_note
 from src.utils.logger import get_logger
 from src.web.deps import current_brain, get_brain
@@ -47,6 +48,11 @@ def _saved(file: UploadFile, folder: str) -> Iterator[Path]:
         path.unlink(missing_ok=True)
 
 
+class DiscordPicture(BaseModel):
+    url: str = Field(..., min_length=1, max_length=2000)
+    name: str = Field(default="", max_length=200)
+
+
 class DiscordChatRequest(BaseModel):
     username: str = Field(..., min_length=1)
     message: str = Field(..., min_length=1, max_length=4000)
@@ -60,6 +66,8 @@ class DiscordChatRequest(BaseModel):
     # what this message is a reply to, when it is one
     quotedAuthor: str = Field(default="", max_length=100)
     quotedText: str = Field(default="", max_length=4000)
+    # pictures attached to the message, as links on discord's own cdn
+    images: List[DiscordPicture] = Field(default_factory=list, max_length=4)
 
     @field_validator("message")
     @classmethod
@@ -175,6 +183,14 @@ async def upload_audio(
 async def discord_chat(request: DiscordChatRequest, brain: AIVtuberBrain = Depends(get_brain)):
     logger.info(f"Discord Chat from {request.username}: {request.message}")
 
+    # fetched here, before the perception exists: the links are signed and
+    # expire, and the mind must never wait on the network mid-turn
+    seen = []
+    if request.images and brain.discord_sees():
+        seen = pictures.attached(
+            pictures.caption_for(request.username, "discord"),
+            list(await asyncio.gather(*(pictures.fetch(i.url) for i in request.images))))
+
     # one mind: deposit a perception and return immediately. Bea answers on her
     # own via the discord tools (reply/send_message), not via a synchronous reply.
     brain.perceive_discord_text(
@@ -183,6 +199,7 @@ async def discord_chat(request: DiscordChatRequest, brain: AIVtuberBrain = Depen
         whitelisted=request.whitelisted, mentions_self=request.mentioned,
         reply_to_self=request.replyToBot,
         quoted=quote_note(request.quotedAuthor, request.quotedText, hers=request.replyToBot),
+        pictures=seen,
     )
     return {"status": "perceived"}
 
