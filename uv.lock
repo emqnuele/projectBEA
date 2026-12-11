@@ -1415,7 +1415,7 @@ wheels = [
 
 [[package]]
 name = "projectbea"
-version = "2.20.0"
+version = "2.20.2"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },

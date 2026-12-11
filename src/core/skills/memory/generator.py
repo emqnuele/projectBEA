@@ -22,7 +22,7 @@ logger = get_logger("bea.skills.memory.generator")
 DEFAULT_PROMPT_PATH = "data/prompts/diary.md"
 
 FALLBACK = ("You are a diary writer. Summarize the following conversation in JSON, "
-            "with `diary_content`, `tags` and `user_id`.")
+            "with `diary_content` and `tags`.")
 
 
 class DiaryGenerator:

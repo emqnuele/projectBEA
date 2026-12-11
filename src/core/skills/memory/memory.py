@@ -5,7 +5,7 @@ import time
 from typing import Dict, List, Optional
 
 from src.core.agent.tools import Tool
-from src.core.memory.rag import SOURCE_PERSON
+from src.core.memory.rag import SOURCE_BEA
 from src.core.memory.transcript import MIN_SPOKEN_LINES, render_stream, spoken_count
 from src.core.persona import persona_of
 from src.core.skills.base import Skill
@@ -25,6 +25,11 @@ RECALL_LIMIT = 3
 # conversation, and what she knows about one person
 RECALL_SCOPES = ("diary", "conversation", "person")
 
+# the header her own diary pages come back under. They are hers, so they are
+# neither something a person told her nor a line she said to someone
+DIARY_HEADER = ("[YOUR DIARY: pages you wrote yourself about past days, in your own words. "
+                "They are your memories of what happened, told your way.]")
+
 
 def _clean_for_query(rendered: str) -> str:
     return _PREFIX_RE.sub("", rendered).strip() or rendered
@@ -33,8 +38,8 @@ def _clean_for_query(rendered: str) -> str:
 class MemorySkill(Skill):
     """Long-term memory as a capability: recall is injected per batch.
 
-    It comes back in two labelled blocks — what people said, and what she said —
-    so her own inventions never re-enter the prompt as facts.
+    It comes back in labelled blocks (what people said, her own diary, and the
+    lines she said) so her own inventions never re-enter the prompt as facts.
     """
 
     name = "memory"
@@ -115,7 +120,7 @@ class MemorySkill(Skill):
         qvec = self.rag.embed_query(query)
         if qvec is None:
             return ""
-        facts, hers = [], []
+        facts, hers, pages = [], [], []
         # one query per scope rather than one unscoped query: a scope is what
         # the vector index is partitioned by, and asking without one sends
         # every recall down the full scan
@@ -125,12 +130,21 @@ class MemorySkill(Skill):
             except Exception as e:
                 logger.error(f"MemorySkill: recall in '{scope}' failed: {e}")
                 continue
+            if scope == "diary":
+                # her own pages, whatever an older store recorded as their
+                # source: they get their own block and nobody's name
+                pages.extend(found + said)
+                continue
             facts.extend(found)
             hers.extend(said)
         facts.sort(key=lambda r: r.similarity, reverse=True)
         hers.sort(key=lambda r: r.similarity, reverse=True)
+        pages.sort(key=lambda r: r.similarity, reverse=True)
 
         parts = []
+        if pages:
+            lines = "\n".join(f"- [{_when(r.created_at)}] {r.text}" for r in pages[:limit])
+            parts.append(f"{DIARY_HEADER}\n{lines}")
         if facts:
             lines = "\n".join(f"- [{_when(r.created_at)}] {r.render()}" for r in facts[:limit])
             parts.append(f"[LONG TERM MEMORY]\n{lines}")
@@ -222,10 +236,12 @@ class MemorySkill(Skill):
         if not content or self.rag is None:
             return False
         tags = diary.get("tags", []) or []
+        # written by her, about her day: no speaker. Filing it under a name
+        # ("owner", or whoever the model guessed) is what made recall read it
+        # back as "owner: Caro diario...", a page someone else had said to her
         self.rag.remember(
             scope="diary", scope_key=session_id, text=content,
-            who=str(diary.get("user_id", "") or ""),
-            source=SOURCE_PERSON,
+            source=SOURCE_BEA,
             tags=",".join(str(t) for t in tags), created_at=time.time(),
         )
         logger.info(f"MemorySkill: saved diary for {session_id}. Tags: {tags}")
