@@ -221,6 +221,15 @@ async def test_in_a_call_both_sentences_of_a_turn_go_to_the_room():
                                    ("neutral", "no davvero, aspetta", "call")]
 
 
+async def test_in_a_call_her_next_step_waits_on_the_line_she_said():
+    """Thinking of the next line while the room still hears this one is how she talked over herself."""
+    c = mind(call=LiveCall())
+    await c._speak("neutral", "aspetta")
+    await settle()
+
+    assert c.expression.paced == c.expression.line_ids
+
+
 async def test_with_no_call_she_still_speaks_out_of_the_speakers():
     c = mind(call=None)
     await c._speak("neutral", "ma che vuoi")

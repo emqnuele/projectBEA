@@ -660,8 +660,8 @@ async def test_a_line_cut_off_does_not_go_on_miming_itself():
 
 
 async def test_the_next_line_takes_the_stage_from_the_one_before():
-    """The call cuts the older line when a new one starts; its visuals must
-    follow, or they clear the new line's caption when their time runs out."""
+    """The older line's visuals must go when the next line starts, or they
+    clear the new line's caption when their time runs out."""
     import asyncio
 
     avatar, caption = FakeAvatar(), FakeCaption()
@@ -681,3 +681,64 @@ async def test_the_next_line_takes_the_stage_from_the_one_before():
     assert e.is_speaking
     await asyncio.sleep(0.3)
     assert avatar.shown[-1][1] != "talking"
+
+
+async def test_the_next_line_waits_for_the_one_the_room_is_still_hearing():
+    """The bot drops the line it is playing when a new one starts: half a sentence, then the next."""
+    import asyncio
+
+    e = expression(OneShotTTS())
+    channel, socket = live_channel()
+    e.set_call(channel)
+
+    await e.speak("neutral", "Prima frase, abbastanza lunga da contare.", route="call", line_id="first")
+    channel.on_message({"type": "playback", "utterance_id": "first", "played_ms": 20, "state": "playing"})
+    sent = len(socket.binary)
+
+    second = asyncio.create_task(
+        e.speak("happy", "Seconda frase, abbastanza lunga da contare.", route="call", line_id="second"))
+    await asyncio.sleep(0.05)
+    assert len(socket.binary) == sent, "the second line went out while the first was still playing"
+
+    channel.on_message({"type": "playback", "utterance_id": "first", "played_ms": 100, "state": "done"})
+    await asyncio.wait_for(second, 1.0)
+    assert {unframe(f)[0]["utterance_id"] for f in socket.binary[sent:]} == {"second"}
+
+
+async def test_a_lost_report_does_not_hold_the_next_line_for_ever(monkeypatch):
+    import asyncio
+
+    from src.core.skills.voice import channel as channel_module
+
+    monkeypatch.setattr(channel_module, "HEARD_SLACK_S", 0.05)
+    e = expression(OneShotTTS())
+    channel, socket = live_channel()
+    e.set_call(channel)
+
+    await e.speak("neutral", "Prima frase, abbastanza lunga da contare.", route="call", line_id="first")
+    # 100 ms of audio and not a word from the bot about it
+    await asyncio.wait_for(
+        e.speak("happy", "Seconda frase, abbastanza lunga da contare.", route="call", line_id="second"),
+        1.0)
+    assert unframe(socket.binary[-1])[0]["utterance_id"] == "second"
+
+
+async def test_her_next_step_waits_until_most_of_the_line_is_heard():
+    import asyncio
+
+    from src.core.expression.voice import CALL_PACE_SHARE
+
+    e = expression(OneShotTTS())
+    channel, _ = live_channel()
+    e.set_call(channel)
+    await e.speak("neutral", "Prima frase, abbastanza lunga da contare.", route="call", line_id="first")
+    channel.on_message({"type": "playback", "utterance_id": "first", "played_ms": 0, "state": "playing"})
+
+    paced = asyncio.create_task(e.until_mostly_heard("first"))
+    await asyncio.sleep(0.02)
+    assert not paced.done()
+
+    sent = channel.utterances["first"].sent_ms
+    channel.on_message({"type": "playback", "utterance_id": "first",
+                        "played_ms": int(sent * CALL_PACE_SHARE), "state": "playing"})
+    await asyncio.wait_for(paced, 0.5)
