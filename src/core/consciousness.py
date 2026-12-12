@@ -1938,6 +1938,7 @@ class Consciousness:
             # she is already saying it: all that is left is the end of the line
             if line.route == "call":
                 await line.close()
+                await self.expression.until_mostly_heard(line_id)
             else:
                 # fire-and-forget so reasoning keeps going
                 self._in_background(self._finish_line(line))
@@ -1945,6 +1946,7 @@ class Consciousness:
             # every sentence of a turn goes to the room, not just the first: the
             # call is a sink she pushes into, not one reply she hands back
             await self.expression.speak(mood, message, route="call", feeling=feeling, line_id=line_id)
+            await self.expression.until_mostly_heard(line_id)
         else:
             # fire-and-forget so reasoning keeps going
             self._in_background(self._speak_local_safe(mood, message, feeling, line_id))

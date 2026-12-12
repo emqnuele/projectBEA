@@ -151,6 +151,8 @@ class FakeExpression:
         # how she felt when each line was decided, for the prosody tests
         self.felt: List[Any] = []
         self.line_ids: List[Optional[str]] = []
+        # call lines her next step waited on
+        self.paced: List[str] = []
         self.is_speaking = False
         self.interrupts = 0
         self.state: Optional[tuple] = None
@@ -208,6 +210,9 @@ class FakeExpression:
         self.felt.append(feeling)
         self.line_ids.append(line_id)
         return None
+
+    async def until_mostly_heard(self, utterance_id):
+        self.paced.append(utterance_id)
 
     async def interrupt(self, ramp_ms: int = 200):
         self.interrupts += 1
