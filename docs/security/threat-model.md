@@ -616,10 +616,10 @@ Required frontend changes:
   whether it can be dropped is **unverified**.
 - `connect-src` for the 3D loaders (`blob:`, `data:`) and the absence of inline
   script in the *built* pages must be verified on a real build.
-- With auth off only, `connect-src` also allows the configured Minecraft `ws://`
-  URL for the console. With auth on the console is not offered: from a remote
-  browser `127.0.0.1` is the viewer's own machine, and the mod is never
-  published.
+- `connect-src` never names the Minecraft mod. The console goes through
+  `WS /minecraft/console`, which is owner-only like every socket without a grant
+  and relays to the configured `server_url` from the server. The mod is never
+  published, and a remote browser never reaches it directly.
 
 ### 6.11 Secrets, files, errors, limits
 

@@ -766,6 +766,14 @@ finished. The same things her own frame carries.
 Puts her hands down: the mod's `stop_moving`. The action it stops reaches her as
 interrupted. `409` when she is not in the game.
 
+#### `WS /minecraft/console`
+
+The dashboard console. The server opens its own socket to the mod at
+`skills.minecraft.server_url` and relays text frames both ways unchanged:
+actions out, game state and answers back. So the console works from any machine
+that can open the dashboard, not only the one beside the game. Owner-only, like
+every socket. Closes with `1011` when the mod cannot be reached.
+
 ---
 
 ### Overview

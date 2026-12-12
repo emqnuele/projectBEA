@@ -134,7 +134,7 @@ def test_every_route_outside_the_allowlist_refuses_an_anonymous_caller(exposed):
     assert len(http) >= 94
     assert {("GET", "/config"), ("POST", "/config"), ("POST", "/update/apply"),
             ("GET", "/memory/people"), ("POST", "/plan/reset")} <= set(http)
-    assert sockets == ["/voice/ws", "/companion/voice"]
+    assert sockets == ["/voice/ws", "/companion/voice", "/minecraft/console"]
 
     client = anonymous()
     for method, path in http:

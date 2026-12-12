@@ -7,7 +7,6 @@ detail of a failure beyond a number to look up in the log.
 
 import uuid
 from typing import Callable, Dict, List, Tuple
-from urllib.parse import urlsplit
 
 from starlette.datastructures import MutableHeaders
 from starlette.responses import JSONResponse
@@ -15,7 +14,6 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from src.core.redact import redact, redact_events, redact_json
 from src.utils.logger import get_logger
-from src.web import deps
 from src.web.security.gate import Gate, current
 
 logger = get_logger("bea.web.security")
@@ -27,48 +25,27 @@ _SCRUBBED: Dict[str, Callable[[str], str]] = {"application/json": redact_json,
 _STREAMED = "text/event-stream"
 
 
-def _console_origin(gate: Gate) -> str:
-    """The minecraft mod's socket, which the dashboard console dials while local."""
-    if gate.policy.exposed:
-        return ""
-    config = getattr(deps.current_brain(), "config", None)
-    skills = getattr(config, "skills", None)
-    url = (skills.get("minecraft", {}) if isinstance(skills, dict) else {}).get("server_url", "")
-    try:
-        parts = urlsplit(str(url))
-        port = parts.port
-    except ValueError:
-        return ""
-    name = parts.hostname or ""
-    if parts.scheme not in ("ws", "wss") or not name.replace(".", "").replace("-", "").replace(":", "").isalnum():
-        return ""
-    shown = f"[{name}]" if ":" in name else name
-    return f"{parts.scheme}://{shown}:{port}" if port else f"{parts.scheme}://{shown}"
-
-
-def content_security_policy(gate: Gate) -> str:
-    connect = " ".join(filter(None, ("'self'", "blob:", "data:", _console_origin(gate))))
-    return "; ".join((
-        "default-src 'self'",
-        "script-src 'self'",
-        # the libraries that style at runtime
-        "style-src 'self' 'unsafe-inline'",
-        "img-src 'self' data: blob:",
-        "font-src 'self'",
-        "media-src 'self' blob:",
-        f"connect-src {connect}",
-        "worker-src 'self' blob:",
-        "object-src 'none'",
-        "base-uri 'none'",
-        "form-action 'self'",
-        # the dashboard frames the stage page
-        "frame-ancestors 'self'",
-    ))
+CONTENT_SECURITY_POLICY = "; ".join((
+    "default-src 'self'",
+    "script-src 'self'",
+    # the libraries that style at runtime
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self'",
+    "media-src 'self' blob:",
+    "connect-src 'self' blob: data:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    # the dashboard frames the stage page
+    "frame-ancestors 'self'",
+))
 
 
 def security_headers(gate: Gate) -> List[Tuple[str, str]]:
     headers = [
-        ("Content-Security-Policy", content_security_policy(gate)),
+        ("Content-Security-Policy", CONTENT_SECURITY_POLICY),
         ("X-Content-Type-Options", "nosniff"),
         ("Referrer-Policy", "no-referrer"),
         ("Permissions-Policy",
