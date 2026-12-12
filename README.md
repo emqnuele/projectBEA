@@ -156,7 +156,7 @@ roster, the person cards and the attention gate all work in-game with no
 Minecraft-specific code.
 
 It runs on **[BeaCraft](https://github.com/emqnuele/beacraft)**
-([download](https://github.com/emqnuele/projectBEA/releases/tag/mc-mod-v3.2.0%2B26.2)),
+([download](https://github.com/emqnuele/beacraft/releases/tag/v3.2.1%2B26.2)),
 a client-side mod for Fabric, NeoForge and Forge that simulates input and sends
 ordinary packets. The server sees a normal player. Nothing is needed server-side.
 
