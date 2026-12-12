@@ -291,6 +291,24 @@ When nobody talks, none of this waits. It covers a pause up to the hangover
 plus the transcription plus her own thinking time. Anyone who starts again
 after that finds her already talking.
 
+#### One line after another
+
+The bot plays one utterance at a time and drops the one it is playing when a
+new one arrives. So a call line waits for the one before it:
+
+- **Her next line queues.** `Expression` holds the first piece of a call line
+  until the line already in the call has been heard to its end
+  (`VoiceChannel.until_heard`), then the floor check above runs.
+- **Her next step waits too.** After a call line, `Consciousness._speak` returns
+  only once 80% of it has been heard (`CALL_PACE_SHARE`). The last fifth covers
+  the time she takes to think of what comes next, so the next line is ready as
+  this one ends instead of cutting into it.
+
+Both waits follow the bot's playback reports. When the reports stop, a wait
+gives up `HEARD_SLACK_S` after the line should have finished playing from the
+last report, so a lost message cannot silence her. A barge-in stops the line
+and ends both waits at once.
+
 #### Early transcription, in pieces
 
 The hangover is the only way to tell a breath from the end of a turn, and the

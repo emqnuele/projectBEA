@@ -267,7 +267,7 @@ async def test_a_backend_that_cannot_keep_time_still_gets_the_face_early():
 
 
 async def test_an_older_line_ending_does_not_still_the_line_the_room_now_hears():
-    """A line started while the last one is still mimed: the old one's end must not rest her face."""
+    """A line queued behind one whose reports stopped: the old one's end must not rest her face."""
     e, channel, avatar, log = setup()
     await speak_with_reports(e, channel)
 
@@ -286,7 +286,7 @@ async def test_an_older_line_ending_does_not_still_the_line_the_room_now_hears()
         await original(pcm, **kwargs)
         uid = kwargs["utterance_id"]
         if channel.utterances[first].state != "stopped":
-            # what the bot does: the new line cuts the old one and is heard from its first frame
+            # what the bot does when it gets a new line: it drops the old one and plays this one
             channel.on_message({"type": "playback", "utterance_id": first, "played_ms": 300, "state": "stopped"})
             channel.on_message({"type": "playback", "utterance_id": uid, "played_ms": 0, "state": "playing"})
 
@@ -296,10 +296,9 @@ async def test_an_older_line_ending_does_not_still_the_line_the_room_now_hears()
     line.start()
     line.say(LINE)
     closing = asyncio.create_task(line.close())
-    # the first line's visuals end 1.2 s after it closed, while this one is still being made
+    # it waits behind the first line, whose last report was lost, past the time that line takes
     await asyncio.sleep(1.3)
     assert not closing.done()
-    assert avatar.states[-1] == "talking"
     await closing
     assert avatar.states[-1] == "talking"
 

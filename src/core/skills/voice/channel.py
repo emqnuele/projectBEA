@@ -42,6 +42,12 @@ TALKING_MAX_S = 35.0
 # how long a turn can be on its way to the transcriber before it is given up on
 TRANSCRIPT_MAX_S = 15.0
 
+# how late a playback report may be, past the time the line takes to play, before it is lost
+HEARD_SLACK_S = 1.0
+
+# one player frame: the bot reports what it has pushed, never an exact finish
+FRAME_MS = 60
+
 
 class VoiceChannel:
     """The bot's audio socket, plus what is playing on it right now.
@@ -72,6 +78,7 @@ class VoiceChannel:
         # somebody started, sent a turn, or stopped: (user_id, state)
         self.on_hearing: Optional[Callable[[str, str], None]] = None
         self._hearing_changed = asyncio.Event()
+        self._progress = asyncio.Event()
 
     # --- the socket ---------------------------------------------------------
 
@@ -161,6 +168,7 @@ class VoiceChannel:
             # to words the room never got
             logger.debug(f"no playback report for {utterance.id}; not assuming it played")
             utterance.state = "stopped"
+            self._progress.set()
             # the bot not answering does not mean it still holds the floor: left
             # set, `current` outlived the utterance and every later turn read her
             # as still speaking — against a call nobody was hearing
@@ -168,6 +176,32 @@ class VoiceChannel:
             if self.current is utterance:
                 self.current = None
         return utterance
+
+    async def until_heard(self, utterance_id: str, share: float = 1.0) -> bool:
+        """Waits until the room has heard `share` of an utterance, or it ended.
+
+        The bot cuts the line on the wire when another one starts, so the next
+        line waits on this. False when the reports stopped coming.
+        """
+        utterance = self.utterances.get(utterance_id)
+        if utterance is None:
+            return True
+        while not utterance.done.is_set():
+            left_ms = share * utterance.sent_ms - utterance.played_ms
+            if left_ms <= FRAME_MS:
+                return True
+            # it plays in real time from the last report: past that only a lost report keeps it here
+            since = utterance.heard_at or utterance.at
+            remaining = since + left_ms / 1000.0 + HEARD_SLACK_S - time.monotonic()
+            if remaining <= 0:
+                logger.debug(f"no playback report for {utterance.id}; not waiting for it any longer")
+                return False
+            self._progress.clear()
+            try:
+                await aio.wait_for(self._progress.wait(), min(remaining, 0.25))
+            except TimeoutError:
+                pass
+        return True
 
     async def duck(self, gain: float, ramp_ms: int = 250) -> bool:
         """Turns her down without stopping her — the soft half of a barge-in."""
@@ -290,6 +324,7 @@ class VoiceChannel:
             except Exception as e:
                 logger.debug(f"first-sound listener failed: {e}")
         utterance.played_ms = max(utterance.played_ms, int(message.get("played_ms") or 0))
+        utterance.heard_at = time.monotonic()
         resumed = int(message.get("resumed") or 0)
         if resumed > utterance.resumed:
             utterance.resumed = resumed
@@ -300,6 +335,7 @@ class VoiceChannel:
             utterance.done.set()
             if self.current is utterance:
                 self.current = None
+        self._progress.set()
         if self.on_progress is not None:
             try:
                 self.on_progress(utterance.id, utterance.played_ms, state)
@@ -332,6 +368,7 @@ class VoiceChannel:
         self.current.state = "stopped"
         self.current.done.set()
         self.current = None
+        self._progress.set()
 
     async def _send_json(self, message: Dict[str, Any]) -> bool:
         return await self._send(json.dumps(message, separators=(",", ":")))

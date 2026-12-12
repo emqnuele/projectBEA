@@ -56,6 +56,8 @@ class Utterance:
     # monotonic: this is only ever used to ask "how long ago", and a wall clock
     # that steps backwards would answer that with a negative number
     at: float = field(default_factory=time.monotonic)
+    # when the bot last said how far it got: the clock a lost report is timed out by
+    heard_at: float = 0.0
 
     @property
     def complete(self) -> bool:

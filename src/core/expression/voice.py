@@ -39,6 +39,8 @@ CALL_VISUALS_KEPT = 4
 # without one. the real bot's first report lands 17-19 ms after a short line closes
 # (tests/test_voice_call_e2e.py), because the whole line was pushed before it came back
 REPORT_WAIT_S = 0.25
+# the last fifth of a line covers the time she takes to think of the next one
+CALL_PACE_SHARE = 0.8
 # longer than any held button
 LISTENING_HOLD_S = 60.0
 
@@ -337,6 +339,23 @@ class Expression:
             return True
         return await call.until_quiet(FLOOR_HOLD_MAX_S)
 
+    async def wait_my_turn(self, utterance_id: str) -> None:
+        """Waits for the line already in the call to finish before this one starts."""
+        call = self.call
+        if call is None or not hasattr(call, "until_heard"):
+            return
+        before = getattr(call, "current", None)
+        if before is None or before.id == utterance_id:
+            return
+        await call.until_heard(before.id)
+
+    async def until_mostly_heard(self, utterance_id: str) -> None:
+        """Holds her next step until most of this call line has been heard."""
+        call = self.call
+        if call is None or not hasattr(call, "until_heard"):
+            return
+        await call.until_heard(utterance_id, CALL_PACE_SHARE)
+
     async def speak(self, mood: str, message: str, *, route: str = "local", feeling=None,
                     line_id: Optional[str] = None):
         """Renders a spoken turn. Returns the Utterance when route='call'."""
@@ -529,6 +548,8 @@ class Expression:
             return
         state = line.state
         if state["seq"] == 0:
+            # the bot drops the line it is playing when a new one starts: this one queues behind it
+            await self.wait_my_turn(state["id"])
             # the first sound of the line: somebody who has started talking
             # again gets to finish, or she answers half of what they meant
             await self.wait_for_floor()
@@ -639,7 +660,7 @@ class Expression:
             if line.abandoned or line.cancelled or self.call is None:
                 return self.call.utterances.get(state["id"]) if self.call else None
             await self.call.end(state["id"])
-            # the call cuts an older line when this one starts, so its visuals go too
+            # an older line still on the wire is dropped when this one starts, so its visuals go too
             self._stop_visuals(keep=state["id"])
             task = asyncio.create_task(self._visual_only(
                 line.mood, line.caption or line.spoken,
