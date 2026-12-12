@@ -460,16 +460,10 @@ def test_hsts_is_sent_for_an_https_public_url(brain, tmp_path):
     assert "strict-transport-security" not in local(tmp_path).get("/health").headers
 
 
-def test_the_minecraft_console_may_dial_the_mod_only_while_local(brain, config, tmp_path):
-    assert "ws://127.0.0.1:8080" in local(tmp_path).get("/health").headers[
-        "content-security-policy"]
+def test_the_page_never_dials_the_mod_itself(brain, config, tmp_path):
+    """The console goes through the server, so no policy names the mod's address."""
+    assert "ws://" not in local(tmp_path).get("/health").headers["content-security-policy"]
     assert "ws://" not in owner(tmp_path).get("/health").headers["content-security-policy"]
-
-
-def test_a_mod_address_cannot_write_into_the_policy(brain, config, tmp_path):
-    config.skills["minecraft"]["server_url"] = "ws://x; script-src *"
-    policy = local(tmp_path).get("/health").headers["content-security-policy"]
-    assert "script-src *" not in policy
 
 
 @pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])

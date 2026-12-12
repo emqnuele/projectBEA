@@ -3,6 +3,7 @@ import {
     ArrowDown, ArrowUp, Box, Eye, Hammer, Heart, MapPin, MessageSquare, Swords,
     Trash2, Utensils, X,
 } from 'lucide-react';
+import { openSocket } from '../../api';
 import { cn } from '../../lib/cn';
 import { MotionGlass } from '../glass/Glass';
 import { Button, IconButton } from '../ui/controls';
@@ -48,7 +49,8 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
         if (socketRef.current) return;
         setStatus('connecting');
         try {
-            const socket = new WebSocket(serverUrl);
+            // relayed by the server: the page may be on another machine than the game
+            const socket = openSocket('/minecraft/console');
             socketRef.current = socket;
 
             socket.onopen = () => { setStatus('connected'); log('system', 'connected to the mod'); };
@@ -81,7 +83,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
         } catch {
             setStatus('error');
         }
-    }, [serverUrl, log]);
+    }, [log]);
 
     useEffect(() => { connectRef.current = connect; }, [connect]);
 

@@ -65,8 +65,6 @@ applies only to an exposed server:
   being shown, because the dashboard may be on stream.
 - Installing an update or settling a prompt asks for the password, and is not
   offered at all unless the machine allows remote updates.
-- The Minecraft console is hidden. It dials the mod from the browser, which only
-  works beside her, and the content security policy blocks it elsewhere.
 
 Secret fields are write-only (`StoredSecret`): an untouched box leaves the
 stored key alone, typing replaces it, and forgetting one takes its own button.
@@ -198,7 +196,9 @@ Nobody should need to have read the docs to use the dashboard.
   (Minecraft: the newest mod on Modrinth, and where to turn it on), and ends
   with links to the previous and next section.
 - **Nothing lives in one place only.** The Minecraft console opens from the
-  Abilities card, from Settings › Minecraft and from the search; "Get the mod"
+  Abilities card, from Settings › Minecraft and from the search, on any
+  dashboard: it talks to the mod through `WS /minecraft/console`, never from the
+  browser itself; "Get the mod"
   is on the Abilities card, in the Minecraft section and in the search. A
   sentence that names another screen links to it.
 
