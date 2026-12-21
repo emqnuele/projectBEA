@@ -53,9 +53,21 @@ retrieved facts, she builds on them as if they were true, and the fiction
 compounds into incoherence. `memories.source` is `'person'` or `'bea'`, and
 `rag.recall_split()` returns two lists.
 
-**There is no recall tool.** Memory is injected on every turn, so asking for it
-would only cost a second embedding and a slow round-trip for something already
-in front of her.
+What reaches her is kept small: at most two diary pages, cut on a sentence at
+420 characters, and nothing about a person whose card is already in front of her
+or who was not named. A batch of a few words ("and then?") is searched together
+with the lines just before it.
+
+### Looking for something on purpose
+
+Recall is injected on every turn, so she rarely has to ask. `search_memory(query)`
+is for when it did not bring what she needs: it looks for the words in everything
+ever said to her or by her, then in her notes.
+
+Lines from a private conversation stay private. A room only one person ever
+wrote in is searched only when that person is asking, and what the owner typed
+in the dashboard only when the owner is asking alone, in the dashboard or a
+direct message.
 
 ### How a result is ranked
 

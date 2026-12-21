@@ -661,6 +661,24 @@ POST /skills/discord/toggle?enable=true
 
 ---
 
+### Persona
+
+Who she is. Neither of the calls that ask a model writes anything: what they
+return is saved with `PUT /persona`.
+
+| Method and path | What it does |
+|---|---|
+| `GET /persona` | her name, soul and the other persona fields |
+| `PUT /persona` | saves them, keeping the previous soul as `.bak` |
+| `GET /onboarding` | whether she still needs a character, and the questions |
+| `POST /onboarding/draft` | writes a soul from the answers. Only the name is required. `problem` is empty, or says why the model could not write it, and the soul is then only the answers in order |
+| `POST /persona/refine` | `{"soul", "instruction", "name"}` → `{"soul"}`, the same character with one thing changed. `502` when the model fails; nothing changes |
+| `POST /onboarding/skip` | stops asking |
+
+Both use the **mind**'s model: the character is the one text every answer depends on.
+
+---
+
 ### Presets
 
 What she is used for. A preset sets the skill switches once and is not remembered:
