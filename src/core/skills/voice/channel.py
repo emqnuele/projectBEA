@@ -21,10 +21,11 @@ import asyncio
 import json
 import time
 from collections import OrderedDict
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Collection, Dict, List, Optional
 
 from src.core.expression.pcm import duration_ms
 from src.core.expression.wire import RECENT_SECONDS, Utterance, frame, unframe
+from src.core.floor.manners import MANNERS, NATURAL, Manners, is_crowd
 from src.utils import aio
 from src.utils.logger import get_logger
 
@@ -44,6 +45,9 @@ TRANSCRIPT_MAX_S = 15.0
 
 # how late a playback report may be, past the time the line takes to play, before it is lost
 HEARD_SLACK_S = 1.0
+
+# how long a floor she has taken stays hers while the line is being made
+CLAIM_S = 8.0
 
 # one player frame: the bot reports what it has pushed, never an exact finish
 FRAME_MS = 60
@@ -77,6 +81,14 @@ class VoiceChannel:
         self.awaiting: Dict[str, List[float]] = {}
         # somebody started, sent a turn, or stopped: (user_id, state)
         self.on_hearing: Optional[Callable[[str, str], None]] = None
+        # who is in the call with her, by discord id
+        self.people: Dict[str, str] = {}
+        # how she takes her turn, read live: the owner may change it mid-call
+        self.manners: Callable[[], Manners] = lambda: MANNERS[NATURAL]
+        # until when the next line may start over people who are talking
+        self._claimed_until = 0.0
+        # whose monologue she was just offered to cut into
+        self._offered: Optional[str] = None
         self._hearing_changed = asyncio.Event()
         self._progress = asyncio.Event()
 
@@ -115,6 +127,7 @@ class VoiceChannel:
         self._ws = None
         self.channel_id = None
         self.listeners = 0
+        self.people = {}
         self._forget_hearing()
         self._abandon_current("the bot went away")
         self._announce_call()
@@ -130,16 +143,17 @@ class VoiceChannel:
             return False
         utterance = self.utterances.get(utterance_id)
         if utterance is None:
-            utterance = self._track(Utterance(id=utterance_id, text=text))
+            utterance = self._track(Utterance(id=utterance_id, text=text, over=self.claimed))
+            self._claimed_until = 0.0
             self.current = utterance
         # a line arrives in pieces and the first of them is not all of it
         if text and len(text) > len(utterance.text):
             utterance.text = text
         utterance.sent_ms += duration_ms(pcm)
-        return await self._send(frame(
-            {"type": "play", "utterance_id": utterance_id, "seq": seq, "last": last},
-            pcm,
-        ))
+        header = {"type": "play", "utterance_id": utterance_id, "seq": seq, "last": last}
+        if utterance.over:
+            header["over"] = True
+        return await self._send(frame(header, pcm))
 
     async def end(self, utterance_id: str) -> bool:
         """Closes an utterance: the last sentence has been sent, nothing follows."""
@@ -224,16 +238,19 @@ class VoiceChannel:
         if kind == "joined":
             self.channel_id = str(message.get("channel_id") or "") or None
             self.listeners = int(message.get("listeners") or 0)
+            self._meet(message)
             logger.info(f"bot joined voice channel {self.channel_id} ({self.listeners} listener(s))")
             self._announce_call()
         elif kind == "left":
             self.channel_id = None
             self.listeners = 0
+            self.people = {}
             self._forget_hearing()
             self._abandon_current("she left the call")
             self._announce_call()
         elif kind == "members":
             self.listeners = int(message.get("listeners") or 0)
+            self._meet(message)
             self._announce_call()
         elif kind == "playback":
             self._on_playback(message)
@@ -242,18 +259,75 @@ class VoiceChannel:
 
     # --- somebody talking -----------------------------------------------------
 
-    def busy(self) -> bool:
+    def _meet(self, message: Dict[str, Any]) -> None:
+        people = message.get("people")
+        if isinstance(people, list):
+            self.people = {str(p.get("id")): str(p.get("name") or "")
+                           for p in people if isinstance(p, dict) and p.get("id")}
+
+    @property
+    def crowded(self) -> bool:
+        return is_crowd(self.listeners)
+
+    def talking_for(self, user_id: Optional[str]) -> float:
+        """How long this person has been talking without stopping, in seconds."""
+        since = self.talking.get(str(user_id))
+        return 0.0 if since is None else time.monotonic() - since
+
+    def offer(self, user_id: Optional[str]) -> None:
+        """While this person goes on talking, a line of hers may start over them."""
+        self._offered = str(user_id)
+
+    def quiet_for(self) -> Optional[float]:
+        """Seconds since she last opened her mouth in here, None if she never has."""
+        last = next(reversed(self.utterances.values()), None)
+        return None if last is None else time.monotonic() - last.at
+
+    @property
+    def claimed(self) -> bool:
+        return time.monotonic() < self._claimed_until
+
+    async def take_floor(self, timeout: float) -> bool:
+        """Waits for her turn to talk. False when she starts over somebody.
+
+        Among a few people that is waiting for quiet. In a crowd it is waiting
+        for a gap, briefly, and then talking the way everybody else there does.
+        A floor once taken stays taken while the line is made, so the wait
+        before the first sound does not start again from nothing.
+        """
+        if self.claimed:
+            return False
+        if self._offered in self.talking:
+            self._claimed_until = time.monotonic() + CLAIM_S
+            return False
+        if not self.crowded:
+            return await self.until_quiet(timeout)
+        if await self.until_quiet(min(timeout, self.manners().patience_s)):
+            return True
+        self._claimed_until = time.monotonic() + CLAIM_S
+        return False
+
+    def busy(self, users: Optional[Collection[str]] = None) -> bool:
         """Whether somebody is talking, or a turn of theirs is still being transcribed.
+
+        `users` narrows it to some of the people in the call.
 
         A turn only reaches the mind once it is over and transcribed, seconds
         after the person started it. This is the part of it she can know sooner:
         the rest of a sentence is on its way.
         """
         now = time.monotonic()
-        if any(now - since <= TALKING_MAX_S for since in self.talking.values()):
+        if any(now - since <= TALKING_MAX_S for user, since in self.talking.items()
+               if users is None or user in users):
             return True
+        return self.transcribing(users)
+
+    def transcribing(self, users: Optional[Collection[str]] = None) -> bool:
+        """Whether something already said is on its way to being words."""
+        now = time.monotonic()
         return any(now - sent <= TRANSCRIPT_MAX_S
-                   for turns in self.awaiting.values() for sent in turns)
+                   for user, turns in self.awaiting.items() if users is None or user in users
+                   for sent in turns)
 
     def transcribed(self, user_id: Optional[str]) -> None:
         """A turn of theirs is transcribed, whatever came of it."""
@@ -292,6 +366,8 @@ class VoiceChannel:
             self.awaiting.setdefault(user, []).append(now)
         elif state == "end":
             self.talking.pop(user, None)
+            if self._offered == user:
+                self._offered = None
         else:
             return
         self._hearing_changed.set()
@@ -304,6 +380,8 @@ class VoiceChannel:
     def _forget_hearing(self) -> None:
         self.talking.clear()
         self.awaiting.clear()
+        self._offered = None
+        self._claimed_until = 0.0
         self._hearing_changed.set()
 
     def _announce_call(self) -> None:

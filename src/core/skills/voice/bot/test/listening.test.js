@@ -803,12 +803,12 @@ function sweepAsked(isSpeaking, heardMs, playedAt, playbackDuration) {
 
 test('the sweep tells each turn whether she is speaking', () => {
     const asked = sweepAsked(true, 0, Date.now(), 20);
-    assert.deepEqual(asked, [{ beaSpeaking: true }]);
+    assert.deepEqual(asked, [{ beaSpeaking: true, patience: 1 }]);
 });
 
 test('the sweep does not call a starved line speaking', () => {
     // the player still says it is Playing, but nothing has reached the room
     // for longer than a packet: someone talking now is not talking over her
     const asked = sweepAsked(true, 20, Date.now() - 1000, 20);
-    assert.deepEqual(asked, [{ beaSpeaking: false }]);
+    assert.deepEqual(asked, [{ beaSpeaking: false, patience: 1 }]);
 });

@@ -200,7 +200,7 @@ class FakeExpression:
         return "call" if self.call_is_live else "local"
 
     async def wait_for_floor(self) -> bool:
-        wait = getattr(self.call, "until_quiet", None)
+        wait = getattr(self.call, "take_floor", None) or getattr(self.call, "until_quiet", None)
         if not self.call_is_live or wait is None:
             return True
         return await wait(30.0)

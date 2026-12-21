@@ -14,6 +14,7 @@ from src.core.events import EventCategory
 from src.core.expression import outlets, tags
 from src.core.expression.chunking import spoken_prefix
 from src.core.expression.live import LiveLine
+from src.core.floor.manners import CROWD_RESTARTS
 from src.core.language import directive, speaks_first
 from src.core.memory.store import DASHBOARD_SURFACE
 from src.core.mind.correlation import CorrelationRegistry
@@ -308,6 +309,8 @@ class Consciousness:
         # are left hanging: they are reminded to her, and the turn does not end
         # quietly over them
         self._waiting: Dict[str, Tuple[str, int]] = {}
+        # how many times in a row this turn was started over for the call
+        self._restarts = 0
         self._reminded: set = set()
         # a line of hers started streaming during this step: the step is no
         # longer only thinking, and is never cut short
@@ -530,6 +533,7 @@ class Consciousness:
                 # whole correlation timeout. One started over is still owed its
                 # answer: the same callers come back with the same batch.
                 if not started_over:
+                    self._restarts = 0
                     self.correlations.release()
                 await self._drop_unspoken()
 
@@ -595,13 +599,60 @@ class Consciousness:
         """
         if state == "start" and self.warm_ears is not None:
             threading.Thread(target=self.warm_ears, daemon=True, name="stt-warm").start()
-        if state != "sent" or not self._can_start_over():
+        if not self._worth_starting_over(user_id, state) or not self._can_start_over():
             return
         logger.info("They kept talking before she said anything: "
                     "starting the turn over with the rest of it.")
         self._start_over = True
+        self._restarts += 1
         if self._turn_task is not None:
             self._turn_task.cancel()
+
+    def _worth_starting_over(self, user_id: str, state: str) -> bool:
+        """Whether this is the rest of what the turn is about.
+
+        In a crowd a stranger to the turn is not the rest of anything, and
+        starting over for every voice is how she never gets to open her mouth.
+        """
+        voices = [p for p in self._batch if p.kind == PerceptionKind.VOICE]
+        whole = [p for p in voices if not p.is_partial]
+        if voices and not whole:
+            # she was deciding whether to cut in, and they have finished
+            return state == "end" and any(
+                str((p.meta or {}).get("user_id")) == user_id for p in voices)
+        if state != "sent":
+            return False
+        if not self._call_is_crowded:
+            return True
+        return self._restarts < CROWD_RESTARTS and any(
+            str((p.meta or {}).get("user_id")) == user_id for p in whole)
+
+    @property
+    def _call_is_crowded(self) -> bool:
+        channel = getattr(self.surfaces.get("voice:discord"), "channel", None)
+        return bool(getattr(channel, "crowded", False))
+
+    def _cuts_in_on_her(self, p: Perception, among: List[Perception]) -> bool:
+        """Whether a line from the call is one to drop everything for."""
+        if p.kind is not PerceptionKind.VOICE or p.is_partial:
+            return False
+        if not self._call_is_crowded or p.surface != "voice:discord":
+            return True
+        if self.attention and self.attention.addressed(p):
+            return True
+        return p.author is not None and any(
+            q.author is not None and q.author.identity == p.author.identity
+            for q in among if q is not p and q.kind is PerceptionKind.VOICE)
+
+    def _barged_in(self, batch: List[Perception]) -> bool:
+        """Whether what was heard stops the line she is in the middle of."""
+        if not self.expression.is_speaking:
+            return False
+        current = getattr(getattr(self.expression, "call", None), "current", None)
+        if getattr(current, "over", False):
+            return any(p.kind == PerceptionKind.VOICE and p.surface != "voice:discord"
+                       for p in batch)
+        return any(self._cuts_in_on_her(p, []) for p in batch)
 
     def _can_start_over(self) -> bool:
         """Whether calling this turn off costs nothing but the thinking.
@@ -641,7 +692,7 @@ class Consciousness:
         # frame is the one thing that needs the answer: the context is built
         # while she fades rather than after
         barge: Optional[asyncio.Task] = None
-        if self.expression.is_speaking and any(p.kind == PerceptionKind.VOICE for p in batch):
+        if self._barged_in(batch):
             barge = asyncio.create_task(self.expression.interrupt())
 
         # the stopwatch of the turn somebody in the call is waiting on, if this is it
@@ -895,7 +946,7 @@ class Consciousness:
     async def _think_unless_spoken_to(self, context: List[Dict[str, Any]]
                                       ) -> Optional[AssistantMessage]:
         """The model step, or None when the call spoke first and nothing is lost."""
-        heard = self.bus.arrival(lambda p: p.kind is PerceptionKind.VOICE)
+        heard = self.bus.arrival(lambda p: self._cuts_in_on_her(p, self._batch))
         think = asyncio.ensure_future(self._think(context))
         try:
             while True:
@@ -920,7 +971,7 @@ class Consciousness:
     def _wait_for(self, annotated: List[Tuple[Perception, float]], step: int) -> None:
         """Notes everyone who spoke to her directly in what she was just shown."""
         for p, priority in annotated:
-            if priority < 1.0 or p.author is None or not p.is_memorable:
+            if priority < 1.0 or p.author is None or not p.is_memorable or p.is_partial:
                 continue
             key = self._room(p)
             if key not in self._waiting:
@@ -1202,7 +1253,7 @@ class Consciousness:
     @staticmethod
     def _needs_answer(batch: List[Perception]) -> bool:
         """Could someone be waiting on words, as opposed to texture or time."""
-        return any(p.is_memorable for p in batch)
+        return any(p.is_memorable and not p.is_partial for p in batch)
 
     def _silence_reason(self) -> str:
         """What went wrong with the turn, in the words the log should carry."""
