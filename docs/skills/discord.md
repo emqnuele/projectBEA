@@ -343,6 +343,38 @@ on local whisper, where one transcription runs at a time
 the answer. When a turn ends does not depend on this, and the last piece of a
 turn is only what came after its last breath.
 
+#### In a crowd
+
+With one person, waiting for silence is manners. With eight, silence never
+comes. From `CROWD` (3) people in the call, `src/core/floor/manners.py` decides
+how long she holds back, by `talk_over`:
+
+| `talk_over` | A line that is ready waits | Lets who she is answering finish | May cut into a long speech |
+|---|---|---|---|
+| `polite` | 3.0 s | 3.0 s | never |
+| `natural` | 0.8 s | 1.5 s | after 12 s |
+| `bold` | 0.2 s | 0.8 s | after 6 s |
+
+- **A new voice does not restart her.** In a crowd her turn starts over at most
+  `CROWD_RESTARTS` (1) time, and only for words that change what she is
+  answering.
+- **She can cut in.** The pieces of [early
+  transcription](#early-transcription-in-pieces) let her read what somebody is
+  saying before they finish. Past the limit above she is offered it as a
+  partial perception (`meta.partial`), and may speak or let it go. She is asked
+  at most once every `CUT_IN_GAP_S` (45 s).
+- **Her line says it goes over somebody.** `play` carries `"over": true`, and
+  the bot neither ducks for the voice she is knowingly talking over nor stops at
+  the usual threshold: it doubles, as it does in any crowd.
+- **`[THE CALL]`** in her live state names who is there and who is talking.
+
+Whisper writes a few phrases when it hears noise: subtitle credits, a lone
+"thank you". `src/core/skills/voice/phantom.py` drops them before they count as
+somebody speaking. A bare thank-you is kept when it can be an answer to her.
+
+`tools/call_bench/crowd.py` simulates a room and measures how often she speaks
+and how long people wait for her.
+
 **Barge-in, in two stages.** After `duck_threshold_ms` of overlapping speech
 she ducks to 0.25 gain; after `interrupt_threshold_ms` she fades out over
 200 ms (plus the fade lag) and the bot calls `POST /interrupt`.
@@ -412,6 +444,7 @@ change to the updater.
   "api_port": 3030,
   "brain_api_url": "http://127.0.0.1:8000",
   "admin_id": "",
+  "talk_over": "natural",
   "duck_threshold_ms": 400,
   "interrupt_threshold_ms": 4000
 }
@@ -421,6 +454,7 @@ change to the updater.
 |---|---|---|
 | `admin_id` | `""` | Discord user id of the owner (else `DISCORD_ADMIN_ID`) |
 | `access_mode` | `strict` | `strict`, `boost` or `open`; see the whitelist above. Settings offers `boost` as its default, which applies once saved. Needs a restart |
+| `talk_over` | `natural` | How she takes her turn in a crowded call: `polite`, `natural` or `bold`. See [in a crowd](#in-a-crowd) |
 | `api_port` | `3030` | Port of the bot's API |
 | `brain_api_url` | `http://127.0.0.1:8000` | Where the bot calls back into the engine. An untouched value follows `--host`/`--port` (with `0.0.0.0` dialled back as `127.0.0.1`); a customized one wins, and a mismatch with the running engine is logged at startup |
 | `duck_threshold_ms` | `400` | Overlapping voiced speech before ducking to 0.25 gain |

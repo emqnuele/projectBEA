@@ -709,22 +709,35 @@ POST /skills/discord/toggle?enable=true
 
 ### Persona & onboarding
 
+Who she is. The two calls that ask a model write nothing: what they return is
+saved with `PUT /persona`. Both use the **mind**'s model, since the character is
+the one text every answer depends on.
+
 #### `GET /persona`
-`{ name, pronouns, role, trigger_words, soul, customised, … }`: who she is, the
-text of her soul file, and whether that text differs from the shipped one.
+`{ name, pronouns, role, owner, trigger_words, soul, customised, … }`: who she
+is, the text of her soul file, and whether that text differs from the shipped
+one.
 
 #### `PUT /persona`
-Writes any of `name`, `pronouns`, `role`, `soul` and `trigger_words`, then
-reloads. `422` for an unknown field, an empty name or an over-long `role`, `413`
-for an over-long soul. The whole payload is validated before anything is written.
+Writes any of `name`, `pronouns`, `role`, `owner`, `soul` and `trigger_words`,
+then reloads. The previous soul is kept as `.bak`. `422` for an unknown field,
+an empty name, or a `role` or `owner` that is too long (600 and 60 characters);
+`413` for an over-long soul. The whole payload is validated before anything is
+written.
 
 #### `GET /onboarding`
 `{ questions, needed }`: the onboarding questions, and whether the dashboard
 should still ask them.
 
 #### `POST /onboarding/draft`
-Body: the answers, keyed by question. Returns `{ name, soul }` drafted by the
-background model and writes nothing. `422` without a name.
+Body: the answers, keyed by question; only `name` is required (`422` without
+it). Returns `{ name, soul, problem }`. `problem` is empty, or says why the
+model could not write the persona, and `soul` is then only the answers in order.
+
+#### `POST /persona/refine`
+Body: `{ "soul", "instruction", "name" }`. Returns `{ soul }`, the same character
+with what was asked changed. `502` when the model fails or answers with something
+unusable.
 
 #### `POST /onboarding/skip`
 Marks onboarding as done.

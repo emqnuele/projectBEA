@@ -10,6 +10,7 @@ The product is still called Bea: `uv run bea`, `bea.db`, the loggers. That is
 the software's name. This is hers.
 """
 
+import os
 import re
 from dataclasses import dataclass
 from typing import Any, Dict, List
@@ -30,7 +31,7 @@ DEFAULT_PRONOUNS = "she/her"
 # This travels with the code: a release that changes the soul changes the hash
 # in the same commit. `test_the_shipped_soul_hash_matches_the_file_we_ship`
 # fails the build if it does not.
-SHIPPED_SOUL_SHA256 = "f1828541b0cfc3e0b699ed429397bc61db1ec6d66e3a6115238beffdd24be45e"
+SHIPPED_SOUL_SHA256 = "4e4aafd0a395f394a3cdf7e73026f37f9a74931bf0b664e6cfe411fc23073556"
 
 # what a prompt file may write. Anything else is left alone: these files are
 # hand-edited, and a typo must not eat the line it is on
@@ -47,6 +48,8 @@ class Persona:
     configured_triggers: tuple = ()
     # what she is there to do, in the owner's words; who she is lives in the soul
     role: str = ""
+    # what she calls the person who runs her; empty until they say
+    owner: str = ""
 
     # --- pronouns -----------------------------------------------------------
 
@@ -119,6 +122,7 @@ class Persona:
             "name": self.name,
             "pronouns": self.pronouns,
             "role": self.role,
+            "owner": self.owner,
             "trigger_words": self.trigger_words,
             "derived_triggers": not self.configured_triggers,
         }
@@ -134,7 +138,51 @@ def persona_of(config) -> Persona:
     triggers = tuple(attention.get("trigger_words") or ())
 
     return Persona(name=name, pronouns=pronouns, configured_triggers=triggers,
-                   role=str(block.get("role") or "").strip())
+                   role=str(block.get("role") or "").strip(),
+                   owner=str(block.get("owner") or "").strip())
+
+
+def owner_identities(config) -> List[str]:
+    """The accounts that are the person who runs her, as platform:native_id."""
+    skills = getattr(config, "skills", None) or {}
+    discord = str((skills.get("discord") or {}).get("admin_id") or os.getenv("DISCORD_ADMIN_ID", ""))
+    telegram = str((skills.get("telegram") or {}).get("owner_id") or "")
+    return [f"{platform}:{account.strip()}" for platform, account in
+            (("discord", discord), ("telegram", telegram)) if account.strip()]
+
+
+# the heading a soul may use to say what must never slip, in its own words
+_ANCHOR = re.compile(r"^#+\s*(?:always|in short|anchor|never forget)\b.*$", re.IGNORECASE)
+_HEADING = re.compile(r"^#+\s")
+ANCHOR_CHARS = 700
+
+
+def anchor(soul: str) -> str:
+    """The few lines of who she is worth reading again right before she answers.
+
+    The soul opens the prompt and a long evening sits between it and the line
+    she is about to say; what is near wins. A section called `Always` is taken
+    when the soul has one, otherwise the first lines it says about her.
+    """
+    lines = [line.strip() for line in (soul or "").splitlines()]
+    start = next((i + 1 for i, line in enumerate(lines) if _ANCHOR.match(line)), None)
+    if start is None:
+        picked = [line for line in lines if line and not _HEADING.match(line)]
+    else:
+        picked = []
+        for line in lines[start:]:
+            if _HEADING.match(line):
+                break
+            if line:
+                picked.append(line)
+    out: List[str] = []
+    for line in picked:
+        if sum(len(x) + 1 for x in out) + len(line) > ANCHOR_CHARS:
+            break
+        out.append(line)
+    if not out and picked:
+        out = [picked[0][:ANCHOR_CHARS]]
+    return "\n".join(out)
 
 
 def role_section(config) -> str:

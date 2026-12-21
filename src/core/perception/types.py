@@ -67,6 +67,11 @@ class Perception:
         return bool((self.meta or {}).get("poke"))
 
     @property
+    def is_partial(self) -> bool:
+        """the start of something somebody is still saying: nobody waits on an answer yet."""
+        return bool((self.meta or {}).get("partial"))
+
+    @property
     def is_memorable(self) -> bool:
         """the idle tick is the loop talking to itself; everything else happened."""
         return (self.kind is not PerceptionKind.IDLE

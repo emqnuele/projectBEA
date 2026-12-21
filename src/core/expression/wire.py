@@ -51,6 +51,8 @@ class Utterance:
     # for the record: a resume is when the player ran dry and the count could
     # have started over, so it is worth seeing in production
     resumed: int = 0
+    # started on purpose over people who were talking
+    over: bool = False
     state: str = "pending"  # pending | playing | done | stopped
     done: asyncio.Event = field(default_factory=asyncio.Event)
     # monotonic: this is only ever used to ask "how long ago", and a wall clock

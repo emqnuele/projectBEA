@@ -6,17 +6,19 @@ import { api } from '../api';
 import { cn } from '../lib/cn';
 import { Glass, MotionGlass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
-import { Field, Select, TextArea, TextInput } from '../components/ui/fields';
+import { Field, TextArea, TextInput } from '../components/ui/fields';
 import { Skeleton } from '../components/ui/feedback';
+import { RefineBox } from '../components/RefineBox';
 import { useBrain } from '../state/BrainProvider';
 import { useToast } from '../state/ToastProvider';
 
 /**
- * Six questions and a character.
+ * A few open questions and a character.
  *
  * The setup script covers the plumbing and never asks who she is, so almost
  * everyone runs the shipped persona forever. One question at a time, because a
- * form of seven boxes is a form people close.
+ * form of eight boxes is a form people close. Nothing is filled in beforehand
+ * and only the name is needed: an empty box is left to the model.
  *
  * The draft is never saved on its own: you read it, edit it, and then it is
  * hers.
@@ -26,6 +28,7 @@ export default function OnboardingPage() {
     const [answers, setAnswers] = useState({});
     const [step, setStep] = useState(0);
     const [draft, setDraft] = useState(null);
+    const [problem, setProblem] = useState('');
     const [busy, setBusy] = useState(false);
 
     const navigate = useNavigate();
@@ -55,6 +58,7 @@ export default function OnboardingPage() {
         try {
             const result = await api.draftPersona(answers);
             setDraft(result.soul);
+            setProblem(result.problem || '');
         } catch (e) {
             toast.error('Could not write her', e.message);
         } finally {
@@ -65,7 +69,7 @@ export default function OnboardingPage() {
     const commit = async () => {
         setBusy(true);
         try {
-            await api.savePersona({ name: answers.name, soul: draft });
+            await api.savePersona({ name: answers.name, soul: draft, owner: answers.owner || '' });
             await refreshPersona();
             toast.success(`${answers.name} is ready`, 'She is already being herself.');
             navigate('/dashboard/settings/personality');
@@ -99,12 +103,12 @@ export default function OnboardingPage() {
                     {draft ? 'Read her over' : `Question ${step + 1} of ${questions.length}`}
                 </span>
                 <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-text">
-                    {draft ? `This is ${answers.name}` : 'Who is she?'}
+                    {draft ? `This is ${answers.name}` : 'Create a character'}
                 </h1>
                 <p className="mt-1 text-[13px] text-dim">
                     {draft
                         ? 'Change anything you disagree with. Nothing is saved until you say so.'
-                        : 'Six answers, and she stops being the character we ship.'}
+                        : 'Write as much or as little as you want. What you leave empty is made up for you.'}
                 </p>
             </header>
 
@@ -144,6 +148,14 @@ export default function OnboardingPage() {
                             </p>
                         </MotionGlass>
 
+                        {problem && (
+                            <p role="alert" className="mt-3 text-[12px] leading-snug text-dim">
+                                This is only what you wrote: no model has worked on it. {problem}
+                            </p>
+                        )}
+
+                        <RefineBox soul={draft} name={answers.name} onChange={setDraft} className="mt-3" />
+
                         <div className="mt-4 flex flex-wrap items-center gap-2">
                             <Button variant="ghost" size="sm" onClick={() => setDraft(null)}>
                                 <ArrowLeft size={13} /> Back to the questions
@@ -172,17 +184,15 @@ export default function OnboardingPage() {
                     >
                         <MotionGlass quiet initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} className="rounded-b3 p-4 sm:p-5">
                             <Field label={current.label} help={current.help} htmlFor={current.key}>
-                                {current.type === 'select' ? (
-                                    <Select
+                                {current.type === 'textarea' ? (
+                                    <TextArea
                                         id={current.key}
                                         ref={field}
+                                        rows={6}
                                         value={answers[current.key] || ''}
+                                        placeholder={current.placeholder}
                                         onChange={(e) => setAnswers((a) => ({ ...a, [current.key]: e.target.value }))}
-                                    >
-                                        {current.options.map((option) => (
-                                            <option key={option} value={option}>{option}</option>
-                                        ))}
-                                    </Select>
+                                    />
                                 ) : (
                                     <TextInput
                                         id={current.key}

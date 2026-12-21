@@ -400,7 +400,7 @@ def add_self_fact(memory, text: str) -> bool:
     text = _clean(text, 500)
     if not text:
         raise ValueError("A fact needs some text")
-    return memory.selflore.append_fact(text)
+    return memory.selflore.append_fact(text, OWNER)
 
 
 def edit_self_fact(memory, fact_id: int, text: str) -> None:
@@ -412,7 +412,8 @@ def edit_self_fact(memory, fact_id: int, text: str) -> None:
         if cur.fetchone() is not None:
             cur.execute("DELETE FROM self_facts WHERE id = ?", (fact_id,))
             return
-        cur.execute("UPDATE self_facts SET text = ? WHERE id = ?", (text, fact_id))
+        cur.execute("UPDATE self_facts SET text = ?, source = ? WHERE id = ?",
+                    (text, OWNER, fact_id))
         if not cur.rowcount:
             raise NotFound(f"No fact {fact_id}")
 

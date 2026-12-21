@@ -281,6 +281,10 @@ answering on it.
       dropped the moment somebody in the call speaks (`bus.arrival`), and the
       next step starts with their words in it. A step whose line has already
       started streaming is never cut.
+    - **a crowd is not one person.** From three people in a call the rules above
+      loosen: her turn starts over once at most, she takes a short gap instead
+      of waiting for silence, and she may cut into a long speech
+      ([in a crowd](skills/discord.md#in-a-crowd)).
    - if nothing she did reached anybody — a final answer written as plain
      text, or every audience-reaching tool failed — she is told so once and
      given one more step (`_no_tool_nudge`). Only tools that declare
@@ -375,6 +379,17 @@ prefix cache holds. The budget counts what a replayed call costs on the wire,
 not just its words. `messages()` stays the log as written, for everything that
 reads the window rather than answers from it.
 
+The window also carries **time**. When 20 minutes or more pass between two
+entries, `replay()` puts a line like `[9 hours go by]` between them. It is worked
+out from the entries, so it never changes and the prefix cache holds.
+
+Two notes close the briefing, because what is near the answer weighs most:
+
+- `[YOU ARE REPEATING YOURSELF]` names the openings and phrases she keeps using
+  (`mind/habits.py`), only when there are some.
+- `[STILL YOU …]` is a few lines of who she is (`persona.anchor`): the section
+  of the soul called `Always`, or its first lines.
+
 A perception is written into the window, and into the stream, as it arrived —
 unless it says otherwise. A sense that delivers something bulky, like a web
 page that finished loading after its turn, sets `meta["keep_as"]`: she reads
@@ -459,9 +474,9 @@ not been given invents the call.
 | `DonationSkill` | `donation` | `donations` | `POST /webhook/donation`; always reacts, promotes the donor immediately |
 | `IdleSurface` | `idle` | `monologue` | produces no input: supplies the monologue rules on a pure-idle frame |
 | `MinecraftSurface` | `game:mc` | `minecraft` | WebSocket client to the mod; every game tool is hers, actions that take time run in the background and answer as `ACTION` perceptions |
-| `MemorySkill` | `memory` | `memory` | RAG over `bea.db`, injected via `context_for` in two labelled blocks; no tools |
+| `MemorySkill` | `memory` | `memory` | RAG over `bea.db`, injected via `context_for` in labelled blocks; `search_memory` |
 | `SocialMemory` | `social` | `social_memory` | roster tally + person cards; injects `[WHO YOU'RE TALKING TO]` |
-| `DreamSkill` | `dream` | `dream` | self-lore + hot facts always in context; morning pass; `go_to_sleep`; offline dreamer |
+| `DreamSkill` | `dream` | `dream` | self-lore + hot facts always in context; morning pass; `go_to_sleep`; offline dreamer, which also merges what has piled up |
 | `StreamPlanSkill` | `plan` | — (core) | the owner's plan for the stream in `live_state`; `objective_started/done/dropped`. Contributes nothing while the plan is empty |
 | `PresenceSkill` | `social:presence` | — (core) | `remember_to`, and with `rhythm.cross_platform` also `where_can_i_reach` and `message_person` |
 | `ClockSkill` | `clock` | — (core) | the date, time and configured timezone in `live_state` |
@@ -616,7 +631,7 @@ single transaction, and "who have I seen most" is a query rather than a scan.
 | Roster (tally) | `roster` + `identities` | never | `SocialMemory.context_for`, per perception |
 | Person cards | `people` + `facts` | only those present, max 5 | auto-promotion + `remember_person` + dreamer + profiler |
 | The stream | `messages` | append-only log for dream/recall/dashboard, never built into live context | the consciousness |
-| Self-lore | `self_facts` + `self_profile` | yes (last 15 facts) | the dreamer only |
+| Self-lore | `self_facts` + `self_profile` | yes (last 15 facts) | the dreamer + the owner |
 | Hot facts | `hot_facts` (TTL) | yes (max 6) | dreamer + morning pass + a strong reaction |
 | Standing mood | `settings` (`affect.state`) | only past a threshold | every line she speaks |
 | Standing with a person | `people.warmth` | with their card | a strong reaction |

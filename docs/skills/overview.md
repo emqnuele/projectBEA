@@ -114,7 +114,7 @@ else is armed by whichever skill is active:
 | `social` | `remember_person`, `recall_person`, `link_person` |
 | `dream` | `go_to_sleep` |
 | `web` | `web_search`, `web_fetch` |
-| `memory` | none — recall is injected every turn via `context_for` |
+| `memory` | `search_memory`; what is relevant is injected every turn via `context_for` |
 
 Some of those are armed by the skill's own state rather than by its toggle:
 `discord_join_voice` and `discord_summon` only while she may talk in calls,

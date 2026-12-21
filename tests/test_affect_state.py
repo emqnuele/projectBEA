@@ -209,7 +209,7 @@ def test_what_she_remembers_reaches_the_prompt(store):
 
 def test_the_memory_is_given_a_lifetime_not_kept_forever(store):
     known(store)
-    affect(store, memory_ttl_hours=6).spoke("angry", [said()])
+    affect(store, memory_ttl_hours=6).spoke("angry", [said("sei proprio una noia mortale")])
     fact = store.hot.active()[0]
     assert fact.expires_at - fact.created_at == pytest.approx(6 * HOUR)
 

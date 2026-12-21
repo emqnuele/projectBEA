@@ -11,6 +11,7 @@ so she can say what it was about.
 """
 
 import json
+import re
 import time
 from typing import Callable, List, Optional
 
@@ -34,6 +35,12 @@ SETTINGS_KEY = "affect.state"
 
 # how far one strong line moves her standing with the person who caused it
 WARMTH_WEIGHT = 0.40
+
+# under this a line is a noise somebody made, not a thing that happened
+MIN_WORDS = 4
+_WORDS = re.compile(r"\w{2,}")
+# "(voice): ", "(discord text, channel_id=1, message_id=2): "
+_ROUTE = re.compile(r"^\([^)]*\):?\s*")
 
 # how much of the line goes into the hot fact: enough to know what it was about
 QUOTED_CHARS = 100
@@ -123,10 +130,11 @@ class AffectState:
             self.memory.people.nudge_warmth(
                 card.person_id, delta, half_life=self.person_half_life, now=now
             )
-            self.memory.hot.add(
-                _what_happened(author.display_name or card.primary_name, batch, delta),
-                self.memory_ttl, source="live",
-            )
+            told = _what_happened(author.display_name or card.primary_name, batch, delta)
+            if told:
+                # the last one stands for the mood; a pile of them is a transcript
+                self.memory.hot.clear_source("live")
+                self.memory.hot.add(told, self.memory_ttl, source="live")
         except Exception as e:
             logger.warning(f"Could not record how {author.display_name} left her: {e}")
             return
@@ -211,9 +219,10 @@ def _lone_author(batch: List):
 def _what_happened(name: str, batch: List, delta: float) -> str:
     """The hot fact, as a plain statement of what was said and by whom."""
     line = _last_line(batch)
-    quoted = f' — "{line}"' if line else ""
+    if len(_WORDS.findall(line)) < MIN_WORDS:
+        return ""
     verb = "made your day" if delta > 0 else "got to you"
-    return f"something {name} said {verb}{quoted}"
+    return f'something {name} said {verb} — "{line}"'
 
 
 def _last_line(batch: List) -> str:
@@ -225,7 +234,7 @@ def _last_line(batch: List) -> str:
         # already in the sentence around this quote
         if text.startswith("["):
             _, sep, rest = text.partition("] ")
-            text = rest if sep else text
+            text = _ROUTE.sub("", rest) if sep else text
         if len(text) > QUOTED_CHARS:
             text = text[: QUOTED_CHARS - 1] + "…"
         return text

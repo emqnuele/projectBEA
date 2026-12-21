@@ -665,11 +665,16 @@ class AIVtuberBrain:
             if pieces is not None:
                 whole = await pieces.finish(piece, wait=bool(early_id))
                 if whole is None:
+                    if early_id and pieces.going_on(piece):
+                        await voice.offer_cut_in(piece, username, user_id,
+                                                 whitelisted=whitelisted, listeners=listeners)
                     # not the end of the turn: the clock running may be the next piece's
                     if latency is not None and latency.turn is clock:
                         latency.abandon()
                     return ""
                 transcript = whole
+                if not whole and voice.finished(username, user_id, whitelisted, listeners):
+                    return ""
 
             voice.perceive(transcript or "[Unintelligible]", username, user_id=user_id,
                            whitelisted=whitelisted, listeners=listeners)

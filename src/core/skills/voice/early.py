@@ -19,7 +19,7 @@ verdict for a piece not seen yet is kept for it.
 
 import asyncio
 import time
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from src.utils import aio
 from src.utils.logger import get_logger
@@ -53,6 +53,8 @@ class TurnPieces:
         self._born: Dict[str, float] = {}
         self._waiting: Dict[str, asyncio.Future] = {}
         self._settled: Dict[str, Tuple[str, float]] = {}
+        # the pieces of a turn that is over and being joined
+        self._closing: Set[str] = set()
         # what became of the pieces that had a verdict to wait for
         self.counts = {MORE: 0, END: 0, DROP: 0}
 
@@ -100,6 +102,7 @@ class TurnPieces:
         if verdict == MORE:
             return None
         chain = self._chain(piece_id)
+        self._closing.update(chain)
         try:
             if verdict == DROP:
                 return None
@@ -107,6 +110,27 @@ class TurnPieces:
         finally:
             for pid in chain:
                 self._forget_one(pid)
+
+    def going_on(self, piece_id: str) -> bool:
+        """Whether this piece belongs to a turn that is not over."""
+        return piece_id in self._words and piece_id not in self._closing
+
+    async def so_far(self, piece_id: str) -> str:
+        """What a turn still going on has said that nobody was told, taken once.
+
+        The words handed over here are blanked in the chain, so the line that
+        closes the turn carries only what came after them.
+        """
+        chain = self._chain(piece_id)
+        text = await self._join(chain)
+        # it ended while the words were being gathered: they went out whole
+        if piece_id not in self._words or piece_id in self._closing:
+            return ""
+        for pid in chain:
+            told: asyncio.Future = asyncio.get_running_loop().create_future()
+            told.set_result("")
+            self._words[pid] = told
+        return text
 
     def pending(self) -> int:
         return len(self._words)
@@ -160,6 +184,7 @@ class TurnPieces:
         self._words.pop(pid, None)
         self._follows.pop(pid, None)
         self._born.pop(pid, None)
+        self._closing.discard(pid)
 
     def _purge(self) -> None:
         now = time.monotonic()

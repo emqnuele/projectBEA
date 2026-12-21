@@ -29,9 +29,12 @@ Return JSON only:
 {"facts": ["short factual note", ...], "attitude": "one short line on how you feel about them"}
 
 Rules:
-- at most 4 facts, one short line each
+- at most 2 facts, one short line each, and an empty list is a good answer
+- only what a friend would still know in a month: who they are, what they do, what they
+  care about, what the two of you share. Never a quote, a greeting or one evening's mood
 - only things they actually revealed; never invent
-- skip anything already obvious or generic
+- nothing you already know in other words
+- write to yourself as "you", and call them by name or not at all
 - "attitude" is optional; leave it out if nothing changed
 """
 
@@ -71,7 +74,7 @@ class Profiler:
         if data is None:
             return False
 
-        for fact in (data.get("facts") or [])[:4]:
+        for fact in (data.get("facts") or [])[:2]:
             text = str(fact).strip()
             if text:
                 self.store.people.add_fact(card.person_id, text, source="profiler")

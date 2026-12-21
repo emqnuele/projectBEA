@@ -189,7 +189,8 @@ Every writable field with its default, secrets left out.
     "persona": {
         "name": "Bea",
         "pronouns": "she/her",
-        "role": ""
+        "role": "",
+        "owner": ""
     },
     "skills": {
         "speak": {
@@ -256,6 +257,7 @@ Every writable field with its default, secrets left out.
             "api_port": 3030,
             "brain_api_url": "http://127.0.0.1:8000",
             "admin_id": "",
+            "talk_over": "natural",
             "duck_threshold_ms": 400,
             "interrupt_threshold_ms": 4000,
             "early_stt_ms": -1,
@@ -359,6 +361,7 @@ Italian EdgeTTS voice (`it-IT-IsabellaNeural`, `+13Hz`, `+12%`).
 | `persona.name` | `"Bea"` | Her name. Fills `{name}` in the prompts and is always one of the words she answers to |
 | `persona.pronouns` | `"she/her"` | `subject/object[/possessive]`, for the pronoun placeholders in the prompts |
 | `persona.role` | `""` | One sentence on what she is there for, added to her prompt. A [preset](setup.md) fills it |
+| `persona.owner` | `""` | What she calls the person who runs her. Set in Settings → Personality |
 | `llm_provider` | `"openrouter"` | Used by a role whose `models` pool is empty. One of `openrouter`, `openai`, `groq`, `google`, `claude`, `openai_compat`, `anthropic_compat`, `local` |
 | `<provider>_model` | see above | The model that provider uses for a role with an empty pool |
 | `openai_compat_base_url` / `anthropic_compat_base_url` | `""` | Your endpoint, ending in `/v1`. Empty means the provider cannot be built and is skipped with a warning |
@@ -643,7 +646,7 @@ Every block lives under `skills.<key>`. Skills are switched from the dashboard,
 | `dream` | `enabled` true, `hour` 4 | [dream](skills/dream.md) |
 | `monologue` | `enabled` false, `prompt_path`; the timer is `consciousness.idle_after` | [monologue](skills/monologue.md) |
 | `minecraft` | `enabled` false, `server_url`, `idle_nudge_seconds` 30, `commentary_seconds` 20, `build_scripts` true, `chat_commands` false, `vision` false, `vision_seconds` 10, `system_prompt_path` | [minecraft](skills/minecraft.md) |
-| `discord` | `enabled` false, `api_port` 3030, `brain_api_url`, `admin_id`, `access_mode`, `duck_threshold_ms` 400, `interrupt_threshold_ms` 4000, `early_stt_ms` -1, `fill_silences` true, `silence_seconds` 6, `silence_jitter_seconds` 2, `silence_min_gap_seconds` 25, `unprompted_per_minute` 1, `invite_max_age_seconds` 3600, `invite_max_uses` 1, `auto_leave_seconds` 120 | [discord](skills/discord.md) |
+| `discord` | `enabled` false, `api_port` 3030, `brain_api_url`, `admin_id`, `access_mode`, `talk_over` `"natural"`, `duck_threshold_ms` 400, `interrupt_threshold_ms` 4000, `early_stt_ms` -1, `fill_silences` true, `silence_seconds` 6, `silence_jitter_seconds` 2, `silence_min_gap_seconds` 25, `unprompted_per_minute` 1, `invite_max_age_seconds` 3600, `invite_max_uses` 1, `auto_leave_seconds` 120 | [discord](skills/discord.md) |
 | `telegram` | `enabled` false, `owner_id`, `allowed_chats` `[]` (every chat), `read_media` true, `reactions` true, `transcribe_voice` true, `group_salience` 0.8 | [telegram](skills/telegram.md) |
 | `twitch` | `enabled` false, `channel`, `nick`, `say_rate_limit` 19, `announce_raids` true, `announce_subs` true, `chatter_salience` 0.4 | [twitch](skills/twitch.md) |
 | `donations` | `enabled` false | [donations](skills/donations.md) |

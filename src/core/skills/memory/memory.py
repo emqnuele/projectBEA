@@ -2,15 +2,18 @@ import asyncio
 import datetime
 import re
 import time
-from typing import Dict, List, Optional
+from typing import Collection, Dict, List, Optional, Set
 
 from src.core.agent.tools import Tool
 from src.core.memory.rag import SOURCE_BEA
+from src.core.memory.store import DASHBOARD_SURFACE
 from src.core.memory.transcript import MIN_SPOKEN_LINES, render_stream, spoken_count
-from src.core.persona import persona_of
+from src.core.persona import owner_identities, persona_of
 from src.core.skills.base import Skill
 from src.core.skills.memory.generator import DiaryGenerator
+from src.core.skills.social.social import vouched_for
 from src.utils.logger import get_logger
+from src.utils.text_match import contains_any_word_fuzzy, plain
 
 logger = get_logger("bea.skills.memory")
 
@@ -20,6 +23,16 @@ _PREFIX_RE = re.compile(r"^\s*\[[^\]]*\]\s*(\([^)]*\))?\s*:?\s*")
 
 # how many diary entries reach the prompt at once
 RECALL_LIMIT = 3
+
+# her own pages come back as a glimpse, not as a chapter
+PAGES_SHOWN = 2
+PAGE_CHARS = 420
+
+# a batch shorter than this ("and then?") is asked together with what came before it
+SHORT_QUERY_WORDS = 8
+LINES_BEFORE = 4
+
+FOUND_CHARS = 220
 
 # every scope the consolidation writes: the diary of a sitting, the recap of a
 # conversation, and what she knows about one person
@@ -98,8 +111,55 @@ class MemorySkill(Skill):
             logger.warning(f"MemorySkill: identity repair failed: {e}")
 
     def tools(self) -> List[Tool]:
-        # no recall tool: context_for already injects it every turn
-        return []
+        if not self.active:
+            return []
+        return [Tool(
+            "search_memory",
+            "Look through everything that was ever said to you and by you, and your own "
+            "notes, for something specific: when somebody asks if you remember, or you "
+            "need a detail you no longer have. What is relevant already comes to you by "
+            "itself, so only when it did not.",
+            {"type": "object", "properties": {
+                "query": {"type": "string",
+                          "description": "the words that would be in it: names, things, places"}},
+             "required": ["query"]},
+            self._tool_search,
+        )]
+
+    async def _tool_search(self, query: str) -> str:
+        return await asyncio.to_thread(self.search, query, readers=self._readers())
+
+    def _readers(self) -> Optional[Set[str]]:
+        """Whose private rooms the search may open. None opens everything: the owner, alone."""
+        batch = getattr(getattr(self.context, "consciousness", None), "turn_batch", None) or []
+        asking = [p for p in batch if p.author or p.surface == DASHBOARD_SURFACE]
+        if asking and all(p.surface == DASHBOARD_SURFACE for p in asking):
+            return None
+        # an answer given in company is read by the company, whoever asked for it
+        alone = {p.author.identity if (p.meta or {}).get("is_dm") and vouched_for(p, p.author)
+                 else "" for p in asking if p.author}
+        if len(alone) != 1 or "" in alone:
+            return set()
+        return None if alone <= set(owner_identities(self.config)) else alone
+
+    def search(self, query: str, limit: int = 8,
+               readers: Optional[Collection[str]] = None) -> str:
+        words = [w for w in re.findall(r"\w+", query or "") if len(w) >= 3]
+        if not words:
+            return "Nothing to look for: give me a few words."
+        out = []
+        stream = self._stream
+        if stream is not None:
+            for r in stream.search(words, limit, readers):
+                who = "you" if r["role"] == "bea" else r["display_name"] or "someone"
+                where = f" on {r['platform']}" if r["platform"] else ""
+                out.append(f"- [{_when(r['ts'])}] {who}{where}: "
+                           f"{_cut(_clean_for_query(r['content']), FOUND_CHARS)}")
+        if self.rag is not None:
+            noted = self.retrieve_context(query)
+            if noted:
+                out.append(noted)
+        return "\n".join(out) or "Nothing about that anywhere. Say so rather than guess."
 
     # --- per-batch injection ------------------------------------------------
 
@@ -113,9 +173,31 @@ class MemorySkill(Skill):
         query = " ".join(_clean_for_query(p.render()) for p in batch)
         if not query.strip():
             return None
-        return self.retrieve_context(query) or None
+        if len(query.split()) < SHORT_QUERY_WORDS:
+            query = " ".join([*self._just_before(), query])
+        return self.retrieve_context(query, carded=self._carded(batch), about=query) or None
 
-    def retrieve_context(self, query: str, limit: int = RECALL_LIMIT) -> str:
+    def _just_before(self) -> List[str]:
+        window = getattr(getattr(self.context, "consciousness", None), "sliding_window", None)
+        lately = getattr(window, "said_lately", None)
+        if lately is None:
+            return []
+        return [_clean_for_query(line) for line in lately("user", LINES_BEFORE)]
+
+    def _carded(self, batch) -> Set[str]:
+        """The people here whose card is already in front of her, by every key they go by."""
+        memory = getattr(self.context, "memory", None)
+        people = getattr(memory, "people", None)
+        keys: Set[str] = set()
+        for p in batch:
+            author = getattr(p, "author", None)
+            card = people.get_by_identity(author.identity) if people and author else None
+            if card:
+                keys |= {card.person_id, *card.identities}
+        return keys
+
+    def retrieve_context(self, query: str, limit: int = RECALL_LIMIT, *,
+                         carded: Collection[str] = (), about: str = "") -> str:
         """Two blocks, explicitly labelled: facts, and things she made up."""
         if self.rag is None:
             return ""
@@ -139,6 +221,9 @@ class MemorySkill(Skill):
                 # source: they get their own block and nobody's name
                 pages.extend(found + said)
                 continue
+            if scope == "person" and about:
+                # close in meaning is not the same as being about them
+                found = [r for r in found if r.scope_key not in carded and _named(r.who, about)]
             facts.extend(found)
             hers.extend(said)
         facts.sort(key=lambda r: r.similarity, reverse=True)
@@ -147,7 +232,8 @@ class MemorySkill(Skill):
 
         parts = []
         if pages:
-            lines = "\n".join(f"- [{_when(r.created_at)}] {r.text}" for r in pages[:limit])
+            lines = "\n".join(f"- [{_when(r.created_at)}] {_cut(r.text, PAGE_CHARS)}"
+                              for r in pages[:min(limit, PAGES_SHOWN)])
             parts.append(f"{DIARY_HEADER}\n{lines}")
         if facts:
             lines = "\n".join(f"- [{_when(r.created_at)}] {r.render()}" for r in facts[:limit])
@@ -279,6 +365,20 @@ class MemorySkill(Skill):
             return
         logger.info(f"MemorySkill: saving final session {hm.session_id}…")
         await self._process_session_async(hm.session_id)
+
+
+def _named(who: str, text: str) -> bool:
+    return bool(who) and contains_any_word_fuzzy(text, [w for w in plain(who).split() if len(w) > 2])
+
+
+def _cut(text: str, limit: int) -> str:
+    """The opening of a text, ending on a whole sentence when there is one."""
+    text = " ".join(text.split())
+    if len(text) <= limit:
+        return text
+    head = text[:limit]
+    stop = max(head.rfind(mark) for mark in (". ", "! ", "? "))
+    return head[:stop + 1] if stop > limit // 3 else head[:limit - 1].rstrip() + "…"
 
 
 def _when(timestamp: float) -> str:

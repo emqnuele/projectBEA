@@ -337,6 +337,9 @@ class Expression:
         call = self.call
         if call is None or not call.live or not hasattr(call, "until_quiet"):
             return True
+        take = getattr(call, "take_floor", None)
+        if take is not None:
+            return await take(FLOOR_HOLD_MAX_S)
         return await call.until_quiet(FLOOR_HOLD_MAX_S)
 
     async def wait_my_turn(self, utterance_id: str) -> None:

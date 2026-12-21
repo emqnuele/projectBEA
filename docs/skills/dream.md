@@ -17,6 +17,7 @@ herself:
 src/core/skills/dream/
 ├── surface.py   DreamSkill — context, the morning pass, the nightly job
 ├── dreamer.py   Dreamer — the consolidation itself
+├── tidy.py      Tidier — merges the lists that have grown
 └── journal.py   Journal — tells the dashboard what she is doing, as she does it
 ```
 
@@ -44,9 +45,10 @@ accumulates. It derives volatile facts she would otherwise have no way to know:
 
 - how many days until her birthday, from two weeks before (the structured
   `self_profile`)
-- how many days it has been since the last session
-- a line or two from the conversation recaps of the previous dream
-- which regulars with a card have not shown up for a while
+- how long it has been since anybody was around
+- where each conversation was left, and on which platform, from the recaps of
+  the last dream
+- up to two people she knows who have been away for 10 to 45 days
 
 ---
 
@@ -102,6 +104,16 @@ something said in it gets its page from the [memory](memory.md) skill, awaited
 before she wakes (`MemorySkill.write_pages`). Pages that already exist are
 skipped.
 
+**Tidying up** comes after the reading. A pass that only added would leave six
+versions of the same plan, so each list that has grown is read as a whole and
+handed back shorter: self-facts from 10 notes, a person's from 5, hot facts from
+4. It is a model rewriting her memory, so it is kept on a short lead:
+
+- every note must cite the ones it was made from, or it is dropped
+- a list never grows and never comes back empty; an unusable answer changes nothing
+- what the owner wrote and what she chose to remember herself are never touched
+- the list before and after is kept in the dream's record
+
 It runs on the **`background`** pool, never the mind's: a dream pass is dozens
 of calls in a row and must not take the mind's model — or its rate limit —
 hostage.
@@ -131,6 +143,7 @@ Each step carries a `line` for people and `data` for the page:
 | `title`, `recap`, `carry_over`, `hot_fact`, `profile` | what she concluded from it |
 | `self_fact` | something about herself; `new` is false when she already knew it |
 | `person` | what a card gained (`learned`), lost to make room (`forgot`) and how her attitude changed; `card` is null for someone who has not earned one |
+| `tidied` | a list that was merged: `was` and `now` |
 | `unusable` | the model's reply could not be used: why, and whether she gave up |
 | `diary`, `page` | the diary phase, and each page written |
 | `fresh`, `morning` | the new conversation, and the facts she wakes up with |

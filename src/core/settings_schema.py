@@ -207,6 +207,11 @@ DISCORD = Section(
                 "Strict: only the whitelist. Boost: everyone, whitelist first. "
                 "Open: everyone equally. Read by the bot at start, so it needs a restart.",
                 "boost", options=("strict", "boost", "open"), restart=True),
+        Setting("talk_over", "Talking over people", "select",
+                "How she takes her turn in a call. Polite: waits for a gap and never cuts "
+                "in. Natural: in a group she comes in after a moment, and may cut into "
+                "somebody who goes on and on. Bold: sooner, and more often.",
+                "natural", options=("polite", "natural", "bold")),
         Setting("api_port", "Bot API port", "int",
                 "Loopback port the engine talks to the bot on. Change it on a clash.",
                 3030, minimum=1024, maximum=65535, restart=True),

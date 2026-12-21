@@ -53,7 +53,7 @@ can double-count would mint cards for one-time visitors.
 `context_for(batch)` does three things at once, on every batch:
 
 ```
-for each author in the batch (skipping the owner):
+for each author in the batch (skipping the dashboard):
     ├─ meta["tallied"]?  ──► already counted by a high-volume surface, skip
     ├─ roster.record(...)     the sighting
     ├─ _maybe_promote(entry)  mints a card the moment the rule fires
@@ -65,6 +65,11 @@ for each author in the batch (skipping the owner):
 Capped at `MAX_CARDS_INJECTED` people so a crowded room cannot take over the
 prompt. Cards are injected rather than looked up, so she recognises whoever is
 in front of her without spending a tool call to ask.
+
+The owner is the same person everywhere. Their Discord (`admin_id`) and Telegram
+(`owner_id`) accounts and the dashboard share one card and a `[YOUR OWNER]`
+note, with the name set in Settings › Personality. An account counts only when
+it arrives from its own platform: a donation that claims to be the owner does not.
 
 The `tallied` flag matters: [Twitch](twitch.md) counts every message itself,
 including the ones the attention gate filtered out. Counting again here would

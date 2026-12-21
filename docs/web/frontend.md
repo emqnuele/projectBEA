@@ -160,7 +160,7 @@ src/web/frontend/
 | `/dashboard/dreams` · `/dashboard/dreams/:dreamId` | Every dream: what she went over, what she concluded, and each step of it, live while she sleeps. Without an id, the latest |
 | `/dashboard/skills` | What she is for, and her abilities on and off |
 | `/dashboard/maintenance` | The updater, and the `--doctor` checks |
-| `/dashboard/onboarding` | The questions that draft her persona, one at a time; the draft is saved only when you accept it |
+| `/dashboard/onboarding` | The open questions that draft her persona, one at a time; only the name is required. The draft can be refined by asking for a change, and is saved only when you accept it |
 | `/dashboard/settings` | Every settings section with its icon, and a search that knows what each is about |
 | `/dashboard/settings/:section` | `personality · mind · memory · dream · affect · engine · models · consciousness · attention · rhythm · speak · voice · hearing · stream · discord · telegram · twitch · world · donations · web · access · appearance` |
 
