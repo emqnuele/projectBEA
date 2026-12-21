@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Brain, Download, Pause, Play, Search, Terminal, X } from 'lucide-react';
+import { Brain, Copy, Download, Pause, Play, Search, Terminal, X } from 'lucide-react';
 import { cn, fluxOf } from '../lib/cn';
 import { clockTime, compact } from '../lib/format';
 import { eventLine } from '../lib/modelError';
+import { FILTERS, countByFilter, filterEvents } from '../lib/activity';
 import { useBrain } from '../state/BrainProvider';
 import { useToast } from '../state/ToastProvider';
 import { AttentionFlux } from '../components/AttentionFlux';
@@ -11,17 +12,6 @@ import { Glass } from '../components/glass/Glass';
 import { Button, IconButton } from '../components/ui/controls';
 import { EmptyState } from '../components/ui/feedback';
 import { CountUp } from '../components/motion/effects';
-
-const FILTERS = [
-    { id: 'input', label: 'Perceptions', color: 'var(--flux-in)', match: (e) => e.category === 'input' && e.source !== 'attention' },
-    { id: 'thought', label: 'Thoughts', color: 'var(--flux-think)', match: (e) => e.category === 'thought' },
-    { id: 'output', label: 'Speech', color: 'var(--flux-out)', match: (e) => e.category === 'output' },
-    { id: 'skill', label: 'Actions', color: 'var(--flux-act)', match: (e) => e.category === 'skill' },
-    { id: 'tool', label: 'Tools', color: 'var(--flux-tool)', match: (e) => e.category === 'tool' },
-    { id: 'error', label: 'Errors', color: 'var(--flux-err)', match: (e) => e.category === 'error' },
-    { id: 'cost', label: 'Cost', color: 'var(--flux-cost)', match: (e) => e.source === 'cost' },
-    { id: 'attention', label: 'Attention', color: 'var(--flux-mute)', match: (e) => e.source === 'attention' },
-];
 
 const DEFAULT_OFF = ['attention'];
 
@@ -31,35 +21,35 @@ export default function ActivityPage() {
 
     const [off, setOff] = useState(DEFAULT_OFF);
     const [query, setQuery] = useState('');
-    const [paused, setPaused] = useState(false);
+    // the lines as they were when the feed was frozen; filters and search still work on them
     const [frozen, setFrozen] = useState(null);
+    const paused = frozen !== null;
 
-    const live = useMemo(() => {
-        const active = FILTERS.filter((f) => !off.includes(f.id));
-        const needle = query.trim().toLowerCase();
-        return events.filter((event) => {
-            if (!active.some((f) => f.match(event))) return false;
-            if (!needle) return true;
-            return event.message?.toLowerCase().includes(needle)
-                || event.source?.toLowerCase().includes(needle);
-        });
-    }, [events, off, query]);
-
-    // freezing takes a copy once, instead of writing to a ref on every render
-    useEffect(() => { setFrozen(paused ? live : null); }, [paused]); // eslint-disable-line react-hooks/exhaustive-deps
-
-    const shown = paused && frozen ? frozen : live;
+    const source = frozen || events;
+    const shown = useMemo(() => filterEvents(source, off, query), [source, off, query]);
+    const counts = useMemo(() => countByFilter(source), [source]);
 
     const errors = useMemo(() => events.filter((e) => e.category === 'error').length, [events]);
     const cost = useMemo(() => events.find((e) => e.source === 'cost'), [events]);
 
-    const exportLog = () => {
-        const text = [...shown].reverse()
-            .map((e) => `${clockTime(e.timestamp)}\t${fluxOf(e).label}\t${e.source}\t${e.message}`)
-            .join('\n');
-        navigator.clipboard?.writeText(text)
-            .then(() => toast.success(`${shown.length} lines copied`))
-            .catch(() => toast.error('Could not copy the log'));
+    const logText = () => [...shown].reverse()
+        .map((e) => `${clockTime(e.timestamp)}\t${fluxOf(e).label}\t${e.source}\t${e.message}`)
+        .join('\n');
+
+    const copyLog = () => {
+        const written = navigator.clipboard?.writeText(logText())
+            ?? Promise.reject(new Error('no clipboard'));
+        written.then(() => toast.success(`${shown.length} lines copied`))
+            .catch(() => toast.error('Could not copy the log', 'Save it to a file instead.'));
+    };
+
+    const saveLog = () => {
+        const url = URL.createObjectURL(new Blob([logText()], { type: 'text/plain' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'bea-activity.log';
+        link.click();
+        URL.revokeObjectURL(url);
     };
 
     return (
@@ -119,6 +109,7 @@ export default function ActivityPage() {
                                 >
                                     <span className="h-1.5 w-1.5 rounded-full" style={{ background: on ? filter.color : 'var(--flux-mute)' }} />
                                     {filter.label}
+                                    <span className="tnum font-mono text-faint">{counts[filter.id]}</span>
                                 </button>
                             );
                         })}
@@ -149,12 +140,15 @@ export default function ActivityPage() {
                         <IconButton
                             label={paused ? 'Resume the feed' : 'Freeze the feed'}
                             size="sm"
-                            onClick={() => setPaused((p) => !p)}
+                            onClick={() => setFrozen((held) => (held ? null : events))}
                             variant={paused ? 'vital' : 'ghost'}
                         >
                             {paused ? <Play size={12} /> : <Pause size={12} />}
                         </IconButton>
-                        <IconButton label="Copy this log" size="sm" onClick={exportLog}>
+                        <IconButton label="Copy these lines" size="sm" onClick={copyLog} disabled={!shown.length}>
+                            <Copy size={12} />
+                        </IconButton>
+                        <IconButton label="Save these lines to a file" size="sm" onClick={saveLog} disabled={!shown.length}>
                             <Download size={12} />
                         </IconButton>
                     </div>
@@ -178,9 +172,7 @@ export default function ActivityPage() {
                             )}
                         </EmptyState>
                     ) : (
-                        <AnimatePresence initial={false}>
-                            {shown.map((event) => <EventRow key={event.id} event={event} />)}
-                        </AnimatePresence>
+                        shown.map((event) => <EventRow key={event.id} event={event} />)
                     )}
                 </div>
 
@@ -202,12 +194,8 @@ function EventRow({ event }) {
     );
 
     return (
-        <motion.div
-            layout="position"
-            initial={{ opacity: 0, x: -8 }}
-            animate={{ opacity: 1, x: 0 }}
-            className="border-b border-line last:border-0"
-        >
+        // css, not a layout animation: hundreds of rows re-measured on every new line stutters
+        <div className="rise border-b border-line last:border-0">
             <button
                 onClick={() => metadata.length && setOpen((v) => !v)}
                 className={cn(
@@ -251,7 +239,7 @@ function EventRow({ event }) {
                     </motion.dl>
                 )}
             </AnimatePresence>
-        </motion.div>
+        </div>
     );
 }
 

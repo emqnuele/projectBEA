@@ -19,3 +19,6 @@ export function useMediaQuery(query) {
 
 /** The breakpoint the sidebar rail switches on — Tailwind's `lg`. */
 export const DESKTOP = '(min-width: 1024px)';
+
+/** Wider than a phone held upright — Tailwind's `sm`. */
+export const SM = '(min-width: 640px)';

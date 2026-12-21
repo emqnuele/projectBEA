@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, openEvents } from '../api';
 import { useDialog } from './DialogProvider';
+import { mergeBatch } from '../lib/feed';
+import { pollWhileVisible } from '../lib/poll';
 
 const BrainContext = createContext(null);
 
@@ -15,6 +17,9 @@ const EVENT_LIMIT = 400;
 const SEEN_LIMIT = 2000;
 const STATUS_EVERY = 1500;
 const OVERVIEW_EVERY = 8000;
+const HIDDEN_STATUS_EVERY = 10_000;
+// the backlog lands as 200 messages: one render for each burst, not for each line
+const BATCH_MS = 50;
 
 /**
  * One connection to the brain for the whole app.
@@ -49,6 +54,9 @@ export function BrainProvider({ children }) {
         return () => talkListeners.current.delete(listener);
     }, []);
 
+    const incoming = useRef([]);
+    const flushTimer = useRef(null);
+
     const pushEvent = useCallback((event) => {
         if (!event || seen.current.has(event.id)) return;
         seen.current.add(event.id);
@@ -56,7 +64,12 @@ export function BrainProvider({ children }) {
         if (seen.current.size > SEEN_LIMIT) {
             seen.current.delete(seen.current.values().next().value);
         }
-        setEvents((prev) => [event, ...prev].slice(0, EVENT_LIMIT));
+        incoming.current.push(event);
+        flushTimer.current ??= setTimeout(() => {
+            const batch = incoming.current.splice(0);
+            flushTimer.current = null;
+            setEvents((prev) => mergeBatch(prev, batch, EVENT_LIMIT));
+        }, BATCH_MS);
     }, []);
 
     // --- the live feed ---
@@ -128,12 +141,13 @@ export function BrainProvider({ children }) {
         const controller = new AbortController();
         refreshStatus(controller.signal);
         refreshOverview(controller.signal);
-        const statusTimer = setInterval(() => refreshStatus(controller.signal), STATUS_EVERY);
-        const overviewTimer = setInterval(() => refreshOverview(controller.signal), OVERVIEW_EVERY);
+        const stopStatus = pollWhileVisible(() => refreshStatus(controller.signal), STATUS_EVERY,
+            { hiddenEvery: HIDDEN_STATUS_EVERY });
+        const stopOverview = pollWhileVisible(() => refreshOverview(controller.signal), OVERVIEW_EVERY);
         return () => {
             controller.abort();
-            clearInterval(statusTimer);
-            clearInterval(overviewTimer);
+            stopStatus();
+            stopOverview();
         };
     }, [refreshStatus, refreshOverview]);
 

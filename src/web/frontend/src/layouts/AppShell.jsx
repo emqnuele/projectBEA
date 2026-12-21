@@ -3,6 +3,9 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { WifiOff } from 'lucide-react';
 import { Sidebar } from '../components/Sidebar';
+import { usePresence } from '../components/TopBar';
+import { pageTitle } from '../lib/title';
+import { whereAmI } from '../lib/wayfinding';
 import { TopBar } from '../components/TopBar';
 import { DreamWatcher } from '../components/dreams/DreamWatcher';
 import { CommandPalette } from '../components/CommandPalette';
@@ -15,7 +18,8 @@ export default function AppShell() {
     const [menuOpen, setMenuOpen] = useState(false);
     const [paletteOpen, setPaletteOpen] = useState(false);
     const location = useLocation();
-    const { connection } = useBrain();
+    const { connection, name } = useBrain();
+    const presence = usePresence();
 
     // the page transition is keyed by the section, not the full path: moving
     // between settings sections must not tear down and refetch the page
@@ -33,6 +37,12 @@ export default function AppShell() {
     }, []);
 
     useEffect(() => { setMenuOpen(false); }, [location.pathname]);
+
+    // several tabs or none in view: the title says which page and what she is up to
+    const page = whereAmI(location.pathname).here.label;
+    useEffect(() => {
+        document.title = pageTitle(page, presence.key, name, connection === 'offline');
+    }, [page, presence.key, name, connection]);
 
     return (
         <ConsoleProvider>

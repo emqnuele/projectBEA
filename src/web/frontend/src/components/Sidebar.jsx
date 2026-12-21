@@ -1,14 +1,16 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-    BookOpen, Check, ChevronLeft, LogOut, MessageSquarePlus, PanelLeft, Pencil, Settings, Trash2, X,
+    BookOpen, Check, ChevronLeft, LogOut, MessageSquarePlus, PanelLeft, Pencil, Search, Settings, Trash2, X,
 } from 'lucide-react';
 import { api } from '../api';
 import { cn } from '../lib/cn';
 import { NAV } from '../lib/nav';
 import { AUTHOR, LINKS, pretty } from '../lib/links';
 import { relativeTime } from '../lib/format';
+import { groupByDay } from '../lib/days';
+import { draft } from '../lib/draft';
 import { DESKTOP, useMediaQuery } from '../hooks/useMediaQuery';
 import { useToast } from '../state/ToastProvider';
 import { useDialog } from '../state/DialogProvider';
@@ -20,6 +22,8 @@ import { Spinner } from './ui/feedback';
 import { SNAP } from '../lib/springs';
 
 const COLLAPSE_KEY = 'bea.sidebar.collapsed';
+// below this the whole list is in view and a search box is only in the way
+const SEARCH_FROM = 7;
 
 export function Sidebar({ mobileOpen, onCloseMobile }) {
     const [collapsedPreference, setCollapsedPreference] = useState(
@@ -28,6 +32,8 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
     const [sessions, setSessions] = useState(null);
     const [renaming, setRenaming] = useState(null);
     const [draftTitle, setDraftTitle] = useState('');
+    const [search, setSearch] = useState('');
+    const unsaved = useSyncExternalStore(draft.subscribe, draft.pending);
 
     const navigate = useNavigate();
     const toast = useToast();
@@ -77,6 +83,11 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
     };
 
     // the open one is talked in on the companion screen, the others are only read
+    const needle = search.trim().toLowerCase();
+    const found = (sessions || []).filter((session) => !needle
+        || `${sessionLabel(session)} ${session.preview || ''}`.toLowerCase().includes(needle));
+    const days = groupByDay(found, (session) => session.timestamp);
+
     const openSession = (id) => {
         navigate(id === activeSession ? '/dashboard/companion' : `/dashboard/conversations/${id}`);
         onCloseMobile?.();
@@ -225,7 +236,27 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                     Nothing yet. Say something to her and it lands here.
                                 </p>
                             )}
-                            {sessions?.map((session) => {
+                            {sessions?.length >= SEARCH_FROM && (
+                                <label className="relative mb-1 block">
+                                    <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
+                                    <input
+                                        type="search"
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        onKeyDown={(e) => e.key === 'Escape' && setSearch('')}
+                                        placeholder="Find a conversation"
+                                        aria-label="Find a conversation"
+                                        className="w-full rounded-b1 border border-line bg-fill py-1 pl-7 pr-2 text-[11px] text-text outline-none placeholder:text-faint"
+                                    />
+                                </label>
+                            )}
+                            {needle && found.length === 0 && (
+                                <p className="px-2.5 py-2 text-[11px] text-faint">No conversation by that name.</p>
+                            )}
+                            {days.map((day) => (
+                                <React.Fragment key={`${day.label}:${day.items[0].id}`}>
+                                <p className="px-2.5 pb-0.5 pt-2 font-mono text-[9px] uppercase tracking-wider text-faint">{day.label}</p>
+                                {day.items.map((session) => {
                                 const isActive = session.id === activeSession;
                                 if (renaming === session.id) {
                                     return (
@@ -286,6 +317,8 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                     </div>
                                 );
                             })}
+                                </React.Fragment>
+                            ))}
                         </div>
                     )}
                 </div>
@@ -304,7 +337,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                     <NavLink
                         to="/dashboard/settings"
                         onClick={onCloseMobile}
-                        title={rail ? 'Settings' : undefined}
+                        title={unsaved ? 'Settings: changes not saved yet' : (rail ? 'Settings' : undefined)}
                         className={({ isActive }) => cn(
                             'flex items-center rounded-b2 py-2 text-[13px] font-medium transition-colors',
                             rail ? 'justify-center px-0' : 'gap-3 px-2.5',
@@ -313,6 +346,11 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                     >
                         <Settings size={17} className="shrink-0" />
                         {!rail && <span>Settings</span>}
+                        {unsaved && (
+                            <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', !rail && 'ml-auto')} style={{ background: 'var(--vital)' }}>
+                                <span className="sr-only">changes not saved yet</span>
+                            </span>
+                        )}
                     </NavLink>
                     <a
                         href={LINKS.docs}

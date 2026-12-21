@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Copy } from 'lucide-react';
 import { api } from '../api';
 import { useBrain } from '../state/BrainProvider';
 import { useToast } from '../state/ToastProvider';
@@ -8,7 +8,7 @@ import { Glass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
 import { EmptyState } from '../components/ui/feedback';
 import Transcript from '../companion/Transcript';
-import { savedItems } from '../companion/saved';
+import { savedItems, transcriptText } from '../companion/saved';
 
 // the engine sends at most this many lines of one conversation
 const MOST_LINES = 500;
@@ -48,6 +48,13 @@ export default function ConversationPage() {
         }
     }, [sessionId, refreshStatus, refreshOverview, navigate, toast]);
 
+    const copyAll = () => {
+        const written = navigator.clipboard?.writeText(transcriptText(saved.items, name))
+            ?? Promise.reject(new Error('no clipboard'));
+        written.then(() => toast.success('Conversation copied'))
+            .catch(() => toast.error('Could not copy it'));
+    };
+
     const title = saved?.session?.title?.trim() || saved?.session?.preview || 'Conversation';
 
     return (
@@ -62,6 +69,11 @@ export default function ConversationPage() {
                         {open ? 'This is the open conversation.' : `Reading only. ${name} is not in this conversation now.`}
                     </p>
                 </div>
+                {saved?.items?.length > 0 && (
+                    <Button size="sm" variant="ghost" onClick={copyAll}>
+                        <Copy size={13} /> Copy all
+                    </Button>
+                )}
                 {!open && saved && !saved.error && (
                     <Button size="sm" variant="outline" onClick={carryOn}>Continue this conversation</Button>
                 )}
@@ -80,6 +92,7 @@ export default function ConversationPage() {
                         items={saved?.items || []}
                         loaded={Boolean(saved)}
                         name={name}
+                        dated
                         empty={(
                             <EmptyState title="Nothing to read">
                                 Neither of you said anything on this screen in that conversation.
