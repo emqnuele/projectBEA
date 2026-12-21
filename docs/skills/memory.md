@@ -65,9 +65,11 @@ is for when it did not bring what she needs: it looks for the words in everythin
 ever said to her or by her, then in her notes.
 
 Lines from a private conversation stay private. A room only one person ever
-wrote in is searched only when that person is asking, and what the owner typed
-in the dashboard only when the owner is asking alone, in the dashboard or a
-direct message.
+wrote in is searched only when that person asks in a direct message. Whispers in
+the game, and what she and the owner said to each other from the dashboard, are
+searched only when the owner asks alone, in the dashboard or a direct message.
+This covers the lines themselves: the notes and diary pages that recall brings
+back are not split by who is listening.
 
 ### How a result is ranked
 

@@ -135,7 +135,9 @@ def said(author, surface="discord", **meta):
 
 @pytest.mark.parametrize("batch, sees", [
     ([said("2")], False),                                      # somebody else
-    ([said("1")], True),                                       # whose room it was
+    ([said("1", is_dm=True)], True),                           # whose room it was
+    ([said("1")], False),                                      # them, in front of others
+    ([said("1", is_dm=True), said("2", is_dm=True)], False),   # two people at once
     ([said("9")], False),                                      # the owner, in front of others
     ([said("9", is_dm=True)], True),                           # the owner, alone
     ([said("9", is_dm=True), said("2")], False),               # and with company
@@ -164,7 +166,11 @@ async def test_what_the_owner_typed_is_not_for_the_others(memory):
     memory.conversations.add(conversation_key="stage", role="user", content="la password nuova",
                              surface="chat:ui")
     s = skill(memory)
-    assert "password" in s.search("password")
+    memory.conversations.add(conversation_key="stage", role="bea", content="password segnata",
+                             surface="stage", addressee_identity="ui:owner")
+    memory.conversations.add(conversation_key="stage", role="user", content="password sussurrata",
+                             surface="chat:mc", kind="whisper")
+    assert len(s.search("password").splitlines()) == 3
     assert "Nothing about that" in s.search("password", readers={"discord:2"})
 
 
@@ -191,3 +197,15 @@ def test_somebody_whose_card_she_is_reading_is_not_recalled_as_well(memory):
 def test_a_page_is_cut_on_a_sentence():
     assert _cut("One short thing. Another short thing. " + "x" * 50, 40) == "One short thing. Another short thing."
     assert _cut("short", 40) == "short"
+
+
+async def test_a_whisper_is_written_down_as_one(memory):
+    from src.core.consciousness import Consciousness
+    mind = Consciousness.__new__(Consciousness)
+    mind.memory, mind._stream_ids = memory, {}
+    mind.history = SimpleNamespace(session_id="s")
+    mind.events = SimpleNamespace(publish=lambda *a, **k: None)
+    mind._remember([Perception(kind=PerceptionKind.CHAT, surface="chat:mc", content="psst",
+                               meta={"whisper": True, "conversation_key": "stage"},
+                               author=Author("minecraft", "1", "marco"))])
+    assert memory.db.scalar("SELECT kind FROM messages") == "whisper"

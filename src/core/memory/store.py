@@ -566,6 +566,9 @@ STREAM_LIMIT = 2000
 # else in another room.
 DASHBOARD_SURFACE = "chat:ui"
 
+# the `kind` of a line only one player in the game could read
+WHISPER = "whisper"
+
 
 class Conversations:
     """The whole stream: everything the dream consolidates and recall reads.
@@ -670,7 +673,8 @@ class Conversations:
         """Lines anybody said holding the most of these words, newest first among equals.
 
         `readers` are the accounts the answer is for: a room only one person ever
-        wrote in, and the owner's own chat, are left out unless they are theirs.
+        wrote in is left out unless it is theirs. Whispers, and what she and the
+        owner said to each other from the dashboard, are left out for everybody.
         None reads everything.
         """
         likes = [f"%{w.replace('%', '').replace('_', '')}%" for w in words[:8] if w.strip("%_ ")]
@@ -681,10 +685,11 @@ class Conversations:
         if readers is not None:
             marks = ",".join("?" * len(who))
             allowed = (
-                "AND surface != ? AND (conversation_key = 'stage' OR conversation_key IN ("
+                "AND surface != ? AND platform != 'ui' AND addressee_identity NOT LIKE 'ui:%' "
+                "AND kind != ? AND (conversation_key = 'stage' OR conversation_key IN ("
                 "SELECT conversation_key FROM messages WHERE role = 'user' GROUP BY conversation_key "
                 f"HAVING COUNT(DISTINCT author_identity) > 1 OR MAX(author_identity IN ({marks})))) ")
-            who = (DASHBOARD_SURFACE, *who)
+            who = (DASHBOARD_SURFACE, WHISPER, *who)
         return [dict(r) for r in self.db.query(
             f"SELECT * FROM (SELECT ts, role, display_name, platform, content, {score} AS hits "
             f"FROM messages WHERE role IN ('user', 'bea') {allowed}) WHERE hits > 0 "

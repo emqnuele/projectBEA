@@ -130,16 +130,17 @@ class MemorySkill(Skill):
         return await asyncio.to_thread(self.search, query, readers=self._readers())
 
     def _readers(self) -> Optional[Set[str]]:
-        """Who will hear what the search finds. None when it is only the owner."""
+        """Whose private rooms the search may open. None opens everything: the owner, alone."""
         batch = getattr(getattr(self.context, "consciousness", None), "turn_batch", None) or []
-        owners = set(owner_identities(self.config))
         asking = [p for p in batch if p.author or p.surface == DASHBOARD_SURFACE]
-        # a call is heard by everyone in it, whoever asked
-        if asking and all(p.surface == DASHBOARD_SURFACE or (
-                (p.meta or {}).get("is_dm") and p.author.identity in owners
-                and vouched_for(p, p.author)) for p in asking):
+        if asking and all(p.surface == DASHBOARD_SURFACE for p in asking):
             return None
-        return {p.author.identity for p in asking if p.author and vouched_for(p, p.author)}
+        # an answer given in company is read by the company, whoever asked for it
+        alone = {p.author.identity if (p.meta or {}).get("is_dm") and vouched_for(p, p.author)
+                 else "" for p in asking if p.author}
+        if len(alone) != 1 or "" in alone:
+            return set()
+        return None if alone <= set(owner_identities(self.config)) else alone
 
     def search(self, query: str, limit: int = 8,
                readers: Optional[Collection[str]] = None) -> str:

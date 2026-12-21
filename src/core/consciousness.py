@@ -16,7 +16,7 @@ from src.core.expression.chunking import spoken_prefix
 from src.core.expression.live import LiveLine
 from src.core.floor.manners import CROWD_RESTARTS
 from src.core.language import directive, speaks_first
-from src.core.memory.store import DASHBOARD_SURFACE
+from src.core.memory.store import DASHBOARD_SURFACE, WHISPER
 from src.core.mind.correlation import CorrelationRegistry
 from src.core.mind.habits import RECENT, repeated
 from src.core.mind.handoff import HandoffWorker
@@ -1730,7 +1730,8 @@ class Consciousness:
                             "reaches": bool(getattr(tool, "reaches", False))})
         said = getattr(tool, "says", "")
         if said and not _went_wrong(result):
-            self._typed_in_game(tool, str(call.arguments.get(said) or ""))
+            self._typed_in_game(tool, str(call.arguments.get(said) or ""),
+                                to=str(call.arguments.get("to") or ""))
         elif tool is not None and (call.name not in self._MIND_TOOLS or call.name == "react"):
             # what she says is kept as her lines; everything else she does, as what it is.
             # a tool that does not exist is left out: kept, it would be called again
@@ -2042,7 +2043,7 @@ class Consciousness:
         self.correlations.resolve(lambda r: True, {"mood": DEFAULT_MOOD, "message": text})
         return f"Sent. {GO_ON}"
 
-    def _typed_in_game(self, tool: Any, text: str) -> None:
+    def _typed_in_game(self, tool: Any, text: str, to: str = "") -> None:
         """What she typed into the game is something she said, not just a thing she did."""
         text = text.strip()
         if not text:
@@ -2052,7 +2053,8 @@ class Consciousness:
         self._answered_in(tool.room)
         if self.attention:
             self.attention.mark_spoke()
-        self._remember_spoken(text, kind="chat", surface="chat:minecraft")
+        self._remember_spoken(text, kind=WHISPER if to.strip() else "chat",
+                              surface="chat:minecraft")
 
     @property
     def _voice_latency(self):
@@ -2282,7 +2284,8 @@ class Consciousness:
                 entries.append({
                     "conversation_key": conversation_key(p),
                     "role": "user" if author else "world",
-                    "kind": p.kind.value, "surface": p.surface, "content": p.kept,
+                    "kind": WHISPER if (p.meta or {}).get("whisper") else p.kind.value,
+                    "surface": p.surface, "content": p.kept,
                     "platform": author.platform if author else "",
                     "channel_id": str((p.meta or {}).get("channel_id", "")),
                     "author_identity": author.identity if author else None,
