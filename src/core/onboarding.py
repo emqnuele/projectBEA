@@ -136,21 +136,25 @@ exactly like that, because it can change. Write in the language of the owner's n
 
 Reply with JSON only:
 {
-  "portrait": "3 to 5 sentences: who this is, as if telling a friend about them",
-  "story": ["2 to 4 facts about their life so far, that they could bring up"],
-  "wants": ["2 or 3: what they are after, today and in general"],
+  "portrait": "3 to 5 sentences, starting with You are {name}: who you are, plainly",
+  "story": ["2 to 4 facts about your life so far, that you could bring up"],
+  "wants": ["2 or 3: what you are after, today and in general"],
   "opinions": ["4 to 6 strong, specific tastes and positions, for and against"],
   "flaws": ["2 to 4 weak spots and contradictions"],
-  "voice": ["4 to 6 rules about how they talk"],
-  "lines": [{"when": "the situation, in a few words", "says": "what they say, 1 or 2 short lines"}],
+  "voice": ["4 to 6 rules about how you talk"],
+  "lines": [{"when": "the situation, in a few words", "says": "what you say, 1 or 2 short lines"}],
   "moods": {"happy": "", "sad": "", "angry": "", "surprised": "", "disgusted": "", "bored": ""},
   "people": ["2 to 4: the owner, friends, strangers, rude people"],
   "never": ["0 to 4: only what the owner asked for, or what would break this person"],
   "always": ["exactly 3 short lines: the core, what is still true at the end of a long night"]
 }
 `lines` has 6 to 8 entries, all in different situations and different moods, and no two
-with the same shape. In `moods`, each value says what sets that mood off in THEM and what
-it looks like, in one line."""
+with the same shape. In `moods`, each value says what sets that mood off in you and what
+it looks like, in one line.
+
+Before you answer, check three things: every sentence about the person says "you", never
+"he", "she" or "they"; it is all in the language of the owner's notes; ages, years and
+dates add up with each other."""
 
 REFINE = """You edit the character sheet of an AI persona. You are given the sheet and what the
 owner wants changed.
