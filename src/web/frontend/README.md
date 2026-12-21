@@ -1,16 +1,15 @@
-# React + Vite
+# ProjectBEA dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The React + Vite single-page app the engine serves, plus the OBS browser source
+(`stage.html`). Needs Node 22.12 or newer.
 
-Currently, two official plugins are available:
+```bash
+npm ci
+npm run dev      # vite on :5173, talking to the engine on :8000
+npm test
+npm run lint
+npm run build    # emits dist/, which the engine serves
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Screens, file layout and design rules: [docs/web/frontend.md](../../../docs/web/frontend.md).
+The API it talks to: [docs/web/api.md](../../../docs/web/api.md).

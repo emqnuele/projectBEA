@@ -16,19 +16,16 @@
 > irm https://raw.githubusercontent.com/emqnuele/projectBEA/main/install.ps1 | iex
 > ```
 
-One command. It clones the repo if needed, installs `uv` if you don't have
-it, pulls the dependencies, builds the dashboard and the Discord bot when Node
-is available, asks you five questions and downloads the two models that run on
-your own machine.
+The script clones the repo if needed, installs `uv` if you don't have it, runs
+`uv sync`, builds the dashboard and installs the Discord bot when `npm` is
+available, and starts the setup wizard.
 
-What you need beforehand: `git` (only to download the repo — the script tells
-you how to install it if missing) and Node.js 20+ if you want the dashboard
-and Discord voice. You do **not** need to install Python yourself: `uv` reads
-`requires-python` from `pyproject.toml` and downloads a matching interpreter
-automatically.
+What you need beforehand: `git` (to download the repo) and Node.js 22.12 or
+newer for the dashboard and the Discord bot. You do **not** need to install
+Python: `uv` reads `requires-python` from `pyproject.toml` and downloads a
+matching interpreter. `BEA_DIR` changes the folder the script clones into.
 
-Already cloned the repo? Run the script from inside it, or skip it entirely —
-`uv run bea --setup` runs the same wizard (`make setup` if you have Make):
+Already cloned the repo? Run the script from inside it, or run the wizard alone:
 
 ```bash
 ./install.sh       # macOS / Linux, from inside the repo
@@ -37,13 +34,22 @@ Already cloned the repo? Run the script from inside it, or skip it entirely —
 uv run bea --setup # make setup
 ```
 
-The wizard starts by asking what you want her for: a companion, a friend on
-Discord, a Minecraft player, both of those, or a streamer. It then only asks what
-that needs. Somebody who never wants her to talk is not asked about her voice.
+The wizard asks what you want her for: **Companion**, **Friend on Discord**,
+**Minecraft player**, **Discord and Minecraft**, **Streamer**, or **Something
+else**, which walks through every choice. It then asks for:
 
-The default is **Companion**: the dashboard and her voice, one API key, nothing
-else. No OBS, no Discord bot, no Minecraft server, no virtual audio cable. You
-can change your mind later from the [Abilities screen](skills/speak.md#presets).
+1. the provider of her mind, its key and the model;
+2. the language she speaks first;
+3. whether she talks, and if so the voice engine, the voice, the output device
+   and whether she hears voice input, with which transcriber;
+4. how she appears (Streamer and Something else);
+5. the platforms the chosen use needs (Something else asks which ones).
+
+It writes `.env` and `config.json`, then offers to download the models that run
+on your machine. The default choice is Companion: the dashboard and her voice,
+with no OBS, Discord bot or Minecraft server. Every answer can be changed later
+in Settings; a use can be applied again from the
+[Abilities screen](skills/speak.md#presets) or with `bea presets`.
 
 If the script worked, skip to [Running the Engine](#running-the-engine). The
 rest of this page is the same steps by hand.
@@ -52,14 +58,12 @@ rest of this page is the same steps by hand.
 
 ## Prerequisites
 
-> *Below is the manual path, step by step. The script above does all of it for you.*
-
 | Requirement | Version | Notes |
 |---|---|---|
 | [uv](https://docs.astral.sh/uv/) | latest | Python toolchain & dependency manager — installs Python for you |
-| Node.js | 18+ | Required only for the web dashboard and the Discord bot |
-| OBS Studio | 28+ | obs-websocket 5.x built-in |
-| Virtual Audio Cable | any | e.g. [VB-Audio CABLE](https://vb-audio.com/Cable/) — optional but recommended |
+| Node.js | 22.12+ | Only for the web dashboard and the Discord bot |
+| OBS Studio | 28+ | Only to show her on stream; obs-websocket 5.x is built in |
+| Virtual Audio Cable | any | Optional, to give OBS her voice on its own track, e.g. [VB-Audio CABLE](https://vb-audio.com/Cable/) |
 
 > You do **not** need to install Python yourself. `uv` reads `requires-python` from
 > `pyproject.toml` and downloads a matching interpreter automatically.
@@ -78,19 +82,18 @@ cd projectBEA
 Install all Python dependencies into a managed virtual environment (`.venv`):
 
 ```bash
-uv sync                    # core dependencies
-uv sync                    # everything the engine needs
+uv sync
 ```
 
-That's it — `uv` creates `.venv`, pins every dependency from `uv.lock`, and is fully
-reproducible. There is no need to activate the venv manually; prefix commands with
+`uv` creates `.venv` with every dependency at the version pinned in `uv.lock`.
+There is no need to activate it; prefix commands with
 `uv run` (e.g. `uv run bea`).
 
 If you have `make` available, the same is wrapped in convenient targets:
 
 ```bash
 make install        # uv sync
-make node           # uv run bea --install-node (dashboard + discord bot)
+make node           # uv run bea --install-node (dashboard and discord bot)
 make help           # list every target
 ```
 
@@ -104,7 +107,8 @@ make help           # list every target
 
 ## 2. Environment Variables
 
-Create a `.env` file in the project root:
+Create a `.env` file in the project root (`bea --setup` and `bea secrets set`
+write it for you). Add only what you use:
 
 ```env
 # LLM providers — add the ones you plan to use
@@ -134,6 +138,7 @@ TELEGRAM_TOKEN=...
 TWITCH_OAUTH_TOKEN=oauth:...
 
 # Donations — shared secret checked on the webhook. Required once sign-in is on
+# (see putting her online)
 DONATION_SECRET=...
 
 # Hugging Face — optional, and no account is needed to run anything here. The
@@ -146,7 +151,8 @@ HF_TOKEN=hf_...
 LOG_LEVEL=DEBUG   # set to DEBUG to see verbose output (OBS, TTS, audio playback details)
 ```
 
-> **Security note:** Environment variables **always take priority** over `config.json` for secret fields (`*_key`, `orpheus_endpoint`). If an env var is set and non-empty, the `config.json` value is silently skipped — even if it is also non-empty. A non-empty `config.json` value is only used as a fallback when the env var is not set.
+For these secrets a set environment variable always wins over `config.json`.
+The full list is in [Configuration](configuration.md#secrets).
 
 ---
 
@@ -155,14 +161,14 @@ LOG_LEVEL=DEBUG   # set to DEBUG to see verbose output (OBS, TTS, audio playback
 1. Open OBS Studio.
 2. Go to **Tools → WebSocket Server Settings**.
 3. Enable the WebSocket server (default port: `4455`).
-4. Set a password and note it down — you'll need it in `config.json`.
+4. Set a password and put it in `.env` as `OBS_PASSWORD`, or in Settings.
 
 ### Recommended OBS Sources
 
 | Source Name | Type | Purpose |
 |---|---|---|
-| `BeaPNG` | Image Source | Avatar PNG (talking/idle) — or `BeaVid` if using `obs_source_type: "media"` |
-| `AIText` | Text (GDI+) | Animated speech bubble |
+| `BeaPNG` | Image Source, or Media Source with `obs_source_type: "media"` | Avatar |
+| `AIText` | Text source | Speech bubble |
 
 Set `obs_avatar_source`, `obs_text_source` in `config.json` to match your source names.
 
@@ -170,7 +176,7 @@ Set `obs_avatar_source`, `obs_text_source` in `config.json` to match your source
 
 ## 4. Avatar Images / Videos
 
-Populate `data/pngs/` with avatar assets organized by mood. Each mood folder contains two files: an idle and a talking state.
+Put the pictures in `data/pngs/`, two per mood: idle and talking. The layout below is a convention; `avatar_map` names each file.
 
 ```
 data/pngs/
@@ -240,16 +246,16 @@ pick another microphone in the browser, or a wired output.
 
 ## 6. Discord Bot Setup (optional)
 
-Install Node.js dependencies for the bot:
+The bot is a Node program:
 
 ```bash
-cd src/core/skills/voice/bot
-npm install
+uv run bea --install-node
 ```
 
-Set your Discord token in `.env` or in `config.json` under `skills.discord.token`.
+Set `DISCORD_TOKEN` in `.env`, or enter the token in Settings → Discord.
 
-Then toggle the skill on from the dashboard's Skills page, or set
+Then turn Discord on from the dashboard's Abilities page, with
+`bea skills enable discord`, or set
 `skills.discord.enabled: true` before starting.
 
 [Discord Skill Details →](skills/discord.md)
@@ -289,11 +295,8 @@ instance. It lands in `.env` as `BRAVE_API_KEY` / `TAVILY_API_KEY`, never in
 
 Kokoro runs **entirely locally** — no API key required.
 
-The engine automatically downloads the model files on first launch if they are missing:
-- `kokoro-v0_19.onnx` (~95 MB)
-- `voices.json` (~30 MB)
-
-No manual steps needed. Just set `tts_provider` to `kokoro` in `config.json` and start the engine. The download happens once and is kept in `data/models/`.
+Set `tts_provider` to `kokoro`. `kokoro-v0_19.onnx` and `voices.json` are
+downloaded into `data/models/` on first use. Its voices speak English only.
 
 To use a different path, update `kokoro_model` and `kokoro_voices_file` in `config.json`.
 
@@ -310,10 +313,10 @@ Whisper** in the wizard or on the dashboard's Hearing page — and choose a size
 
 | `stt_model` | On disk | Notes |
 |---|---|---|
-| `tiny` | ~75 MB | Instant, and it will mishear you |
-| `base` | ~145 MB | Usable on an old laptop |
-| `small` | ~480 MB | The default, and the balance most people want |
-| `large-v3-turbo` | ~1.6 GB | Best, and it wants a GPU |
+| `tiny` | ~75 MB | Fastest, least accurate |
+| `base` | ~145 MB | For an old laptop |
+| `small` | ~480 MB | The wizard's default |
+| `large-v3-turbo` | ~1.6 GB | Most accurate; needs a GPU |
 
 The weights download into `data/models/whisper`, which is gitignored — as a
 Hugging Face cache, the same layout `WhisperModel(download_root=...)` reads, so
@@ -332,18 +335,18 @@ that crawls and one that does not, and a refused download says the same thing.
 On a machine with an NVIDIA GPU, set `faster_whisper_device` to `cuda` — this
 needs the CUDA and cuDNN runtimes on the system, which `uv sync` does not
 install. Leave it on `auto` if you would rather not deal with that; the CPU
-path runs `int8` and is fast enough for `small`. On an Apple Silicon Mac, pick
-`large-v3-turbo`: `auto` runs it on the Mac's GPU, which `uv sync` sets up on
-its own, faster than `small` on the CPU and with fewer mistakes.
+path runs `int8` on x86 and `float32` on Apple Silicon. On an Apple Silicon Mac, pick
+`large-v3-turbo`: `auto` runs it on the Mac's GPU, whose dependency `uv sync`
+installs.
 
 [STT module →](modules/stt.md)
 
 ---
 
-## 7c. Local models (optional, and the interesting one)
+## 7c. Local models (optional)
 
-She can think on this machine too — no key, no account, no bill, and nothing
-you say leaves the room. Install one runner and pull a model:
+Her mind can run on this machine, with no key and no account. Install a runner
+and get a model:
 
 **Ollama** ([ollama.com](https://ollama.com)):
 
@@ -367,20 +370,16 @@ runners can even share her: put one model in `models.mind` and a cheaper one
 in `models.background`, or mix a local model with a cloud one — when the
 laptop sleeps, the pool falls over to the key that is set.
 
-Two things to know. Every model in `mind` must support tool calling — she
-speaks only through tools, so a model without them never says a word, and the
-doctor tells you exactly that. And a local model is slower than Groq: she
-still answers in time, but the background pool is where small local models
-shine — the diary and the dreamer never needed a frontier model in the
-first place.
+Every model in `mind` must support tool calling: she acts only through tools,
+and the doctor reports a model that cannot.
 
 [LLM modules →](modules/llm.md)
 
 ---
 
-## 8. Orpheus TTS Setup (optional)
+## 7d. Orpheus TTS Setup (optional)
 
-Orpheus is a high-quality expressive voice API hosted on [Baseten](https://baseten.co). It requires a manual deployment step before use:
+Orpheus is a speech model you deploy on [Baseten](https://baseten.co):
 
 1. Create an account at [baseten.co](https://baseten.co).
 2. From the Baseten model library, find and deploy the **Orpheus TTS** model to your workspace.
@@ -398,22 +397,21 @@ ORPHEUS_ENDPOINT=https://model-xxxxxxxx.api.baseten.co/environments/production/p
 
 Then in `config.json` set `tts_provider` to `orpheus` and `orpheus_voice` to one of: `zoe`, `tara`, `leo`, `leah`.
 
-> **Note:** Baseten bills per inference. Orpheus is the most expensive TTS option — use EdgeTTS or Kokoro for testing.
+> Baseten bills for the deployment. EdgeTTS and Kokoro cost nothing.
 
 ---
 
 ## 8. Build the Frontend (required for Web Dashboard)
 
-Before using `--web`, you must install the Node.js dependencies and build the frontend once. The Python server serves the compiled output from `src/web/frontend/dist/` — if that folder doesn't exist, the dashboard will not load.
+The server serves the dashboard from `src/web/frontend/dist/`, which is built,
+not committed:
 
 ```bash
-cd src/web/frontend
-npm install
-npm run build
-cd ../../..   # back to project root
+uv run bea --install-node     # or: make node
 ```
 
-You only need to repeat this step when the frontend source code changes.
+It runs `npm ci` and `npm run build` for the dashboard and `npm ci` for the
+Discord bot.
 
 ---
 
@@ -432,18 +430,17 @@ instead; type `exit` there to quit.
 ### Web Dashboard mode
 
 ```bash
-uv run bea --web    # or: make web  (also builds the javascript)
+uv run bea --web    # or: make web  (installs and builds the javascript first)
 ```
 
-Opens the FastAPI server at `http://localhost:8000`. The React frontend (built
-in step 8) is served from the same port at `/`.
+Serves the API and the dashboard at `http://127.0.0.1:8000`.
 
-> The first visit asks you to create an account, a username and a password of at
-> least 12 characters; after that you sign in with them. `uv run bea
-> --reset-password` forgets the account. The server binds to `127.0.0.1` by
-> default. Binding anything else, or setting a public URL, also asks for a setup
-> code from the console, and refuses to send a password over plain http unless you
-> say so. To use her from elsewhere, follow [putting her online](security/online.md).
+> The server binds to `127.0.0.1` and asks for no password there. Binding
+> anything else, or setting a public URL, turns sign-in on: you create an account
+> (password of at least 12 characters) with the setup code printed in the console,
+> and she refuses to take a password over plain http unless you allow it.
+> `uv run bea --reset-password` forgets the account. See
+> [putting her online](security/online.md).
 
 ### The console screen
 
@@ -462,8 +459,7 @@ instead of a stream of log lines:
   thinks, as it happens. **Log** (`L`) has every log line, filtered with `F`.
 - **Chat**: press `W` and write to her; `Esc` leaves the box.
 
-`Q` (or ctrl+c) saves what she learned and stops her, the same way ctrl+c did
-before; press it again to close without waiting.
+`Q` (or ctrl+c) saves what she learned and stops her; press it again to close without waiting.
 
 The screen only appears when both input and output are a terminal. A pipe, a
 container, a service, `--no-tui` or `BEA_NO_TUI=1` keep the plain log lines.
@@ -481,7 +477,7 @@ uv run bea \
   --web
 ```
 
-[Full CLI & Config Reference →](configuration.md)
+[Full CLI & Config Reference →](configuration.md) · [Commands →](cli.md)
 
 ---
 
@@ -509,11 +505,10 @@ The Vite dev server starts at `http://localhost:5173`. There is no proxy in
 page's own origin in a build. To point the dev server somewhere else, set
 `VITE_API_BASE` rather than editing the source.
 
-`http://localhost:5173` is already in the backend's CORS allowlist. For any
+`http://localhost:5173` is in the backend's CORS allowlist while it serves this
+machine only. For any
 other origin, set `BEA_ALLOWED_ORIGINS` (comma-separated) before starting the
 brain.
-
-> **Note:** For normal use you do **not** need the dev server — just build once with `npm run build` (step 8) and use `uv run bea --web`.
 
 ---
 
@@ -523,25 +518,16 @@ brain.
 make update          # or: uv run bea --update
 ```
 
-Not `git pull`. The prompts under `data/prompts/` are tracked *and* meant to be
-edited, so a pull either refuses to run or writes conflict markers into the file
-her personality is read from. `--update` backs up your prompts, config and
-database, fast-forwards, then puts your edits back through a three-way merge —
-so an edited `operating.md` keeps your changes *and* receives the engine's. Any
-file it cannot merge is left exactly as you wrote it, with the new version
-dropped beside it as `<name>.new`.
+Use this instead of `git pull`: the prompts under `data/prompts/` are tracked
+and meant to be edited, so a pull either refuses to run or writes conflict
+markers into them. The update backs up your prompts, config and database,
+fast-forwards, and merges your edits back with a three-way merge. A file it
+cannot merge is left as you wrote it, with the new version beside it as
+`<name>.new`. It runs `uv sync` and rebuilds the dashboard when needed.
 
-It also runs `uv sync` and rebuilds the dashboard when the update touched them.
-`src/web/frontend/dist/` is gitignored, so a pull without that rebuild leaves
-the old dashboard on screen.
-
-The dashboard's **Maintenance** screen does the same thing with a button, shows
-the changelog before you commit to it, and gives you a side-by-side diff for
-anything that needs a decision.
-
-Updating in place needs `git` — it is the only feature that does. Without it
-she runs exactly the same and `bea --doctor` tells you what you are missing;
-nothing installs it for you, because doing so needs root.
+The dashboard's **Maintenance** screen does the same, shows the changelog first
+and a side-by-side diff for anything that needs a decision. Updating in place
+needs `git`.
 
 **[How it works, and what it refuses to do →](updating.md)**
 
@@ -555,14 +541,13 @@ The fastest way to figure out what is wrong is to run the built-in diagnostic:
 uv run bea --doctor    # or: make doctor
 ```
 
-Fifteen checks, run in the order the pieces depend on each other and stopped at
-the first blocking failure — there is no point testing the voice when there is
-no config file. Every failure carries the exact command that fixes it. The exit
-code is non-zero when something is blocking, so it works in a script.
+Sixteen checks, run in the order the pieces depend on each other and stopped at
+the first blocking failure. A failed check says how to fix it. The exit code is
+non-zero when something blocks, so it works in a script.
 
-The same sequence runs from **Maintenance** in the dashboard, findings streamed
-as they land. It builds the voice, transcribes a line and calls the mind, so it
-costs a handful of provider requests and never runs on its own.
+The same checks run from **Maintenance** in the dashboard. They build the voice,
+transcribe a line and call the mind, so they cost a few provider requests and
+run only when you ask.
 
 | Problem | Solution |
 |---|---|
@@ -572,12 +557,11 @@ costs a handful of provider requests and never runs on its own.
 | Local Whisper: `Could not load local whisper` | `stt_model` is not a size it knows or a Hugging Face repo that exists, or `faster_whisper_download_root` is not writable. She keeps running; only voice input is lost |
 | Local Whisper: the first voice line takes minutes | The weights are being downloaded, once. Watch `data/models/whisper` grow |
 | Local Whisper on a GPU fails to load | `faster_whisper_device: "cuda"` needs the CUDA and cuDNN runtimes, which `uv sync` does not install. Set it back to `auto` |
-| Discord bot fails with `node_modules not found` | Run `npm install` in `src/core/skills/voice/bot/` |
+| Discord bot never comes online after a fresh clone | Run `uv run bea --install-node` |
 | `Embedder unavailable` on start | The embedding model could not be downloaded. Everything else keeps working — only long-term recall is lost until it can |
-| `No usable model for role 'mind'` | The `models.mind` pool is empty or none of its keys are set. Check `models` in `config.json` and the matching `*_API_KEY` |
-| A model in `mind` "does not support tool calling" | Remove it from the pool. Bea speaks only through tools, so a model without them never says anything |
+| `No usable model for role 'mind'` | No model in the pool (or `llm_provider`, when the pool is empty) has its key or URL. Check `config.json` and the matching `*_API_KEY` |
+| A model in `mind` "does not support tool calling" | Remove it from the pool. She acts only through tools, so a model without them never says anything |
 | She never starts anything in Minecraft | Check `skills.minecraft.idle_nudge_seconds` (30 by default, `0` turns it off): after that long with nothing in her hands she is told to play, with today's objectives from the Stream Plan when there are any |
-| OBS avatar source not updating after config migration | If your `config.json` still contains the old key `obs_image_source`, it is silently renamed to `obs_avatar_source` by `load_from_file()`. Delete the old key from your `config.json` and re-save to avoid ambiguity. |
 | The update says you have local changes to the engine | You have edited a tracked file outside `data/prompts/`. Commit, stash or revert it — the updater merges prompts, not source |
 | The dashboard looks unchanged after an update | The build is gitignored. Run `uv run bea --install-node`, or check whether the `dashboard` step reported a missing `npm` |
 | A prompt has a `.new` beside it | An update changed the same lines you had. Yours is in use; compare them in Maintenance, or with `diff data/prompts/operating.md data/prompts/operating.md.new` |

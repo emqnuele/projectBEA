@@ -4,7 +4,7 @@
 
 ---
 
-Everything the dashboard does can be done from a terminal. `bea help` lists the
+Settings, skills, memory, sessions and chat are all reachable from a terminal. `bea help` lists the
 commands, `bea help <command>` explains one.
 
 ```bash
@@ -17,7 +17,7 @@ uv run bea logs -f                         # watch her think
 ```
 
 Plain `uv run bea` and its flags (`--web`, `--setup`, `--doctor`...) start her
-exactly as before. A first word that names a command is a command.
+directly. A first word that names a command is a command.
 
 ## Running or stopped
 
@@ -33,7 +33,7 @@ Every command that changes something works either way, and picks for itself:
 the plan, sessions, dreams and recall need her running.
 
 She is found on her own: the dashboard writes `data/run/engine.json` while it
-serves, so `bea status` finds her on any `--port`. Another machine or address:
+serves (`BEA_RUN_FILE` moves it), so `bea status` finds her on any `--port`. Another machine or address:
 `--url http://host:port`, or `BEA_URL` in the environment.
 
 ## Signing in
@@ -48,7 +48,8 @@ uv run bea logout
 
 The password is never stored. What is kept is the session she hands back, in
 `~/.config/projectbea/cli.json` (`%APPDATA%\projectbea\cli.json` on Windows),
-readable only by you, one per engine address. With no account yet, `bea login`
+readable only by you, one per engine address (`XDG_CONFIG_HOME` and
+`BEA_CLI_STATE` move it). With no account yet, `bea login`
 creates it. In a script: `echo "$PASS" | bea login -u owner --password-stdin`.
 At a terminal, a command that needs sign-in asks for it on the spot.
 
@@ -59,7 +60,7 @@ At a terminal, a command that needs sign-in asks for it on the spot.
 | `start`, `web` | Start her, without or with the dashboard. Every engine flag works after them: `bea web --port 9000` |
 | `setup`, `doctor`, `update`, `install-node`, `reset-password` | The same as `--setup`, `--doctor`... |
 | `status`, `open` | How she is right now; open the dashboard in the browser |
-| `config` | `show [KEY]`, `get KEY`, `set KEY VALUE [KEY VALUE...]`, `unset KEY`, `sections`, `describe SECTION`, `edit`, `validate`, `path` |
+| `config` | `show [KEY] [--flat]`, `get KEY`, `set KEY VALUE [KEY VALUE...]`, `unset KEY...`, `sections`, `describe SECTION [--all]`, `edit [--force]`, `validate`, `path`. `edit` refuses while she is running, without `--force` |
 | `secrets` | `list`, `set NAME [VALUE]`, `unset NAME`. Never printed back |
 | `skills` | `list`, `enable NAME...`, `disable NAME...` |
 | `presets` | `list`, `apply KEY [--voice V]` |
@@ -70,13 +71,13 @@ At a terminal, a command that needs sign-in asks for it on the spot.
 | `interrupt` | Stop her mid-sentence |
 | `logs` | Her event log; `-f` to follow, `-c thought -c tool` to filter |
 | `sessions` | `list`, `new`, `open ID`, `show ID`, `rename ID TITLE`, `delete ID` |
-| `plan` | `show`, `directive TEXT`, `add TEXT`, `done ID`, `drop ID`, `update ID`, `remove ID`, `reset` |
+| `plan` | `show`, `directive TEXT`, `add TEXT [--detail]`, `done ID [--outcome]`, `drop ID [--outcome]`, `update ID [--text --detail --status --outcome]`, `remove ID`, `reset` |
 | `dream` | `run`, `wake`, `list`, `show ID` |
 | `usage` | Tokens and cost, `--hours N`, `--jobs` |
 | `context` | Her context window |
 | `minecraft` | `now`, `ask`, `stop` |
-| `test` | Probe `llm`, `tts`, `obs`, `vts` |
-| `voices`, `audio` | The voices each engine offers; the audio outputs of this machine |
+| `test` | Probe `llm`, `tts`, `obs`, `vts` (default: the first three) |
+| `voices`, `audio` | The voices each engine offers (`--provider`, `--language`); the audio outputs of this machine |
 | `login`, `logout`, `whoami` | Sign-in, see above |
 | `version` | Which version this is |
 
@@ -104,7 +105,8 @@ without a value asks for it hidden.
 
 ## Scripts
 
-`--json`, anywhere on the line, prints the data instead of tables:
+`--json`, anywhere on the line, prints the data instead of tables. `-v` adds the
+engine's log lines:
 
 ```bash
 bea --json memory people | jq '.[].name'

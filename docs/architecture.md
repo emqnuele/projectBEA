@@ -8,42 +8,50 @@ so it can be checked against the code rather than trusted.
 ## The shape of it
 
 ```
-main.py → src/cli.py:main()
-  ├─ BrainConfig()                 # config.json + env + CLI, in that order
-  ├─ STT / LLM / TTS / OBS         # interchangeable modules
-  ├─ ModelRegistry(config, stt)   # one model pool per role (mind / background)
-  └─ AIVtuberBrain(config, registry, tts, stt, obs)
-       ├─ initialize()             # avatars, soul, OBS, session, _build_consciousness()
-       ├─ start_skills()           # start the Consciousness (if enabled) + warmup
-       └─ run_loop()  or  run_server(brain, host, port)
+main.py → src/cli.py:run()           # the terminal UI, or plain log lines
+  └─ main(args)
+      ├─ BrainConfig()               # config.json + env + CLI flags
+      ├─ STT / TTS / OBS             # interchangeable modules
+      ├─ ModelRegistry(config)       # one model pool per role (mind / background)
+      └─ AIVtuberBrain(config, registry, tts, stt, obs)
+           ├─ __init__               # stage channel, avatar and caption ports,
+           │                         # the output sink, memory
+           ├─ initialize()           # soul + manual, OBS, session, the skills and the mind
+           ├─ start_skills()         # the mind (which starts every enabled skill),
+           │                         # warmup, the initiative clock
+           └─ run_loop() or run_server(brain, host, port)
 ```
 
 `AIVtuberBrain` (`src/core/brain.py`) is **not an orchestrator**: it is a
-composition root plus a handful of HTTP/CLI entrypoints. There is no separate
-reactive chat path — the consciousness is the only mind.
+composition root plus a handful of HTTP and CLI entrypoints. There is no separate
+reactive chat path: the consciousness is the only mind.
 
 | Component | File | Role |
 |---|---|---|
-| `PerceptionBus` | `src/core/perception/bus.py` | the one sensory channel: an asyncio.Queue that closes a batch on a quiet gap |
+| `PerceptionBus` | `src/core/perception/bus.py` | the one sensory channel: a queue that closes a batch on a quiet gap |
 | `SkillRegistry` | `src/core/skills/base.py` | the catalog of capabilities |
-| `SingleContext` | `src/core/mind/single_context.py` | the one sliding window: token-budgeted log that breathes 0 → trigger → ~target |
-| `TokenBudget` | `src/core/mind/token_budget.py` | the counter: ceiling (default 150k, up to 500k), derived trigger/hot, hot/cold split (pure) |
-| `HandoffWorker` | `src/core/mind/handoff.py` | background handoff: cold past to prose, hot ongoing verbatim |
-| `SpontaneousPresence` | `src/core/mind/spontaneous.py` | occasionally opens a conversation herself |
-| `Expression` | `src/core/expression/voice.py` | the **only** voice/visual output sink |
+| `Consciousness` | `src/core/consciousness.py` | the mind: one context, one loop |
+| `SingleContext` | `src/core/mind/single_context.py` | the one sliding window: a token-budgeted log |
+| `TokenBudget` | `src/core/mind/token_budget.py` | ceiling, trigger, hot/cold split (pure) |
+| `HandoffWorker` | `src/core/mind/handoff.py` | background handoff: cold past to prose, hot present verbatim |
+| `Attention` | `src/core/attention/` | the gate: how hard each perception pulls |
+| `AffectState` | `src/core/affect/` | how she feels, and who put her there |
+| `Expression` | `src/core/expression/voice.py` | the **only** voice and visual output sink |
 | `LocalPlayer` · `BrowserVoice` | `src/core/expression/player.py` · `browser.py` | where a local line is heard: the sound card, or a dashboard page that claimed her voice |
 | `TextHumanizer` | `src/core/expression/humanizer.py` | written output: one line = one message, with typing |
-| `Attention` | `src/core/attention/` | the gate: what wakes the mind vs what she merely notices |
-| `AffectState` | `src/core/affect/` | how she feels, and who put her there |
+| `StageChannel` | `src/core/stage.py` | fan-out to the OBS browser source |
+| `RhythmTick` | `src/core/social/rhythm.py` | the slow clock: intentions that came due, conversations gone quiet |
+| `ModelRegistry` | `src/core/agent/registry.py` | one client or pool per model role |
 | `MemoryStore` | `src/core/memory/` | everything she remembers, in one SQLite file |
-| `Consciousness` | `src/core/consciousness.py` | the mind: one context, one loop |
 | `EventManager` | `src/core/events.py` | 200-event ring buffer for the dashboard |
 | `HistoryManager` | `src/utils/history_manager.py` | one session = one JSON in `data/conversations/` |
 | `language` | `src/core/language.py` | what a language code means, for the prompt, the transcriber and the voices |
 
-Skills are registered in this order (`brain.py`, `_build_consciousness`):
-`ChatSurface`, `VoiceSurface`, `TelegramSkill`, `TwitchSkill`, `DonationSkill`,
-`IdleSurface`, `MinecraftSurface`, `MemorySkill`, `SocialMemory`, `DreamSkill`.
+The skills the brain wires up are listed in `SKILL_CLASSES` (`brain.py`), in
+registration order: `SpeakSkill`, `ChatSurface`, `VoiceSurface`, `TelegramSkill`,
+`TwitchSkill`, `DonationSkill`, `IdleSurface`, `MinecraftSurface`,
+`MemorySkill`, `SocialMemory`, `DreamSkill`, `StreamPlanSkill`, `PresenceSkill`,
+`ClockSkill`, `WebSkill`.
 
 ---
 
@@ -58,59 +66,50 @@ ProjectBEA/
 ├── docker-compose.yml      # `setup` runs the wizard, `bea` runs the engine
 ├── Makefile                # setup · docker · run · web · test · lint · migrate
 ├── assets/                 # the images the README renders
-├── data/
-│   ├── bea.db              # everything she remembers (gitignored)
+├── data/                   # everything local; only prompts/ is shipped
+│   ├── bea.db              # everything she remembers
 │   ├── conversations/      # session transcripts, one JSON per session
-│   ├── embeddings_cache/   # the local embedding model's cache
-│   ├── models/             # .vrm models: the library, `make model`, yours (gitignored)
-│   ├── clips/              # .vrma and Mixamo .fbx clips (gitignored, `make model`)
-│   ├── pngs/               # avatars per mood (idle/talking)
-│   └── prompts/            # soul · operating · monologue · minecraft · chat
+│   ├── models/             # .vrm models
+│   ├── clips/              # .vrma and Mixamo .fbx clips
+│   ├── pngs/               # avatar pictures per mood
+│   └── prompts/            # soul · operating · speak · chat · monologue · minecraft · diary · dreamer
 ├── docs/                   # this documentation, rendered by the docs site
-├── tests/                  # 112 files, no network
+├── tests/                  # the pytest suite, no network
+├── tools/                  # benchmarks, migration, model download, release checks
 └── src/
     ├── cli.py              # argument parsing and composition
+    ├── commands/           # the `bea` subcommands
+    ├── tui/                # the terminal screen
     ├── core/
     │   ├── brain.py        # composition root
     │   ├── consciousness.py  # the one always-on loop
-    │   ├── config.py
-    │   ├── events.py       # pub/sub + SSE fan-out
+    │   ├── config.py       # plus config_policy.py and config_write.py: what may be saved
+    │   ├── settings_schema.py  # every setting the dashboard renders
+    │   ├── events.py       # the event ring and its fan-out
     │   ├── perception/     # bus, Perception, Author
     │   ├── attention/      # the gate: rules (pure) + state
     │   ├── affect/         # how she feels, and who put her there
     │   ├── floor/          # who holds the floor, and when she yields it
-    │   ├── mind/           # routing, handoff, single_context, token_budget, tools
-    │   ├── memory/         # sqlite, rag, embedder, profiler, plan
-    │   ├── social/         # the roster, reach and agenda
-    │   ├── expression/     # the single output sink, the local player, humanizer, the face
-    │   ├── stage.py        # fan-out to the OBS browser source
-    │   ├── agent/          # LLMClient, role pools, tools, runner
+    │   ├── mind/           # routing, handoff, window, token budget, tools
+    │   ├── memory/         # sqlite, recall, embedder, profiler, plan, dreams, usage
+    │   ├── social/         # reach, agenda, the initiative clock
+    │   ├── expression/     # the output sink, players, humanizer, the face
+    │   ├── agent/          # LLMClient, role pools, tools
     │   ├── update/         # the in-place updater: git, three-way merge, backups
-    │   └── skills/         # one package per capability
-    ├── interfaces/         # TTS · STT · OBS · Avatar · Caption contracts
+    │   └── skills/         # one module or package per capability
+    ├── interfaces/         # the TTS · STT · OBS · avatar · caption contracts
     ├── modules/            # llm · tts · stt · obs · avatar · caption implementations
-    ├── setup/              # the wizard behind `bea --setup`
+    ├── setup/              # the wizard behind `bea --setup` and the doctor
     ├── utils/
     └── web/
-        ├── app.py          # the FastAPI app: cors, static files, the SPA catch-all
-        ├── deps.py         # the brain every router depends on
+        ├── app.py          # the FastAPI app: security layers, routers, static files
+        ├── server.py       # serving it, and shutting down
+        ├── security/       # who may call what, sessions, limits, headers
         ├── routers/        # one module per thing the api is about
-        │   ├── settings.py # /config and /settings: the one validated write path
-        │   ├── persona.py  # who she is, and the six questions that draft her
-        │   ├── chat.py     # talking to her from the dashboard, and sessions
-        │   ├── voice.py    # uploaded audio, the call, the bot's audio link
-        │   ├── status.py   # state, skills, the event stream, the home screen
-        │   ├── plan.py     # the stream plan
-        │   ├── memory.py   # what she remembers, and recall
-        │   ├── stage.py    # what the OBS browser source draws
-        │   ├── probes.py   # does this actually work?
-        │   ├── donations.py# the donation webhook
-        │   ├── updates.py  # the updater over HTTP
-        │   └── health.py   # `--doctor` over HTTP
         └── frontend/       # React + Vite + Tailwind
             ├── index.html  # the dashboard
             ├── stage.html  # the OBS browser source (separate bundle)
-            └── src/stage/  # caption + the VRM renderer
+            └── src/stage/  # caption + the VRM and PNG renderers
 ```
 
 ---
@@ -218,23 +217,31 @@ answering on it.
    does not count as something happening: it is swallowed and the timer keeps
    running, or a surface that ticks faster than `idle_after` would hold the
    silence off forever and she would never notice it.
-2. **Barge-in.** If Bea is speaking and the batch contains anything that is not
-   `IDLE`, her voice is interrupted.
-3. **Correlations.** Collect the `correlation_id`s in the batch — HTTP callers
-   waiting on a synchronous reply.
+2. **Correlations, stream, gates.** The `correlation_id`s in the batch are
+   collected (HTTP callers waiting on a reply) and every memorable perception is
+   written to the `messages` log. While she sleeps the loop stops here. A batch
+   that is only noise does not wake the model, and neither does an idle tick
+   when she has [no voice](skills/speak.md).
+3. **Barge-in.** If she is speaking and the batch holds a `VOICE` perception, her
+   voice is interrupted, while the context is being built. Written text waits.
 3b. **Attention.** `Attention.annotate(batch)` assigns every perception a
     priority, highest first: addressed and follow-up always 1.0, everything
     else a clamped score. Nothing is dropped, nothing costs a model call —
     the model itself decides what deserves an answer.
-4. **Rebuild the briefing** (`_briefing`): the static part (soul + operating
-    manual + the active skills' sections) is deliberately split from the
-    dynamic part (RAG, person cards, live state) and travels as its own system
-    message *below* the sliding window, so a provider caches the static prompt
-    **and the window behind it**. Every transport preserves that order:
+4. **Build the context.** The static system message (soul, what she is for, the
+    language directive, operating manual, the active skills' sections, and a note
+    on where she can be heard) is deliberately split from the briefing
+    (`_briefing`: live states such as the clock and the game, how she feels, and
+    the retrieved context), which travels as its own system message *below* the
+    sliding window, so a provider caches the static prompt **and the window
+    behind it**. Every transport preserves that order:
     `_to_items` and `_to_messages` hoist only the *leading* system messages
-    into `instructions` / `system`. The dynamic part runs in
-    `asyncio.to_thread` so a slow retrieval never stalls the loop.
-5. **Append the perception frame** as a `user` message.
+    into `instructions` / `system`. Retrieval runs in `asyncio.to_thread`, and
+    after `dynamic_context_timeout` seconds the turn goes on without it.
+5. **Append the perception frame** as a `user` message. Pictures (something sent
+    to her, or what she sees in the game) go with this request only and never
+    enter the window. A model that refuses images has them removed, the request
+    is repeated and vision is switched off.
 6. **The turn is a loop**, up to `burst_steps` (12) steps. It works the way
    an agent does: she keeps going — talks, acts, talks again — until she takes
    a step in which she calls nothing.
@@ -246,8 +253,8 @@ answering on it.
      answered gets its own header (the next thing they said). She decides
      what to do with each: answer it, fold it in, or let it pass. Only an
      answer written as plain text earns the rescue; ending the turn without a
-     word for a line is her choice. (Steps used to wait for whoever was
-     typing to stop, up to `max_window` — with a busy chat, at every step.)
+     word for a line is her choice. A step does not wait for
+     whoever is still typing.
    - `llm.complete(context, tools=…)`; the LLM **streams** its response back;
    - free assistant text is **inner monologue** (published as
      `EventCategory.THOUGHT`, kept in the Turn Log) and is never spoken;
@@ -282,6 +289,13 @@ answering on it.
      game actions, recall) never stand in for the answer.
      An audience success suppresses the rescue even if plain text follows it —
      no double answer, the extra words stay in `thought`.
+    - **a skill can ask for one more step.** When a turn is about to end with its
+      world left waiting (`Skill.left_undone`, used by the game), she gets one
+      line about it and one more step. A skill can also hold tools back for the
+      first step (`held_back`), so that she acts before she talks.
+    - **a reply aimed at the wrong room is held once.** A call that writes in the
+      game or on the dashboard, when nothing in the turn came from there, fails
+      with where the turn did come from; calling it again sends it.
 7. **Resolve** any dangling correlations, **write** the full context and decision to the Turn Log, and **mirror** the turn into the sliding
     window (`_record_window`) — retention is token-budgeted (ceiling 150k by
     default, up to 500k),
@@ -289,6 +303,11 @@ answering on it.
     behind it writes it in one transaction, and stopping the mind flushes it
     synchronously. A handoff is **scheduled** when the budget
     hits the trigger (`_schedule_handoff`) — see below.
+
+**Somebody in a call goes on talking.** When more of a speaker's sentence is on
+its way to the transcriber and she has not yet said, sent or run anything, the
+turn is cancelled, its perceptions go back on the bus, and it starts again with
+the whole sentence.
 
 Details that matter:
 
@@ -306,10 +325,12 @@ Details that matter:
   it out and exactly one person is waiting in a channel where several have been
   talking, `_quoted_for` quotes that person's last message. With several waiting
   it never guesses, and a private chat is never quoted.
-- **Body actions** (`long_running=True`) run in a single-slot task that preempts
-  the previous one; the result comes back as a perception.
-- **The Turn Log:** every turn is recorded — the prompt in force, the briefing,
-  the perceptions, what she thought in plain text, the tool calls with their
+- **Body actions** (`long_running=True`) run in a single background task. Actions
+  asked for in one turn queue in order; a later plan replaces what is still
+  going. Each result comes back as a perception.
+- **The Turn Log:** with `consciousness.turn_log` on (the default), every turn
+  that is not an idle tick is written to `data/turns/`: the context, the
+  perceptions, what she thought in plain text, the tool calls with their
   outcomes, and what it cost, reasoning tokens included.
 - **Every call to a model is counted:** the LLM transport reports each answer's
   tokens to `src/core/usage.py`, under whatever the caller named with
@@ -398,10 +419,10 @@ the window, the slide at the end, is synchronous:
 Written channels get two related guarantees: a deterministic `[WHERE YOU ARE]`
 header (platform, conversation, who — injected from code, so she never
 concludes she has no telegram while answering on it), and one rescue retry
-when a text-only answer would otherwise leave a mute turn (`NO_TOOL_CALL`).
+when a text-only answer would otherwise leave a mute turn.
 
 `GET /context` exposes the budget live; the dashboard overview shows it as
-the Context tile, and a ceiling changed in Settings → Mind reaches the live
+the Context tile, and a ceiling changed in Settings → Window reaches the live
 window on the next turn — no restart. New knobs live under `consciousness`
 (`context_max_tokens`, plus the advanced pins `handoff_trigger_tokens` and
 `hot_tokens`, and `context_handoff`,
@@ -430,6 +451,7 @@ not been given invents the call.
 
 | Skill | `name` | toggle | What it does |
 |---|---|---|---|
+| `SpeakSkill` | `speak` | `speak` | whether she talks out loud, and where. See [her voice](skills/speak.md) |
 | `ChatSurface` | `chat:ui` | — (core) | text input from the dashboard; `Author(platform="ui", is_owner=True)` |
 | `VoiceSurface` | `voice:discord` | `discord` | owns the **node subprocess** (needed for voice); input arrives via the HTTP endpoints the bot calls |
 | `TelegramSkill` | `chat:telegram` | `telegram` | in-process polling, no subprocess; written conversations answered via `send_message` |
@@ -441,7 +463,29 @@ not been given invents the call.
 | `SocialMemory` | `social` | `social_memory` | roster tally + person cards; injects `[WHO YOU'RE TALKING TO]` |
 | `DreamSkill` | `dream` | `dream` | self-lore + hot facts always in context; morning pass; `go_to_sleep`; offline dreamer |
 | `StreamPlanSkill` | `plan` | — (core) | the owner's plan for the stream in `live_state`; `objective_started/done/dropped`. Contributes nothing while the plan is empty |
+| `PresenceSkill` | `social:presence` | — (core) | `remember_to`, and with `rhythm.cross_platform` also `where_can_i_reach` and `message_person` |
+| `ClockSkill` | `clock` | — (core) | the date, time and configured timezone in `live_state` |
 | `WebSkill` | `web` | `web` | `web_search` down a provider chain with the keyless search last, `web_fetch` as markdown; off by default, every URL and DNS answer SSRF-checked |
+
+---
+
+## Initiative
+
+Every `rhythm.tick_seconds` (900 by default), unless she is asleep or `rhythm`
+is off, `RhythmTick` makes two passes:
+
+- **Intentions.** What she noted with `remember_to` and is now due arrives as a
+  `SYSTEM` perception addressed to the conversation it belongs to, or to a
+  channel where that person can be reached. One with nowhere to go is dropped,
+  and one more than a week overdue expires.
+- **Spontaneous presence** (`src/core/mind/spontaneous.py`). For each
+  conversation alive in the window (a line in the last six hours): outside quiet
+  hours, with at least `spontaneous_min_activity` lines in the last half hour
+  and `spontaneous_min_silence` seconds since she spoke there, a draw against
+  `spontaneous_probability` offers her the chance to open it.
+
+Both only put a perception on the bus. What to say, or nothing, is decided by the
+same loop as everything else.
 
 ---
 
@@ -459,6 +503,7 @@ Two processes, HTTP in both directions plus one socket that stays open:
   routers/ ◀──POST /discord/chat─────── handlers/messages.js
    voice.py◀──POST /discord/audio────── classes/VoiceManager.js
           ◀──POST /voice/transcript──── classes/VoiceManager.js
+          ◀──POST /voice/early───────── classes/VoiceManager.js
    chat.py◀───POST /interrupt────────── classes/VoiceManager.js
 
   Expression ═══WS /voice/ws══════════▶ classes/BrainLink.js
@@ -470,9 +515,10 @@ ends. Her voice travels the other way, on the socket, whenever she decides to
 speak — which is what separates a bot that answers from someone who is in the
 call.
 
-- **Text** answers only when whitelisted *and* (mention | reply to Bea | DM).
-  It deposits a perception and returns immediately: Bea decides on her own
-  whether and how to answer, using the discord tools.
+- **Text** reaches her when it mentions her, replies to her or is a DM, from a
+  whitelisted user or, with `access_mode` `boost` or `open`, from anyone. It
+  deposits a perception and returns immediately: she decides on her own whether
+  and how to answer, using the discord tools.
 - **Voice in** decodes Opus → PCM 48k stereo → mono 16k WAV, with a
   robust Voice Activity Detection (VAD) layer that accurately hears a sentence out
   to its end. It uses a two-stage barge-in: duck first, stop only if they
@@ -486,7 +532,7 @@ call.
   absent; `VoiceSurface._watch_transport` then marks the skill inactive.
 
 The bot token is read from `DISCORD_TOKEN`. It is never written to
-`config.json` and is masked in `GET /config`.
+`config.json` and is masked in `GET /config`. See [the Discord skill](skills/discord.md).
 
 ---
 
@@ -542,8 +588,8 @@ nudge filed under "noticed" is a nudge that never happened.
 
 ## The stream plan
 
-What the owner tells her to get done, edited from the dashboard's **Stream
-Plan** page and stored in `bea.db` (`objectives` + `settings`).
+What the owner tells her to get done, edited from the dashboard's **Today** page
+and stored in `bea.db` (`objectives` + `settings`).
 
 - `src/core/memory/plan.py` — the store. A headline directive plus an ordered
   list of objectives, each `todo` / `doing` / `done` / `dropped` with an
@@ -555,9 +601,6 @@ Plan** page and stored in `bea.db` (`objectives` + `settings`).
 
 The number shown next to an objective is its database id, and it is the same
 number she passes to `objective_done` — one identifier, no mapping to get wrong.
-
-The plan reaches the live loop: it describes what
-she is doing on stage.
 
 ---
 
@@ -617,8 +660,9 @@ Importing a Chroma-era store: `uv run python tools/migrate_to_sqlite.py`
 
 ## Attention
 
-`src/core/attention/`. Before it existed, every perception cost a full reasoning
-cycle: with the game connected, one model call every ten seconds forever.
+`src/core/attention/`. It exists so that a perception does not cost a reasoning
+cycle of its own, which with the game connected would be a model call every few
+seconds.
 
 - `rules.py` is **pure** — no IO, no asyncio, no `Skill`. It takes primitives and
   returns a number or a reason, which is what makes the scoring testable
@@ -683,13 +727,13 @@ Two rules keep it honest:
 
 Where it is audible: `expression/prosody.py` turns a mood into a deviation from
 the configured voice (rate, pitch, volume), which each TTS wrapper translates as
-far as it can — Edge does all three, Kokoro only rate, Orpheus none. `Prosody()`
+far as it can: Edge does all three, Kokoro and OpenAI-compatible servers rate
+and volume, Orpheus none. `Prosody()`
 is neutral and byte-identical to no prosody at all, so switching the feature off
 really does leave her voice alone.
 
-Scoped conversation turns **read** the mood and never write it: a written reply
-has no mood to pick, so the mood forms on stage and merely colours what she
-types.
+A written reply has no mood to pick, so the mood forms on stage and merely
+colours what she types.
 
 ---
 
@@ -697,14 +741,16 @@ types.
 
 `src/core/agent/registry.py`. One pool per role, as `provider:model` specs.
 Round-robin spreads rate limits; the rest of the pool is the fallback, so a
-single 429 does not make her mute.
+single 429 does not make her mute. A role with an empty pool uses
+`llm_provider` with that provider's model.
 
-- **`mind`** — the consciousness. Every model in it **must support tool calling**:
-  she speaks only through tools, so one that cannot would never say anything.
-  A model that rejects tools is skipped and logged at `ERROR` — that is
-  configuration, not a transient failure.
-- **`background`** — diary, dreamer, person profiles, and the game
-  body. Batch work that must never compete with the part of her that talks.
+- **`mind`**: the consciousness. Every model in it **must support tool calling**,
+  since she speaks only through tools. A call that fails for lack of it goes to
+  the next model and is logged at `ERROR`: that is configuration, not a
+  transient failure.
+- **`background`**: diary, dreamer, person profiles, the window handoff and the
+  persona draft. Batch work that must never compete with the part of her that
+  talks.
 
 ## Web and UI
 
@@ -716,13 +762,11 @@ UI is current and the brain is not answering requests for nothing. Each turn
 publishes what it cost (calls, tokens, ms) — the point of the attention gate is
 spending fewer of them, and that cannot be tuned unseen.
 
-`POST`/`PATCH`/`DELETE /plan/...` edit the stream plan and return the whole plan
-back, so the dashboard never has to guess what the server holds.
-
-**Security posture:** the API has no authentication. The server therefore binds
-to `127.0.0.1` by default (`--host` is an explicit opt-in), CORS carries an
-allowlist rather than a wildcard, and `GET /config` returns
-`BrainConfig.public_dict()` — every secret dropped or masked.
+**Security** (`src/web/security/`): one layer in front of every request refuses
+by default. The server binds `127.0.0.1` unless told otherwise; an exposed one
+requires the owner's sign-in; writes need a header no foreign page can add; and
+no answer carries a secret. See [Web API](web/api.md#who-may-call) and
+[running her online](security/online.md).
 
 ---
 
@@ -788,7 +832,7 @@ those three typed lines get?" become assertions rather than something you find
 out on stream (`tests/test_one_batch_one_turn.py`).
 
 Three checks exist because the two halves of one fact are written in two
-places and used to drift: `tests/test_prompt_promises.py` (every tool a skill's
+places and can drift: `tests/test_prompt_promises.py` (every tool a skill's
 prompt section names is in the schema), `tests/test_the_manual.py` (the shipped
 operating manual and the built-in copy of it say the same thing) and
 `src/web/frontend/test/flux.test.js` (every event category the engine publishes
@@ -813,5 +857,5 @@ make lint           # ruff
 make migrate        # one-shot: import a chroma/json store into data/bea.db
 ```
 
-Discord bot: `cd src/core/skills/voice/bot && npm install` (once).
+`uv run bea --install-node` installs the dashboard and the Discord bot.
 Minecraft mod: `make build && make run` from the [BeaCraft repo](https://github.com/emqnuele/beacraft).

@@ -12,8 +12,8 @@ unlike Discord there is no second runtime to babysit.
 
 ```
 src/core/skills/telegram/
-├── surface.py    TelegramSkill — lifecycle, senses, one tool
-└── handlers.py   pure extraction: is_bot_called, message_text, display_name…
+├── surface.py    TelegramSkill: lifecycle, senses, one tool
+└── handlers.py   pure extraction: is_bot_called, describe_message, display_name…
 ```
 
 `TelegramSkill` extends [`PlatformSkill`](overview.md#two-shapes-of-skill). All
@@ -37,12 +37,33 @@ word (fuzzy, whole-word), or a private chat where everything is for her.
 
 ---
 
+## What she reads
+
+Text and captions, and also photos, stickers, voice notes, video, video
+messages, GIFs, audio and files. Commands and messages from other bots are
+ignored, and so is whatever arrived while she was offline (polling starts with
+`drop_pending_updates`).
+
+- Anything that is not text is named for her: `[photo]`, `[sticker 🙂]`,
+  `[file: notes.pdf]`, followed by the caption if there is one.
+- A voice note is transcribed with the configured
+  [STT provider](../modules/stt.md) and reaches her as `[voice note] …`
+  (`transcribe_voice`). Without a provider it is only named.
+- A photo, or an image sent as a file, is also sent to the model to look at. A
+  photo goes in the largest size within 1280 px. If the model refuses images,
+  pictures are only named from then on.
+
+With `read_media` off she sees plain text messages only.
+
+---
+
 ## How a message flows
 
 ```
 telegram update
     └─ _on_message (thin)
           ├─ allowed chat?          allowed_chats, empty = every chat
+          ├─ media                  named, transcribed or attached
           ├─ Author(platform="telegram", native_id=<user id>)
           ├─ is_dm / mentions_self / reply_to_self flags
           └─ bus.put(Perception(CHAT, conversation_key="telegram:<chat_id>"))
@@ -80,19 +101,24 @@ are still being typed, `send_message` tells her how many are ahead.
 ```json
 "telegram": {
   "enabled": false,
-  "token": "",
   "owner_id": "",
-  "allowed_chats": [],
-  "group_salience": 0.8
+  "allowed_chats": []
 }
 ```
 
-| Key | Description |
-|---|---|
-| `token` | Bot token. Lives in `.env` as `TELEGRAM_TOKEN`; typing it in the dashboard writes it there, never into `config.json` |
-| `owner_id` | Your Telegram user id; messages from it count as the owner, which bypasses cooldown and quiet hours |
-| `allowed_chats` | Chat ids Bea may read. **Empty means every chat she is added to** |
-| `group_salience` | How strongly an ordinary group message pulls at her attention (`0.8`, like every busy room). A DM always pulls at `0.9`. A `config.json` still carrying the old displayed default `0.6` — from when the knob was shown but never read — is dropped on load so groups keep pulling at `0.8` |
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Whether she connects |
+| `owner_id` | `""` | Your Telegram user id; messages from it count as the owner, which bypasses cooldown and quiet hours |
+| `allowed_chats` | `[]` | Chat ids she may read. **Empty means every chat she is added to** |
+| `group_salience` | `0.8` | How strongly an ordinary group message pulls at her attention. A DM pulls at `0.9` |
+| `read_media` | `true` | Whether she sees anything besides plain text |
+| `reactions` | `true` | Whether she may answer with an emoji instead of writing |
+| `transcribe_voice` | `true` | Whether voice notes go through speech-to-text |
+
+The bot token is read from `TELEGRAM_TOKEN` in `.env`. Typing it in the
+dashboard writes it there, never into `config.json`; the skill picks a new token
+up on restart.
 
 Trigger words come from `attention.trigger_words`, not from this block — they
 are the same names everywhere.
@@ -102,7 +128,7 @@ are the same names everywhere.
 ## Setup
 
 1. Create a bot with [@BotFather](https://t.me/botfather) and copy the token.
-2. Put `TELEGRAM_TOKEN` in `.env`.
+2. Put `TELEGRAM_TOKEN` in `.env`, or enter it in the dashboard.
 3. For groups, disable BotFather's privacy mode if you want her to read
    everything rather than only messages that mention her.
 4. Toggle the skill on in the dashboard.

@@ -58,20 +58,23 @@ Both directions are HTTP over localhost.
 └──────────────────────────────────────────────────────────┘
 ```
 
-`BRAIN_API_URL`, `PORT`, `DISCORD_TOKEN`, `ADMIN_ID`, `DUCK_THRESHOLD_MS` and
-`INTERRUPT_THRESHOLD_MS` are passed to the subprocess as environment variables
-by `DiscordTransport.start()` (`src/core/skills/voice/transport.py`). The token is never written to `config.json` by
-the dashboard — `GET /config` masks it.
+`DiscordTransport.start()` (`src/core/skills/voice/transport.py`) gives the
+subprocess a filtered environment, not the engine's own: the token, the port,
+the engine's address, the admin id, the access mode, the barge-in and early
+transcription thresholds, the invite limits and the data folder.
+
+The bot's API binds loopback only, and every call in both directions carries
+`Authorization: Bearer <token>`, a secret the transport mints for the run. A
+request to the bot without it is refused.
 
 If the bot process dies, `_watch_transport()` notices within two seconds and
 brings it back after `restart_backoff`; a bot that never stays up for
 `healthy_after` seconds is refusing to run rather than crashing, so after
 `max_failed_starts` the surface says why once and goes inactive.
 
-`start()` checks that `api_port` is free before spawning anything. The bot binds
-that port only after it has logged into discord, so a port already in use — a
-previous bot that outlived its brain, or a second copy of her — used to reach
-the owner as a node stack trace, three restarts and a line blaming the token.
+`start()` checks that `api_port` is free before spawning anything, so a port in
+use (another copy of her, or a bot that outlived its engine) is reported as
+that. The bot itself binds the port only after logging into Discord.
 
 On shutdown the supervisor stands down first: a bot killed by the shutdown
 itself is not restarted. The bot runs in its own process group so Ctrl+C never
@@ -95,6 +98,9 @@ endpoint returns `{"status": "perceived"}` immediately. The message is read in
 the one frame of the single loop and answered in writing via
 `send_message(platform="discord", …)` or `react` — never out loud, because a
 written channel has no `speak` tool.
+
+Images sent with a message travel with it and are shown to the model; the line
+she reads marks them as `[image]` or `[N images]`.
 
 **Overheard speech** (`POST /voice/transcript`) is a third path: it deposits a
 perception and returns without waiting. The attention gate decides whether it
@@ -143,14 +149,17 @@ by somebody else arms the door exactly as joining one herself does.
 src/core/skills/voice/bot/
 ├── index.js               client setup, command loading
 ├── config.js              env-driven config
-├── api/server.js          the Express API the brain calls
+├── access.js              who may reach her, who may run a command, invite limits
+
+├── api/server.js          the Express API the brain calls (guard.js checks the token)
+
 ├── classes/VoiceManager.js voice connection, opus decode, playback, barge-in
 ├── classes/BrainLink.js   the push channel: her voice in, reports out
 ├── classes/PcmGain.js     volume ramps, and how much was really played
 ├── handlers/messages.js   mentions, replies, DMs -> POST /discord/chat
 ├── commands/              !hello, !join, !leave, !wl
 ├── whitelist.js           who may talk to her
-└── utils/embed.js
+└── utils/                 the call back into the brain, pictures, quotes, embeds
 ```
 
 **Express routes** (`api/server.js`): `GET /health`, `POST /send`,
@@ -246,9 +255,7 @@ Playback starts at the first chunk. Each frame's PCM is written in 20 ms
 slices, and the encoder is the bot's own with a one-packet buffer, so a
 stream is pulled as it plays: a duck or a fade reaches the room within
 `FADE_LAG_MS` (80 ms, measured), and a stop waits that long past its ramp
-before cutting. Handed over whole, a sentence went through the gain at once —
-the fade and the duck never touched it, and it was counted as heard the moment
-it arrived. What is reported heard (`played_ms`) is the player's own count of
+before cutting. What is reported heard (`played_ms`) is the player's own count of
 what it has taken off the stream (`heardOf`), not what went through the gain.
 A line ends when the brain sends its last frame (or a stop),
 never because the audio ran out. The player rides out up to `MAX_GAP_MS` (3 s)
@@ -311,10 +318,8 @@ and ends both waits at once.
 
 #### Early transcription, in pieces
 
-The hangover is the only way to tell a breath from the end of a turn, and the
-transcriber used to be asked only once it had run out: half a second of every
-turn spent before any work started. The decision does not have to move for the
-work to start sooner. `early_stt_ms` into every silence
+The hangover is what tells a breath from the end of a turn. Transcription does
+not wait for it to run out: `early_stt_ms` into every silence
 (`SpeechBuffer.early()`), what was said since the last one goes out as a piece
 of the turn, with an `early_id` and the id of the piece it `follows`, and a
 `sent` goes out with it. The brain transcribes each piece as it lands, and
@@ -332,15 +337,11 @@ them as the rest of it: an upload with `follows` and no `early_id`, which ends
 the turn by arriving. A verdict may land before its piece, and is kept for it;
 a piece never settled drops its turn after `PATIENCE_S` (10 s).
 
-A breath costs nothing. Retracting the early turn and transcribing the whole
-thing again was the first version of this, and on local whisper, which runs
-one transcription at a time, its slowest turns were far slower than not starting
-early at all: every retracted guess queued in front of the transcription that
-mattered
-([performance](../performance.md#voice-turn)). In pieces, every transcription
-is part of the answer. What ends a turn, and so how often somebody is cut off,
-is exactly what it was; only where the transcription starts moves, and the
-last piece of a turn is only what came after its last breath.
+A breath costs nothing: nothing is retracted or transcribed twice, which matters
+on local whisper, where one transcription runs at a time
+([performance](../performance.md#voice-turn)). Every transcription is part of
+the answer. When a turn ends does not depend on this, and the last piece of a
+turn is only what came after its last breath.
 
 **Barge-in, in two stages.** After `duck_threshold_ms` of overlapping speech
 she ducks to 0.25 gain; after `interrupt_threshold_ms` she fades out over
@@ -390,15 +391,16 @@ memory, no persona and no words of its own — its output is an enum. Turn
 `unprompted_per_minute` is the number that sets her character: one is present
 and discreet, three is the loudest person in the room.
 
-**Whitelist:** in text, `access_mode` decides whether an unlisted person reaches
-her at all. In voice she hears everyone in the channel — if you are in the room
-she can hear you — but an unlisted voice arrives with its salience damped, the
-same way an unlisted message does. Admin commands (`!wl add|remove|list`) are
-restricted to `ADMIN_ID`; unauthorised calls get a reply saying so, and a
-stranger told they are not whitelisted learns their id and how to get in. The
-list is runtime state and lives untracked in `data/discord_whitelist.json`, so
-it never reads as local changes to the updater; an old
-`src/core/skills/voice/bot/whitelist.json` is picked up once and migrated.
+**Whitelist.** `access_mode` decides whether an unlisted person reaches her in
+text: with `strict` they do not; with `boost` or `open` they do, at a damped
+salience (×0.55). In voice she hears everyone in the channel, since whoever is
+in the room can be heard, and an unlisted voice is damped the same way.
+
+The admin (`admin_id`) can run every command. Other whitelisted users can run
+`!hello`, `!join` and `!leave`; `!wl add|remove|list` is the admin's alone. A
+stranger is told they are not whitelisted, with their id. The list is runtime
+state in `data/discord_whitelist.json`, untracked, so it never reads as a local
+change to the updater.
 
 ---
 
@@ -407,7 +409,6 @@ it never reads as local changes to the updater; an old
 ```json
 "discord": {
   "enabled": false,
-  "token": "",
   "api_port": 3030,
   "brain_api_url": "http://127.0.0.1:8000",
   "admin_id": "",
@@ -416,20 +417,26 @@ it never reads as local changes to the updater; an old
 }
 ```
 
-| Key | Description |
-|---|---|
-| `token` | Bot token. Lives in `.env` as `DISCORD_TOKEN`; typing it in the dashboard writes it there, never into `config.json` |
-| `api_port` | Port for the bot's Express API; passed to the subprocess as `PORT` |
-| `brain_api_url` | Where the bot calls back into the brain. An untouched value follows `--host`/`--port` (with `0.0.0.0` dialled back as `127.0.0.1`); a customized one always wins, and a mismatch with the running engine is logged at startup |
-| `admin_id` | Discord user id allowed to run `!wl` |
-| `duck_threshold_ms` | Overlapping voiced speech before ducking to 0.25 gain (default `400`) |
-| `early_stt_ms` | How far into a silence what was said since the last one is sent to be transcribed, while the hangover still decides whether the turn is over. `0` waits the hangover out first; the default `-1` picks 300 for local whisper and 150 for a remote transcriber, what measured best for each. See [early transcription](#early-transcription-in-pieces) |
-| `fill_silences` | Whether she may speak into a quiet call unasked |
-| `silence_seconds` | How long the call stays quiet before the door opens |
-| `silence_jitter_seconds` | Random spread on that wait |
-| `silence_min_gap_seconds` | How long before she may fill another silence |
-| `unprompted_per_minute` | Hard limit on speaking up unasked |
-| `interrupt_threshold_ms` | Overlapping voiced speech before `POST /interrupt` (default `4000`). Overlap, not turn length — see [Barge-in](#the-bot) |
+| Key | Default | Description |
+|---|---|---|
+| `admin_id` | `""` | Discord user id of the owner (else `DISCORD_ADMIN_ID`) |
+| `access_mode` | `strict` | `strict`, `boost` or `open`; see the whitelist above. Settings offers `boost` as its default, which applies once saved. Needs a restart |
+| `api_port` | `3030` | Port of the bot's API |
+| `brain_api_url` | `http://127.0.0.1:8000` | Where the bot calls back into the engine. An untouched value follows `--host`/`--port` (with `0.0.0.0` dialled back as `127.0.0.1`); a customized one wins, and a mismatch with the running engine is logged at startup |
+| `duck_threshold_ms` | `400` | Overlapping voiced speech before ducking to 0.25 gain |
+| `interrupt_threshold_ms` | `4000` | Overlapping voiced speech before `POST /interrupt`. Overlap, not turn length: see [Barge-in](#the-bot) |
+| `early_stt_ms` | `-1` | How far into a silence a piece goes to be transcribed. `0` waits the hangover out first; `-1` picks 300 for local whisper and 150 for a remote transcriber. See [early transcription](#early-transcription-in-pieces) |
+| `fill_silences` | `true` | Whether she may speak into a quiet call unasked |
+| `silence_seconds` | `6.0` | How long the call stays quiet before the door opens |
+| `silence_jitter_seconds` | `2.0` | Random spread on that wait |
+| `silence_min_gap_seconds` | `25.0` | How long before she may fill another silence |
+| `unprompted_per_minute` | `1` | Hard limit on speaking up unasked |
+| `auto_leave_seconds` | `120` | Seconds alone in a voice channel before she leaves. `0` stays |
+| `invite_max_age_seconds` | `3600` | How long an invite she sends stays valid. Never unlimited. Needs a restart |
+| `invite_max_uses` | `1` | How many people one invite lets in. Needs a restart |
+
+The bot token is read from `DISCORD_TOKEN` in `.env`; typing it in the
+dashboard writes it there, never into `config.json`.
 
 ---
 
@@ -437,8 +444,8 @@ it never reads as local changes to the updater; an old
 
 1. Create a bot at [discord.com/developers](https://discord.com/developers/applications).
 2. Enable **Message Content Intent**, **Server Members Intent**, and voice permissions.
-3. Put `DISCORD_TOKEN` in `.env`.
-4. `cd src/core/skills/voice/bot && npm install`
+3. Put `DISCORD_TOKEN` in `.env`, or enter it in the dashboard.
+4. Install the bot's dependencies (Node 22.12+): `uv run bea --install-node`.
 5. Toggle the skill on in the dashboard.
 
 [Setup Guide →](../setup.md)

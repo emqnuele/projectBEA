@@ -51,7 +51,7 @@ One resolver. Nothing else parses a language code.
 | `write_in(raw)` | one line telling a background pass which language to write in |
 
 `resolve` accepts a bare code (`it`), a regional tag (`it-IT`, `ja_JP`), an
-endonym (`Italiano`, `日本語`), and legacy spellings (`jp` → `ja`). Anything it
+endonym (`Italiano`, `日本語`) and the alias `jp` for `ja`. Anything it
 cannot place resolves to `AUTO` rather than raising, so a typo in config.json
 costs detection rather than her voice.
 
@@ -86,16 +86,19 @@ than reading config fields directly.
 
 `voice_for` returns the configured voice whenever one is set — a chosen voice is
 never swapped for one the language implies. `plan_for_language` returns changes
-rather than applying them, so the wizard writes them as part of an answer and
-the settings API offers them as `suggested`.
+rather than applying them: the setup's config plan
+(`src/setup/config_plan.py`) writes them as part of an answer and the settings
+API offers them as `suggested`.
 
 | Engine | Languages |
 |---|---|
 | EdgeTTS | `en` `it` `ja` `es` `fr` `de` `pt` `zh` `ko` |
 | Kokoro | `en` |
 | Orpheus | `en` |
+| `openai_compat` | whatever your server speaks |
 
-EdgeTTS has an open catalogue: any valid voice id works, and its language is
+`openai_compat` is your own server, so nothing here knows what its voices speak:
+no language is refused and no voice is swapped. EdgeTTS has an open catalogue: any valid voice id works, and its language is
 read from the locale in the id. The listed voices are a shortlist for the menus.
 
 Kokoro and Orpheus have closed catalogues — only the listed ids exist. Kokoro's
@@ -104,8 +107,10 @@ release that requires `numpy>=2`, which conflicts with this project's
 `numpy<2.0.0` pin.
 
 > An EdgeTTS voice given text outside its language returns no audio, not an
-> accent. `warnings(config)` is surfaced by the setup wizard, by `POST /config`
-> and by `make doctor` for exactly this reason.
+> accent. `warnings(config)` is surfaced by `POST /config`, by `make doctor` and
+> in the log when the engine starts for exactly this reason. The setup wizard
+> avoids the mismatch by offering only the engines and voices that speak the
+> chosen language.
 
 ### Adding an engine
 
@@ -127,10 +132,9 @@ provider, so the same config.json behaves identically on each. The local one
 additionally checks the code against the languages its build of whisper has,
 falling back to detection with a warning.
 
-A code outside the table — `el`, `nl`, `ru` — resolves to detection rather than
-to itself, so it is no longer a pin. faster-whisper used to accept any code its
-build knew; now the table is the one list of languages this engine claims, and
-adding a row to `LANGUAGES` is what makes a pin available again.
+A code outside the table (`el`, `nl`, `ru`) resolves to detection, not to a
+pin, even when the transcriber knows it. The table is the one list of languages
+this engine claims; adding a row to `LANGUAGES` makes that language pinnable.
 
 ### Pin or detect
 
@@ -149,7 +153,7 @@ Turns under 1.2s were placed right about one time in three. A wrong answer is
 not a nearby language: `Che hai detto?` came back as `キャイネット`. English
 detects correctly almost always, which is why this does not show up on an
 English call. Detection also costs time — a wrong-language decode trips
-whisper's temperature fallback — so pinned turns were 17–43% faster (more on the bigger models).
+whisper's temperature fallback — so pinned turns are 17–43% faster (more on the bigger models).
 
 ### Short turns
 
@@ -183,22 +187,19 @@ never populates the store.
 
 ### `config_version`
 
-Source: `src/core/config.py`. `CONFIG_VERSION = 1`, exposed as `BrainConfig.config_version`. Bump only when
-the meaning of an existing field changes; new fields never need it (absent =
-default).
+Source: `src/core/config.py`. `CONFIG_VERSION = 1`, exposed as
+`BrainConfig.config_version`. It says which meaning of the file's fields to read
+it with. Bump it only when the meaning of an existing field changes; a new field
+never needs it, since absent means default.
 
-- v1: `language` changed from install pin (default `"en"`) to detection
-  policy (default `"auto"`).
-- Migration in `load_from_file()`: file without `config_version` and
-  `language == "en"` is loaded as `"auto"` with a warning log; nothing is
-  rewritten until the next save, which stamps `config_version: 1`.
-- Only `"en"` is migrated (it was the only historical default). An explicit
-  `"en"` written after v1 is kept as a pin.
+`load_from_file()` applies two rules to a `config.json`:
 
-`stt_language` is a new field, so it needs no version: a file without it that
-pins `language` to a real language has `stt_language` set to the same code on
-load, so an install that pinned its ears keeps them pinned. `auto`, anything
-unresolvable, and the unversioned `"en"` above are not copied.
+| The file | Read as |
+|---|---|
+| has no `config_version` and `language` is `"en"` | `language` `"auto"`, with a warning. Nothing is rewritten until the next save, which stamps `config_version: 1` |
+| has no `stt_language` and `language` names a real language | `stt_language` set to the same code |
+
+With `config_version` set, `"en"` is a pin like any other.
 
 See [STT modules](modules/stt.md).
 

@@ -9,17 +9,32 @@
 `OBSController` is the WebSocket transport to OBS Studio: the connection and the
 two kinds of source it can drive.
 
-1. **Avatar source** — the file swapped by the `png` avatar backend.
-2. **Text source** — the typewriter driven by the `obs` caption backend.
+1. **Avatar source**: the file swapped by the `png` avatar backend.
+2. **Text source**: the typewriter driven by the `obs` caption backend.
 
 ```
 src/modules/obs/
 └── obs_websocket.py    OBSController implementing OBSInterface
 ```
 
-Which of the two are in use depends on the backends in `stage` — see the
-[avatar module](avatar.md). With `model` or `vtube_studio` for the avatar and
-`stage` or `off` for the caption, this module is never called.
+Which of the two are in use depends on the backends in `stage`; see the
+[avatar module](avatar.md). The controller connects at startup whatever they
+are, and with `model` or `vtube_studio` for the avatar and `stage` or `off` for
+the caption it receives no requests.
+
+---
+
+## Configuration
+
+| Field | Default | What it is |
+|---|---|---|
+| `obs_host` | `"localhost"` | OBS WebSocket host |
+| `obs_port` | `4455` | OBS WebSocket port |
+| `obs_password` | from `OBS_PASSWORD` | A secret, kept in `.env` |
+| `obs_timeout` | `2.0` | Seconds one request may take |
+| `obs_avatar_source` | `"BeaPNG"` | Source the `png` avatar swaps |
+| `obs_source_type` | `"image"` | `image` or `media`, the kind of that source |
+| `obs_text_source` | `"AIText"` | Text source the `obs` caption types into |
 
 ---
 
@@ -96,25 +111,26 @@ font of a text source is read once, on the worker, and cached.
 
 **Parameters:**
 
-| Parameter | Description |
-|---|---|
-| `text` | The full message to type |
-| `source_name` | OBS text source name |
-| `line_width` | Characters per line before wrapping |
-| `max_lines` | Max visible lines |
-| `base_font_size` | Starting font size |
-| `min_font_size` | Minimum font size (shrinks for long text) |
-| `font_step` | Font size decrement step |
-| `typing_delay` | Seconds between each character |
-| `min_page_duration` | Minimum seconds a page stays visible |
-| `speaking_rate` | Characters per second used to estimate reading time per page (default: `12.0`). Controls the post-typing wait so that longer pages stay visible longer. |
+| Parameter | `type_text` default | Set by the `obs` caption from (config default) |
+|---|---|---|
+| `text` | | the line |
+| `source_name` | | `obs_text_source` (`AIText`) |
+| `line_width` | 42 | `text_line_width` (40) |
+| `max_lines` | 2 | `text_lines` (4) |
+| `base_font_size` | 75 | `text_font_size` (75) |
+| `min_font_size` | 20 | `text_min_font_size` (55) |
+| `font_step` | 2 | `text_font_step` (2) |
+| `typing_delay` | 0.03 s | `typing_delay` (0.03) |
+| `min_page_duration` | 2.0 s | `text_min_duration` (2.0) |
+| `speaking_rate` | 12 characters/s | not configurable; how long a page stays up to be read |
 
-Returns the final font size used. `ObsTextCaption` keeps it so it can clear the
-source at the size the text was actually typed at — a long line shrinks to fit,
-and clearing at the configured size resizes the box on screen.
+Returns the final font size used. `ObsTextCaption` (`src/modules/caption/obs_text.py`)
+keeps it so it can clear the source at the size the text was actually typed at:
+a long line shrinks to fit, and clearing at the configured size resizes the box
+on screen. An empty `obs_text_source` turns the caption off.
 
-The typing task and the playback task run in parallel — both are asyncio tasks,
-and `Expression.interrupt()` cancels them together on barge-in.
+The typing runs as its own asyncio task beside the playback, and
+`Expression.interrupt()` cancels both on barge-in.
 
 ---
 
@@ -141,4 +157,6 @@ the mood's image and log a warning. Full resolution order is in the
 
 ## Hot Reload
 
-`reload_config()` updates host/port/password. If any of those changed and a client was already connected, it disconnects and reconnects automatically.
+`reload_config()` applies host, port, password, timeout and avatar source name
+without a restart. A change of host, port or password drops the socket and the
+worker opens a new one.

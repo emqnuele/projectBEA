@@ -61,9 +61,10 @@ in front of her.
 
 `rag.py` embeds the query, computes cosine similarity against the candidates,
 and mixes in recency so a recent memory beats a marginally more similar old one.
-When `sqlite-vec` is installed it is used as a coarse pre-filter (over-fetching
-`VEC_OVERFETCH × k` candidates, since it orders by L2 and we re-rank by cosine);
-without it the pure-Python path runs over the same rows and returns the same
+When `sqlite-vec` is installed it narrows the candidates first: it is asked, by
+cosine distance, for everything above `min_similarity` (up to 1024 rows), and
+recency then decides the order. If that many come back, or without the
+extension, the pure-Python scan runs over the rows and returns the same
 thing.
 
 `min_similarity` (default `0.35`) is the floor below which a result is not a
@@ -159,9 +160,9 @@ lost.
 | `embedding_cache_dir` | `data/embeddings_cache` | Where the ONNX model is cached |
 | `min_similarity` | `0.35` | Below this, a match is not a recollection |
 
-Old configs carrying `"local"`, `"default"` or an empty string as
-`embedding_model` are migrated at load time (`embedder.resolve_model`), because
-fastembed rejects those names.
+`"local"`, `"default"` and an empty string as `embedding_model` resolve to the
+default model (`embedder.resolve_model`), because fastembed rejects those
+names.
 
 ---
 
@@ -174,8 +175,13 @@ recent-facts and self-lore files into `bea.db`.
 make migrate
 ```
 
-runs it with `--dry-run` first; re-run without the flag to apply. It needs the
-`migrate` extra (`chromadb`), which is not installed by default.
+runs it with `--dry-run`. To apply, run the script without the flag:
+
+```bash
+uv run --with chromadb python tools/migrate_to_sqlite.py
+```
+
+`chromadb` is fetched for that command only; it is not a project dependency.
 
 ---
 

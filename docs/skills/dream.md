@@ -32,10 +32,6 @@ moves. The soul is who she is; self-lore is what she has picked up since.
 | `context_section` | `## ABOUT YOU` — up to 15 self-facts, capped so a growing lore never takes over |
 | `live_state()` | `[HOT FACTS]` — up to 6 live hot facts |
 
-`[RIGHT NOW]` belongs to the clock alone (`ClockSkill`): the day, the time and
-the configured zone. Hot facts used to reuse the same header, so every briefing
-carried two of them.
-
 Hot facts have a TTL and prune themselves: an expired row is simply not
 selected, so there is no sweeper job.
 
@@ -46,9 +42,11 @@ selected, so there is no sweeper job.
 Runs once at startup, after `clear_source("morning_pass")` so it never
 accumulates. It derives volatile facts she would otherwise have no way to know:
 
-- how many days until her birthday (from the structured `self_profile`)
-- how long it has been since the last session
-- a line or two from yesterday
+- how many days until her birthday, from two weeks before (the structured
+  `self_profile`)
+- how many days it has been since the last session
+- a line or two from the conversation recaps of the previous dream
+- which regulars with a card have not shown up for a while
 
 ---
 
@@ -93,6 +91,11 @@ each line. A name that exactly one account spoke under in that session resolves
 to that account's card (`card_for_identity`): the card the live prompt reads.
 A name nobody spoke under — someone talked about — goes through the name path
 (`record_person`), which only mints a card at the usual thresholds.
+
+**Waking up** from a finished dream starts a new session and empties the
+conversation window. What she keeps of the evening is what the pass said to
+carry over, placed at the top of the new window. This is the only place the
+window is emptied.
 
 **The diary** is a phase of the pass. Every session the dreamer read with
 something said in it gets its page from the [memory](memory.md) skill, awaited

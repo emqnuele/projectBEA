@@ -19,6 +19,7 @@ the consciousness — and a skill plugs into it by doing any subset of these:
 | `left_undone(batch, acted)` | a word for her when a turn is ending with this skill's world still waiting; the turn gets one more step (Minecraft: she only talked, her hands are empty) |
 | `held_back(batch)` | tools not offered on the first step of a turn (Minecraft, told she is standing around: act first, talk after) |
 | `picture(batch)` | what she sees right now; sent with that one request and kept nowhere |
+| `attachments(batch)` | pictures somebody sent her through this skill |
 | `went_blind()` | told that the model refused the picture |
 | `start()` / `stop()` | owns infrastructure — a subprocess, a WebSocket, a poller |
 
@@ -37,7 +38,10 @@ class Skill:
 
 `enabled` reads `config.skills[skill_name].enabled`. **The UI is the single
 source of truth** — Bea can never arm a capability by herself. A skill with
-`skill_name = None` is core: always on, never shown as a toggle.
+`skill_name = None` is core: always on, never shown as a toggle. A skill reaches
+the rest of the engine only through what `SkillContext` lists: `memory`,
+`history_manager`, `event_manager`, `skill_registry`, `consciousness`, `stt`,
+`llm` and `model_for(role)`.
 
 ---
 
@@ -54,11 +58,17 @@ registry.get(name)          # by `name`
 registry.get_by_key(key)    # by `skill_name`
 registry.context_sections() # static rules from active skills
 registry.dynamic_context(batch)
+registry.live_states()
+registry.pictures(batch)
 registry.tools()            # every tool from every active skill
 ```
 
-Everything is built in `AIVtuberBrain._build_consciousness()` and started by
-`Consciousness.start()`, which calls `start()` on each one.
+A skill that raises while building its context is logged by name and left out of
+that turn; the turn goes on.
+
+The classes are listed in `SKILL_CLASSES` (`src/core/brain.py`).
+`AIVtuberBrain._build_consciousness()` instantiates, initializes and registers
+each one, and `Consciousness.start()` calls `start()` on them.
 
 ---
 
@@ -68,6 +78,8 @@ Everything is built in `AIVtuberBrain._build_consciousness()` and started by
 |---|---|---|---|
 | `SpeakSkill` | `speak` | `speak` | [her voice](speak.md): whether she talks out loud, and where |
 | `ChatSurface` | `chat:ui` | — (core) | text from the dashboard; the author is the owner |
+| `PresenceSkill` | `social:presence` | — (core) | writing to a person wherever they are, and deciding to do something later |
+| `ClockSkill` | `clock` | — (core) | the day, the time and how long she has been up |
 | `StreamPlanSkill` | `plan` | — (core) | [today's objectives](plan.md); contributes nothing while the plan is empty |
 | `VoiceSurface` | `voice:discord` | `discord` | [Discord](discord.md) voice + text; owns the node subprocess |
 | `TelegramSkill` | `chat:telegram` | `telegram` | [Telegram](telegram.md), in-process |
@@ -92,12 +104,14 @@ else is armed by whichever skill is active:
 |---|---|
 | the mind | `stay_silent`, `send_message`, `react`, `say_nothing`; `speak` only while she has a voice, `dashboard_reply` only while the dashboard is answered in writing |
 | `plan` | `objective_started`, `objective_done`, `objective_dropped` |
+| `social:presence` | `remember_to`; `where_can_i_reach` and `message_person` while `rhythm.cross_platform` is on |
+| `clock` | none; it contributes to every turn's state |
 | `voice:discord` | `discord_send_message`, `discord_reply`, `discord_react`, `discord_send_dm`, `discord_list_voice_channels`, `discord_join_voice`, `discord_leave_voice`, `discord_summon` |
 | `chat:telegram` | `telegram_send_message` |
 | `chat:twitch` | `twitch_say` |
 | `donation` | `recall_donors` |
 | `game:mc` | every game tool: `find_block`, `craft_item`, `move_to`, `attack_entity`, `build_template`, `mc_chat`, `stop_moving`, … (full list in [minecraft](minecraft.md#tools)) |
-| `social` | `remember_person`, `recall_person` |
+| `social` | `remember_person`, `recall_person`, `link_person` |
 | `dream` | `go_to_sleep` |
 | `web` | `web_search`, `web_fetch` |
 | `memory` | none — recall is injected every turn via `context_for` |
@@ -105,8 +119,8 @@ else is armed by whichever skill is active:
 Some of those are armed by the skill's own state rather than by its toggle:
 `discord_join_voice` and `discord_summon` only while she may talk in calls,
 `discord_leave_voice` only while she is in one, the `objective_*` tools only
-while there is a plan, `recall_donors` only once somebody has donated, the game
-tools only while the mod is connected. So the registry is assembled from the
+while there is a plan, `twitch_say` only with a token, the game tools only while
+the mod is connected. So the registry is assembled from the
 live skills on **every** read rather than cached — the whole set costs
 microseconds, and a prompt naming a tool the schema does not carry is a call
 she invents. `unarmed` (`src/core/mind/operating.py`) logs an `ERROR` when the
@@ -154,10 +168,15 @@ class MySkill(Skill):
         return [...]
 ```
 
-2. Add it to the tuple in `AIVtuberBrain._build_consciousness()`.
-3. Add its block to `config.example.json` under `skills`.
+2. Add the class to `SKILL_CLASSES` in `src/core/brain.py`.
+3. Add its default block to `BrainConfig.skills` (`src/core/config.py`) and to
+   `config.example.json` under `skills`.
 
-It now appears in the dashboard's Skills page and can be toggled at runtime.
+It appears on the dashboard's Abilities page and can be toggled at runtime. For
+a title, icon and description there, add a `CATALOGUE` entry in
+`src/web/frontend/src/pages/SkillsPage.jsx`; for a settings page, add a
+`Section` to `src/core/settings_schema.py` and its entry in the dashboard's
+settings navigation.
 
 If it is a text platform, extend `PlatformSkill` instead and the roster, person
 cards and attention priorities work with no extra code —

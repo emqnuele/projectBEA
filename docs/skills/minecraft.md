@@ -75,20 +75,20 @@ the report names what was not done. A later turn, or something new reaching her
 in the middle of this one, makes a new plan, and its first action replaces
 whatever is still going: a queue never makes anybody wait. Two exceptions. The
 very action her hands are on, asked again with the same arguments (however she
-spells them), goes on instead of starting over: she once restarted the same
-`build` five times in three minutes. And a `smelt_item` is let finish, the next
+spells them), goes on
+instead of starting over. And a `smelt_item` is let finish, the next
 action queued behind it, because cut short it leaves the ore in the furnace.
 `stop_moving` drops it all at once.
 
-**Following is not news.** `follow_player` answers the moment she sets off, and
-that answer used to wake her as if something had finished: she said something
-about it and asked to follow again, a line every three seconds. A successful
-start now reaches her through her state ("you are with Tommy, following them
-around") and wakes nobody; only a failure comes back. Asked to follow the
-player she is already following, nothing is sent to the mod. A turn is a loop, as for every skill: tools,
-their answers, more tools, until she speaks or stays silent — so she acts first
-and talks after. Once she has spoken, a step that only started actions ends the
-turn: "started" is nothing new to read.
+**Following is not news.** `follow_player` answers the moment she sets off. A
+successful start reaches her through her state ("you are with Tommy, following
+them around") and wakes nobody; only a failure comes back. Asked to follow the
+player she is already following, nothing is sent to the mod.
+
+A turn is a loop, as for every skill: tools, their answers, more tools, until
+she speaks or stays silent, so she acts first and talks after. Once she has
+spoken, a step that only started actions ends the turn: "started" is nothing new
+to read.
 
 **Talking about it is not doing it.** A spoken turn is over, which is right for
 a message and wrong for a game: *"let me start punching some birch logs"* ended
@@ -375,8 +375,8 @@ when it sent one. How long the brain waits depends on the action
 budget for it (announced in the handshake), so the mod gives up first and says
 why. What the mod answers on its next tick (a chat line, `look_at`, `scan`,
 `check_death_log`, `stop_moving`, a screenshot) is the exception: it waits a few
-seconds at most (`QUICK_WAITS` in `client.py`), since these were waiting out the
-default minute and holding her whole turn with them.
+seconds at most (`QUICK_WAITS` in `client.py`), so none
+of them holds her turn for a full action timeout.
 
 ---
 
