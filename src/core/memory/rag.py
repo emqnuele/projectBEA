@@ -91,7 +91,10 @@ class Recollection:
         self.scope_key = scope_key
 
     def render(self) -> str:
-        return f"{self.who}: {self.text}" if self.who else self.text
+        # what the dream keeps about somebody already opens with their name
+        if not self.who or self.text.lower().startswith(f"{self.who.lower()}:"):
+            return self.text
+        return f"{self.who}: {self.text}"
 
     def __repr__(self) -> str:  # pragma: no cover - debugging aid
         return f"<Recollection {self.source} {self.similarity:.2f} {self.text[:40]!r}>"

@@ -119,3 +119,13 @@ def test_the_one_on_the_dashboard_is_the_one_she_knows_on_discord():
 def test_somebody_else_is_not_the_owner():
     s, _ = social()
     assert "OWNER" not in (s.context_for([line(Author("discord", "9", "luca"))]) or "")
+
+
+def test_a_donation_that_claims_her_owners_account_is_not_her_owner():
+    s, _ = social()
+    claimed = Perception(kind=PerceptionKind.CHAT, surface="donation", content="x",
+                         author=Author("discord", "42", "evil"))
+    assert "OWNER" not in (s.context_for([claimed]) or "")
+    real = Perception(kind=PerceptionKind.VOICE, surface="voice:discord", content="x",
+                      author=Author("discord", "42", "mrc"))
+    assert "marco is the person who runs you" in s.context_for([real])

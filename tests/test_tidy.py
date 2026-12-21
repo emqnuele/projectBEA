@@ -1,0 +1,153 @@
+"""A memory that lets go: lists that grew, handed back shorter, on a short lead."""
+
+import time
+from types import SimpleNamespace
+
+import pytest
+
+from src.core.affect.state import _what_happened
+from src.core.memory.store import MemoryStore
+from src.core.perception.types import Author, Perception, PerceptionKind
+from src.core.skills.dream.tidy import Pile, Tidier, grounded
+from src.core.skills.memory.memory import MemorySkill, _cut
+from tests.fakes import FakeLLMClient
+
+DAY = 86400
+
+
+@pytest.fixture
+def memory():
+    m = MemoryStore(":memory:")
+    yield m
+    m.close()
+
+
+def pile(n, keep=3):
+    return Pile("", [{"text": f"note {i}", "created_at": float(i)} for i in range(1, n + 1)], keep)
+
+
+# --- what the model is believed about ------------------------------------------------
+
+
+def test_a_note_that_names_no_source_is_an_invention():
+    kept = grounded({"notes": [{"text": "true", "from": [1, 2]}, {"text": "made up", "from": []},
+                               {"text": "made up too", "from": [99]}]}, pile(5))
+    assert [k["text"] for k in kept] == ["true"]
+    assert kept[0]["created_at"] == 2.0
+
+
+@pytest.mark.parametrize("answer", [
+    None, {}, {"notes": "x"}, {"notes": []}, {"notes": [{"text": "", "from": [1]}]},
+    {"notes": [{"text": f"n{i}", "from": [i]} for i in range(1, 4)]},
+])
+def test_an_answer_that_does_not_help_changes_nothing(answer):
+    assert grounded(answer, pile(3, keep=9)) is None
+
+
+# --- the lists -------------------------------------------------------------------------
+
+
+async def test_six_versions_of_one_plan_become_one(memory):
+    for i in range(6):
+        memory.hot.add(f"must find bones for the bed, take {i}", (i + 1) * DAY)
+    memory.hot.add("your birthday is in 3 days", DAY, "morning_pass")
+    llm = FakeLLMClient(json_script=[
+        {"notes": [{"text": "You still need bones for a bed.", "from": [1, 2, 3, 4, 5, 6]}]}])
+    steps = []
+    gone = await Tidier(llm, memory.db).run(lambda kind, text, **data: steps.append((kind, data)))
+    assert gone == 5
+    texts = {f.text: f for f in memory.hot.active()}
+    assert set(texts) == {"You still need bones for a bed.", "your birthday is in 3 days"}
+    # as long-lived as the longest of what it replaced
+    assert texts["You still need bones for a bed."].expires_at > time.time() + 5 * DAY
+    assert steps[0][0] == "tidied" and len(steps[0][1]["was"]) == 6
+
+
+async def test_what_somebody_chose_to_write_is_shown_and_never_touched(memory):
+    entry = memory.roster.record(identity="discord:1", display_name="marco", platform="discord",
+                                 session_id=None, is_1on1=True, donation=0)
+    card = memory.people.create_from_entry(entry)
+    memory.people.add_fact(card.person_id, "is allergic to nuts", source="owner")
+    memory.people.add_fact(card.person_id, "you promised him a song", source="bea")
+    for i in range(6):
+        memory.people.add_fact(card.person_id, f"said hello {i}")
+    llm = FakeLLMClient(json_script=[{"notes": [{"text": "Lives in Turin.", "from": [1]}]}])
+    await Tidier(llm, memory.db).run(lambda *a, **k: None)
+    assert "is allergic to nuts" in llm.json_calls[0].split("NOTES")[0]
+    assert memory.people.get(card.person_id).facts == [
+        "is allergic to nuts", "you promised him a song", "Lives in Turin."]
+
+
+async def test_a_model_that_fails_leaves_everything_as_it_was(memory):
+    class Broken(FakeLLMClient):
+        async def complete_json(self, *a, **k):
+            raise RuntimeError("down")
+
+    for i in range(12):
+        memory.selflore.append_fact(f"fact {i}")
+    assert await Tidier(Broken(), memory.db).run(lambda *a, **k: None) == 0
+    assert len(memory.selflore.facts()) == 12
+
+
+# --- what never should have been written -------------------------------------------------
+
+
+def heard(text):
+    return [Perception(kind=PerceptionKind.VOICE, surface="voice:discord", content=text,
+                       author=Author("discord", "1", "marco"))]
+
+
+def test_a_grunt_is_not_something_that_made_her_day():
+    assert _what_happened("marco", heard("[marco] (voice): ok ok"), 0.4) == ""
+    told = _what_happened("marco", heard("[marco] (discord text, channel_id=1, message_id=2): "
+                                         "ho adottato un gatto e si chiama Bea"), 0.4)
+    assert told == 'something marco said made your day — "ho adottato un gatto e si chiama Bea"'
+
+
+# --- finding it again ---------------------------------------------------------------------
+
+
+def skill(memory):
+    s = MemorySkill.__new__(MemorySkill)
+    s.context, s.active = SimpleNamespace(memory=memory), True
+    return s
+
+
+def test_she_can_look_for_something_that_was_said(memory):
+    memory.conversations.add_many([
+        {"conversation_key": "discord:1", "platform": "discord", "role": "user",
+         "content": "[marco] (discord text, channel_id=1): il gatto si chiama Oreo",
+         "display_name": "marco"},
+        {"conversation_key": "stage", "role": "bea", "content": "che nome banale per un gatto"},
+        {"conversation_key": "stage", "role": "user", "content": "[luca] piove", "display_name": "luca"},
+    ])
+    found = skill(memory).search("gatto oreo").splitlines()
+    assert "marco on discord: il gatto si chiama Oreo" in found[0]
+    assert "you: che nome banale" in found[1]
+    assert "Nothing about that" in skill(memory).search("astronave")
+    assert "few words" in skill(memory).search("%_")
+
+
+def test_somebody_whose_card_she_is_reading_is_not_recalled_as_well(memory):
+    from src.core.memory.rag import Recollection
+
+    class Rag:
+        def embed_query(self, q):
+            return [1.0]
+
+        def recall_split(self, query, *, scope, k, qvec):
+            if scope != "person":
+                return [], []
+            return [Recollection("marco: likes cats", "marco", "person", 0.9, 0.0, "person", "p1"),
+                    Recollection("luca: plays bass", "luca", "person", 0.8, 0.0, "person", "p2"),
+                    Recollection("sara: is away", "sara", "person", 0.7, 0.0, "person", "p3")], []
+
+    s = skill(SimpleNamespace(rag=Rag()))
+    told = s.retrieve_context("x", carded={"p1"}, about="marco e luca dove sono finiti")
+    assert "] luca: plays bass" in told
+    assert "marco" not in told and "sara" not in told
+
+
+def test_a_page_is_cut_on_a_sentence():
+    assert _cut("One short thing. Another short thing. " + "x" * 50, 40) == "One short thing. Another short thing."
+    assert _cut("short", 40) == "short"

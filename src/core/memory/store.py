@@ -665,6 +665,17 @@ class Conversations:
             (identity,),
         ))
 
+    def search(self, words: List[str], limit: int = 8) -> List[Dict[str, Any]]:
+        """Lines anybody said holding the most of these words, newest first among equals."""
+        likes = [f"%{w.replace('%', '').replace('_', '')}%" for w in words[:8] if w.strip("%_ ")]
+        if not likes:
+            return []
+        score = " + ".join(["(content LIKE ?)"] * len(likes))
+        return [dict(r) for r in self.db.query(
+            f"SELECT * FROM (SELECT ts, role, display_name, platform, content, {score} AS hits "
+            "FROM messages WHERE role IN ('user', 'bea')) WHERE hits > 0 "
+            "ORDER BY hits DESC, ts DESC LIMIT ?", (*likes, limit))]
+
     def messages_by(self, identity: str, limit: int = 60) -> List[str]:
         rows = self.db.query(
             "SELECT content FROM messages WHERE author_identity = ? AND role = 'user' "

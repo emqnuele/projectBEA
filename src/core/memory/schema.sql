@@ -168,6 +168,7 @@ CREATE TABLE IF NOT EXISTS hot_facts (
 CREATE TABLE IF NOT EXISTS self_facts (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     text       TEXT NOT NULL UNIQUE,
+    source     TEXT NOT NULL DEFAULT 'dreamer',  -- 'dreamer' | 'owner'
     created_at REAL NOT NULL
 );
 

@@ -44,6 +44,8 @@ _DROPPED_TABLES: List[str] = ["summaries"]
 # CREATE TABLE IF NOT EXISTS will not add them, so they need a guarded ALTER
 _MIGRATIONS: List[tuple] = [
     ("messages", "addressee_identity", "TEXT NOT NULL DEFAULT ''"),
+    # what the owner corrected by hand is not the nightly pass's to rewrite
+    ("self_facts", "source", "TEXT NOT NULL DEFAULT 'dreamer'"),
     # the stream grew three columns when it stopped being only what was said
     ("messages", "kind", "TEXT NOT NULL DEFAULT 'chat'"),
     ("messages", "surface", "TEXT NOT NULL DEFAULT ''"),
