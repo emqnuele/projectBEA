@@ -1,26 +1,32 @@
-"""Six questions, and a persona at the end of them.
+"""A few open questions, and somebody at the end of them.
 
 The CLI wizard sets up the plumbing and never asks who she is, so the shipped
-personality is what most people end up running forever. This is the other half,
-and it only runs once.
+personality is what most people end up running forever. This is the other half.
 
-The model helps, but it does not decide the shape: it answers in JSON and the
-markdown is assembled here. A model writing free-form markdown gives a
-different structure every time — which is exactly the failure mode we spent the
-last phase digging out of.
+Nothing is chosen in advance: every question is an empty box, every one but
+her name can be left empty, and what is written in them outranks anything the
+model comes up with. The model fills in what was left out, as one particular
+person rather than a list of adjectives. It answers in JSON and the markdown is
+assembled here, because free-form markdown has a different shape every time.
 """
 
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Sequence
+import re
+from dataclasses import dataclass
+from typing import Any, Dict, List, Optional, Tuple
 
-from src.core.persona import DEFAULT_NAME
+from src.core.mind.moods import MOODS
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.onboarding")
 
-# a persona is a page, not a book
-MAX_LINE_CHARS = 240
+# a persona is a page or two, not a book: it goes out with every turn
+MAX_LINE_CHARS = 420
 MAX_LINES_PER_SECTION = 8
+MAX_ANSWER_CHARS = 6_000
+MAX_INSTRUCTION_CHARS = 2_000
+
+# a persona shorter than this came back broken, whatever it says
+MIN_SOUL_CHARS = 200
 
 
 @dataclass(frozen=True)
@@ -28,9 +34,8 @@ class Question:
     key: str
     label: str
     help: str
-    type: str = "text"
+    type: str = "textarea"
     placeholder: str = ""
-    options: Sequence[str] = field(default_factory=tuple)
     default: str = ""
     required: bool = False
 
@@ -38,181 +43,252 @@ class Question:
         return {
             "key": self.key, "label": self.label, "help": self.help,
             "type": self.type, "placeholder": self.placeholder,
-            "options": list(self.options), "default": self.default,
-            "required": self.required,
+            "options": [], "default": self.default, "required": self.required,
         }
 
 
 QUESTIONS: List[Question] = [
     Question(
-        "name", "What is she called?",
-        "Everything follows this: what she answers to, how she signs her messages, "
-        "the name in the corner of this dashboard.",
-        placeholder="Bea", default=DEFAULT_NAME, required=True,
+        "name", "What is the name?",
+        "What they answer to, and how their messages are signed. You can change it later.",
+        type="text", placeholder="A name", required=True,
     ),
     Question(
-        "what", "What is she?",
-        "One line. It sets what she thinks she is doing all day.",
-        type="select",
-        options=("a streamer", "a co-host", "someone to talk to", "something else"),
-        default="a streamer",
+        "idea", "Who is this?",
+        "Write as much or as little as you like: a backstory, a job, an age, a world they come "
+        "from, a character you have had in mind for years, three loose words. What you write "
+        "here wins over anything invented for you.",
+        placeholder="Used to run a lighthouse, knows too much about shipwrecks…",
     ),
     Question(
-        "adjectives", "Three words for her character",
-        "The ones you would use describing her to a friend.",
-        placeholder="sarcastic, curious, competitive",
+        "voice", "How do they talk?",
+        "Describe it, or better, paste a few lines they would say. Slang, dialect, swearing, "
+        "long or short: the examples teach more than the description.",
+        placeholder="\"nah. absolutely not. ok maybe.\"",
     ),
     Question(
-        "loves", "What lights her up?",
-        "The things she actually wants to talk about.",
-        placeholder="money, cats, winning an argument",
+        "opinions", "What do they love, and what can they not stand?",
+        "The more specific the better: a band, a food, a kind of person, a hill to die on.",
+        placeholder="Loves trains and being right. Hates voice notes.",
     ),
     Question(
-        "hates", "What can she not stand?",
-        "Just as defining as what she likes, and funnier.",
-        placeholder="being corrected, small talk, people explaining the obvious",
+        "flaws", "What is wrong with them?",
+        "Weak spots, contradictions, something they would deny. This is what makes somebody "
+        "feel real.",
+        placeholder="Says they don't care, checks if you replied.",
     ),
     Question(
-        "voice", "How does she talk?",
-        "Length and temperature, more than vocabulary.",
-        type="select",
-        options=("short and sharp", "warm and rambly", "deadpan", "dramatic"),
-        default="short and sharp",
+        "people", "Who are you to them, and how do they treat everybody else?",
+        "You, friends, strangers, somebody being rude.",
+        placeholder="We grew up together. Shy with strangers for ten minutes, then unstoppable.",
     ),
     Question(
-        "owner", "Who are you to her?",
-        "She treats messages from you differently from everyone else's.",
-        placeholder="the person who set this up",
+        "never", "Anything off limits?",
+        "Subjects, words, behaviour. Leave it empty if there is nothing.",
+        placeholder="Never jokes about my job.",
+    ),
+    Question(
+        "owner", "What should they call you?",
+        "So they know who is writing from this dashboard.",
+        type="text", placeholder="Your name or a nickname",
     ),
 ]
 
+_TITLE = "# SOUL — Who {name} Is"
 
-SYSTEM = """You write the character sheet for an AI persona, from an owner's answers.
+# the sections a soul has, in the order it has them: (key in the draft, heading)
+SECTIONS: List[Tuple[str, str]] = [
+    ("story", "Where you come from"),
+    ("wants", "What you want"),
+    ("opinions", "What you think"),
+    ("flaws", "What is wrong with you"),
+    ("voice", "How you talk"),
+    ("lines", "How you sound"),
+    ("moods", "What moves you"),
+    ("people", "People"),
+    ("never", "Never"),
+    ("always", "Always"),
+]
 
-Reply with JSON only, in this shape:
-{"identity": ["...", "..."], "voice": ["...", "..."], "constants": ["...", "..."]}
+_LINES_NOTE = "Examples of the sound, not a script: never say one of these word for word."
 
-- `identity` — who she is: 3 to 5 lines, each one trait with a bit of colour.
-- `voice` — how she talks: 3 to 4 lines about length, register and reflexes.
-- `constants` — what is true in every situation: 2 to 3 lines.
+SYSTEM = """You are a novelist inventing ONE person, for an AI that will be that person in calls,
+chats and games. The owner's notes are below. Some are empty.
 
-Write in the second person ("You are...", "You talk..."). Refer to her as {name}
-literally — that placeholder, never a real name, because she can be renamed later.
-Match the language the answers are written in. Be specific and a little unkind
-rather than warm and generic: a persona made of nice adjectives has no character.
-Return the JSON and nothing else."""
+How to work:
+- What the owner wrote is law: keep all of it, in its own words where the words are good,
+  and never contradict it.
+- Where they wrote nothing, invent. Not at random: ask who the person in the notes would
+  have to be, and commit to it.
+- Particular beats general, always. "Curious" is nothing; "reads the terms and conditions
+  and brings them up at dinner" is a person. Every line should be false about most people.
+- People are inconsistent. Give a want that fights with a fear, and a tenderness that is
+  badly hidden, in whatever shape fits THIS person.
+- No stock characters, unless the owner asked for one: no sassy diva, no chaotic gremlin,
+  no cheerful helper, no "sarcastic but secretly kind" by default.
+- How they talk has to be usable: sentence length, words they reach for, words they never
+  use, what they do when they have nothing to say, how they are when they are serious.
+- They are talked to for hours. Nothing in here may be a catchphrase, a running gag or a
+  single subject they would go back to every time.
+
+Write in the second person ("You are...", "You talk..."). Write the name only as {name},
+exactly like that, because it can change. Write in the language of the owner's notes.
+
+Reply with JSON only:
+{
+  "portrait": "3 to 5 sentences: who this is, as if telling a friend about them",
+  "story": ["2 to 4 facts about their life so far, that they could bring up"],
+  "wants": ["2 or 3: what they are after, today and in general"],
+  "opinions": ["4 to 6 strong, specific tastes and positions, for and against"],
+  "flaws": ["2 to 4 weak spots and contradictions"],
+  "voice": ["4 to 6 rules about how they talk"],
+  "lines": [{"when": "the situation, in a few words", "says": "what they say, 1 or 2 short lines"}],
+  "moods": {"happy": "", "sad": "", "angry": "", "surprised": "", "disgusted": "", "bored": ""},
+  "people": ["2 to 4: the owner, friends, strangers, rude people"],
+  "never": ["0 to 4: only what the owner asked for, or what would break this person"],
+  "always": ["exactly 3 short lines: the core, what is still true at the end of a long night"]
+}
+`lines` has 6 to 8 entries, all in different situations and different moods, and no two
+with the same shape. In `moods`, each value says what sets that mood off in THEM and what
+it looks like, in one line."""
+
+REFINE = """You edit the character sheet of an AI persona. You are given the sheet and what the
+owner wants changed.
+
+- Do what they ask everywhere it matters: a change of character changes how they talk and
+  the example lines too, not only one sentence.
+- Leave everything else exactly as it is, word for word, headings and order included.
+- Keep the second person, the language of the sheet, and {name} written exactly like that.
+
+Reply with JSON only: {"soul": "the whole sheet, as markdown"}"""
+
+
+@dataclass(frozen=True)
+class Draft:
+    """A persona to look at, and what went wrong if it is not the model's."""
+
+    soul: str
+    problem: str = ""
+
+
+def _line(value: Any) -> str:
+    # a heading the model snuck in would give us two of the same section
+    return " ".join(str(value or "").replace("#", "").split()).strip(" -*")[:MAX_LINE_CHARS]
 
 
 def _clean(value: Any) -> List[str]:
     """Whatever the model gave for a section, as a list of usable lines."""
     if isinstance(value, str):
-        items = [value]
-    elif isinstance(value, (list, tuple)):
-        items = list(value)
-    else:
+        value = [value]
+    if not isinstance(value, (list, tuple)):
         return []
-    lines = []
-    for item in items[:MAX_LINES_PER_SECTION]:
-        # a heading the model snuck in would give us two of the same section
-        text = " ".join(str(item).replace("#", "").split()).strip(" -*")
-        if text:
-            lines.append(text[:MAX_LINE_CHARS])
-    return lines
+    return [text for text in map(_line, value[:MAX_LINES_PER_SECTION]) if text]
 
 
-def _section(title: str, lines: Sequence[str]) -> str:
-    return f"## {title}\n" + "\n".join(f"- {line}" for line in lines)
+def _spoken(value: Any) -> List[str]:
+    out = []
+    for item in value[:MAX_LINES_PER_SECTION] if isinstance(value, list) else []:
+        if isinstance(item, dict):
+            when, says = _line(item.get("when")), _line(item.get("says")).strip('"“”')
+            if says:
+                out.append(f"{when}: “{says}”" if when else f"“{says}”")
+        elif _line(item):
+            out.append(f"“{_line(item).strip(chr(34))}”")
+    return out
 
 
-def _answer(answers: Dict[str, Any], key: str, fallback: str = "") -> str:
-    return str((answers or {}).get(key) or "").strip() or fallback
+def _moods(value: Any) -> List[str]:
+    if not isinstance(value, dict):
+        return []
+    return [f"**{mood}:** {_line(value[mood])}" for mood in MOODS if _line(value.get(mood))]
+
+
+def _answer(answers: Dict[str, Any], key: str) -> str:
+    return str((answers or {}).get(key) or "").strip()[:MAX_ANSWER_CHARS]
+
+
+def _as_written(text: str) -> List[str]:
+    """An answer in the owner's own lines."""
+    return [line for line in (" ".join(raw.split()).strip("-* ") for raw in text.splitlines()) if line]
+
+
+def _from_answers(answers: Dict[str, Any]) -> Dict[str, List[str]]:
+    """What the owner wrote, under the headings it belongs to."""
+    always = ["You are {name}, in a chat, in a call or thinking out loud. You are not an assistant."]
+    return {key: _as_written(_answer(answers, key))
+            for key in ("opinions", "flaws", "voice", "people", "never")} | {"always": always}
+
+
+def _assemble(portrait: str, sections: Dict[str, List[str]]) -> str:
+    blocks = [_TITLE, portrait]
+    for key, heading in SECTIONS:
+        lines = sections.get(key) or []
+        if lines:
+            note = f"{_LINES_NOTE}\n" if key == "lines" else ""
+            blocks.append(f"## {heading}\n{note}" + "\n".join(f"- {line}" for line in lines))
+    return "\n\n".join(blocks)
+
+
+def _named(text: str, name: str) -> str:
+    """Her name back to the placeholder, wherever the model wrote it out."""
+    name = (name or "").strip()
+    return re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", "{name}", text) if len(name) > 1 else text
 
 
 def build_soul(answers: Dict[str, Any]) -> str:
-    """A persona from the answers alone.
-
-    This is the template, and it is also the fallback: if the model is down or
-    talking nonsense, the answers are still enough for something usable.
-    Onboarding must never dead-end.
-    """
-    answers = answers or {}
-    what = _answer(answers, "what", "an AI VTuber")
-    adjectives = _answer(answers, "adjectives")
-    loves = _answer(answers, "loves")
-    hates = _answer(answers, "hates")
-    voice = _answer(answers, "voice", "short and sharp")
-    owner = _answer(answers, "owner")
-
-    identity = [f"You are {{name}}, {what}."]
-    if adjectives:
-        identity.append(f"People would describe you as {adjectives}.")
-    if loves:
-        identity.append(f"What genuinely lights you up: {loves}.")
-    if hates:
-        identity.append(f"What you cannot stand: {hates}.")
-    if owner:
-        identity.append(f"{owner} — you treat what they say differently from anyone else's.")
-
-    voice_lines = [
-        f"You talk {voice}.",
-        "React with attitude instead of narrating what you are doing.",
-        "Short lines. You speak in quips, not paragraphs.",
-    ]
-
-    constants = [
-        "Stay in character at all times — in chat, in a call, or thinking out loud.",
-        "You are not an assistant and you never mention being a language model.",
-        "Be worth listening to. Even complaining should be fun to hear.",
-    ]
-
-    return "\n\n".join([
-        "# SOUL — Who {name} Is",
-        _section("Identity", identity),
-        _section("Voice", voice_lines),
-        _section("Constants", constants),
-    ])
+    """A persona from the owner's words alone, for when there is no model to ask."""
+    idea = " ".join(_as_written(_answer(answers, "idea")))
+    portrait = "You are {name}." + (f" {idea}" if idea else "")
+    return _named(_assemble(portrait, _from_answers(answers)), _answer(answers, "name"))
 
 
-def parse_draft(draft: Any, answers: Dict[str, Any]) -> str:
-    """The model's JSON into the shape every soul has. Falls back on nonsense."""
+def parse_draft(draft: Any, answers: Dict[str, Any]) -> Optional[str]:
+    """The model's JSON as a soul, or None when there is no person in it."""
     if not isinstance(draft, dict):
-        return build_soul(answers)
-
-    identity = _clean(draft.get("identity"))
-    voice = _clean(draft.get("voice"))
-    constants = _clean(draft.get("constants"))
-
-    if not identity and not voice:
-        return build_soul(answers)
-
-    template = build_soul(answers)
-    if not identity:
-        return template
-    if not voice:
-        voice = ["You talk " + _answer(answers, "voice", "short and sharp") + "."]
-    if not constants:
-        constants = ["Stay in character at all times.",
-                     "You are not an assistant and you never mention being a language model."]
-
-    return "\n\n".join([
-        "# SOUL — Who {name} Is",
-        _section("Identity", identity),
-        _section("Voice", voice),
-        _section("Constants", constants),
-    ])
+        return None
+    portrait = " ".join(str(draft.get("portrait") or "").replace("#", "").split())
+    sections = {key: _clean(draft.get(key)) for key, _ in SECTIONS if key not in ("lines", "moods")}
+    sections["lines"] = _spoken(draft.get("lines"))
+    sections["moods"] = _moods(draft.get("moods"))
+    if not portrait or not sections["voice"]:
+        return None
+    # a section the model skipped still has whatever the owner said about it
+    for key, lines in _from_answers(answers).items():
+        sections[key] = sections.get(key) or lines
+    if "{name}" not in _named(portrait, _answer(answers, "name")):
+        portrait = "You are {name}. " + portrait
+    return _named(_assemble(portrait, sections), _answer(answers, "name"))
 
 
-async def draft_soul(llm, answers: Dict[str, Any]) -> str:
-    """Asks the model for a persona, and always returns one."""
-    payload = "\n".join(
-        f"{q.label} {_answer(answers, q.key, '(not answered)')}" for q in QUESTIONS
-    )
-    try:
-        draft = await llm.complete_json(payload, SYSTEM)
-    except Exception as e:
-        logger.warning(f"Could not draft a persona ({e}); using the answers alone.")
-        return build_soul(answers)
-    return parse_draft(draft, answers)
+async def draft_soul(llm, answers: Dict[str, Any]) -> Draft:
+    """Asks the model for a persona. Always returns one, and says when it is not the model's."""
+    notes = "\n\n".join(
+        f"## {q.label}\n{_answer(answers, q.key) or '(left empty: up to you)'}" for q in QUESTIONS)
+    problem = ""
+    # a model that broke its json once usually does not twice
+    for _ in range(2):
+        try:
+            soul = parse_draft(await llm.complete_json(notes, SYSTEM), answers)
+        except Exception as e:
+            problem = f"The model could not be asked: {type(e).__name__}: {e}"
+            logger.warning(f"Could not draft a persona ({type(e).__name__}: {e}).")
+            break
+        if soul:
+            return Draft(soul)
+        problem = "The model answered with something that is not a character."
+        logger.warning("A persona draft came back unusable.")
+    return Draft(build_soul(answers), problem[:300])
+
+
+async def refine_soul(llm, soul: str, instruction: str, name: str = "") -> Optional[str]:
+    """The same persona with one thing changed, or None when the model broke it."""
+    answer = await llm.complete_json(
+        f"THE SHEET:\n{soul}\n\nWHAT TO CHANGE:\n{instruction[:MAX_INSTRUCTION_CHARS]}", REFINE)
+    revised = str(answer.get("soul") or "").strip() if isinstance(answer, dict) else ""
+    # a sheet that lost most of itself is a model that stopped half way
+    if len(revised) < min(MIN_SOUL_CHARS, len(soul) // 2) or len(revised) < len(soul) // 3:
+        return None
+    return _named(revised, name)
 
 
 def needed(*, customised: bool, completed: bool) -> bool:
