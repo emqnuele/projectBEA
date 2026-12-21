@@ -45,6 +45,9 @@ SWAP_OVERLAP_TOKENS = 5_000
 # measured on deepseek-v4-flash: a line replayed as a call bills 68-71 more tokens
 REPLAYED_CALL_TOKENS = 70
 
+# a pause shorter than this is still the same conversation
+GAP_S = 20 * 60.0
+
 # what a replayed call answers: the line was spoken, or it was sent
 SPOKEN = "Spoken."
 SENT = "Sent."
@@ -118,6 +121,26 @@ def said_with(payload: Dict[str, Any]) -> str:
     if payload.get("tool"):
         return str(payload["tool"])
     return "speak" if payload.get("key", STAGE) == STAGE else "send_message"
+
+
+def gap_note(before: Optional[float], after: Optional[float]) -> str:
+    """The time that went by between two entries, when it is enough to matter.
+
+    Read back with nothing between them, yesterday's goodnight and today's
+    hello are one conversation. Counted between the two entries and never from
+    now: a note that changed every turn would cost the prefix cache.
+    """
+    if not before or not after or after - before < GAP_S:
+        return ""
+    minutes = int((after - before) // 60)
+    if minutes < 60:
+        passed = f"{minutes} minutes"
+    elif minutes < 36 * 60:
+        hours = round(minutes / 60)
+        passed = "an hour" if hours == 1 else f"{hours} hours"
+    else:
+        passed = f"{round(minutes / 1440)} days"
+    return f"[{passed} go by]"
 
 
 def replayed(entry: BudgetEntry,
@@ -514,7 +537,12 @@ class SingleContext:
             for e in self._entries:
                 e.wire = None
         out: List[Dict[str, Any]] = []
+        before: Optional[float] = None
         for e in self._entries:
+            gap = gap_note(before, e.ts)
+            if gap:
+                out.append({"role": "user", "content": gap})
+            before = e.ts
             if e.wire is None:
                 e.wire = replayed(e, armed)
             out.extend(dict(m) for m in e.wire)
@@ -576,6 +604,17 @@ class SingleContext:
             if payload.get("role") == "user" and now - e.ts <= window_seconds:
                 count += 1
         return count
+
+    def said_lately(self, role: str, limit: int) -> List[str]:
+        """The last lines of hers ("assistant") or of everybody else ("user")."""
+        out: List[str] = []
+        for e in reversed(self._entries):
+            payload = e.payload if isinstance(e.payload, dict) else {}
+            if payload.get("role") == role and payload.get("content"):
+                out.append(str(payload["content"]))
+                if len(out) >= limit:
+                    break
+        return out[::-1]
 
     def recent_authors(self, key: str, window_seconds: float = 600.0,
                        now: Optional[float] = None) -> Set[str]:

@@ -245,6 +245,7 @@ class BrainConfig:
         "name": DEFAULT_NAME,
         "pronouns": DEFAULT_PRONOUNS,
         "role": "",        # what she is there for, in a sentence; empty = only the soul says
+        "owner": "",       # what she calls the person who runs her
     })
 
     # skills

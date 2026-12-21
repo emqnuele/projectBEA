@@ -2,6 +2,7 @@ from typing import Any, Dict, Optional
 
 from src.core import talk
 from src.core.perception.types import Author, Perception, PerceptionKind
+from src.core.persona import persona_of
 from src.core.skills.base import Skill
 
 
@@ -16,13 +17,17 @@ class ChatSurface(Skill):
 
     def _author(self, user: str) -> Author:
         # the local UI is single-user: this is the owner talking
-        return Author(platform="ui", native_id=user, display_name=user, is_owner=True)
+        return Author(platform="ui", native_id=user, display_name=self._called(user), is_owner=True)
+
+    def _called(self, user: str) -> str:
+        """The name she knows them by, where the page only says `user`."""
+        return persona_of(self.config).owner or user
 
     def perceive(self, text: str, user: str = "user", meta: Optional[Dict[str, Any]] = None) -> Perception:
         p = Perception(
             kind=PerceptionKind.CHAT,
             surface=self.name,
-            content=f"[{user}] {text}",
+            content=f"[{self._called(user)}] {text}",
             salience=0.8,  # someone is talking to you directly
             meta={**(meta or {}), "user": user, "text": text},
             author=self._author(user),
@@ -44,7 +49,7 @@ class ChatSurface(Skill):
         p = Perception(
             kind=PerceptionKind.VOICE,
             surface=self.name,
-            content=f"[{user}] (spoken): {transcript}",
+            content=f"[{self._called(user)}] (spoken): {transcript}",
             # she is being spoken to directly, with nobody else in the room
             salience=0.9,
             meta={**(meta or {}), "user": user, "text": transcript, "listeners": 1,

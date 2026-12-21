@@ -26,7 +26,9 @@ WRITABLE_ROOT = "data"
 # a sentence or two: it goes out with every turn
 MAX_ROLE_CHARS = 600
 
-WRITABLE_FIELDS = {"name", "pronouns", "role", "soul", "trigger_words"}
+WRITABLE_FIELDS = {"name", "pronouns", "role", "owner", "soul", "trigger_words"}
+
+MAX_OWNER_CHARS = 60
 
 
 class PersonaRefused(Exception):
@@ -155,6 +157,9 @@ def apply(config, payload: Dict[str, Any]) -> Dict[str, Any]:
     if len(str(payload.get("role") or "")) > MAX_ROLE_CHARS:
         raise PersonaRefused(422, f"What she is for has to fit in {MAX_ROLE_CHARS} characters.")
 
+    if len(str(payload.get("owner") or "")) > MAX_OWNER_CHARS:
+        raise PersonaRefused(422, f"Your name has to fit in {MAX_OWNER_CHARS} characters.")
+
     # resolve the path before writing anything, so a refusal changes nothing
     target = soul_file(config) if soul is not None else None
 
@@ -165,6 +170,8 @@ def apply(config, payload: Dict[str, Any]) -> Dict[str, Any]:
         block["pronouns"] = str(payload["pronouns"] or "").strip() or DEFAULT_PRONOUNS
     if "role" in payload:
         block["role"] = str(payload["role"] or "").strip()
+    if "owner" in payload:
+        block["owner"] = " ".join(str(payload["owner"] or "").split())
     config.persona = block
 
     if "trigger_words" in payload:

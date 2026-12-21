@@ -19,6 +19,7 @@ bot -> brain:
 
 import asyncio
 import json
+import re
 import time
 from collections import OrderedDict
 from typing import Any, Callable, Collection, Dict, List, Optional
@@ -51,6 +52,16 @@ CLAIM_S = 8.0
 
 # one player frame: the bot reports what it has pushed, never an exact finish
 FRAME_MS = 60
+
+
+# a display name is written by a stranger and read inside her instructions
+_NOT_A_NAME = re.compile(r"[^\w .'\-]+")
+NAME_CHARS = 32
+
+
+def as_name(raw: Any) -> str:
+    """A display name as data: no brackets, no line breaks, no room for a sentence."""
+    return " ".join(_NOT_A_NAME.sub(" ", str(raw or "")).split())[:NAME_CHARS].strip()
 
 
 class VoiceChannel:
@@ -262,7 +273,7 @@ class VoiceChannel:
     def _meet(self, message: Dict[str, Any]) -> None:
         people = message.get("people")
         if isinstance(people, list):
-            self.people = {str(p.get("id")): str(p.get("name") or "")
+            self.people = {str(p.get("id")): as_name(p.get("name"))
                            for p in people if isinstance(p, dict) and p.get("id")}
 
     @property

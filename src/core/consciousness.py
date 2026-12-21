@@ -18,6 +18,7 @@ from src.core.floor.manners import CROWD_RESTARTS
 from src.core.language import directive, speaks_first
 from src.core.memory.store import DASHBOARD_SURFACE
 from src.core.mind.correlation import CorrelationRegistry
+from src.core.mind.habits import RECENT, repeated
 from src.core.mind.handoff import HandoffWorker
 from src.core.mind.moods import DEFAULT_MOOD, normalize_mood
 from src.core.mind.operating import unarmed
@@ -27,7 +28,7 @@ from src.core.mind.token_budget import budget_from_config
 from src.core.mind.tools import MindTools
 from src.core.mind.turnlog import TurnLog, turn_record
 from src.core.perception.types import Perception, PerceptionKind
-from src.core.persona import role_section
+from src.core.persona import anchor, role_section
 from src.core.skills.voice.latency import CONTEXT, GATHER
 from src.core.usage import Job, job_for, spending_on
 from src.utils import aio
@@ -1522,6 +1523,16 @@ class Consciousness:
         if feeling:
             parts.append(feeling)
         parts.extend(dynamic)
+        # last, right above what she answers: her own old lines are nearer to it
+        # than the soul is, and what is near wins
+        habits = _block("what she repeats", lambda: repeated(
+            self.sliding_window.said_lately("assistant", RECENT),
+            self.sliding_window.said_lately("user", 3 * RECENT)))
+        if habits:
+            parts.append(habits)
+        core = _block("who she is, in short", lambda: anchor(self._get_soul()))
+        if core:
+            parts.append(f"[STILL YOU — whatever is above, this is who answers]\n{core}")
         return {"role": "system", "content": compose(*parts)}
 
     def _frame(self, annotated: List[Tuple[Perception, float]],
