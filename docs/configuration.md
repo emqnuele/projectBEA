@@ -6,38 +6,70 @@
 
 ## Where a value comes from
 
-Three sources, merged at startup:
+The engine reads `config.json` from the working directory and `.env` from the
+working directory or one of its parents. `BEA_CONFIG_FILE` and `BEA_ENV_FILE`
+point at other files (the container sets both).
 
 | Field type | Priority, highest first |
 |---|---|
-| **secrets** (`*_key`, `orpheus_endpoint`, skill tokens) | CLI arg → environment variable → `config.json` → `None` |
-| **everything else** | CLI arg → `config.json` → dataclass default |
+| **secrets** (the list below) | CLI flag → environment variable (`.env` included) → `config.json` → unset |
+| **everything else** | CLI flag → `config.json` → default in `src/core/config.py` |
 
-Secrets are the important row. **The environment always wins**: if the variable
-is set and non-empty, the `config.json` value is skipped entirely. A value in
-`config.json` is only ever a fallback for a variable that is not set.
+For a secret, a set and non-empty environment variable always beats
+`config.json`. A real environment variable also beats the same name in `.env`,
+which never overwrites what the process already has.
 
-Secrets never reach `config.json`: `save_to_file()` strips every key in
-`SECRET_KEYS` and every nested skill token before writing, and `GET /config`
-returns them dropped or masked as `********`. Posting the mask back is ignored,
-so editing an unrelated field in the dashboard cannot overwrite a real token
-with asterisks.
+Some non-secret fields take their **default** from the environment
+(`openai_compat_base_url`, `anthropic_compat_base_url`, `local_base_url`,
+`tts_compat_base_url`, `stt_compat_base_url`). Here `config.json` wins: once the
+key is written there, even as `""`, the variable is no longer read.
 
-A secret typed into the dashboard is written to **`.env`** instead, under the
-variable named in `SECRET_ENV_VARS` — which is the same file and the same
-variable the wizard writes, and the one the engine reads back at startup. The
-response names what it wrote in `secrets_written_to_env`. Emptying the field
-clears the variable; an unwritable `.env` fails the whole save rather than
-leaving a key that works until the next restart.
+Objects are merged key by key over the defaults, so a `config.json` can carry
+only the keys it changes. Lists replace the default whole. A `config.json` that
+cannot be parsed is reported in the log and the defaults are used.
 
-`config.json` is gitignored. Copy `config.example.json` and edit that.
+`config.json` is gitignored. `bea --setup` writes it, or copy
+`config.example.json`.
+
+### Secrets
+
+| Field | Environment variable |
+|---|---|
+| `openrouter_key` | `OPENROUTER_API_KEY` |
+| `openai_key` | `OPENAI_API_KEY` |
+| `groq_key` | `GROQ_API_KEY` |
+| `google_key` | `GOOGLE_API_KEY` |
+| `claude_key` | `ANTHROPIC_API_KEY` |
+| `openai_compat_key` | `OPENAI_COMPAT_API_KEY` |
+| `anthropic_compat_key` | `ANTHROPIC_COMPAT_API_KEY` |
+| `local_key` | `LOCAL_API_KEY` |
+| `orpheus_key` | `ORPHEUS_API_KEY` |
+| `orpheus_endpoint` | `ORPHEUS_ENDPOINT` |
+| `tts_compat_key` | `TTS_COMPAT_API_KEY` |
+| `stt_compat_key` | `STT_COMPAT_API_KEY` |
+| `obs_password` | `OBS_PASSWORD` |
+| `skills.discord.token` | `DISCORD_TOKEN` |
+| `skills.telegram.token` | `TELEGRAM_TOKEN` |
+| `skills.twitch.oauth_token` | `TWITCH_OAUTH_TOKEN` |
+| `skills.web.brave_api_key` | `BRAVE_API_KEY` |
+| `skills.web.tavily_api_key` | `TAVILY_API_KEY` |
+| `skills.donations.secret` | `DONATION_SECRET` |
+
+No secret is written to `config.json`: a save strips them all. One typed into
+the dashboard or set with `bea secrets set` is written to `.env` under the
+variable above, and the running process picks it up. Emptying the field clears
+the variable. If `.env` cannot be written the whole save is refused.
+
+`GET /config` omits the top-level secrets and returns the skill ones as
+`********`; posting the mask back changes nothing. A `config.json` that still
+holds `obs_password` or `skills.donations.secret` has them moved to `.env` at
+the next save.
 
 ---
 
-## config.json — full reference
+## config.json: the defaults
 
-This is `config.example.json` verbatim; it matches the dataclass defaults in
-`src/core/config.py` field for field.
+Every writable field with its default, secrets left out.
 
 ```json
 {
@@ -64,17 +96,17 @@ This is `config.example.json` verbatim; it matches the dataclass defaults in
     "obs_source_type": "image",
     "obs_host": "localhost",
     "obs_port": 4455,
-    "obs_password": "",
+    "obs_timeout": 2.0,
     "audio_device": "",
+    "audio_device_id": null,
     "audio_buffer_ms": 100,
     "audio_idle_close_s": 30.0,
     "audio_latency_s": 0.0,
     "tts_provider": "edge",
-    "tts_voice": "it-IT-IsabellaNeural",
-    "tts_pitch": "+13Hz",
-    "tts_rate": "+12%",
+    "tts_voice": "en-US-AvaNeural",
+    "tts_pitch": "+5Hz",
+    "tts_rate": "+10%",
     "tts_volume": "+33%",
-    "orpheus_endpoint": "",
     "orpheus_voice": "zoe",
     "tts_compat_base_url": "",
     "tts_compat_model": "tts-1",
@@ -83,7 +115,7 @@ This is `config.example.json` verbatim; it matches the dataclass defaults in
     "kokoro_model": "kokoro-v0_19.onnx",
     "kokoro_voices_file": "voices.json",
     "kokoro_voice": "af_bella",
-    "kokoro_speed": 1,
+    "kokoro_speed": 1.0,
     "kokoro_lang": "en-us",
     "avatar_map": {
         "neutral": {
@@ -116,18 +148,58 @@ This is `config.example.json` verbatim; it matches the dataclass defaults in
         }
     },
     "png_dir": "data/pngs",
+    "stage": {
+        "avatar_backend": "png",
+        "png_render": "obs",
+        "caption_backend": "obs",
+        "lipsync_fps": 30,
+        "model_path": "",
+        "models_dir": "data/models",
+        "clips_dir": "data/clips",
+        "shot": "bust",
+        "mood_clips": {},
+        "idle_clip": "idle_loop",
+        "state_clips": {},
+        "expression_intensity": 0.7,
+        "face_blend_blink": true,
+        "mouth_under_emotion": 0.5,
+        "background": "",
+        "light_preset": "flat",
+        "max_fps": 0,
+        "vts_host": "127.0.0.1",
+        "vts_port": 8001,
+        "vts_expressions": {},
+        "vts_clips": {},
+        "vts_mouth_param": "MouthOpen",
+        "vts_mouth_form_param": "",
+        "vts_life": false,
+        "vts_life_params": {}
+    },
     "text_line_width": 40,
     "text_lines": 4,
     "text_font_size": 75,
     "text_min_font_size": 55,
     "text_font_step": 2,
     "typing_delay": 0.03,
-    "text_min_duration": 2,
+    "text_min_duration": 2.0,
     "updates": {
         "check": true,
         "allow_web_apply": true
     },
+    "persona": {
+        "name": "Bea",
+        "pronouns": "she/her",
+        "role": "",
+        "owner": ""
+    },
     "skills": {
+        "speak": {
+            "enabled": true,
+            "aloud": true,
+            "calls": true,
+            "dashboard": "voice",
+            "prompt_path": "data/prompts/speak.md"
+        },
         "monologue": {
             "enabled": false,
             "prompt_path": "data/prompts/monologue.md"
@@ -157,26 +229,6 @@ This is `config.example.json` verbatim; it matches the dataclass defaults in
             "vision_seconds": 10,
             "system_prompt_path": "data/prompts/minecraft.md"
         },
-        "discord": {
-            "enabled": false,
-            "api_port": 3030,
-            "brain_api_url": "http://127.0.0.1:8000",
-            "admin_id": "",
-            "talk_over": "natural",
-            "duck_threshold_ms": 400,
-            "interrupt_threshold_ms": 4000,
-            "early_stt_ms": -1,
-            "fill_silences": true,
-            "silence_seconds": 6.0,
-            "silence_jitter_seconds": 2.0,
-            "silence_min_gap_seconds": 25.0,
-            "unprompted_per_minute": 1
-        },
-        "telegram": {
-            "enabled": false,
-            "owner_id": "",
-            "allowed_chats": []
-        },
         "twitch": {
             "enabled": false,
             "channel": "",
@@ -194,19 +246,32 @@ This is `config.example.json` verbatim; it matches the dataclass defaults in
             "max_chars": 6000,
             "long_pages": "passages",
             "wait_seconds": 3.0
+        },
+        "telegram": {
+            "enabled": false,
+            "owner_id": "",
+            "allowed_chats": []
+        },
+        "discord": {
+            "enabled": false,
+            "api_port": 3030,
+            "brain_api_url": "http://127.0.0.1:8000",
+            "admin_id": "",
+            "talk_over": "natural",
+            "duck_threshold_ms": 400,
+            "interrupt_threshold_ms": 4000,
+            "early_stt_ms": -1,
+            "fill_silences": true,
+            "silence_seconds": 6.0,
+            "silence_jitter_seconds": 2.0,
+            "silence_min_gap_seconds": 25.0,
+            "unprompted_per_minute": 1
         }
     },
-    "stt_provider": "groq",
-    "stt_model": "whisper-large-v3-turbo",
-    "stt_language": "auto",
-    "stt_compat_base_url": "",
-    "faster_whisper_device": "auto",
-    "faster_whisper_compute_type": "auto",
-    "faster_whisper_download_root": "data/models/whisper",
-    "faster_whisper_vad": true,
     "consciousness": {
         "idle_after": 240.0,
         "window": 0.3,
+        "call_window": 0.0,
         "text_window": 1.2,
         "max_window": 8.0,
         "burst_steps": 12,
@@ -216,17 +281,24 @@ This is `config.example.json` verbatim; it matches the dataclass defaults in
         "hot_tokens": 0,
         "context_handoff": true,
         "window_persist_after_turn": true,
-        "dynamic_context_timeout": 5.0
+        "dynamic_context_timeout": 5.0,
+        "turn_log": true,
+        "turn_log_dir": "data/turns",
+        "turn_log_days": 14
     },
     "models": {
-        "mind": [
-            "openrouter:deepseek/deepseek-v4-flash",
-            "groq:openai/gpt-oss-120b"
-        ],
-        "background": [
-            "openrouter:google/gemma-4-31b-it:free",
-            "groq:openai/gpt-oss-20b"
-        ]
+        "mind": [],
+        "background": [],
+        "reasoning": "off",
+        "openrouter_sort": "latency"
+    },
+    "rhythm": {
+        "enabled": true,
+        "tick_seconds": 900,
+        "spontaneous_enabled": true,
+        "spontaneous_probability": 0.15,
+        "spontaneous_min_silence": 3600,
+        "spontaneous_min_activity": 3
     },
     "attention": {
         "enabled": true,
@@ -246,22 +318,33 @@ This is `config.example.json` verbatim; it matches the dataclass defaults in
         "followup_active_bonus": 5,
         "followup_lookback": 30
     },
-    "rhythm": {
-        "enabled": true,
-        "tick_seconds": 900,
-        "spontaneous_enabled": true,
-        "spontaneous_probability": 0.15,
-        "spontaneous_min_silence": 3600,
-        "spontaneous_min_activity": 3
-    },
     "affect": {
         "enabled": true,
         "half_life_minutes": 25,
         "person_half_life_hours": 60,
         "memory_ttl_hours": 6
+    },
+    "timezone": "",
+    "stt_provider": "openrouter",
+    "stt_model": "whisper-large-v3-turbo",
+    "stt_language": "auto",
+    "stt_compat_base_url": "",
+    "faster_whisper_device": "auto",
+    "faster_whisper_compute_type": "auto",
+    "faster_whisper_download_root": "data/models/whisper",
+    "faster_whisper_vad": true,
+    "server": {
+        "auth": "auto",
+        "public_url": "",
+        "trusted_proxies": [],
+        "allowed_hosts": []
     }
 }
 ```
+
+`config.example.json` is a starting file, not a dump of the defaults. It fills
+the `mind` and `background` pools, sets `stt_provider` to `groq` and picks an
+Italian EdgeTTS voice (`it-IT-IsabellaNeural`, `+13Hz`, `+12%`).
 
 ---
 
@@ -269,47 +352,53 @@ This is `config.example.json` verbatim; it matches the dataclass defaults in
 
 | Key | Default | Description |
 |---|---|---|
-| `config_version` | `1` | Config schema version (`src/core/config.py`). Bump only on meaning change. See [Languages](languages.md#config_version) |
-| `language` | `"auto"` | The language she uses when she speaks first. What she *answers* in is the language of the message she is answering — see [Languages](languages.md) |
-| `soul_path` | `data/prompts/soul.md` | Who she is. Prepended to every context, never edited by the engine |
-| `operating_prompt_path` | `data/prompts/operating.md` | How she exists: how she answers, what she notices. How she *talks* is `data/prompts/speak.md`, read only while she has a [voice](skills/speak.md) |
-| `system_prompt_path` | `data/prompts/chat.md` | Deprecated. Only used if the operating manual is missing |
-| `llm_provider` | `"openrouter"` | Only used when `models` has no pool for a role. One of `openrouter`, `openai`, `groq`, `google`, `claude`, `openai_compat`, `anthropic_compat`, `local` |
-| `openai_compat_base_url` / `anthropic_compat_base_url` | `""` | Your endpoint, ending in `/v1`. Empty means the provider cannot build and the pool skips it with a warning |
-| `openai_compat_model` / `anthropic_compat_model` | `""` | The model id your endpoint serves — only you know it |
-| `openai_compat_api` | `"chat"` | `chat` or `responses`. Flip it when your endpoint speaks the Responses protocol |
-| `local_base_url` | `"http://localhost:11434/v1"` | Ollama's address. LM Studio answers at `http://localhost:1234/v1` |
-| `local_model` | `"qwen3:8b"` | Any model the runner serves. Every model in `mind` must support tool calling |
+| `config_version` | `1` | Which meaning of the file to read it with. See [Languages](languages.md#config_version) |
+| `language` | `"auto"` | The language she uses when she speaks first. She answers in the language of the message she is answering. See [Languages](languages.md) |
+| `timezone` | `""` | IANA name (`Europe/Rome`) for the clock she is told, the diary and the dream hour. Empty follows the machine. Quiet hours follow the machine clock regardless |
+| `soul_path` | `data/prompts/soul.md` | Who she is. Prepended to every context |
+| `operating_prompt_path` | `data/prompts/operating.md` | How she works: how she answers, what she notices. How she talks is in `skills.speak.prompt_path`, read only while she has a [voice](skills/speak.md) |
+| `system_prompt_path` | `data/prompts/chat.md` | Read only when the operating manual is empty or missing |
+| `persona.name` | `"Bea"` | Her name. Fills `{name}` in the prompts and is always one of the words she answers to |
+| `persona.pronouns` | `"she/her"` | `subject/object[/possessive]`, for the pronoun placeholders in the prompts |
+| `persona.role` | `""` | One sentence on what she is there for, added to her prompt. A [preset](setup.md) fills it |
+| `persona.owner` | `""` | What she calls the person who runs her. Set in Settings → Personality |
+| `llm_provider` | `"openrouter"` | Used by a role whose `models` pool is empty. One of `openrouter`, `openai`, `groq`, `google`, `claude`, `openai_compat`, `anthropic_compat`, `local` |
+| `<provider>_model` | see above | The model that provider uses for a role with an empty pool |
+| `openai_compat_base_url` / `anthropic_compat_base_url` | `""` | Your endpoint, ending in `/v1`. Empty means the provider cannot be built and is skipped with a warning |
+| `openai_compat_api` | `"chat"` | `chat` or `responses`, whichever your endpoint speaks |
+| `local_base_url` | `"http://localhost:11434/v1"` | Ollama. LM Studio answers at `http://localhost:1234/v1` |
+| `local_model` | `"qwen3:8b"` | Any model the runner serves. A model used by `mind` must support tool calling |
 
 ---
 
-## models — the role pools
+## models: the role pools
 
 ```json
 "models": {
   "mind":       ["openrouter:deepseek/deepseek-v4-flash", "groq:openai/gpt-oss-120b"],
   "background": ["openrouter:google/gemma-4-31b-it:free", "groq:openai/gpt-oss-20b"],
-  "minecraft":  []
+  "reasoning": "off",
+  "openrouter_sort": "latency"
 }
 ```
 
-A spec is `"provider:model"`, split on the **first** `:` so OpenRouter ids keep
-their `/` and their `:free` suffix. Within a pool, calls round-robin to spread
-rate limits and fall back down the list on failure.
+A spec is `"provider:model"`, split on the first `:`, so OpenRouter ids keep
+their `/` and their `:free` suffix. A pool with more than one model rotates on
+every call and tries the next one when a call fails.
 
 | Role | Used by | Requirement |
 |---|---|---|
-| `mind` | the consciousness | **must support tool calling** |
-| `background` | diary, dreamer, profiler | anything |
+| `mind` | the consciousness | must support tool calling |
+| `background` | diary, dreamer, person profiles, context handoff | any model |
 
-| Key | Default | What it does |
+| Key | Default | Description |
 |---|---|---|
-| `reasoning` | `"off"` | How much the model thinks before it answers: `off`, `low`, `medium`, `high`, or `auto` for each model's own default. Off is what keeps a voice reply quick |
-| `openrouter_sort` | `"latency"` | Which host OpenRouter routes a request to when several serve the same model: `latency`, `throughput`, `price`, or `default` for OpenRouter's default balancing (by price). Measured on `deepseek/deepseek-v4-flash`: the median first token is the same, the slowest tenth roughly halves with `latency` (`tools/llm_ttft.py`). A faster host can cost a little more per token |
+| `reasoning` | `"off"` | How much the model thinks before answering: `off`, `low`, `medium`, `high`, or `auto` for the model's own default |
+| `openrouter_sort` | `"latency"` | Which host OpenRouter routes to when several serve a model: `latency`, `throughput`, `price`, or `default` for OpenRouter's own balancing. `tools/llm_ttft.py` measures the difference |
 
-An empty pool falls back to `llm_provider` + `<provider>_model`, so a
-pre-pool config keeps working. If a role ends up with no usable client the
-engine refuses to start and says which key is missing.
+A role with an empty pool uses `llm_provider` with `<provider>_model`. A spec
+whose provider has no key or URL is skipped. If `mind` ends up with no usable
+model the engine refuses to start.
 
 [LLM modules →](modules/llm.md)
 
@@ -317,76 +406,84 @@ engine refuses to start and says which key is missing.
 
 ## consciousness
 
-The mind is always on: there is no off switch, because there is no other path
-that could answer while it is off.
+The one loop. It has no off switch.
 
 | Key | Default | Description |
 |---|---|---|
-| `idle_after` | `240.0` | Seconds of silence before an IDLE perception. Only applies while the `monologue` skill is on |
-| `window` | `0.3` | The quiet gap a live sense waits for one more of its own: a voice line, a game event. The batch closes when nothing new has arrived for this long |
-| `text_window` | `1.2` | The same for written messages. Longer because the pause between two typed lines is somebody still typing — at `0` she answers each line of a paragraph separately. It also holds between two steps of a turn, before a line that arrived mid-turn goes in |
-| `max_window` | `8.0` | Ceiling on one batch however busy it gets, so a chat that never stops cannot hold a turn open forever |
-| `burst_steps` | `12` | Max steps in one turn: she loops until she calls nothing, this only stops a turn that would never end |
-| `correlation_timeout` | `90.0` | How long an HTTP caller waits for her reply before giving up |
-| `context_max_tokens` | `150000` | How much conversation she remembers, in tokens. Slider, 150k–500k, applies without a restart. The recap point and word-for-word present follow it; a bigger memory means a proportionally larger prompt on every turn |
-| `handoff_trigger_tokens` | `0` | Manual override: memory size that starts the recap. `0` follows the slider. Must stay above `hot_tokens` |
-| `hot_tokens` | `0` | Manual override: the newest tokens that survive a recap exactly as written, never summarized, however old they are. `0` follows the slider |
-| `context_handoff` | `true` | Off means the window only grows until the ceiling trims it |
-| `window_persist_after_turn` | `true` | Off means the window only reaches disk on shutdown |
-| `dynamic_context_timeout` | `5.0` | Seconds a turn waits for recall before answering without it |
+| `idle_after` | `240.0` | Seconds of silence before an idle perception. Used by the `monologue` skill |
+| `window` | `0.3` | The quiet gap a live sense waits for one more event before the batch closes |
+| `call_window` | `0.0` | The same for a line heard in a voice call, where the call itself reports who is still talking |
+| `text_window` | `1.2` | The same for written messages |
+| `max_window` | `8.0` | Ceiling on how long one batch stays open |
+| `burst_steps` | `12` | Most steps one turn may take |
+| `correlation_timeout` | `90.0` | Seconds an HTTP caller waits for her reply |
+| `context_max_tokens` | `150000` | Size of the sliding window, 150000 to 500000. Applies without a restart |
+| `handoff_trigger_tokens` | `0` | Window size that starts a recap. `0` is 80% of `context_max_tokens`. Must stay above `hot_tokens` |
+| `hot_tokens` | `0` | Newest tokens a recap keeps word for word. `0` is 20% of `context_max_tokens` |
+| `context_handoff` | `true` | Off, no recap is written and the window is trimmed at the ceiling |
+| `window_persist_after_turn` | `true` | Off, the window reaches disk only on shutdown |
+| `dynamic_context_timeout` | `5.0` | Seconds a turn waits for recalled memories before going on without them |
+| `turn_log` | `true` | Writes one JSONL file a day with every turn: prompt, input, actions, cost. It stays on this machine |
+| `turn_log_dir` | `"data/turns"` | Where those files go |
+| `turn_log_days` | `14` | Days they are kept. `0` keeps them forever |
 
 ---
 
 ## attention
 
-What wakes the mind, and what she merely notices. [How it works →](architecture.md#attention)
+Gives every perception a priority from 0 to 1 and orders the frame by it.
+Nothing is dropped. [How it works →](architecture.md#attention)
+
+Being addressed (by name, in a DM, by a mention or reply, by the owner, by a
+donation, or by a reply to something she just asked that person) is priority
+1.0. Everything else is scored.
 
 | Key | Default | Description |
 |---|---|---|
-| `enabled` | `true` | Off means every perception costs a full reasoning cycle |
-| `cooldown_seconds` | `20` | She just spoke: let the room breathe. Being addressed bypasses it |
-| `voice_cooldown_seconds` | `5` | The same, in a live call — where twenty seconds reads as absence, not restraint |
-| `quiet_hours` | `[3, 9]` | She never interjects in this window. Being addressed still gets through |
-| `trigger_words` | `[]` | Her names; empty means derived from the persona name. Whole-word, one typo tolerated. Shared by every platform |
-| `hot_names` | `[]` | Other names that pull her into a conversation |
-| `self_ids` | `[]` | Her own platform ids, so a reply to her is recognised as addressed |
-| `followup_enabled` | `true` | Off, a reply to her is scored like everything else |
-| `followup_window_seconds` | `180` | How long after she spoke an answer still counts as an answer |
-| `followup_max_turns` | `3` | How long she keeps it up before waiting to be called again |
-| `followup_max_interposed` | `3` | Unrelated lines allowed between her line and the reply |
-| `followup_active_bonus` | `5` | Extra weight for a reply in an already lively conversation |
-| `followup_lookback` | `30` | Recent window turns the reply check may read |
+| `enabled` | `true` | Declared, but nothing in the engine reads it |
+| `cooldown_seconds` | `20` | For this long after she spoke in a conversation, unaddressed lines there score 0 |
+| `voice_cooldown_seconds` | `5` | The same, for speech in a call |
+| `quiet_hours` | `[3, 9]` | Start and end hour. Unaddressed lines score 0, and she starts no conversation on her own |
+| `trigger_words` | `[]` | Extra words that count as calling her. Her name (and first name) always count. One typo is tolerated |
+| `hot_names` | `[]` | Words that raise a line's score without counting as a call |
+| `self_ids` | `[]` | Her own platform ids, to recognise a reply to her |
+| `followup_enabled` | `true` | Treat an answer to her as addressed to her |
+| `followup_window_seconds` | `180` | How long after she spoke an answer still counts |
+| `followup_max_turns` | `3` | Turns in a row she grants one person before they must call her again |
+| `followup_max_interposed` | `3` | Other lines allowed between her line and the reply |
+| `followup_active_bonus` | `5` | Most extra lines allowed on top of that in a busy conversation |
+| `followup_lookback` | `30` | How many turns of the window the check reads |
 
 ---
 
 ## rhythm
 
-A day rather than an event loop.
+The slow clock that lets her start something.
 
 | Key | Default | Description |
 |---|---|---|
-| `enabled` | `true` | Runs the slow clock at all |
-| `tick_seconds` | `900` | How often the spontaneous check runs |
+| `enabled` | `true` | Runs the clock |
+| `tick_seconds` | `900` | How often it checks |
 | `spontaneous_enabled` | `true` | Whether she may open a conversation herself |
-| `spontaneous_probability` | `0.15` | Even when eligible, usually she does not |
-| `spontaneous_min_silence` | `3600` | She spoke there recently: more is noise, not presence |
-| `spontaneous_min_activity` | `3` | Below this the room is dead and she would be talking to nobody |
+| `spontaneous_probability` | `0.15` | Chance she does when a conversation qualifies |
+| `spontaneous_min_silence` | `3600` | Seconds since she last spoke there |
+| `spontaneous_min_activity` | `3` | Fewest messages there in the last 30 minutes |
+| `cross_platform` | `true` | Whether she may carry something from one platform to another |
+
+A conversation is considered only if it was live in the last six hours.
 
 ---
 
 ## affect
 
-Whether what happens to her sticks, and for how long. [How it works →](architecture.md#mood)
+Whether what happens to her persists, and for how long. [How it works →](architecture.md#mood)
 
 | Key | Default | Description |
 |---|---|---|
 | `enabled` | `true` | Off, every line starts from neutral and nothing carries over |
-| `half_life_minutes` | `25` | Minutes until a mood is half of what it was |
-| `person_half_life_hours` | `60` | Hours until how she stands with someone is half of what it was |
-| `memory_ttl_hours` | `6` | How long she can still say what put her in that mood |
-
-Nothing here tells her how to *behave* when she feels something — that is the
-soul's job, and the soul is a file you write.
+| `half_life_minutes` | `25` | Minutes until a mood is half as strong |
+| `person_half_life_hours` | `60` | Hours until how she stands with someone is half as strong |
+| `memory_ttl_hours` | `6` | How long she can still say what caused the mood |
 
 ---
 
@@ -395,7 +492,7 @@ soul's job, and the soul is a file you write.
 | Key | Default | Description |
 |---|---|---|
 | `obs_host` / `obs_port` | `localhost` / `4455` | obs-websocket 5.x |
-| `obs_password` | `""` | Empty if authentication is disabled. Read from `OBS_PASSWORD`; saved to `.env`, never to `config.json` |
+| `obs_password` | `""` | A secret: `OBS_PASSWORD`. Empty if authentication is off in OBS |
 | `obs_timeout` | `2.0` | Seconds one request may take. Past it the socket is closed and reopened, so an OBS that hangs is never waited on for longer. |
 | `obs_avatar_source` | `"BeaPNG"` | Source name for the avatar |
 | `obs_source_type` | `"image"` | `image` for PNG, `media` for MP4/GIF/WebM |
@@ -415,7 +512,7 @@ continues. [OBS module →](modules/obs.md)
 | `audio_buffer_ms` | `100` | Settings → Voice → Advanced, like the two below. The most of her voice written ahead of the speaker. Less stops sooner when she is talked over (a barge-in is heard within this plus the device's latency). It is a ceiling: the stream's own buffer can be smaller (about 85 ms on MacBook speakers, about 300 ms on a bluetooth headset). Floor 20 |
 | `audio_idle_close_s` | `30` | Seconds of silence before the sound card is let go. `0` keeps it open |
 | `audio_latency_s` | `0` | The latency asked of PortAudio. `0` is its default, the quickest to the speaker. A larger value gives the stream a bigger buffer, for a machine busy enough that her voice breaks up, at the price of a later first sound: on MacBook speakers `0.1` measured 40 ms to the speaker instead of 5 |
-| `tts_provider` | `"edge"` | `edge`, `kokoro`, `orpheus` or `openai_compat`. **Changing it needs a restart** |
+| `tts_provider` | `"edge"` | `edge`, `kokoro`, `orpheus` or `openai_compat`; an unknown name falls back to `edge`. **Changing it needs a restart** |
 | `tts_voice` / `tts_pitch` / `tts_rate` / `tts_volume` | `en-US-AvaNeural`, `+5Hz`, `+10%`, `+33%` | EdgeTTS |
 | `orpheus_voice` | `"zoe"` | Orpheus. Key and endpoint come from the environment |
 | `tts_compat_base_url` | `""` | Any server speaking OpenAI's `/audio/speech`, up to and including `/v1`. Its key is `TTS_COMPAT_API_KEY`, its own and not the mind's |
@@ -432,7 +529,7 @@ continues. [OBS module →](modules/obs.md)
 
 | Key | Default | Description |
 |---|---|---|
-| `stt_provider` | `"groq"` | `faster_whisper`, `groq`, `openrouter` or `openai_compat`. Anything else disables speech input |
+| `stt_provider` | `"openrouter"` | `faster_whisper`, `groq`, `openrouter` or `openai_compat`. Anything else disables speech input. **Changing it needs a restart** |
 | `stt_model` | `"whisper-large-v3-turbo"` | Rewritten to `openai/whisper-large-v3-turbo` on OpenRouter, and to `large-v3-turbo` on `faster_whisper` |
 | `stt_language` | `"auto"` | The language the transcriber is pinned to, on every provider. `auto` detects per turn and misplaces short ones — see [Languages](languages.md#pin-or-detect) |
 | `stt_compat_base_url` | `""` | `openai_compat`: any server speaking OpenAI's `/audio/transcriptions`, up to and including `/v1`. The model is `stt_model`; the key is `STT_COMPAT_API_KEY` |
@@ -478,6 +575,7 @@ Two independent choices, plus the settings each one needs.
 | `state_clips` | `{}` | state (`idle`, `listening`, `thinking`, `talking`, `sleeping`) → clip carrying her in that state instead of `idle_clip`. Changing state crossfades over 0.5 s. |
 | `background` | `""` | A colour behind her, or empty for transparent. |
 | `light_preset` | `"flat"` | `flat` (one key light and an even ambient), `soft` (a warm key, a cool fill and sky light) or `studio` (key, fill, a light from behind and a rim on MToon materials). Applies live. |
+| `max_fps` | `0` | Caps the frame rate of the browser source. `0` follows the display. |
 
 **The `vtube_studio` backend** — nothing is bundled; it drives the VTube Studio you already run.
 
@@ -486,15 +584,14 @@ Two independent choices, plus the settings each one needs.
 | `vts_host` | `"127.0.0.1"` | Where VTube Studio is. |
 | `vts_port` | `8001` | Its plugin API port. |
 | `vts_expressions` | `{}` | mood → expression file in **your** model. The dashboard reads the list from the connected model. |
-| `vts_clips` | `{}` | mood → hotkey id or name, triggered when she starts talking. |
+| `vts_clips` | `{}` | name → hotkey id or name. A mood's entry fires when she starts talking; any entry can be used as a `<do:…>` action. |
 | `vts_mouth_param` | `"MouthOpen"` | The parameter the lip sync writes to. |
 | `vts_mouth_form_param` | `""` | A second mouth parameter for its shape, if the model has one. |
 | `vts_life` | `false` | Inject head, eyes and blinks every frame, the same life as the 3D body, for a model with no webcam tracking. Sends `faceFound: true`. |
 | `vts_life_params` | `{}` | Replaces the input parameters one signal writes to, e.g. `{"pitch": ["FaceAngleY"]}`. Signals: `yaw`, `pitch`, `roll`, `eye_x`, `eye_y`, `blink`; a leading `-` inverts. |
 
-The token VTube Studio issues is **not** kept here. It lives in
-`data/vtube_studio_token.json`, gitignored, because `GET /config` is
-unauthenticated.
+The token VTube Studio issues is kept in `data/vtube_studio_token.json`
+(gitignored), not in `config.json`.
 
 Full reference: **[Avatar module →](modules/avatar.md)**
 
@@ -538,25 +635,28 @@ is the image.
 
 ## Skills
 
-Every block lives under `skills.<key>` and carries `enabled`. **The dashboard is
-the single source of truth** — Bea can never arm a capability herself.
+Every block lives under `skills.<key>`. Skills are switched from the dashboard,
+`bea skills` or this file; she has no tool that turns one on.
 
-| Skill | Keys | Page |
+| Skill | Keys and defaults | Page |
 |---|---|---|
-| `speak` | `aloud`, `calls`, `dashboard` (`voice` or `written`), `prompt_path` | [her voice](skills/speak.md) |
-| `memory` | `db_path`, `embedding_model`, `embedding_cache_dir`, `min_similarity` | [memory](skills/memory.md) |
-| `social_memory` | `enabled` only | [social](skills/social.md) |
-| `dream` | `hour` | [dream](skills/dream.md) |
-| `monologue` | `prompt_path` — the timer is `consciousness.idle_after` | [monologue](skills/monologue.md) |
-| `minecraft` | `server_url`, `idle_nudge_seconds`, `commentary_seconds`, `build_scripts`, `chat_commands`, `vision`, `vision_seconds`, `system_prompt_path` | [minecraft](skills/minecraft.md) |
-| `discord` | `api_port`, `brain_api_url`, `admin_id`, `talk_over`, `duck_threshold_ms`, `interrupt_threshold_ms`, `early_stt_ms`, `fill_silences`, `silence_seconds`, `silence_jitter_seconds`, `silence_min_gap_seconds`, `unprompted_per_minute`, `token` | [discord](skills/discord.md) |
-| `telegram` | `owner_id`, `allowed_chats`, `group_salience`, `token` | [telegram](skills/telegram.md) |
-| `twitch` | `channel`, `nick`, `oauth_token` | [twitch](skills/twitch.md) |
-| `donations` | `secret` | [donations](skills/donations.md) |
-| `web` | `search_provider`, `searxng_url`, `safesearch`, `max_results`, `max_chars`, `long_pages`, `wait_seconds` — the keys live in `.env`, never here | [web](skills/web.md) |
+| `speak` | `enabled` true, `aloud` true, `calls` true, `dashboard` `"voice"` (or `written`), `prompt_path` | [her voice](skills/speak.md) |
+| `memory` | `enabled` true, `db_path`, `embedding_model`, `embedding_cache_dir`, `min_similarity` 0.35 | [memory](skills/memory.md) |
+| `social_memory` | `enabled` true | [social](skills/social.md) |
+| `dream` | `enabled` true, `hour` 4 | [dream](skills/dream.md) |
+| `monologue` | `enabled` false, `prompt_path`; the timer is `consciousness.idle_after` | [monologue](skills/monologue.md) |
+| `minecraft` | `enabled` false, `server_url`, `idle_nudge_seconds` 30, `commentary_seconds` 20, `build_scripts` true, `chat_commands` false, `vision` false, `vision_seconds` 10, `system_prompt_path` | [minecraft](skills/minecraft.md) |
+| `discord` | `enabled` false, `api_port` 3030, `brain_api_url`, `admin_id`, `access_mode`, `talk_over` `"natural"`, `duck_threshold_ms` 400, `interrupt_threshold_ms` 4000, `early_stt_ms` -1, `fill_silences` true, `silence_seconds` 6, `silence_jitter_seconds` 2, `silence_min_gap_seconds` 25, `unprompted_per_minute` 1, `invite_max_age_seconds` 3600, `invite_max_uses` 1, `auto_leave_seconds` 120 | [discord](skills/discord.md) |
+| `telegram` | `enabled` false, `owner_id`, `allowed_chats` `[]` (every chat), `read_media` true, `reactions` true, `transcribe_voice` true, `group_salience` 0.8 | [telegram](skills/telegram.md) |
+| `twitch` | `enabled` false, `channel`, `nick`, `say_rate_limit` 19, `announce_raids` true, `announce_subs` true, `chatter_salience` 0.4 | [twitch](skills/twitch.md) |
+| `donations` | `enabled` false | [donations](skills/donations.md) |
+| `web` | `enabled` false, `search_provider` `"auto"`, `searxng_url`, `safesearch` `"moderate"`, `max_results` 5, `max_chars` 6000, `long_pages` `"passages"`, `wait_seconds` 3 | [web](skills/web.md) |
 
-Trigger words are **not** per-platform: they come from `attention.trigger_words`
-everywhere.
+`discord.access_mode` is `strict`, `boost` or `open`. A config without the key
+runs in `strict`, although the settings screen shows `boost` until it is saved.
+
+Trigger words are shared by every platform: they are `attention.trigger_words`
+plus her name.
 
 ---
 
@@ -564,7 +664,7 @@ everywhere.
 
 | Variable | Used for |
 |---|---|
-| `OPENROUTER_API_KEY` / `OPENAI_API_KEY` / `GROQ_API_KEY` | LLM providers, and STT for Groq / OpenRouter |
+| `OPENROUTER_API_KEY` / `OPENAI_API_KEY` / `GROQ_API_KEY` | LLM providers. The Groq and OpenRouter keys also serve their transcribers |
 | `GOOGLE_API_KEY` | Google AI Studio (Gemini) |
 | `ANTHROPIC_API_KEY` | Claude, called directly |
 | `OPENAI_COMPAT_API_KEY` / `OPENAI_COMPAT_BASE_URL` | A custom OpenAI-protocol endpoint. The key is optional — many local servers want none |
@@ -577,6 +677,8 @@ everywhere.
 | `TWITCH_OAUTH_TOKEN` | Writing in Twitch chat. Reading needs nothing |
 | `DONATION_SECRET` | Shared secret on the donation webhook. Required once she is exposed |
 | `OBS_PASSWORD` | obs-websocket password |
+| `TTS_COMPAT_API_KEY` / `TTS_COMPAT_BASE_URL` | A custom speech endpoint |
+| `STT_COMPAT_API_KEY` / `STT_COMPAT_BASE_URL` | A custom transcription endpoint |
 | `BEA_AUTH`, `BEA_PUBLIC_URL`, `BEA_TRUSTED_PROXIES`, `BEA_ALLOWED_HOSTS` | Who may reach the dashboard, over the `server` block. [Web API](web/api.md#who-may-call) |
 | `BEA_OWNER_USERNAME`, `BEA_OWNER_PASSWORD_FILE`, `BEA_OWNER_PASSWORD` | The dashboard account, when it comes from the environment |
 | `BEA_ALLOW_PLAIN_HTTP`, `BEA_ALLOW_REMOTE_UPDATE` | Explicit opt-ins, `1`. [What they cost](security/online.md#the-switches) |
@@ -586,13 +688,17 @@ everywhere.
 | `HF_TOKEN` | Optional, and no account is needed to run anything here — the whisper and embedding models are public. It buys a higher Hugging Face rate limit, which is what makes the first download crawl, or get refused, on a shared IP |
 | `BEA_ALLOWED_ORIGINS` | Extra CORS origins, comma-separated |
 | `LOG_LEVEL` | `DEBUG` for verbose output |
+| `BEA_PERF` | `off` disables the performance optimisations, to bisect a regression |
 | `BEA_NO_TUI` | `1` keeps the plain log lines in a terminal instead of the [console screen](setup.md#the-console-screen) |
 
 ---
 
 ## CLI arguments
 
-Every one is an override for this launch only; nothing is written to disk.
+Flags of the engine itself. Each one overrides the config for this launch and
+nothing is written to disk, although a later save from the dashboard persists the
+running values. The subcommands (`bea config`, `bea skills`, ...) are in
+[the command line guide](cli.md).
 
 ```bash
 uv run bea --web --llm-provider openrouter --tts-provider kokoro --device-id 22
@@ -600,10 +706,14 @@ uv run bea --web --llm-provider openrouter --tts-provider kokoro --device-id 22
 
 | Argument | Notes |
 |---|---|
+| `--setup` / `--doctor` | Run the setup wizard, or check this machine, and exit |
+| `--update` / `--no-rebuild` | [Update](updating.md) and exit; `--no-rebuild` skips `uv sync` and the dashboard build |
+| `--install-node` | Install the dashboard and the Discord bot, and exit |
+| `--reset-password` | Forget the dashboard account, sign every browser out, and exit |
 | `--web` | Serve the dashboard instead of the terminal loop |
 | `--host` / `--port` | Default `127.0.0.1:8000`. See below before changing the host |
 | `--no-tui` | Plain log lines instead of the [console screen](setup.md#the-console-screen). Without a terminal it is off anyway |
-| `--llm-provider` | `openrouter`, `openai`, `groq`, `google`, `claude`, `openai_compat`, `anthropic_compat`, `local`. Only affects the legacy single-model path |
+| `--llm-provider` | `openrouter`, `openai`, `groq`, `google`, `claude`, `openai_compat`, `anthropic_compat`, `local`. Only affects roles with an empty pool |
 | `--openrouter-key` / `--openrouter-model` | and the same pair for `--openai-*`, `--groq-*`, `--google-*` and `--claude-*` |
 | `--openai-compat-key` / `--openai-compat-base-url` / `--openai-compat-model` / `--openai-compat-api` | the custom OpenAI-protocol endpoint |
 | `--anthropic-compat-key` / `--anthropic-compat-base-url` / `--anthropic-compat-model` | the custom Messages-protocol endpoint |
@@ -611,52 +721,68 @@ uv run bea --web --llm-provider openrouter --tts-provider kokoro --device-id 22
 | `--stt-provider` / `--stt-model` | `faster_whisper`, `groq`, `openrouter` or `openai_compat` |
 | `--stt-compat-base-url` / `--stt-compat-key` | the custom transcription endpoint |
 | `--tts-provider` / `--tts-voice` | `edge`, `kokoro`, `orpheus`, `openai_compat` |
-| `--orpheus-key` / `--orpheus-endpoint` / `--orpheus-voice` | |
+| `--orpheus-key` / `--orpheus-endpoint` / `--orpheus-voice` | Orpheus |
 | `--tts-compat-base-url` / `--tts-compat-key` / `--tts-compat-model` / `--tts-compat-voice` | the custom speech endpoint |
-| `--kokoro-file` / `--kokoro-voices` | |
-| `--obs-host` / `--obs-port` / `--obs-password` | |
-| `--obs-avatar-source` / `--obs-source-type` / `--obs-text-source` | |
-| `--device-id` | Audio output device index |
+| `--kokoro-file` / `--kokoro-voices` | Kokoro model and voice pack |
+| `--obs-host` / `--obs-port` / `--obs-password` | obs-websocket |
+| `--obs-avatar-source` / `--obs-source-type` / `--obs-text-source` | OBS source names |
+| `--device` / `--device-id` | Audio output device by name, or by position when no name is given |
 | `--typing-delay` | Seconds per character in the OBS bubble |
 | `--system-file` / `--png-dir` | Prompt file and avatar directory |
 
-> `--tts-provider coqui` is still accepted by the parser but has no
-> implementation; it falls through to EdgeTTS.
+---
+
+## What a save over HTTP may not do
+
+A save from the dashboard or the API is validated before anything is applied,
+and a rejected one changes nothing.
+
+- `server` cannot be written over HTTP, and `persona` only through `PUT /persona`.
+- `updates`, `kokoro_model` and any key ending in `_file`, `_root`, or an
+  unlisted `_path` / `_dir` can only be set in `config.json` on the machine.
+- Prompt paths must be `.md` files inside `data/prompts`. `png_dir` and avatar
+  images stay in `data/pngs`, `models_dir` and `model_path` in `data/models`,
+  `clips_dir` in `data/clips`.
+- A URL may not carry a user or password.
+- Changing an endpoint (`*_base_url`, `orpheus_endpoint`, `obs_host`) drops the
+  stored key that goes with it, unless the same save brings a new one. If that
+  key comes from the environment, the change is refused.
+
+A value left as it is always passes, so a hand-edited `config.json` keeps working.
 
 ---
 
 ## Hot reload
 
-`POST /config` writes the file and then calls `reload_configuration()`, which
-re-reads the soul and the operating manual, drops the model-registry cache, and
-reloads the TTS, STT and OBS clients in place.
+A save applies the new values in place: the soul and the operating manual are
+re-read, the model pools rebuilt, and the voice, transcriber, OBS, avatar and
+caption reconfigured.
 
-Two things still need a restart, and the dashboard says so when you save:
-`tts_provider` and `stt_provider` — the object type changes.
+A restart is needed to change `tts_provider` or `stt_provider`. The settings
+screen also marks the model pools, bot tokens and several Discord keys as
+needing one.
 
 ---
 
 ## Startup behaviour
 
-Skills start according to their saved `enabled` value, so a skill left on
-connects again on the next launch.
+Skills start according to their saved `enabled` value.
 
-`load_from_file()` renames the legacy key `obs_image_source` to
-`obs_avatar_source` silently. Delete the old key from your `config.json` to
-avoid ambiguity.
+Older files are migrated while they are read: `obs_image_source` becomes
+`obs_avatar_source`, old mood names are renamed, and removed keys such as
+`consciousness.enabled` are ignored.
+
+---
 
 ## Server
 
-Who may reach the web server, read once at start and never writable from the
-dashboard.
+Who may reach the web server. Read once at start and never writable over HTTP.
 
 ```json
 "server": { "auth": "auto", "public_url": "", "trusted_proxies": [], "allowed_hosts": [] }
 ```
 
-The server binds `127.0.0.1` unless `--host` says otherwise, and asks for no
-password there. Binding anything else, or setting `public_url`, turns sign-in
-on. See [Web API](web/api.md#who-may-call) and
+The server binds `127.0.0.1` unless `--host` says otherwise. With `auth: "auto"`
+it asks for no password there, and requires sign-in when it binds anything else
+or `public_url` is set. See [Web API](web/api.md#who-may-call) and
 [putting her online](security/online.md).
-
-[Web API →](web/api.md)

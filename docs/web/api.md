@@ -62,15 +62,23 @@ bot's token in every mode. A route that is not in the table is owner only.
   loopback. Anything else is `400`.
 - On `POST`, `PUT`, `PATCH` and `DELETE`: the header `X-Bea-Request: 1`, and an
   `Origin`, if the browser sends one, that is on the list. Otherwise `403`. This
-  holds with sign-in off too. A script calling a local engine adds it, and signs
-in first unless sign-in is off:
+  holds with sign-in off too. The bot's token and the donation secret replace it,
+  since no browser attaches them by itself. A script calling a local engine adds
+  the header, and signs in first unless sign-in is off:
 
 ```bash
 curl -X POST -H 'X-Bea-Request: 1' http://127.0.0.1:8000/interrupt
 ```
 
-- On a server that is not exposed, a request carrying `Forwarded` or
-  `X-Forwarded-*` is `403`: something is publishing a local bind.
+- On a server that is not exposed, a request carrying `Forwarded`,
+  `X-Forwarded-For`, `-Host`, `-Proto` or `X-Real-IP` is `403`: something is
+  publishing a local bind.
+- `GET /update` and `GET /vts/model` do work on the way, so a cross-site read of
+  them is `403`.
+
+CORS is a closed list: the public URL alone when one is set on an exposed server,
+`BEA_ALLOWED_ORIGINS` when exposed without one, and otherwise the local origins
+on the server's port plus the Vite dev server (`localhost:5173`).
 
 Refusals are `401` (nobody), `403` (the wrong somebody) and `429` with
 `Retry-After` (too many failed attempts). A websocket is closed with `1008`, also
@@ -104,8 +112,8 @@ save brings one, and is refused when that key comes from the environment.
 
 Every answer carries a Content-Security-Policy (own scripts only, framed only by
 itself), `nosniff`, `Referrer-Policy: no-referrer`, a Permissions-Policy that
-allows the microphone to this origin alone, and HSTS when the public URL is
-`https`. API answers are `Cache-Control: no-store`, except the stage model asked
+allows the microphone to this origin alone, `Cross-Origin-Opener-Policy:
+same-origin`, and HSTS when the public URL is `https`. API answers are `Cache-Control: no-store`, except the stage model asked
 for under its current id (below). An unexpected failure is
 `500` with `{"detail": "Internal error", "id": "..."}`; the id is in the log.
 There are no generated API docs (`/docs`, `/redoc`, `/openapi.json`).
@@ -129,7 +137,9 @@ upload runs at a time (`409`).
 
 A session lasts 12 hours idle and 7 days at most when the server is exposed, and
 30 days when only this machine can reach it. Five failed attempts from one
-address lock it for a minute, doubling up to an hour.
+address (one IPv6 /64) lock it for a minute, doubling up to an hour. Sign-in,
+setup and password change also share a global budget: 30 failures from anywhere
+lock them for five minutes, doubling likewise.
 
 ---
 
@@ -149,7 +159,7 @@ Returns the current brain state.
   "session_id": "session_1750000000",
   "uptime": 1832.4,
   "voice": { "output": "device" },
-  "version": "2.10.0"
+  "version": "2.23.0"
 }
 ```
 
@@ -168,7 +178,7 @@ only version string in the system; the dashboard renders what it is told.
 Returns the full current config as a JSON object (all `BrainConfig` fields).
 
 > **Secrets:** the response is `BrainConfig.public_dict()`. Top-level secret
-> fields (the provider keys, `orpheus_endpoint`, `obs_password`) are removed
+> fields (the keys in the [secrets table](../configuration.md)) are removed
 > outright, and nested skill secrets (`discord.token`, `telegram.token`,
 > `twitch.oauth_token`, the web search keys, `donations.secret`) come back masked
 > as `********` so the UI can show that one is stored. Use `GET /secrets` to learn
@@ -195,11 +205,16 @@ Updates one or more config fields and hot-reloads the engine.
   "status": "success",
   "message": "Configuration updated.",
   "restart_required": false,
-  "secrets_written_to_env": []
+  "secrets_written_to_env": [],
+  "warnings": [],
+  "suggested": {}
 }
 ```
 
-> `restart_required: true` is returned when `tts_provider` changes, since the TTS object must be re-instantiated.
+`restart_required` is `true` when `tts_provider` or `stt_provider` changes.
+`warnings` names voice, language and provider combinations that cannot work
+together; the save is applied anyway, and `suggested` holds the values that
+would bring them into step.
 
 A key has to be a declared field of `BrainConfig`, and its value has to fit the
 type that field declares — or, where `settings_schema` describes it, the
@@ -216,6 +231,12 @@ Secrets are written to `.env`, never to config.json, and
 mask the UI reads them back as leaves the stored value alone; posting an empty
 string clears it. A secret must be one line of printable characters without
 `${`, or the whole save answers 422.
+
+#### `GET /voices`
+The language list and the voice engines, from the table the engine and the setup
+wizard use: `{ languages: [{code, label}], providers: [{id, label, blurb,
+voice_field, languages, open_catalogue, any_language, voices: [{id, label,
+language}]}] }`.
 
 ---
 
@@ -256,6 +277,10 @@ running config exactly as it was.
 
 Flipping `enabled` on a `toggleable` section also starts or stops the live
 connection, which a config reload alone does not do.
+
+Each entry of `settings` also carries `options`, `ui`, `step`, `advanced` and
+`derives`. `GET /settings/models` adds `fallbacks`: the model the `mind` and
+`background` roles use when their pool is empty.
 
 **Response:**
 ```json
@@ -354,7 +379,7 @@ closed tab does not leave her listening.
 
 #### `WS /companion/voice`
 Her voice in a dashboard page, for the owner only. The handshake follows the
-[web security rules](#who-may-call-what): the `Host` must be one the server
+[web security rules](#who-may-call): the `Host` must be one the server
 answers to, a foreign `Origin` is refused, and with sign-in on the page must be
 signed in. A refusal closes with code `1008`.
 
@@ -402,7 +427,7 @@ Bea answers on her own, through `send_message(platform="discord", …)` or
 **Request:**
 ```json
 {
-  "username": "emanu",
+  "username": "alex",
   "message": "hello bea",
   "channelId": "123456789",
   "userId": "4711",
@@ -411,7 +436,8 @@ Bea answers on her own, through `send_message(platform="discord", …)` or
   "mentioned": false,
   "replyToBot": true,
   "quotedAuthor": "Bea",
-  "quotedText": "what are you all playing?"
+  "quotedText": "what are you all playing?",
+  "images": [{ "url": "https://cdn.discordapp.com/…", "name": "shot.png" }]
 }
 ```
 
@@ -419,6 +445,9 @@ Bea answers on her own, through `send_message(platform="discord", …)` or
 `messageId` is what lets her reply to or react to that exact message.
 `mentioned` and `replyToBot` say it was meant for her, and the two `quoted`
 fields carry the message it replies to, which she reads in front of it.
+`whitelisted` (default `true`) says whether the sender is already known, and up to
+four `images` are fetched before the message is perceived when she can see
+pictures on Discord.
 
 > **Validation:** `username` at least 1 character, `message` 1–4000 and not
 > whitespace-only. `422` on failure.
@@ -444,8 +473,12 @@ mouth without having been asked a question first.
   quieter instead of not arriving at all
 - `listeners` — how many humans are in the call. At one, everything said is said
   to her and the attention gate stops rolling dice
+- `ended_ms_ago` — how long before the upload the speaker stopped, for timing
+- `early_id`, `follows` — the ids of a turn sent in pieces: `early_id` names a
+  piece sent before the turn is over, `follows` the piece this one continues
 
-**Response:** `{"status": "perceived", "transcript": "..."}`
+**Response:** `{"status": "perceived", "transcript": "..."}`. A transcription
+failure is `500`.
 
 The perception bus coalesces a burst of chunks into a single batch, so two
 people talking at once produce one turn and one answer.
@@ -469,6 +502,7 @@ decode or resample. Control messages are JSON text:
 | `stop` | `utterance_id, ramp_ms` | fade out and stop; answers with `played_ms` |
 | `duck` | `utterance_id, gain, ramp_ms` | turn her down without stopping her |
 | `cancel` | `utterance_id` | stop accepting more; what is queued plays out |
+| `calls` | `allowed` | whether she may be in a voice call |
 
 **Bot → brain**, JSON text:
 
@@ -478,6 +512,7 @@ decode or resample. Control messages are JSON text:
 | `members` | `listeners` | someone came or went |
 | `left` | — | she is out of the call |
 | `playback` | `utterance_id, played_ms, state` | how much of it the room actually got |
+| `hearing` | `user_id, state` | somebody started talking (`start`), a turn of theirs was sent for transcription (`sent`), or they stopped (`end`) |
 
 > `played_ms` is the point of the whole exchange. Without it she believes she
 > said a whole sentence the room only half heard, and refers to it later.
@@ -489,15 +524,21 @@ Overheard speech: transcribes a snippet and deposits a `VOICE` perception
 without waiting for anything. The attention gate decides whether it was worth
 reacting to — she may answer a moment later on her own, or ignore it.
 
-**Request:** `multipart/form-data`
-- `file` — WAV audio file (typically < 3 seconds)
-- `username` — Discord username
-- `user_id` — stable Discord user id (optional)
+**Request:** `multipart/form-data`, with `file`, `username`, `user_id`,
+`whitelisted`, `listeners`, `early_id` and `follows` as for `/discord/audio`.
 
 **Response:**
 ```json
 { "status": "perceived", "transcript": "ok continue" }
 ```
+
+`status` is `pending` while a turn sent in pieces is not whole yet, and `error`
+(still `200`, with an `error` text) when the transcription fails.
+
+#### `POST /voice/early`
+The bot's verdict on a piece of a turn it sent early. Body
+`{ "id": "…", "verdict": "more" | "end" | "drop" }`. Answers
+`{ "status": "settled" }`, or `409` with no voice call.
 
 ---
 
@@ -575,7 +616,8 @@ an id that is not a plain file name.
 ### Memory
 
 #### `POST /memory/save`
-Manually triggers diary generation for the current session.
+Triggers diary generation for the current session. `400` when the memory skill
+does not exist; `{"status": "error", …}` when it is off or the session is empty.
 
 ---
 
@@ -627,21 +669,23 @@ behind. Each has a `phase`:
 ### Skills
 
 #### `GET /skills`
-Returns a dict of all registered skills and their current state, keyed by skill name:
+Returns the skills that can be switched on and off, keyed by name (`speak`,
+`discord`, `telegram`, `twitch`, `donations`, `monologue`, `minecraft`,
+`memory`, `social_memory`, `dream`, `web`):
 
 ```json
 {
   "memory":    { "enabled": true,  "active": true,  "config": { "db_path": "data/bea.db", "..." } },
   "discord":   { "enabled": false, "active": false, "config": { "token": "", "..." } },
   "minecraft": { "enabled": false, "active": false, "config": { "server_url": "ws://localhost:8080", "..." } },
-  "idle":      { "enabled": false, "active": false, "config": { "idle_after": 240.0, "..." } }
+  "monologue": { "enabled": false, "active": false, "config": { "idle_after": 240.0, "..." } }
 }
 ```
 
 Each entry has:
 - `enabled` — whether the skill is configured to run
 - `active` — whether the skill is currently running
-- `config` — the full skill config block from `config.json`
+- `config` — the skill's config block from `config.json`, secrets masked
 
 ---
 
@@ -659,23 +703,44 @@ POST /skills/discord/toggle?enable=true
 { "status": "success", "enabled": true }
 ```
 
+`404` for a name that is not a skill.
+
 ---
 
-### Persona
+### Persona & onboarding
 
-Who she is. Neither of the calls that ask a model writes anything: what they
-return is saved with `PUT /persona`.
+Who she is. The two calls that ask a model write nothing: what they return is
+saved with `PUT /persona`. Both use the **mind**'s model, since the character is
+the one text every answer depends on.
 
-| Method and path | What it does |
-|---|---|
-| `GET /persona` | her name, soul and the other persona fields |
-| `PUT /persona` | saves them, keeping the previous soul as `.bak` |
-| `GET /onboarding` | whether she still needs a character, and the questions |
-| `POST /onboarding/draft` | writes a soul from the answers. Only the name is required. `problem` is empty, or says why the model could not write it, and the soul is then only the answers in order |
-| `POST /persona/refine` | `{"soul", "instruction", "name"}` → `{"soul"}`, the same character with one thing changed. `502` when the model fails; nothing changes |
-| `POST /onboarding/skip` | stops asking |
+#### `GET /persona`
+`{ name, pronouns, role, owner, trigger_words, soul, customised, … }`: who she
+is, the text of her soul file, and whether that text differs from the shipped
+one.
 
-Both use the **mind**'s model: the character is the one text every answer depends on.
+#### `PUT /persona`
+Writes any of `name`, `pronouns`, `role`, `owner`, `soul` and `trigger_words`,
+then reloads. The previous soul is kept as `.bak`. `422` for an unknown field,
+an empty name, or a `role` or `owner` that is too long (600 and 60 characters);
+`413` for an over-long soul. The whole payload is validated before anything is
+written.
+
+#### `GET /onboarding`
+`{ questions, needed }`: the onboarding questions, and whether the dashboard
+should still ask them.
+
+#### `POST /onboarding/draft`
+Body: the answers, keyed by question; only `name` is required (`422` without
+it). Returns `{ name, soul, problem }`. `problem` is empty, or says why the
+model could not write the persona, and `soul` is then only the answers in order.
+
+#### `POST /persona/refine`
+Body: `{ "soul", "instruction", "name" }`. Returns `{ soul }`, the same character
+with what was asked changed. `502` when the model fails or answers with something
+unusable.
+
+#### `POST /onboarding/skip`
+Marks onboarding as done.
 
 ---
 
@@ -712,7 +777,7 @@ not offer a `422`.
 ### Stream Plan
 
 What the owner wants Bea to get done on this stream. Every endpoint returns the
-whole plan, so the dashboard never has to guess what the server now holds:
+whole plan, so the dashboard never has to guess what the server holds:
 
 ```json
 {
@@ -774,7 +839,7 @@ long it has been going, the progress it last reported, and the last one she
 finished. The same things her own frame carries.
 
 ```json
-{ "active": true, "connected": true, "mod_version": "3.1.0+26.2",
+{ "active": true, "connected": true, "mod_version": "3.2.1+26.2",
   "doing": "find_block(block=log, count=16)", "elapsed": 41.2,
   "progress": "", "last": "craft_item: SUCCESS: crafted 1 wooden_axe …" }
 ```
@@ -782,7 +847,8 @@ finished. The same things her own frame carries.
 #### `POST /minecraft/stop`
 
 Puts her hands down: the mod's `stop_moving`. The action it stops reaches her as
-interrupted. `409` when she is not in the game.
+interrupted. Answers `{ "status": "stopped", "detail": … }`; `409` when she is
+not in the game.
 
 #### `WS /minecraft/console`
 
@@ -814,7 +880,8 @@ out to six endpoints on load.
               "hot_facts": 2, "self_facts": 9, "rag_ready": true },
   "dream": { "last_night": "2026-09-20" },
   "engine": { "llm_provider": "openrouter", "model": "…", "tts_provider": "kokoro",
-              "stt_provider": "groq", "language": "en", "obs_connected": false },
+              "stt_provider": "groq", "stt": { "provider": "groq", "loaded": true },
+              "language": "en", "obs_connected": false },
   "context": { "enabled": true, "version": 3, "total_tokens": 41200,
               "max_tokens": 150000, "trigger_tokens": 120000,
               "hot_tokens": 30000,
@@ -838,12 +905,19 @@ thinking 1000 ms) with what to change, worded for the provider in use. It is
 `{"turns": 0}` before the first call turn, or with no Discord voice.
 
 #### `GET /context`
-The one sliding window, live: budget (`total_tokens`, `max_tokens`,
-`trigger_tokens`, `hot_tokens`, `needs_handoff`, `over_max`, `valve_evicted_tokens`), handoff state
-(`handoff_enabled`, `handoff_running`, `handoff_swaps`), and continuity
-(`last_prose`, `continuity_chars`). `{"enabled": false}` before the mind
-starts. `max_tokens` is the ceiling from Settings (default 150000, up to
-500000); the trigger, target and hot figures follow it unless pinned.
+The sliding window, live: `version`, the budget (`total_tokens`, `max_tokens`,
+`trigger_tokens`, `hot_tokens`, `needs_handoff`, `over_max`,
+`valve_evicted_tokens`), the handoff state (`handoff_enabled`,
+`handoff_running`, `handoff_swaps`) and the continuity prose (`last_prose`,
+`continuity_chars`), under `enabled: true`. `{"enabled": false}` before the mind
+starts. `max_tokens` is the ceiling from Settings.
+
+#### `POST /dream/run`
+Puts her to sleep, runs a consolidation pass and wakes her. Answers when the pass
+is over: `{ "status": "success" | "error", "result": {…} }`.
+
+#### `POST /dream/wake`
+Wakes her before the pass is over. `{ "status": "success", "is_sleeping": false }`.
 
 ---
 
@@ -918,15 +992,15 @@ for an id that does not exist.
 ### What she remembers
 
 #### `GET /memory/overview`
-The `memory` block above, on its own.
+The `memory` block of `GET /overview`, on its own.
 
 #### `GET /memory/people`
 Every person card: names, identities, the facts she keeps, her attitude toward
 them, and why they were promoted.
 
 #### `GET /memory/roster?limit=60`
-Every identity she has ever seen, newest first, with message and session tallies.
-Most of these will never earn a card.
+Every identity she has seen, newest first, with message and session tallies.
+`limit` goes up to 500. Most of these never earn a card.
 
 #### `GET /memory/self`
 Her self-lore (`facts`, each `{id, text, created_at}`), her `profile`, and the
@@ -936,7 +1010,7 @@ Her self-lore (`facts`, each `{id, text, created_at}`), her `profile`, and the
 The same semantic recall she runs on herself, returned split:
 
 ```json
-{ "facts": [ { "text": "…", "who": "emanu", "source": "person",
+{ "facts": [ { "id": 7, "text": "…", "who": "alex", "source": "person",
                "similarity": 0.82, "created_at": 1750000000,
                "scope": "diary", "scope_key": "…" } ],
   "hers":  [ … ] }
@@ -966,6 +1040,7 @@ logic lives in `src/core/memory/curation.py`.
 
 | Method and path | What it does |
 |---|---|
+| `POST /memory/people/merge` | `{into, others, aliases}`: these cards are one person. Folds them and keeps every name; answers `{person_id, name, names}` |
 | `GET /memory/people/{id}` | Everything about one person: the card, `fact_rows` with ids, every account with its tally, the `notes` written about them, the `mentions` of any of their names in diary pages and recaps, their latest `messages` from every account, and the `agenda` about them |
 | `PATCH /memory/people/{id}` | `name`, `attitude`, `reason`, `warmth` (-1 to 1, set rather than nudged; it still fades) |
 | `DELETE /memory/people/{id}` | The card goes; its accounts stay on the roster as strangers, unmarked, so they can earn a fresh card |
@@ -998,10 +1073,15 @@ Which secrets are set, never their values:
 { "openrouter_key": true, "openai_key": false, "discord.token": true }
 ```
 
-#### `POST /test/llm` · `POST /test/tts` · `POST /test/obs`
+#### `POST /test/llm` · `/test/tts` · `/test/obs` · `/test/vts`
 Each returns `{ "ok": bool, "message": str, "detail": str }`. The LLM probe asks
 for one word and reports the round trip, the TTS probe renders a line without
-playing it, and the OBS probe reconnects.
+playing it, the OBS probe reconnects, and the VTube Studio probe reports how many
+expressions and hotkeys the loaded model has.
+
+#### `GET /vts/model`
+The expressions and hotkeys of the model VTube Studio has loaded, so the
+dashboard offers them as a list.
 
 #### `GET /audio/devices`
 Output devices as `{ id, name, channels, latency_ms, default }`. `name` is what
@@ -1014,12 +1094,14 @@ default output. Returns `[]` if `sounddevice` cannot enumerate them.
 ### Health
 
 #### `GET /health`
-Returns a simple liveness check. Used to verify the server is running.
+A liveness check, open to anyone.
 
 **Response:**
 ```json
-{ "status": "ok" }
+{ "status": "ok", "brain": true }
 ```
+
+`brain` is `false` until the engine behind the server exists.
 
 ---
 
@@ -1039,7 +1121,7 @@ minutes; `?force=true` refetches.
   "behind": 3, "current": "4523164a", "latest": "96f7125b", "version": "2.6.0",
   "commits": [ { "sha": "96f7125b", "subject": "…", "author": "…", "date": "2026-09-10" } ],
   "reviews": [ { "name": "operating.md", "path": "data/prompts/operating.md" } ],
-  "can_apply": true, "busy": false, "run": null
+  "can_apply": true, "needs_password": false, "busy": false, "run": null
 }
 ```
 
@@ -1055,12 +1137,13 @@ Forces a fetch and returns the same payload.
 Starts the run on a worker thread and returns the initial step list. `409` while
 one is in flight, `403` when `updates.allow_web_apply` is false.
 
-> This endpoint runs `git pull`, `uv sync` and `npm install`, which is to say it
+> This endpoint runs `git`, `uv sync` and `npm ci`, which is to say it
 > executes code. With sign-in on it answers `403` unless the machine's
 > environment has `BEA_ALLOW_REMOTE_UPDATE=1`, and then wants
 > `{"password": "..."}` in the body; `GET /update` reports `needs_password`.
-> `POST /update/reviews/{name}` follows the same rule. It is owner only, the run refuses to touch any tracked file
-> modified outside `data/prompts/`, and the config flag closes it entirely.
+> `POST /update/reviews/{name}` follows the same password rule. Both are owner
+> only, the run refuses to touch any tracked file modified outside
+> `data/prompts/`, and `updates.allow_web_apply` closes this endpoint entirely.
 
 #### `GET /update/run`
 Progress while it runs, the finished report afterwards.
@@ -1084,11 +1167,15 @@ Progress while it runs, the finished report afterwards.
 `blocked` report carries `blocked_paths`. `restart_required` means the new code
 is on disk and the running process is still on the old one.
 
+#### `GET /update/reviews`
+`{ "reviews": [ { "name", "path" } ] }`.
+
 #### `GET /update/reviews/{name}` · `POST /update/reviews/{name}`
 
 `GET` returns `{ "mine": "…", "theirs": "…" }` for the diff view. `POST` takes
 `{"choice": "mine" | "theirs"}`, advances that file's recorded base, deletes the
-`.new` and reloads the config so the decision is live without a restart.
+`.new` and reloads the config so the decision is live without a restart. It
+answers `{ resolved, reviews }`.
 
 `{name}` is matched against the flagged list rather than joined onto a path, so
 a name from the browser never addresses a file the updater did not itself
@@ -1105,45 +1192,65 @@ as an asyncio task; `GET` returns findings as they land, then a verdict.
 
 ```json
 {
-  "state": "done", "total": 13,
+  "state": "done", "total": 16,
   "findings": [ { "title": "The mind", "ok": false, "detail": "…",
                   "fix": "…", "blocking": true, "stops": true } ],
   "verdict": { "level": "blocked", "headline": "The mind is in the way",
-               "detail": "9 check(s) below it never ran.",
+               "detail": "12 check(s) below it never ran.",
                "blocking": ["The mind"], "warnings": [] }
 }
 ```
 
 The sequence stops at the first blocking failure, so `findings` is shorter than
 `total` on a `blocked` verdict and the checks that never ran must not be read as
-passes. `409` when a run is already going. It is never triggered automatically:
+passes. `verdict.level` is `ok`, `warning` or `blocked`. `409` when a run is
+already going. It is never triggered automatically:
 the checks build a voice, transcribe a line and call the mind.
 
 ---
 
-### Skill Logs (Legacy)
+### Donations
+
+#### `POST /webhook/donation`
+The address a donation provider, or a relay for it, posts to. The caller proves
+itself with the donation secret, as the header `X-Bea-Secret` or the query
+parameter `?secret=`. With no secret set it is refused on an exposed server; on a
+local one it is open to callers that send `X-Bea-Request: 1`.
+
+```json
+{ "name": "someone", "amount": 5.0, "currency": "EUR", "message": "hi",
+  "platform": "donation", "donorId": null, "eventId": null }
+```
+
+Only `amount` is required. Answers `{"status": "perceived"}`, or `"duplicate"`
+for an `eventId` already seen; `503` when donations are off; `401` for a wrong
+secret. See [donations](../skills/donations.md).
+
+---
+
+### Skill logs
 
 #### `GET /skills/logs`
-Filters the event buffer and returns only events in the `skill`, `thought`, and `error` categories, reformatted for backward compatibility.
+The events among the last 100 whose category is `skill`, `thought` or `error`,
+reshaped:
 
-**Query param:** none (always returns last 100 matching events)
-
-**Response:** Array of log entries:
 ```json
 [
-  { "timestamp": 1700000000.0, "skill": "skill:monologue", "message": "Starting new story..." }
+  { "timestamp": 1700000000.0, "skill": "monologue", "message": "…" }
 ]
 ```
 
-> Prefer `GET /events` for new integrations — this endpoint exists for backward compatibility.
+`skill` is the event's `source`. `GET /events` carries the same with more detail.
 
 ---
 
 ### The stage
 
 What the OBS browser source reads, and what the dashboard asks about the avatar.
-The reads below take the owner's session or the stage cookie, and none of them
-ever carries a secret.
+`/stage` is public; `/stage/config`, `/stage/model`, `/stage/clips`,
+`/stage/stream` and `/stage/preview` take the owner's session or the stage
+cookie; `/stage/moods` and everything under `/stage/library` are owner only. None
+of them carries a secret.
 
 #### `GET /stage`
 The page to point an OBS **Browser Source** at. `404` with "run `uv run bea --install-node`"
@@ -1222,14 +1329,6 @@ the folder.
 preview in the dashboard. Only paths that appear in `avatar_map` are served —
 anything else is a `404`, so the endpoint cannot be used to read the disk.
 
-#### `POST /test/vts`
-Whether she can reach VTube Studio. Returns the standard
-`{ ok, message, detail }`, and reports a refused connection rather than raising.
-
-#### `GET /vts/model`
-The expressions and hotkeys of the model VTube Studio currently has loaded, so
-the dashboard can offer them as a list instead of a text box.
-
 ---
 
 ## Frontend Static Serving
@@ -1240,7 +1339,8 @@ does not carry React, the router or the dashboard, and three.js is loaded only
 when the 3D backend is chosen.
 
 `dist/assets/` is mounted as a `StaticFiles` route at `/assets`. Everything else
-falls through to a catch-all `GET /{full_path}`, which serves a **real file** if
+falls through to a catch-all `GET /{full_path}` (paths under `api/` are `404`),
+which serves a **real file** if
 one exists under `dist/` (the favicon, `stage.html`) and otherwise returns
 `dist/index.html` so the SPA can route it.
 

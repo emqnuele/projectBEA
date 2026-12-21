@@ -6,10 +6,11 @@
 
 ## What it does
 
-A donation is the one input that always deserves a reaction. Any provider that
-can call a webhook — StreamElements, Ko-fi, Streamlabs — posts to
-`POST /webhook/donation`, and it becomes a perception, a roster entry, a person
-card and a "right now" fact in one pass.
+A donation is the one input that always deserves a reaction. A call to
+`POST /webhook/donation` becomes a perception, a roster entry, a person card and
+a "right now" fact in one pass. The endpoint takes [its own JSON shape](#the-endpoint),
+so a provider whose webhook format differs (Ko-fi, StreamElements, Streamlabs)
+needs a relay that translates into it.
 
 **File:** `src/core/skills/donation/surface.py`
 
@@ -42,9 +43,9 @@ receive()
     └─ bus.put(Perception(salience=1.0, conversation_key="stage"))
 ```
 
-Money is the strongest promotion trigger there is: a donor gets a person card
-**immediately** rather than waiting for the nightly dreamer, so the very next
-thing she says already knows who they are.
+A donor gets a person card **immediately**, without waiting for a dream, so the
+very next thing she says already knows who they are. A donor who already has a
+card only gets the new facts. The "just donated" fact stays for 3 hours.
 
 De-duplication matters more than it looks: providers retry, and without
 `event_id` tracking a retry would be a second donation, a second thank-you and a
@@ -56,7 +57,10 @@ wrong total. Seen ids are kept for 24 hours.
 
 | Tool | Effect |
 |---|---|
-| `recall_donors(limit)` | who has given her money, and how much |
+| `recall_donors(limit)` | who has given her money and how much, largest first (5 by default) |
+
+With no voice the prompt tells her to thank a donor in writing where she can
+reach them.
 
 ---
 

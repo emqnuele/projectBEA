@@ -8,8 +8,8 @@
 
 The TTS layer is defined by `TTSInterface`. Every engine returns a NumPy audio
 array plus a sample rate; **`Expression`** (`src/core/expression/voice.py`) is
-what plays it, animates OBS around it and handles barge-in. No skill renders
-speech itself — there is exactly one output sink.
+what plays it, drives the avatar and captions around it and handles barge-in. No
+skill renders speech itself: there is exactly one output sink.
 
 The engine is selected with `tts_provider` and built by `factory.py`.
 
@@ -18,8 +18,9 @@ src/modules/tts/
 ├── providers.py           every engine as data: its voices and their languages
 ├── factory.py             builds the selected one, handed the voice it should use
 ├── edge_tts_wrapper.py    Microsoft EdgeTTS (free, online)
+├── edge_spare.py          a websocket to Edge opened ahead of the line that needs it
 ├── kokoro_tts_wrapper.py  Kokoro ONNX (local, no API)
-├── orpheus_tts_wrapper.py Orpheus (API, high quality)
+├── orpheus_tts_wrapper.py Orpheus on a Baseten endpoint
 └── openai_compat_tts.py   any OpenAI-compatible speech server
 ```
 
@@ -36,30 +37,55 @@ factory all ask it, so they cannot drift. See [Languages](../languages.md).
 ```python
 class TTSInterface(ABC):
     pieces_in_flight: int = 1  # pieces of one line the engine may make at once
-    async def generate_audio(text: str, prosody=None) -> (np.ndarray, sample_rate: int)
-    async def generate_stream(text: str, prosody=None)  # optional, yields (audio, rate)
-    def reload_config(config: BrainConfig) -> None
+
+    async def generate_audio(self, text: str, prosody=None) -> (audio, sample_rate)
+    async def generate_stream(self, text: str, prosody=None)  # yields (audio, rate)
+    def reload_config(self, config) -> None
 ```
 
-`Expression` plays what the engine makes itself, which is what makes
-interruption possible — playback is owned by Expression, not by the engine.
+`generate_audio` and `reload_config` are abstract. `generate_stream` defaults to
+one chunk holding the whole of `generate_audio`. `prosody` is the mood's
+deviation from the configured voice (`None` is no change); what each engine can
+do with it is listed under [Providers](#providers). `Expression` also calls
+`warm()`, `bind_loop(loop)` and `close()` on an engine that has them.
 
-Two routes go through the same code:
+`Expression` owns playback, not the engine, which is what makes interruption
+possible.
+
+## Where the voice goes
+
+The [`speak` skill](../skills/speak.md) decides whether she may be heard at all,
+on this machine (`aloud`) and in Discord calls (`calls`). When she may, a line
+takes one of two routes:
 
 | Route | What happens |
 |---|---|
-| `local` | `generate_audio()` per piece, played on this machine's output through `LocalPlayer` (below), with the avatar and caption timed to what reaches the speaker |
-| `call` | `generate_stream()` per piece; every part is pushed into the Discord call the moment it exists, so the room hears the start of a sentence while the end of it is still being made |
+| `local` | `generate_audio()` per piece, played by `LocalPlayer` on this machine, or by a dashboard page that claimed the voice |
+| `call` | `generate_stream()` per piece; every part is pushed into the Discord call the moment it exists |
+
+The route is `call` whenever a call is live and the call switch is on. A call
+that drops in the middle of a turn does not fall back onto the speakers of
+somebody who only wanted her heard in calls.
 
 A line is cut into pieces as it is written (`expression/chunking.py`). An
-engine that sets `pieces_in_flight = 2` — the remote ones, where a request is
-mostly waiting — starts on the next piece as soon as its words exist, beside
-the one before it; the pieces still play in order. A local engine keeps one at
-a time, because a second synthesis takes the cores the first one needs.
+engine that sets `pieces_in_flight = 2` (EdgeTTS, Orpheus and the custom
+endpoint, where a request is mostly waiting) starts on the next piece as soon as
+its words exist, beside the one before it; the pieces still play in order.
+Kokoro keeps one at a time, because a second synthesis takes the cores the first
+one needs.
 
-Parts of one piece are converted to the call's 48 kHz stereo by one
-`CallResampler` and lip-synced as one piece, so a streamed sentence sounds and
-moves exactly like one made whole.
+Parts of one piece are converted to the call's 48 kHz by one `CallResampler` and
+lip-synced as one piece, so a streamed sentence sounds and moves like one made
+whole.
+
+### In a dashboard page (`expression/browser.py`)
+
+A dashboard page can claim the voice over its WebSocket. While one holds it,
+local lines are sent to that page as binary mono 16-bit frames instead of going
+to the sound card, and the mouth, captions and in-line direction fire on the
+playback positions the page reports. The newest page to ask wins. A page that
+vanishes or reports no progress for 2 s loses the voice: the rest of the line
+runs against the clock, silently, and is not moved to the speakers.
 
 ### Playing on this machine (`expression/player.py`)
 
@@ -113,10 +139,6 @@ PortAudio: opening, writing, reopening and closing all happen on that thread.
 - **After `audio_idle_close_s` of silence** (30 s) the device is let go and the
   thread ends; the next line starts both again.
 
-> `speak()` is also declared `@abstractmethod`, so a custom engine must define
-> it even though `Expression` never calls it. Omitting it raises `TypeError` at
-> instantiation.
-
 ---
 
 ## Providers
@@ -147,17 +169,9 @@ this expects, there is no spare, a warning says so once, and a test fails.
 That prefix invariant is a property of the service, not of this code, so it is checked twice: each longer decode is compared against the shorter one it grew from (a break is logged rather than played as a repeat or a skip), and the nightly `edge-prefix` CI job runs `tools/edge_prefix_check.py` against the real service.
 
 **Voice format:** `"it-IT-IsabellaNeural"`, `"en-US-AvaNeural"`, etc.  
-Full voice list: `edge-tts --list-voices`
+Full voice list: `uv run edge-tts --list-voices`
 
-```python
-tts = EdgeTTSWrapper(voice="en-US-AvaNeural", pitch="+5Hz", rate="+10%", volume="+33%")
-audio, sr = await tts.generate_audio("Hello!")
-```
-
-> The class-level defaults (`en-US-JennyNeural`, `+0Hz`, `+0%`, `+0%`)
-> differ from the `BrainConfig` ones — `src/cli.py` always passes the config
-> values explicitly, so the class defaults only matter if you instantiate the
-> wrapper by hand.
+A mood moves pitch, rate and volume on top of the configured values.
 
 ---
 
@@ -167,9 +181,9 @@ audio, sr = await tts.generate_audio("Hello!")
 **Cost:** Free (runs entirely locally)  
 **Config keys:** `kokoro_model`, `kokoro_voices_file`, `kokoro_voice`, `kokoro_speed` (`kokoro_lang` is derived from the voice)
 
-Runs the Kokoro TTS model locally via ONNX Runtime. No internet connection required after downloading the model files. Best for privacy or offline use.
+Runs the Kokoro model locally via ONNX Runtime. No internet connection is needed once the model files are downloaded, and no text leaves the machine. A mood changes its speed and volume; it has no pitch control.
 
-**Model files:** `kokoro_model` and `kokoro_voices_file` are **downloaded automatically** on first launch if missing, each from the kokoro-onnx release asset of the same basename. A name without a folder is kept in `data/models/`, unless that file already sits in the working directory. The voice pack must be `voices.json`; the pinned library cannot read the `.bin` form, and a path ending in `voices.bin` is read as `voices.json` with a warning.
+**Model files:** `kokoro_model` and `kokoro_voices_file` are **downloaded automatically** when the engine is built and they are missing, each from the kokoro-onnx release asset of the same basename. A name without a folder is kept in `data/models/`, unless that file already sits in the working directory. The voice pack must be `voices.json`; the pinned library cannot read the `.bin` form, and a path ending in `voices.bin` is read as `voices.json` with a warning.
 
 To use a custom path, update `kokoro_model` and `kokoro_voices_file` in `config.json`.
 
@@ -188,16 +202,15 @@ conflicts with this project's `numpy<2.0.0` pin.
 **Config keys:** `orpheus_voice`  
 **Env vars (secrets — never saved to `config.json`):** `ORPHEUS_API_KEY`, `ORPHEUS_ENDPOINT`
 
-Calls a self-deployed Orpheus model on [Baseten](https://baseten.co). Produces highly expressive, human-like speech — the highest quality TTS option available.
-
-**Setup required:** You must deploy the Orpheus model to your own Baseten workspace before use. See [Setup Guide → Orpheus TTS Setup](../setup.md) for step-by-step instructions.
+Calls an Orpheus model deployed in your own [Baseten](https://baseten.co) workspace; see [Setup Guide](../setup.md) for the deployment steps. The endpoint takes a voice and a text and nothing else, so a mood does not change how she sounds.
 
 The wrapper POSTs to your endpoint with `stream: true` and reads raw PCM
 (24 kHz, 16-bit mono) straight off the response: `generate_stream()` yields it
 in ~150 ms blocks, which reach the call as they arrive. A stream dropped
 halfway — a barge-in cancelling the piece — stops reading and closes the
 response at once, rather than downloading the rest of a sentence nobody will
-hear while the interruption waits on it.
+hear while the interruption waits on it. `generate_audio()` downloads to a
+temporary file in `temp/`, reads it back and deletes it.
 
 **Voice examples:** `zoe`, `tara`, `leo`, `leah`
 
@@ -220,9 +233,7 @@ It asks for `wav`, not `pcm`: raw pcm carries no sample rate, and the rate a
 server chose is not something to guess. `generate_stream()` reads the header
 off the front of the response — the data size is ignored, since a streamed wav
 is written before its length is known — and yields the samples in ~150 ms
-blocks as they arrive, never splitting a frame. Against a server that sends
-100 ms of audio every 40 ms, the first block reached the caller in ~50 ms and
-the whole 3 s answer in ~1350 ms. A barge-in closes the response at once, as
+blocks as they arrive, never splitting a frame. A barge-in closes the response at once, as
 Orpheus does. 16- and 32-bit pcm and 32-bit float are read; stereo is folded
 to mono.
 
@@ -237,7 +248,7 @@ changes, and the dashboard shows no mute warning.
 ## Hot Reload
 
 `reload_config()` updates pitch, rate and volume for EdgeTTS; speed for Kokoro;
-key and endpoint for Orpheus; url, key, model and speed for the custom endpoint. All three take their **voice** from
+key and endpoint for Orpheus; url, key, model and speed for the custom endpoint. Every engine takes its **voice** from
 `providers.voice_for(config)` rather than reading a field of their own, and
 Kokoro takes its phonemiser language from `factory.kokoro_language(config)`.
 Changing `tts_provider` itself needs a restart — the object type changes, and
@@ -248,8 +259,9 @@ the dashboard says so when you save.
 ## Adding a New TTS Engine
 
 1. Create `src/modules/tts/my_tts.py` and extend `TTSInterface`.
-2. Implement `async generate_audio(text) -> (np.ndarray, int)`, `speak()` and
-   `reload_config()`.
+2. Implement `async generate_audio(text, prosody=None) -> (np.ndarray, int)` and
+   `reload_config(config)`; override `generate_stream()` if the source is
+   chunked, and set `pieces_in_flight = 2` if a request is mostly waiting.
 3. Add one `VoiceProvider` row to `providers.py`, listing its voices and the
    language each one speaks.
 4. Add a two-line builder to `BUILDERS` in `factory.py`. It is handed the

@@ -10,7 +10,7 @@ When nothing has happened for a while, Bea says something anyway — a streamer
 filling dead air. "Time passed with nothing in it" is a first-class perception,
 and she reacts to it the way she reacts to anything else.
 
-**File:** `src/core/skills/idle.py`. It is 24 lines, because almost none of the
+**File:** `src/core/skills/idle.py`. It is very small, because almost none of the
 work belongs to the skill.
 
 ---
@@ -45,26 +45,30 @@ Two consequences worth knowing:
 
 ## What the skill contributes
 
-Only the prompt rules, and only on a **pure-idle frame**:
+Only the prompt rules, and only on a **pure-idle turn**. They are left out of
+the system prompt and added to that turn's briefing:
 
 ```python
-sections = [
-    s.context_section for s in self.surfaces.active()
-    if s.context_section and (s.name != "idle" or is_idle)
-]
+if is_idle:  # every perception in the batch is IDLE
+    idle = self.surfaces.get("idle")
+    if idle is not None and idle.active and idle.context_section:
+        parts.append(idle.context_section)
 ```
 
 If a real message arrives in the same batch, the monologue rules are not
-mounted at all — she answers the person instead of narrating to an empty room.
+mounted at all: she answers the person instead of narrating to an empty room.
 The rules live in `data/prompts/monologue.md` and say, in short: keep it short,
 stay grounded, ask nobody anything, don't repeat yourself, and saying almost
-nothing is fine.
+nothing is fine. The file is read when the skill is set up.
 
-The turn ends the way any turn ends — a step in which she calls nothing, or
+The turn ends the way any turn ends: a step in which she calls nothing, or
 `stay_silent`.
 
 With [no voice to use](speak.md) a silence starts no turn at all: there would be
 nobody to say it to, so it costs nothing.
+
+This skill is about saying something into a silence. Writing to people first is
+[initiative](../architecture.md#initiative).
 
 ---
 

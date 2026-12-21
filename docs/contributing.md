@@ -49,8 +49,9 @@ uv sync          # or: make install
 ```
 
 `uv` installs Python for you, so there is no pyenv step and no virtualenv to
-activate by hand. Node 18+ is only needed if you are touching the dashboard or
-the Discord bot.
+activate by hand. Node is only needed if you are touching the dashboard or the
+Discord bot: CI uses Node 20 for the dashboard, and the bot's dependencies need
+22.12 or newer.
 
 You do **not** need API keys to develop. The whole test suite runs without
 network access, because every model client, surface and transport is faked.
@@ -110,8 +111,8 @@ makes her behaviour testable. Keep them that way.
 | What | How |
 |---|---|
 | **A new LLM provider** | One row in `src/modules/llm/providers.py` if it speaks Responses, Chat Completions or Anthropic Messages — plus its config fields, CLI flags and wizard entry |
-| **A new TTS engine** | Implement `TTSInterface`, add the branch and the CLI choice in `src/cli.py` |
-| **A new skill** | Extend `Skill`, register it in `AIVtuberBrain._build_consciousness()` |
+| **A new TTS engine** | Implement `TTSInterface`, add its `VoiceProvider` row and its builder ([how](languages.md#adding-an-engine)), plus its CLI choice in `src/cli.py` |
+| **A new skill** | Extend `Skill`, add it to `SKILL_CLASSES` in `src/core/brain.py` |
 | **A new text platform** | Extend `PlatformSkill`, and the roster, person cards and attention priorities then work with no extra code |
 | **A change to `data/prompts/soul.md`** | Update `SHIPPED_SOUL_SHA256` in `src/core/persona.py` to match. The test fails with the value to paste |
 | **A new endpoint** | Put it in the router it belongs to under `src/web/routers/`, or add a module and list it in `routers/__init__.py`. Take the brain as `Depends(get_brain)` rather than reaching for it |
@@ -138,8 +139,8 @@ whether a change made her worse.
 Two things worth copying from the tests that already exist:
 
 **Name the test after the behaviour, not the function.**
-`test_thirty_messages_a_minute_stay_under_four_model_calls` says what would be
-lost if it broke. `test_attention_gate` does not.
+`test_what_the_mod_answers_at_once_waits_seconds_not_a_minute` says what would
+be lost if it broke. `test_timeouts` would not.
 
 **Fake at the boundary.** `FakeLLMClient`, `FakeExpression`, `FakeHistory` and
 `RecordingEvents` already exist. Use them rather than reaching for a mocking

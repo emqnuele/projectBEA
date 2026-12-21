@@ -7,12 +7,13 @@
 ## What it does
 
 Reads a Twitch channel's chat and lets Bea talk to it. Chat is not a
-conversation she is having — it is the room she is standing in, so she answers
-it **out loud**, from the stage, and only types into it when she means to.
+conversation she is having, it is the room she is standing in: with a voice she
+answers it **out loud**, from the stage, and types into it only when she means
+to. With no voice, typing is the only way she answers (see [speak](speak.md)).
 
 ```
 src/core/skills/twitch/
-├── surface.py  TwitchSkill — tally, texture, one tool
+├── surface.py  TwitchSkill: tally, texture, events, one tool
 └── irc.py      raw IRC over asyncio; the parsing half is pure
 ```
 
@@ -29,28 +30,34 @@ thousands of chatters, whether or not it ever reaches the mind. That is what
 makes a regular a regular, and it happens before the gate sees anything.
 
 **Almost none of them wake her.** Messages are deposited at `salience=0.4`
-(0.9 for cheers), so only her name, a hot name, or the gate's presence score
-pulls her in. Everything else is filtered out.
+(`chatter_salience`; `0.9` for a cheer), so her name, a hot name or the gate's
+presence score is what pulls her in. Everything else is filtered out.
 
-**The rest becomes texture.** `pulse()` renders one line — how many messages a
-minute chat is doing and what it keeps saying — from an in-memory deque, with no
-model call. It is in `live_state()`, so it is in every prompt and costs nothing:
+**The rest becomes texture.** `pulse()` renders one line, how many messages
+arrived in the last minute and which words keep coming back, from an in-memory
+window with no model call. It is in `live_state()`, so it is in every prompt:
 
 ```
-TWITCH CHAT (#channel): ~34 msg/min, mostly saying: KEKW, lag, ferrari
+[TWITCH CHAT]
+chat: 34 messages in the last minute, mostly about kekw, ferrari
 ```
 
-She is continuously aware of chat without ever deliberating over it.
+She is aware of chat without deliberating over it.
 
 ---
 
-## Cheers are money
+## Cheers, subs and raids
 
-A cheer carries `bits`, which the surface converts into `Author.extra["amount"]`.
-`is_addressed` treats any author with an amount as a **donation**, which is an
-unconditional react — past the cooldown, past quiet hours. It also promotes the
-person to a card immediately, so the next thing she says already knows who they
-are.
+A cheer carries `bits`, which the skill converts into `Author.extra["amount"]`
+(100 bits are 1 unit). The attention gate treats any author with an amount as a
+donation, which is an unconditional react, past the cooldown and quiet hours.
+
+Subs, resubs, gifted subs, raids and announcements arrive as Twitch
+`USERNOTICE` events. Each is deposited at `salience=0.95` and marked as
+addressed to her. A sub is worth 5, 10 or 25 units by tier, times the number
+gifted. `announce_raids` silences raids, and `announce_subs` the rest.
+
+Bits and sub units are added to the person's donation total in the roster.
 
 ---
 
@@ -61,11 +68,12 @@ a client library would only drag in another HTTP stack. Read-only works
 **anonymously** (`justinfan<random>`, no password), so you can follow chat with
 nothing configured but the channel name.
 
-A token is only needed to write back. Without one, `twitch_say` fails cleanly
-and she is a listener.
+A token is only needed to write back. Without one, `twitch_say` is not offered
+to her and she is a listener.
 
-The connection half reconnects and answers PINGs; the parsing half is pure and
-tested against captured lines.
+The connection is TLS on port 6697. It reconnects with a backoff from 2 s to
+60 s and answers PINGs; the parsing half is pure and tested against captured
+lines.
 
 ---
 
@@ -73,11 +81,13 @@ tested against captured lines.
 
 | Tool | Effect |
 |---|---|
-| `twitch_say(text)` | type into the channel. Needs `oauth_token` |
+| `twitch_say(text)` | type into the channel. Armed only with a token |
 
-Twitch chat is tagged `twitch:<channel>` and read in the one frame with
-everything else — at low salience, so only her name, bits, subs and raids
-pull her in. Writing back is `twitch_say(text)` from the same loop.
+Chat is tagged `twitch:<channel>` and read in the one frame with everything
+else. Lines longer than 500 characters are split. Writing is limited to
+`say_rate_limit` messages per 30 s, because Twitch times an account out for
+going over 20; a line past the limit is dropped with a warning. She cannot
+react to messages or whisper on Twitch.
 
 ---
 
@@ -87,18 +97,23 @@ pull her in. Writing back is `twitch_say(text)` from the same loop.
 "twitch": {
   "enabled": false,
   "channel": "",
-  "nick": "",
-  "oauth_token": ""
+  "nick": ""
 }
 ```
 
-| Key | Description |
-|---|---|
-| `channel` | Channel to join, without the `#` |
-| `nick` | Her account name. Leave empty to read anonymously |
-| `oauth_token` | Only needed to write. Lives in `.env` as `TWITCH_OAUTH_TOKEN`; typing it in the dashboard writes it there |
+| Key | Default | Description |
+|---|---|---|
+| `enabled` | `false` | Whether she reads the channel |
+| `channel` | `""` | Channel to join, without the `#` |
+| `nick` | `""` | Her account name. Empty reads anonymously |
+| `say_rate_limit` | `19` | Messages she may write per 30 s |
+| `announce_raids` | `true` | Whether a raid reaches her |
+| `announce_subs` | `true` | Whether subs, resubs, gifts and announcements do |
+| `chatter_salience` | `0.4` | How hard an ordinary chat line pulls at her attention |
 
-Trigger words come from `attention.trigger_words`.
+The token is read from `TWITCH_OAUTH_TOKEN` in `.env`; typing it in the
+dashboard writes it there, and it takes effect on restart. Trigger words come
+from `attention.trigger_words`.
 
 ---
 

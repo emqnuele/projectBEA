@@ -35,10 +35,11 @@ Design decisions worth knowing before changing anything:
   re-rendering, and `MotionConfig reducedMotion="user"` makes framer honour the
   same `prefers-reduced-motion` the stylesheet already does.
 - **One connection.** `BrainProvider` opens a single `EventSource` and polls the
-  two snapshot endpoints in one place. Pages never fetch status themselves. Live
+  two snapshot endpoints (`/status` and `/overview`) in one place. Pages never
+  fetch status themselves. Live
   `talk` messages from the same stream reach the companion through
   `subscribeTalk`.
-- **Nothing fails quietly.** Every request goes through `api.js`, which turns a
+- **Nothing fails quietly.** Every request goes through `src/api.js`, which turns a
   failure into an `ApiError` that reaches a toast or an inline error.
 - **A model failure is said in plain words.** `lib/modelError.js` turns the
   provider's status and body into what happened, what to do and where to do it.
@@ -86,28 +87,36 @@ stylesheet as a `data:` address. `test/page.test.js` holds all of it.
 ```
 src/web/frontend/
 ├── index.html                  theme colour, the pre-paint theme script
+├── stage.html                  the OBS browser source's entry point
 ├── public/                     served as they are: icon, theme.js
-├── vite.config.js
+├── vite.config.js              two entry points, vendor chunks
 ├── inlining.js                 what the build may inline
 ├── postcss.config.js           Tailwind v4 runs through @tailwindcss/postcss
 ├── eslint.config.js
+├── test/                       node --test suites over the plain modules
+├── probe/                      `npm run probe`: checks of the built stage page
 └── src/
     ├── main.jsx                providers, backdrop, router
     ├── App.jsx                 routes
     ├── api.js                  fetch wrapper + every endpoint, one place
-    ├── stage/                  the OBS browser source, its own entry point
     ├── index.css               tokens, themes, the liquid-glass material
+    ├── stage/                  the OBS browser source, no React
     ├── lib/
+    │   ├── nav.js              every page and settings section: icon, docs page, related screens
+    │   ├── wayfinding.js       where a path is: breadcrumb, one level up, settings search
+    │   ├── links.js            the project's links: site, docs pages, the Minecraft mod
     │   ├── access.js           what the sign-in answers mean
     │   ├── cn.js               class joiner + the event-colour map (FLUX)
     │   ├── format.js           relative time, compact numbers, durations
     │   ├── modelError.js       what a model failure means, and where to fix it
-    │   ├── links.js            the project's links: site, docs pages, the Minecraft mod
-    │   ├── nav.js              every page and settings section: icon, docs page, related screens
-    │   ├── wayfinding.js       where a path is: breadcrumb, one level up, settings search
     │   ├── lens.js             the displacement map behind each glass pane
+    │   ├── springs.js          the three springs every motion uses
     │   ├── usage.js            token rows folded into bars, totals and rankings
-    │   └── memory.js           finding people by any name, sorting the roster, warmth, dates
+    │   ├── memory.js           finding people by any name, sorting the roster, warmth, dates
+    │   ├── dreams.js           reading a dream's record
+    │   ├── diff.js             the prompt review's diff
+    │   ├── budget.js           the context window's budget figures
+    │   └── abilities.js · audioDevices.js · stageFrame.js
     ├── state/
     │   ├── AuthProvider.jsx    the gate: signed in, signing in, first run
     │   ├── BrainProvider.jsx   the single SSE + status/overview + controls
@@ -117,40 +126,20 @@ src/web/frontend/
     │   ├── UpdateProvider.jsx  is there a new version, and the run installing it
     │   ├── ConsoleProvider.jsx the Minecraft console, openable from any screen
     │   └── VoiceProvider.jsx   whether this window is where she is heard
-    ├── layouts/
-    │   └── AppShell.jsx        sidebar + status bar + outlet + ⌘K
+    ├── layouts/AppShell.jsx    sidebar + status bar + outlet + ⌘K
     ├── components/
     │   ├── glass/              Glass surface, with its own lens filter
     │   ├── atmosphere/         the ordered-dither backdrop
     │   ├── motion/             CountUp, SplitText, Magnetic, Spotlight, rings
     │   ├── ui/                 controls, fields, feedback, Modal
+    │   ├── abilities/          the presets panel
     │   ├── console/            the Minecraft cockpit
+    │   ├── dreams/             a dream's report, steps, banner and watcher
     │   ├── maintenance/        the updater and the diagnostics, plus the prompt diff
-    │   ├── AttentionFlux.jsx   the attention gate, live
-    │   ├── Sidebar.jsx
-    │   ├── TopBar.jsx          back, where you are, presence, docs, search, on every page
-    │   └── CommandPalette.jsx
+    │   └── AttentionFlux · Sidebar · TopBar · CommandPalette · StarNudge
     ├── companion/              the companion screen: pure logic beside its parts
-    ├── pages/
-    │   ├── SignInPage.jsx      password, or the first one
-    │   ├── BootPage.jsx        the way in: health check, then it opens itself
-    │   ├── HomePage.jsx        the bento overview
-    │   ├── CompanionPage.jsx   her, and your private line to her
-    │   ├── ConversationPage.jsx a saved conversation, read-only
-    │   ├── PlanPage.jsx
-    │   ├── ActivityPage.jsx
-    │   ├── UsagePage.jsx       what she spends in tokens, and on what
-    │   ├── MemoryPage.jsx      the memory screen's frame and its seven sections
-    │   ├── PersonPage.jsx      everything she knows about one person
-    │   ├── memory/             one component per memory section, and the editable row they share
-    │   ├── DreamsPage.jsx      what she did and concluded in her sleep
-    │   ├── SkillsPage.jsx
-    │   ├── MaintenancePage.jsx updates and the health checks
-    │   ├── SettingsPage.jsx
-    │   └── settings/           one component per settings section
-    └── hooks/
-        ├── useVAD.js           voice activity detection
-        └── micSession.js       which opening of the microphone is the current one
+    ├── pages/                  one component per route; memory/ and settings/ per section
+    └── hooks/                  voice activity detection, the microphone session, dreams, media queries
 ```
 
 ---
@@ -168,11 +157,12 @@ src/web/frontend/
 | `/dashboard/usage` | Tokens over 24 hours, 7 or 30 days, what they cost on OpenRouter, what they went on, what filled the prompts, and the dearest turns one by one |
 | `/dashboard/memory` | Everything she remembers, editable. Seven sections, each its own address (`/dashboard/memory/:section`): `people` (her cards), `roster` (everyone met, sortable and filterable, noticed or forgotten in one click), `notebook` (every diary page, recap and note, searchable, rewritten or deleted line by line), `recall` (semantic search, with the same corrections), `herself` (self-lore, profile, live facts), `agenda` (her intentions: add, move, close) and `mind` (the live context window) |
 | `/dashboard/memory/people/:personId` | One person, all of it: the card's facts, how she feels about them, every name and account, every note and diary line that names them, what they said to her, what she means to do with them. Merge another card in, add or remove a name, take a wrong account off |
-| `/dashboard/dreams/:dreamId` | Every dream: what she went over, what she concluded, and each step of it, live while she sleeps. Without an id, the latest |
+| `/dashboard/dreams` · `/dashboard/dreams/:dreamId` | Every dream: what she went over, what she concluded, and each step of it, live while she sleeps. Without an id, the latest |
 | `/dashboard/skills` | What she is for, and her abilities on and off |
 | `/dashboard/maintenance` | The updater, and the `--doctor` checks |
+| `/dashboard/onboarding` | The open questions that draft her persona, one at a time; only the name is required. The draft can be refined by asking for a change, and is saved only when you accept it |
 | `/dashboard/settings` | Every settings section with its icon, and a search that knows what each is about |
-| `/dashboard/settings/:section` | `personality · mind · consciousness · memory · dream · affect · engine · models · attention · rhythm · discord · telegram · twitch · voice · hearing · stream · world · donations · web · access · appearance` |
+| `/dashboard/settings/:section` | `personality · mind · memory · dream · affect · engine · models · consciousness · attention · rhythm · speak · voice · hearing · stream · discord · telegram · twitch · world · donations · web · access · appearance` |
 
 Every screen is a real URL: refreshing keeps you where you were, and the back
 button works.
@@ -316,7 +306,7 @@ animating through it.
 
 ```bash
 cd src/web/frontend
-npm install
+npm ci
 npm run dev      # vite on :5173, talking to the brain on :8000
 npm test         # no dependencies needed: only plain modules are under test
 npm run build    # emits dist/, which the FastAPI app serves

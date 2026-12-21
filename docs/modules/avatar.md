@@ -16,6 +16,9 @@ src/modules/avatar/                          src/modules/caption/
 ├── png_stage.py PngStageAvatar (page)       ├── stage.py     StageCaption
 ├── model3d.py   Model3DAvatar               └── silent.py    SilentCaption
 ├── vtube_studio.py  VTubeStudioAvatar
+├── mirror.py    MirroredAvatar: the same body, also published to the page
+├── body.py      what the companion screen can draw
+├── stage_files.py  the files the stage routes may serve
 ├── mouth_timeline.py  the mouth's clock for VTube Studio
 ├── vts_life.py  head, eyes and blinks for VTube Studio
 ├── catalog.py   the pinned free models and clips
@@ -90,9 +93,8 @@ her face and mouth follow the bot's own reports of what it is playing:
   every ~250 ms of audio actually played. The first report puts the talking face
   on and starts the mouth; every report moves the page's clock to what was heard
   (a correction under 50 ms is ignored as jitter); `done` takes the face off.
-- A short line is usually pushed whole before the first report comes back: on
-  this machine the real bot's first report lands 17–19 ms after the close. The
-  close waits up to 250 ms for it. A line with no report by then is mimed the
+- A short line is usually pushed whole before the first report comes back. The
+  close of the utterance waits up to 250 ms for it. A line with no report by then is mimed the
   old way: the talking face at once and the whole envelope through `mouth`.
 - The caption and `is_speaking` are timed from the close exactly as before. The
   reports never touch `is_speaking`, which barge-in reads.
@@ -124,7 +126,10 @@ the same keys.
 |---|---|---|
 | `avatar_backend` | `"png"` | Unknown value → `png`, with a warning. |
 | `caption_backend` | `"obs"` | Unknown value → `obs`, with a warning. |
+| `png_render` | `"obs"` | `obs` or `stage`: where the `png` avatar is drawn. |
 | `lipsync_fps` | `30` | Frames per second of mouth data. |
+
+The rest of the block belongs to one backend and is listed under it.
 
 Both are hot-reloadable. `AIVtuberBrain._reload_stage` rebuilds only the port
 whose backend changed, so switching the caption does not drop a loaded model or
@@ -210,15 +215,17 @@ Source**. The backend publishes to the stage channel; the page owns three.js.
 
 | Key | Notes |
 |---|---|
-| `model_path` | Any path on this machine. Served by `GET /stage/model`; the page never touches the filesystem. |
-| `clips_dir` | `.vrma` files, listed by `GET /stage/clips` and offered in the dashboard. |
+| `model_path` | Any path on this machine; empty by default. Served by `GET /stage/model`; the page never touches the filesystem. |
+| `models_dir` | Where the library keeps and downloads models (`data/models`). |
+| `clips_dir` | `.vrma` and `.fbx` files (`data/clips`), listed by `GET /stage/clips` and offered in the dashboard. |
 | `shot` | `bust`, `half` or `full`. Computed from the `head` and `hips` bones, so it frames any model the same way regardless of its height. |
 | `mood_clips` | mood → clip name. A mood without one changes expression only. |
 | `idle_clip` | The clip that loops under her (`idle_loop` from `make model`). Empty means a still procedural pose. |
 | `state_clips` | state → clip that loops under her in that state instead of `idle_clip`. |
-| `expression_intensity` | Scales every emotion weight on the page (neutral excepted). |
-| `face_blend_blink` | Turns `overrideBlink: none` into `blend` on the emotions, so a blink fades out under a face whose eyes are already shut. |
-| `mouth_under_emotion` | The lip sync is scaled towards this as the emotions on her face add up to one. |
+| `expression_intensity` | Scales every emotion weight on the page, neutral excepted (0.7). |
+| `max_fps` | Caps the browser source's frame rate; `0` follows the display. |
+| `face_blend_blink` | On by default. Turns `overrideBlink: none` into `blend` on the emotions, so a blink fades out under a face whose eyes are already shut. |
+| `mouth_under_emotion` | The lip sync is scaled towards this (0.5) as the emotions on her face add up to one. |
 | `background` | A CSS colour behind her. Empty is transparent, which is what OBS composites over your scene. |
 | `light_preset` | `flat`, `soft` or `studio`, from `src/web/frontend/src/stage/lights.js`. `studio` also sets the parametric rim of every MToon material; any other preset puts back what the file declared. |
 
@@ -300,12 +307,12 @@ Dashboard → **Settings → Stream**, with the 3D model chosen. The logic is
   it is a GLB with a VRM extension. Names are reduced to letters, digits, spaces,
   dots and dashes; an existing file is never replaced; the limit is 200 MB.
 - **Motions** lists the clips in `clips_dir` with their length, the bones they
-  drive and their role, and takes `.vrma` uploads the same way.
+  drive and their role, and takes `.vrma` and `.fbx` uploads the same way.
 
 Every model is addressed by its file name inside `models_dir`, never by a path
 from the page, and delete refuses the model on stage and anything outside the
-folder. Like the rest of the stage the routes are unauthenticated; the server
-listens on loopback and CORS is closed.
+folder. The library routes take the dashboard's signed-in session; the stage
+key does not open them.
 
 ### The body: a base layer and gestures
 
@@ -415,7 +422,7 @@ model and the software are the user's.
 Studio; the token is written to `data/vtube_studio_token.json` and reused with
 `AuthenticationRequest` on later sessions. A token that stops authenticating is
 deleted so the next attempt asks again instead of failing forever. It is kept
-out of `config.json` because `GET /config` is unauthenticated.
+in its own file, out of `config.json`, so it never travels with the settings.
 
 **Threading.** Every request holds a lock for its send and its reply: a socket is
 one send/recv pair, and the mouth writes to it 30 times a second while the worker
@@ -472,9 +479,16 @@ can offer a list.
 
 ---
 
-## Semantic Picker
+## Matching what she writes
 
-The moods and clips are no longer hardcoded strict matches. A semantic picker (`src/core/expression/picker.py`) uses a small local embedding model to map whatever expression she names to the closest valid mood or installed clip. This means if she decides to write `<do:shrug>` and the file is named `003_dismissive_wave.vrma`, the picker understands the meaning and plays the right clip, rather than failing silently. It is extremely fast, cached in memory, and prevents her natural vocabulary from breaking the visual output.
+She writes moods and gestures in her own words, so both are resolved by
+`src/core/expression/picker.py` rather than by exact name. An exact name wins,
+then, for moods, the synonym table in `src/core/mind/moods.py`. Anything else is
+embedded with the memory's local embedding model and compared with what each
+name covers: a mood by its synonyms, a clip by the words of its file name
+(`003_dismissive_wave` is read as "dismissive wave"). A match needs a cosine of
+0.45. Below it a mood falls back to `neutral` and a gesture to nothing, and
+without an embedder only the exact matches work. Answers are cached.
 
 ---
 
@@ -524,10 +538,10 @@ every other, so a whisper is drawn exactly like a shout; the floor keeps a quiet
 line quiet while any normal one still opens her mouth all the way.
 
 On this machine it is computed per piece as the piece is queued, and handed to
-the avatar when the piece reaches the speaker (see `docs/modules/tts.md`); on
+the avatar when the piece reaches the speaker (see [TTS](tts.md)); on
 the call route it is computed for each piece right after the piece was sent
-to the bot and published with its offset in the utterance (see *In a call*). It
-runs on this machine because the audio is played here; the page never hears it.
+to the bot and published with its offset in the utterance (see *In a call*). The
+page receives the envelope, not the audio.
 
 Cost for six seconds at 30 fps: 180 frames, ~0.2 ms, ~1.2 KB of JSON. Small
 enough to send in one message ahead of playback rather than streaming it.
@@ -578,11 +592,15 @@ is what keeps the preview in the dashboard current.
 | `POST /stage/library/download` · `GET /stage/library/downloads` | fetch a catalog entry on a thread; its progress |
 | `GET /stage/library/models/{id}/thumbnail` · `…/file` | a model's embedded picture; the model itself, for the preview |
 | `POST /stage/library/select` | put a model on stage |
-| `POST /stage/library/models/upload` · `…/clips/upload` | add a `.vrm` or `.vrma` |
+| `POST /stage/library/models/upload` · `…/clips/upload` | add a `.vrm`, or a `.vrma`/`.fbx` clip |
 | `DELETE /stage/library/models/{id}` | delete a model from the models folder |
 | `POST /test/vts` · `GET /vts/model` | VTube Studio reachability and model contents |
 
-None of these are authenticated, so none of them return a secret.
+`GET /stage` itself is public. `/stage/config`, `/stage/model`, `/stage/clips`,
+`/stage/stream` and `/stage/preview` take the dashboard's session or the cookie
+the stage key buys (`POST /stage/session`); on an install that is not exposed
+they are open. Everything else in the table needs the dashboard's session. See
+[API → Who may call](../web/api.md#who-may-call).
 
 ---
 

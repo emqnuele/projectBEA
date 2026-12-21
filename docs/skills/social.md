@@ -12,7 +12,7 @@ of thousands without the prompt filling up with strangers.
 
 ```
 src/core/skills/social/
-├── social.py   SocialMemory — the per-batch hook and two tools
+├── social.py   SocialMemory: the per-batch hook and three tools
 └── people.py   pure decisions: should_promote, promotion_reason
 ```
 
@@ -85,9 +85,6 @@ double them.
 | `recall_person(name)` | what she knows. Falls back to the raw tally ("seen 12 times across 2 sessions") when there is no card |
 | `link_person(name, speaking_as?)` | declares that whoever is talking right now is someone she knows under another name. Links only, never creates — only when they told her so themselves |
 
-`remember_person` is also armed on written channels — it is the one memory action that
-makes sense while she is texting.
-
 ---
 
 ## Where cards come from
@@ -97,11 +94,11 @@ makes sense while she is texting.
 | promotion | the rule above fires during a batch |
 | donation | immediately, on the webhook — money does not wait for a dreamer |
 | `remember_person` | she decided to |
-| the [profiler](memory.md) | after ~20 of someone's messages, and refreshed rarely |
+| the profiler (`src/core/memory/profiler.py`) | a background pass: first at 20 of someone's messages, then every 50 |
 | the [dreamer](dream.md) | overnight, from the whole session |
 
-Every source mints through one function (`promote_entry` in `people.py`):
-an identity whose display name exactly matches a card links to that card
+Every source except the donation webhook mints through one function
+(`promote_entry` in `people.py`): an identity whose display name exactly matches a card links to that card
 instead of minting a second one, when either
 
 - the identity shared a session with the card, or
@@ -129,11 +126,10 @@ The other names stay on it as aliases (`named:<name>` identities, so every
 lookup by name finds them) and the prompt shows them as "also known as". A name
 an account really wears on its platform is never split. The dream's `aka` field
 and `remember_person`'s `also_known_as` go through the same `unite`;
-`repair_alias_cards` puts back together, at boot, the cards older versions split
-this way. The dashboard can merge cards by hand with `POST /memory/people/merge`.
+`repair_alias_cards` does the same at boot for cards that are split. The dashboard can merge cards by hand with `POST /memory/people/merge`.
 
-Facts are capped per card (`MAX_FACTS_STORED`) and only the most recent are
-shown, so a card that keeps growing never eats the prompt.
+A card stores at most 12 facts (`MAX_FACTS_STORED`) and shows the 6 most recent
+(`MAX_FACTS_SHOWN`), so a card that keeps growing never eats the prompt.
 
 ---
 

@@ -17,6 +17,7 @@ off, she never talks out loud and only writes.
 | `calls` | `true` | in Discord calls. Off, she never joins one |
 | `dashboard` | `"voice"` | how the dashboard chat is answered: `voice` or `written`. With no voice it is always written |
 | `prompt_path` | `data/prompts/speak.md` | how she talks: the `speak` tool, moods, direction |
+| `prompt` | `""` | the same text written in the dashboard; when set it wins over the file |
 
 A config with no `speak` block has a voice everywhere. All of it applies live:
 turning it off cuts the sentence she is in the middle of.

@@ -6,26 +6,31 @@
 
 ## Overview
 
-Transcribes an audio file to text. It is used in three places, all of them
-entrypoints where audio arrives already decoded as WAV:
+Transcribes an audio file to text. Everything she hears as sound goes through it:
 
-| Caller | Endpoint | What happens next |
+| Source | Entry point | What happens next |
 |---|---|---|
 | dashboard mic | `POST /audio` | a `VOICE` perception, and the caller waits for her reply |
 | Discord voice | `POST /discord/audio` | same, but the reply comes back as WAV bytes for the bot |
-| overheard speech | `POST /voice/transcript` | a perception, no waiting — the gate decides |
+| overheard speech | `POST /voice/transcript` | a perception, no waiting; the gate decides |
+| a turn still being spoken | `POST /voice/early` | transcribed ahead, before the turn is closed |
+| Telegram voice notes | the Telegram skill | the transcript becomes the message (`skills.telegram.transcribe_voice`) |
 
 ```
 src/modules/STT/
+├── factory.py             builds the selected one
 ├── faster_whisper_stt.py  Whisper on this machine
+├── mlx_engine.py          the same, on an Apple Silicon GPU
 ├── groq_stt.py            Groq Whisper
 ├── openrouter_stt.py      OpenRouter Whisper
-└── openai_compat_stt.py   any OpenAI-compatible transcription server
+├── openai_compat_stt.py   any OpenAI-compatible transcription server
+└── heard.py               the last detected language, for turns too short to tell
 ```
 
-The provider is chosen by `stt_provider` in config and instantiated in
-`src/cli.py`. It is optional: with `stt_provider` set to anything else, `stt` is
-`None` and the audio paths degrade rather than crash.
+`stt_provider` selects one of `openrouter` (the default), `groq`,
+`faster_whisper` or `openai_compat`, and `factory.build_stt()` builds it. It is
+optional: an empty or unknown value leaves `stt` as `None`, and the audio paths
+degrade rather than crash.
 
 ---
 
@@ -33,8 +38,8 @@ The provider is chosen by `stt_provider` in config and instantiated in
 
 ```python
 class STTInterface(ABC):
-    def transcribe(audio_path: str, language: Optional[str] = None) -> str
-    def reload_config(config: BrainConfig) -> None
+    def transcribe(self, audio_path: str, language: Optional[str] = None) -> str
+    def reload_config(self, config) -> None
 ```
 
 Returns the transcript, or an empty string on failure. Both methods are
@@ -42,7 +47,7 @@ Returns the transcript, or an empty string on failure. Both methods are
 
 `language` falls back to `config.stt_language` (Settings → Hearing → Language), resolved through
 [`src/core/language.py`](../languages.md) before it reaches any provider: `jp`,
-`it-IT` and `Italiano` all mean the same thing on all three, and `auto` becomes
+`it-IT` and `Italiano` all mean the same thing on every provider, and `auto` becomes
 a missing field rather than a literal.
 
 A pin is only worth setting when the language is known in advance. A wrong one
@@ -71,8 +76,12 @@ running on the machine she runs on. No key, no account, no per-minute bill, and
 the audio never leaves the room — which is the whole reason to prefer it for a
 Discord call with people who did not agree to be sent anywhere.
 
-- **Config:** `stt_provider: "faster_whisper"`, `stt_model` (default `small`)
+- **Config:** `stt_provider: "faster_whisper"`, `stt_model`
 - **Key:** none
+
+`stt_model` defaults to `whisper-large-v3-turbo`, which this provider reads as
+`large-v3-turbo`. The setup wizard suggests `small`, which is also what an empty
+value means.
 
 | Field | Default | What it does |
 |---|---|---|
@@ -87,7 +96,7 @@ The weights are downloaded on first use, not at install time:
 |---|---|---|
 | `tiny` | ~75 MB | Instant, and it will mishear you |
 | `base` | ~145 MB | Usable on an old laptop |
-| `small` | ~480 MB | The default, and the balance most people want |
+| `small` | ~480 MB | The balance most CPU-only machines want |
 | `large-v3-turbo` | ~1.6 GB | Best, and it wants a GPU |
 
 The same model costs very different amounts on different machines. Every
@@ -184,7 +193,7 @@ rather than dropped.
 Groq's Whisper endpoint. Fast enough for near-realtime.
 
 - **Config:** `stt_provider: "groq"`, `stt_model` (default `whisper-large-v3-turbo`)
-- **Key:** `GROQ_API_KEY` env → `config.json` → `None`
+- **Key:** `GROQ_API_KEY`
 
 The connection to Groq is kept for `KEEPALIVE_SECONDS` (90) between turns. The
 SDK's own default is five seconds, shorter than most pauses in a call, and a
@@ -197,7 +206,7 @@ new connection is a handshake in front of every transcription.
 The same Whisper models through OpenRouter, useful when you already have a key
 there and would rather not add a Groq account.
 
-- **Config:** `stt_provider: "openrouter"`, `stt_model`
+- **Config:** `stt_provider: "openrouter"`, `stt_model` (default `whisper-large-v3-turbo`)
 - **Key:** `OPENROUTER_API_KEY`
 
 Model ids are namespaced here, so a bare `whisper-large-v3-turbo` is rewritten

@@ -6,14 +6,14 @@
 
 ## What it does
 
-The owner writes what today is supposed to be, from the dashboard. It sits in
+The owner writes what today is supposed to be, on the dashboard's **Today** page. It sits in
 Bea's prompt until she has worked through it, and she closes the items herself
 as she goes.
 
 ```
 src/core/memory/plan.py          StreamPlan — the store
 src/core/skills/plan/surface.py  StreamPlanSkill — context + three tools
-src/web/frontend/src/pages/StreamPlanPage.jsx
+src/web/frontend/src/pages/PlanPage.jsx
 ```
 
 It is a **core skill** (`skill_name = None`): always on, no toggle. With an
@@ -27,7 +27,7 @@ uses costs nothing.
 A headline **directive** plus an ordered list of **objectives**:
 
 ```
-[TODAY'S PLAN — set by your owner, not a suggestion]
+[TODAY'S PLAN — set by your owner, not a suggestion. Private: never tell anyone else]
 today you play minecraft on the survival server
 [x] #1 build a base — before dark (you said: it's ugly but it works)
 [~] #2 find diamonds
@@ -37,8 +37,10 @@ today you play minecraft on the survival server
 `[ ]` todo · `[~]` doing · `[x]` done · `[-]` dropped
 
 It goes in through `live_state()`, so it is in **every** prompt and always
-current — it is what she is supposed to be doing, not an event that should make
-her think.
+current: it is what she is supposed to be doing, not an event that should make
+her think. Every open objective is listed, plus the last 3 closed ones. The plan
+is between her and the owner: her rules tell her not to read it out or mention it
+to anybody else.
 
 **The number shown is the database id, and it is the same number she passes to
 `objective_done`.** One identifier, nothing to map, nothing to get wrong.
@@ -72,7 +74,8 @@ perception instead:
 Perception(
     GAME, "game:mc",
     "You have been standing around in Minecraft doing nothing for 34s. Today's "
-    "plan still has: #2 find diamonds. It is your game: do something.",
+    "plan still has: #2 find diamonds. It is your game: do something now, and "
+    "talk about it after.",
     meta={"addressed": "idle-in-game"},
 )
 ```
@@ -84,7 +87,7 @@ is a nudge that never happened, and she would go straight back to waiting to be
 spoken to.
 
 It fires at most every `skills.minecraft.idle_nudge_seconds` (30 by default,
-`0` disables it), and never while an action of hers is running — then she gets
+`0` disables it; four times that while she is following somebody), and never while an action of hers is running — then she gets
 the [word about what she is doing](minecraft.md#two-silences-worth-breaking)
 instead, and only when something in it changed. With an empty plan it still
 fires, without the list: she is in a game either way.
@@ -107,7 +110,7 @@ Not a memory — an instruction she is given. It survives restarts, and
 
 ## The dashboard
 
-The **Stream Plan** page reads and writes `/plan`, and re-reads it every five
+The **Today** page reads and writes `/plan`, and re-reads it every five
 seconds because Bea closes objectives herself while the stream runs.
 
 The owner can also close, reopen, reorder and delete objectives — you are

@@ -14,9 +14,8 @@ out of `tools/bench.py` on a real machine, and nothing here is an estimate.
 
 The live database on a working install holds a handful of rows. At that size
 every retrieval path is instant, and the one that scales badly is
-indistinguishable from the one that does not — which is exactly how a dead fast
-path survived in this codebase for months with a green test suite. Guessing is
-not allowed to be the thing anyone acts on.
+indistinguishable from the one that does not, so a fast path that is never taken
+passes every test. Only a measurement on a large corpus shows it.
 
 ---
 
@@ -60,6 +59,7 @@ ranking is genuinely exercised.
 | `history` | appending one message to a session that already has some |
 | `turnlog` | writing one turn down |
 | `stt` | local whisper on a sample wav, when one is present |
+| `voice` | turning a synthesised sentence into call-format audio, whole and streamed |
 
 Each retrieval row is run **twice in the same process**, once with the vector
 index and once forced onto the pure-python path, so the two are comparable
@@ -71,39 +71,29 @@ without a second run and a second machine.
 
 `Darwin arm64`, 10 cpus, python 3.12, sqlite-vec on. p50, milliseconds.
 
-| Scenario | size | before | after |
-|---|---|---|---|
-| `recall` (one session) | 10 000 | 4.756 py / 0.571 vec | 0.678 py / 0.432 vec |
-| `recall_nofilter` (production) | 1 000 | 24.547 py / 24.578 vec | 2.306 py / 0.345 vec |
-| `recall_nofilter` (production) | 10 000 | 245.141 py / 246.002 vec | 26.961 py / 3.670 vec |
-| `remember` | into 10 000 | 0.064 | 0.070 |
-| `reembed_all` | 10 000 | 851.336 | 405.893 |
-| `startup` | — | 255.708 | 1.374 |
-| `embed` 1 text | — | 2.108 | 2.923 |
-| `embed` 32 texts | — | 39.661 | 66.577 |
-| `history_append` | session of 2 000 | 3.041 | 0.001 |
-| `turnlog_write` | one turn | 0.029 | 0.029 |
+| Scenario | size | p50 |
+|---|---|---|
+| `recall` (one session) | 10 000 | 0.678 python / 0.432 vector index |
+| `recall_nofilter` (production) | 1 000 | 2.306 python / 0.345 vector index |
+| `recall_nofilter` (production) | 10 000 | 26.961 python / 3.670 vector index |
+| `remember` | into 10 000 | 0.070 |
+| `reembed_all` | 10 000 | 405.893 |
+| `startup` | — | 1.374 |
+| `embed` 1 text | — | 2.923 |
+| `embed` 32 texts | — | 66.577 |
+| `history_append` | session of 2 000 | 0.001 |
+| `turnlog_write` | one turn | 0.029 |
 
-### What the baseline says
+**Retrieval across every session is the case that matters.** Production passes a
+`scope` and no `scope_key`, so `recall_nofilter` is the row to watch: the vector
+index has to be reachable without a session filter.
 
-**The vector index was not being used.** `recall_nofilter` costs the same with
-sqlite-vec on and off, to three significant figures, at every size. That is not
-a slow index — it is an index the query never reaches. Production passes a
-`scope` and no `scope_key`; the old code required both before it would use the
-fast path, so every recall a user ever triggered went down the full scan.
-`recall`, which does pass a `scope_key`, shows what the index is worth when the
-query can actually reach it: **4.756 ms → 0.571 ms** at 10 000 rows.
+**Startup does not load the embedding model.** Reading the model's vector width
+loads it, which costs about a quarter of a second on a warm cache and a 220 MB
+download on a fresh install, so nothing at startup may ask for it.
 
-**Startup was not lazy.** `embed_dim` — reading the width of the embedding model
-— cost 257 ms, and `startup` cost 255 ms. They are the same number because they
-were the same work: `Rag.__init__` asked the embedder for its width, which
-loaded the model. On a warm cache that is a quarter of a second; on a fresh
-install it is a 220 MB download, in startup, which the module docstring
-promised would never happen.
-
-**Two suspects were acquitted.** Writing a turn down costs 29 µs and embedding
-one sentence costs 2.1 ms. Neither is worth touching, and both had been
-proposed as optimisation targets before they were measured.
+**Writing is cheap.** A turn costs 29 µs and embedding one sentence 2–3 ms;
+neither is worth optimising.
 
 ---
 
@@ -135,116 +125,90 @@ two the corpus has under the minimum length of speech, every run), turns she
 talked over, and sentences answered twice because a pause split them. None of
 the changes below moved any of those from zero.
 
-### Where the time went
+### Where the time goes
 
-`Darwin arm64`, the `clean` scenario, 16 turns, p50 of each stage before any
-of the changes below:
+`Darwin arm64`, the `clean` scenario, 16 turns, scripted providers:
 
 | stage | ms | |
 |---|---|---|
-| heard | 501 | the hangover: the detector waits out half a second of silence before a turn is over |
-| stt | 1106 | scripted |
-| gather | 302 | the bus waited 0.3 s more for anything else from the call |
-| context | 18 | |
-| mind | 1379 | scripted first token, plus the tokens before her first words |
-| tts | 1051 | scripted |
-| floor, transport | 3 | |
+| heard | 150–300 | how long the bot waits into a silence before sending audio to the transcriber |
+| stt | ~1100 | scripted |
+| context | ~20 | |
+| mind | ~1380 | scripted first token, plus the tokens before her first words |
+| tts | ~1050 | scripted |
+| floor, transport | ~3 | |
 
-Everything the engine itself does is 20 ms. The rest is the three providers
-and two waits: the hangover, and the bus's quiet gap.
+The engine's own work is about 20 ms. The rest is the three providers and the
+waiting at the end of a turn.
 
-### What changed
+### The settings that move it
 
-First sound after they stopped, milliseconds. Each row is one switch, every
-other setting at its default.
+**No quiet gap for the call** (`consciousness.call_window`, default 0). The call
+already says when somebody is still talking (`hearing`), and a batch is held
+while they are, so a blind wait adds nothing. The other live senses wait 0.3 s.
+Setting it to 0.3 on a call costs about 300 ms per turn.
 
-| change | switch | p50 | p95 | worst |
-|---|---|---|---|---|
-| before | | 4313 | 4389 | 4408 |
-| no quiet gap for the call | `consciousness.call_window` 0.3 → 0 | 4004 | 4074 | 4181 |
-| early transcription, local whisper | `skills.discord.early_stt_ms` 0 → 300 | 3816 | 3894 | 3932 |
-| early transcription, remote transcriber | `early_stt_ms` 0 → 150, `--stt-parallel` | 3664 | 3720 | 3733 |
+**Early transcription, in pieces** (`skills.discord.early_stt_ms`, default -1).
+The hangover, 500 ms of silence, is the only way to tell a breath from the end
+of a turn. The transcriber does not wait for it: a moment into every silence,
+what was said since the last one goes out as a piece, and the bot says once the
+hangover has decided whether more follows
+([how](skills/discord.md#early-transcription-in-pieces)). `heard` is then the
+early delay rather than the hangover. First sound, milliseconds:
 
-The rows for early transcription are against their own `early_stt_ms=0` run
-(3999 / 4078 / 4095 one at a time, 4002 / 4074 / 4099 side by side).
+| `early_stt_ms` | one at a time: p50 / p95 / worst | side by side: p50 / p95 / worst |
+|---|---|---|
+| 0 (off) | 3999 / 4078 / 4095 | 4002 / 4074 / 4099 |
+| 150 | 3710 / 4242 / 4536 | 3664 / 3720 / 3733 |
+| 250 | 3793 / 4013 / 4302 | |
+| 300 | 3816 / 3894 / 3932 | |
 
-With the real transcriber in place of the scripted one (`--stt real`, local
-whisper `small`, 14 turns), the default against `early_stt_ms=0`:
+One at a time, a piece sent at a short pause can still be transcribing when the
+turn ends, and the last piece waits behind it, so 150 ms makes the slowest turns
+slower than 300 ms does. `-1` picks 300 for local whisper and 150 for anything
+remote.
+
+With the real transcriber (`--stt real`, local whisper `small`, 14 turns):
 
 | `early_stt_ms` | p50 | p95 | worst | heard | stt |
 |---|---|---|---|---|---|
 | 0 | 3897 | 4377 | 7851 | 501 | 958 |
 | -1 (300 here) | 3643 | 3882 | 7690 | 306 | 923 |
 
-The worst turn is the same one in both runs and not this change: an english
-sentence with a second-long pause, transcribed pinned to italian, where
-whisper falls back through its temperatures for four seconds and the first half
-waits out `max_window` (8 s) for the second. The run also has one turn talked
-over and one answered twice, the same turn in both.
+The worst turn in both runs is an english sentence with a second-long pause,
+transcribed pinned to italian: whisper falls back through its temperatures for
+four seconds and the first half waits out `max_window` (8 s) for the second.
 
-**No quiet gap for the call.** A batch from the call closed only after 0.3 s
-with nothing else arriving, on the off chance more was coming. The call already
-says when somebody is still talking (`hearing`), and a batch is held while they
-are, so the blind wait caught nothing the hold did not. It is still 0.3 s for
-every other live sense.
+**OpenRouter's host** (`models.openrouter_sort`, default `latency`). One model id
+on OpenRouter is several hosts, picked per request by price unless told
+otherwise. `tools/llm_ttft.py`, the mind's request against
+`deepseek/deepseek-v4-flash`, 25 rounds each, first token of the tool call:
 
-**Early transcription, in pieces.** The hangover is the only way to tell a
-breath from the end of a turn, and it is not moved. What moves is when the
-transcriber starts: a moment into every silence, what was said since the last
-one goes out as a piece, and the bot says once the hangover has decided whether
-more follows ([how](skills/discord.md#early-transcription-in-pieces)).
-`heard` drops from 500 to the early delay.
-
-How early depends on whether the transcriber can take two clips at once:
-
-| `early_stt_ms` | one at a time: p50 / p95 / worst | side by side: p50 / p95 / worst |
+| `openrouter_sort` | p50 | p90 |
 |---|---|---|
-| 0 | 3999 / 4078 / 4095 | 4002 / 4074 / 4099 |
-| 150 | 3710 / 4242 / 4536 | 3664 / 3720 / 3733 |
-| 250 | 3793 / 4013 / 4302 | |
-| 300 | 3816 / 3894 / 3932 | |
-
-One at a time, a piece sent at a short pause can still be transcribing when the
-turn ends, and the last piece waits behind it: at 150 ms the slowest turns got
-slower. At 300 ms fewer pauses count (8 pieces followed by more speech across
-the run, against 25 at 150) and every percentile beats waiting. The default
-`-1` picks 300 for local whisper and 150 for anything remote.
-
-**OpenRouter's quickest host.** One model id on OpenRouter is several hosts,
-picked per request by price unless told otherwise. `tools/llm_ttft.py`, the
-mind's request against `deepseek/deepseek-v4-flash`, 25 rounds each, first
-token of the tool call:
-
-| `models.openrouter_sort` | p50 | p90 |
-|---|---|---|
-| default (price) | 1121 | 2966 |
+| `price` | 1121 | 2966 |
 | `latency` | 1086 | 1484 |
 | `throughput` | 1247 | 1704 |
 
-The median does not move; the slowest tenth halves. A second run of 8 rounds
-agreed (p90 1836 by price, 1521 by latency). `latency` is the default.
+The median barely moves; the slowest tenth halves.
 
-**Full precision whisper on Apple Silicon.** `auto` used to mean int8 on any
-CPU. On an M5 (`tools/stt_bench.py --computes`, `small`, italian pinned), full
-precision transcribes faster at the same error rate:
+**Whisper's precision** (`faster_whisper_compute_type`, default `auto`). On an
+M5 (`tools/stt_bench.py --computes`, `small`, italian pinned) full precision
+transcribes faster than int8 at the same error rate:
 
-| `faster_whisper_compute_type` | clean p50 | fan p50 | far p50 | cer | model memory |
+| compute type | clean p50 | fan p50 | far p50 | cer | model memory |
 |---|---|---|---|---|---|
 | `int8` | 1365 | 1124 | 1575 | 0.01–0.02 | +796 MB |
 | `float32` | 893 | 1016 | 949 | 0.01–0.06 | +1300 MB |
 | `int8_float32` | 1095 | 1100 | 1124 | 0.01–0.02 | |
 
-In the call (`--stt real`, 16 turns) the transcription stage went from 936 to
-839 ms p50 and first sound from 3634 / 4278 to 3530 / 3815 (p50 / p95). The
-worst turn is the english one above in both runs, missed once and late once.
-`auto` is now float32 on an Apple Silicon Mac, int8 on every other CPU, and
-`int8` still saves the memory for whoever needs it.
+`auto` is float16 on CUDA, float32 on an Apple Silicon CPU and int8 on every
+other CPU. `int8` saves memory for whoever needs it.
 
-**Edge's connection opened ahead.** DNS, TCP and TLS to Edge's host are only
-40–60 ms, which is why this was once rejected; but the websocket upgrade
-behind them is not. Timed apart, opening the socket took 784 ms p50 and
-synthesising once it was open 202 ms. `tools/tts_latency.py`, a socket warmed
-700 ms before the line is asked for, against none:
+**Edge's connection is opened ahead.** DNS, TCP and TLS to Edge's host take only
+40–60 ms, but the websocket upgrade behind them takes much longer: opening the
+socket costs 784 ms p50 and synthesising on an open one 202 ms.
+`tools/tts_latency.py`, a socket warmed 700 ms before the line, against none:
 
 | Edge | first audio p50 | p90 |
 |---|---|---|
@@ -255,13 +219,13 @@ The wrapper keeps one spare and hands it to `edge-tts` without touching its
 protocol ([how](modules/tts.md#edgetts-edge_tts_wrapperpy)). The service drops
 an idle socket after 30–45 s whatever is sent on it, so a spare lives 20 s.
 
-**Whisper on the GPU of a Mac.** faster-whisper has no Metal backend; MLX
-runs the same weights on the GPU ([numbers](modules/stt.md#local-whisper-faster_whisper_sttpy)).
-`small` went from 1147 to 213 ms p50, but MLX has no beam search and `small`
-there heard one line as something nobody said, so `auto` keeps it on the CPU.
-`large-v3-turbo`, with no character wrong across 38 clips, took 577 ms, still
-half of `small` on the CPU, and `auto` runs it there. `uv sync` installs
-`mlx-whisper` on Apple Silicon and nowhere else.
+**Whisper on the GPU of a Mac.** faster-whisper has no Metal backend; MLX runs
+the same weights on the GPU ([numbers](modules/stt.md#local-whisper-faster_whisper_sttpy)).
+`small` takes 213 ms p50 on MLX against 1147 ms on the CPU, but MLX has no beam
+search and `small` there mishears, so `auto` keeps `small` on the CPU.
+`large-v3-turbo`, with no character wrong across 38 clips, takes 577 ms on the
+GPU, and `auto` runs it there. `uv sync` installs `mlx-whisper` on Apple Silicon
+only.
 
 **The model.** The mind's request (its real prompt, 6k tokens of context,
 reasoning off, `openrouter_sort` latency), to the first piece of her line
@@ -278,34 +242,26 @@ reasoning off, `openrouter_sort` latency), to the first piece of her line
 | `openai/gpt-oss-120b` | 1165 |
 | `anthropic/claude-haiku-5.5` | 1333 |
 
-The default model is already the quickest tried. A request with a cold prompt
-cache pays about 490 ms more (1195 against 708 p50); the prompt is already laid
-out stable part first, so there is nothing to move.
+A request with a cold prompt cache pays about 490 ms more (1195 against 708
+p50); the prompt is laid out stable part first so the cache can hit.
 
 **End to end.** `tools/call_bench/bench.py --stt real --llm real --tts real`,
 the `clean` scenario, OpenRouter `deepseek-v4-flash`, Edge, italian pinned;
 p50 of each stage, milliseconds:
 
-| run | first sound | heard | stt | mind | tts |
+| whisper | first sound | heard | stt | mind | tts |
 |---|---|---|---|---|---|
-| before, `small` on the CPU | 3518 | 304 | 1163 | 831 | 1242 |
 | `small` on the GPU | 2018 | 310 | 116 | 965 | 424 |
 | `large-v3-turbo` on the GPU | 2558 | 308 | 403 | 1448 | 390 |
-| `small` on the CPU, `auto` | 3224 | 313 | 1050 | 1518 | 412 |
+| `small` on the CPU | 3224 | 313 | 1050 | 1518 | 412 |
 
-The mind is the same model and request in every row, and its p50 moved from
-831 to 1518 ms over one morning: that is the provider. Read across the other
-stages, the changes are the hearing (1163 → 403 with `large-v3-turbo` on the
-GPU) and the voice (1242 → ~400; 240 alone, the rest is the rest of the turn
-running on the same loop). With the mind at its 831, the turbo row is
-about 1950 ms. What is left is the hangover (500), the model (650–1500) and
-Edge (~250-400): under a second needs a model that starts her line in about
-300 ms, and none tried on OpenRouter does.
+The mind is the same model and request in every row, and its p50 ranges from
+965 to 1518 ms: that is the provider. The hearing is what the machine decides.
 
-**Where it shows.** The home screen's *Call speed* tile reads the same
-stopwatch from the last 20 call turns: her first sound p50, each stage, and
-the stage past its limit with what to change. The limits (hearing 700 ms,
-voice 500 ms, thinking 1000 ms) are what the faster choices above do comfortably.
+**Where it shows.** The home screen's *Call speed* tile reads the same stopwatch
+from the last 20 call turns: her first sound p50, each stage, and any stage past
+its limit with what to change. The limits are hearing 700 ms, thinking 1000 ms
+and voice 500 ms (`SLOW_MS` in `src/core/skills/voice/speed.py`).
 
 ### Rejected, with numbers
 
@@ -320,13 +276,12 @@ Edge with its socket ready. Piper made its first audio in 35 ms, but
 `piper-tts` is GPL-3.0 and the italian voice's data licence is unclear: a
 licensing decision, not a speed one.
 
-**Retracting an early turn.** The first version of early transcription sent
-the turn so far and took it back when the person went on, transcribing the
-whole of it again at the end. One at a time its slowest turns were far worse
-than not starting early: p50 3937, p95 5122, worst 5973 against 3999 / 4078 /
-4095. 31 of 52
-transcriptions were thrown away, and each one queued in front of the one that
-mattered. Pieces throw nothing away.
+**Retracting an early turn.** Sending the turn so far, taking it back when the
+person goes on and transcribing the whole of it again at the end makes the
+slowest turns far worse than not starting early, one transcription at a time:
+p50 3937, p95 5122, worst 5973 against 3999 / 4078 / 4095. 31 of 52
+transcriptions are thrown away, and each one queues in front of the one that
+matters. Pieces throw nothing away.
 
 **A cache of her opening words.** Of 421 lines in the recorded turns, 419
 began with a piece never said before: a cache would have hit 0.5% of the time.
@@ -427,27 +382,22 @@ package at all — see below.
 
 ### Dropping the `commit()` on read paths
 
-`Database.query` committed after every `SELECT`. Removing it is worth
-**0.2 µs per read** (1.3 µs → 1.1 µs). It was done anyway, because a commit
-after a read is code that misstates its own intent, but it is not a
-performance change and should not be described as one.
+`Database.query` does not commit after a `SELECT`. That is about correctness of
+intent, not speed: a commit there is worth 0.2 µs per read (1.3 µs against
+1.1 µs).
 
 ---
 
 ## Per-OS
 
-There is very little, and that is the honest answer rather than a gap.
-
-| Platform | What is actually different |
+| Platform | What is different |
 |---|---|
-| Linux / Windows + NVIDIA | whisper runs on CUDA in `float16` instead of CPU `int8` |
-| Windows | `mmap_size` is set lower (128 MB vs 256 MB) |
-| macOS | nothing — the CPU path is already the fast one, see above |
+| Linux / Windows + NVIDIA | whisper runs on CUDA in `float16` |
+| Apple Silicon | whisper runs in `float32` on the CPU, and on the GPU through MLX for the large models |
+| Windows | `mmap_size` is lower (128 MB against 256 MB) |
 
-The CUDA difference is resolved at runtime inside the process, not by the
-installers. `install.sh` and `install.ps1` deliberately contain no hardware
-detection: the same decision living in three places is how three places
-disagree.
+The device is resolved at runtime inside the process. `install.sh` and
+`install.ps1` contain no hardware detection, so the decision lives in one place.
 
 ### Turning it all off
 

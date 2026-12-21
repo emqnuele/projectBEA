@@ -6,17 +6,19 @@
 
 ## Why `git pull` is not the update command
 
-Six files under `data/prompts/` are tracked by git *and* meant to be edited by
+The files under `data/prompts/` are tracked by git *and* meant to be edited by
 the person running the engine:
 
 | File | Read by | What an edit means |
 |---|---|---|
 | `soul.md` | every context, via `persona_store` | prose the user wrote; the character |
-| `operating.md` | `src/core/mind/operating.py` | how she answers, how perception is phrased |
-| `speak.md` | the voice skill, while she has a voice | the speak tool, moods, direction |
+| `operating.md` | the mind, as the operating manual | how she answers, how perception is phrased |
+| `speak.md` | the speak skill, while she has a voice | the speak tool, moods, direction |
 | `chat.md` | fallback when the operating manual is absent | legacy system prompt |
 | `monologue.md` | the monologue skill | what she says into silence |
 | `minecraft.md` | the Minecraft skill | how she plays: acting and talking, people, the survival guide |
+| `diary.md` | the diary writer | how a conversation becomes a diary page |
+| `dreamer.md` | the dreamer | how a day is consolidated at night |
 
 `soul.md` is content and `operating.md` is machinery, but both ship with the
 repository and both keep changing upstream. That combination is what breaks a
@@ -161,9 +163,8 @@ Two paths are handled instead of refused:
   upstream copy, always, and rebuilds with `npm ci`, which installs exactly
   what the lockfile says and never rewrites it. A rebuild therefore leaves no
   local changes behind for the next update to trip over.
-* **The legacy whitelist** (`src/core/skills/voice/bot/whitelist.json`). The
-  discord bot used to write it into the source tree, so every `!wl add` read as
-  local changes. It is stashed before the fast-forward and migrated to the
+* **The legacy whitelist** (`src/core/skills/voice/bot/whitelist.json`). A
+  whitelist in the source tree reads as local changes. It is stashed before the fast-forward and migrated to the
   untracked `data/discord_whitelist.json` after it — kept, not discarded. When
   the run bails out before merging, it is put back where it was.
 
@@ -204,44 +205,46 @@ refs another process is rewriting.
 ## Entry points
 
 ```bash
-make update                     # uv run bea --update
+make update                        # uv run bea --update
 uv run bea --update --no-rebuild   # git half only
+uv run bea update                  # the same, as a command
 ```
 
-`--update` is dispatched in `src/cli.py:run` before the engine is imported, for
-the same reason `--setup` and `--doctor` are: it exists to repair the tree
-everything else is imported from.
+`--update` is dispatched in `src/cli.py` before the engine is imported, like
+`--setup` and `--doctor`: it exists to repair the tree everything else is
+imported from.
 
 ### HTTP
 
-All under `src/web/routers/updates.py`, mounted before the SPA catch-all.
+In `src/web/routers/updates.py`, mounted before the SPA catch-all. They sit
+behind the same [sign-in](web/api.md#who-may-call) as the rest of the API.
 
 | Endpoint | Notes |
 |---|---|
-| `GET /update?force=` | availability, `can_apply`, pending reviews, the live run. Cached 30 min server-side |
+| `GET /update?force=` | availability, `can_apply`, `needs_password`, pending reviews, the live run. A check is cached for 30 minutes |
 | `POST /update/check` | forces a fetch |
-| `POST /update/apply` | 202; runs on a worker thread. 409 when one is in flight, 403 when disabled |
+| `POST /update/apply` | 202, runs on a worker thread. 409 while one is running, 403 when not allowed |
 | `GET /update/run` | step-by-step progress, then the finished report |
 | `GET /update/reviews` | files carrying a `.new` |
 | `GET /update/reviews/{name}` | both versions, for the diff view |
-| `POST /update/reviews/{name}` | `{"choice": "mine" \| "theirs"}` — advances the base, clears the `.new`, reloads the config |
+| `POST /update/reviews/{name}` | `{"choice": "mine" \| "theirs"}`: records the base, clears the `.new`, reloads the config |
 
-`{name}` is matched against the list of files the updater itself flagged; a name
-from the browser is never joined onto a path. The run is threaded because it
-blocks on git, uv and npm for minutes, and the event loop is also drawing the
-progress bar for that run.
+`{name}` is matched against the files the updater flagged; a name from the
+browser is never joined onto a path.
 
-`POST /update/apply` executes code. It is loopback-only like the rest of the
-API, it refuses to touch anything modified outside `data/prompts/`, and it can
-be switched off entirely:
+`POST /update/apply` runs code, so it has its own gate. On a server reachable
+only from this machine it needs nothing more. While she is
+[exposed](security/online.md) it is off unless the environment sets
+`BEA_ALLOW_REMOTE_UPDATE=1`, and then both applying and settling a conflict ask
+for the password again, sent in the body as `password`.
 
 ```json
 "updates": { "check": true, "allow_web_apply": true }
 ```
 
-`check` is the only part that reaches the network, and only to the remote the
-copy was cloned from. `allow_web_apply` closes the dashboard door without
-affecting `make update`.
+`check: false` stops the dashboard from reaching the remote, which is the one
+the copy was cloned from. `allow_web_apply: false` closes `POST /update/apply`
+without affecting `make update`. Neither can be written over HTTP.
 
 ---
 
@@ -252,7 +255,7 @@ affecting `make update`.
 | `data/.prompt_base.json` | permanent; losing it costs one manual reconciliation |
 | `data/discord_whitelist.json` | permanent; the discord whitelist, untracked so it never blocks an update |
 | `data/prompts/*.new` | until the conflict is settled |
-| `data/.backups/<utc-stamp>/` | last 8 runs; carries `manifest.json` with the base sha |
+| `data/.backups/<utc-stamp>/` | last 8 runs: edited prompts, `config.json`, `.env`, `data/bea.db`, and a `manifest.json` with the base sha |
 | `data/.update.lock` | duration of a run, or 45 minutes |
 | `data/.update.journal.json` | duration of a run |
 
@@ -264,11 +267,10 @@ the log.
 
 ## Without git
 
-Nothing in the engine shells out to git. `src/core/update/gitrepo.py` is the
+Only the updater uses git. `src/core/update/gitrepo.py` is the
 only module that runs it, so on a machine without git she starts, thinks,
-speaks, remembers and serves the dashboard exactly as she does anywhere else —
-the suite proves it: ~1490 pass, and the ones that skip are the updater's own,
-which build real repositories to test against.
+speaks, remembers and serves the dashboard as anywhere else. The updater's own
+tests, which build real repositories, are the ones skipped there.
 
 What is lost is updating in place. `runner.supported()` returns the reason,
 `GET /update` reports `supported: false` with it, the Maintenance screen
@@ -299,8 +301,6 @@ with the exact command instead.
 
 ## Version
 
-`src/core/update/version.py` reads the installed package metadata, falling back
-to `pyproject.toml`. It is the single source of truth: `GET /status` carries it
-and the dashboard renders what it is told. The dashboard used to hardcode its
-own string, which disagreed with `pyproject.toml` — two version numbers is the
-same as none, and an update check has nothing to compare against.
+`src/core/update/version.py` reads the installed package metadata and falls back
+to `pyproject.toml`. `GET /status` carries it and the dashboard shows that value;
+`bea version` prints it.

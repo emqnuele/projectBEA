@@ -15,12 +15,12 @@ usually a pool.
 
 ```
 src/core/agent/
-├── llm_client.py   LLMClient: complete(), complete_json(), reload_config()
+├── llm_client.py   LLMClient: complete(), stream_complete(), complete_json(), reload_config()
 ├── registry.py     ModelRegistry + RotatingClient — the role pools
 ├── types.py        AssistantMessage, ToolCall, Usage
 ├── tools.py        Tool, ToolRegistry
 ├── messages.py     assistant/tool message shaping
-└── runner.py       AgentRunner: the think → act → observe loop
+└── streaming.py    reads a spoken line out of a tool call still being written
 
 src/modules/llm/
 ├── base.py         AsyncLLMClient — sessions, errors, stream assembly, reload
@@ -90,7 +90,7 @@ is not set. `GET /config` never returns them.
 | Role | Who uses it | What it needs |
 |---|---|---|
 | `mind` | the consciousness | **must support tool calling** |
-| `background` | diary, dreamer, profiler | cheap and slow is fine |
+| `background` | diary, dreamer, profiler, window handoff, persona draft | cheap and slow is fine |
 
 A spec is `"provider:model"`, split on the **first** `:` so OpenRouter ids keep
 their `/` and their `:free` suffix.
@@ -132,7 +132,7 @@ pre-pool `llm_provider` + `<provider>_model` fields, so old configs keep working
 ```python
 class LLMClient(ABC):
     async def complete(messages, tools=None, response_format=None) -> AssistantMessage
-    async def complete_stream(messages, tools=None) -> AsyncGenerator[str | ToolCall, None]
+    async def stream_complete(messages, tools=None, *, on_tool_delta=None) -> AssistantMessage
     async def complete_json(user_input, system_prompt=None, history=None) -> dict | list
     def reload_config(config) -> None
 ```
@@ -140,7 +140,15 @@ class LLMClient(ABC):
 `AssistantMessage` carries `.content`, `.tool_calls`, `.usage` and `.model`;
 `.is_final` is simply "no tool calls".
 
-`complete_stream` returns an async generator yielding partial text blocks (for inner monologue or speech) or complete `ToolCall`s. The consciousness loop uses streaming to start Voice Synthesis (TTS) while the LLM is still writing, drastically reducing latency.
+`stream_complete` returns the same `AssistantMessage` as `complete`, and while
+the answer is being written it calls `on_tool_delta(index, name, fragment)` with
+each piece of a tool call's arguments. The consciousness uses it to start voice
+synthesis while the model is still writing the line. A client that cannot
+stream answers as `complete` does, and a model that refuses to stream is not
+asked again for two minutes (`NO_STREAM_COOLDOWN`).
+
+Messages follow the Chat Completions schema. A `content` made of parts (text and
+`image_url`) is translated by each transport into its own image blocks.
 
 `complete_json` is awaitable because background work runs inside the same event
 loop as the consciousness. A blocking call there freezes the loop for its whole
@@ -172,10 +180,11 @@ unfiltered Bea pronounces them out loud.
 
 `Usage` rides on the `AssistantMessage`, so a turn adds up what it spent without
 threading a counter through every layer. The consciousness publishes it as a
-`system`/`cost` event — the point of the attention gate is spending fewer calls,
-and that cannot be tuned unseen.
+`system`/`cost` event, and every transport reports each answered call to
+`src/core/usage.py`, which the Usage page reads. OpenRouter also reports what a
+call cost, kept as `cost`.
 
-Two of its four numbers are there to make an invisible problem visible:
+Two of the token counts make an invisible problem visible:
 
 - **`cached_tokens`** is the part of the prompt the provider recognised. It is
   the only signal that the prompt is still shaped the way caching wants it —
@@ -244,10 +253,13 @@ into another's body is how a working model turns into a 400:
 | Any OpenAI-compatible | `reasoning_effort: "minimal"` | the chat-shaped spelling of the same floor |
 | Google, Anthropic | nothing | no documented equivalent; both are fast by default |
 
-A model that rejects its hint is retried without it rather than failing — on
-the streamed call as well as the ordinary one. Without that the streamed retry
-was never attempted: the refused request was paid for, streaming was switched
-off for two minutes, and she lost speaking-early for the next forty turns.
+A model that rejects its hint is retried without it rather than failing, on the
+streamed call as well as the ordinary one.
+
+On OpenRouter one model is served by several hosts, chosen by price unless told
+otherwise. `models.openrouter_sort` (`price`, `throughput`, `latency`) sends
+`provider: {sort}` with each request; it is dropped and the request repeated if
+refused.
 
 ### A provider that never starts answering
 

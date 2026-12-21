@@ -141,7 +141,7 @@ owner-configured providers with a key or URL, in order (SearXNG, Brave, Tavily)
 An API is the only thing reliable by contract, so whatever the owner
 configured goes first; the keyless search sits at the end, so she searches out
 of the box and still searches when a key runs out of quota. The first provider
-that answers wins; results are de-duplicated and cached for 10 minutes. Each
+that answers wins; results are de-duplicated and cached for 15 minutes. Each
 provider has a budget — five seconds for an API, nine for the keyless search —
 so a dead one costs a few seconds, never the lookup's whole deadline.
 
@@ -197,7 +197,7 @@ That is the price of the capability, and the reason it is off by default.
 | `long_pages` | `passages` (free, instant) or `model` (the background model reads it) |
 | `wait_seconds` | 0–15: how long a lookup holds her turn before it finishes in the background. `0` sends every lookup to the background |
 
-The keys are [secrets](../web/api.md#secrets): typed in the dashboard, kept in
+The keys are [secrets](../web/api.md#secrets-and-probes): typed in the dashboard, kept in
 `.env`, never in `config.json`.
 
 ---
