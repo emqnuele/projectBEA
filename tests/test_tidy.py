@@ -128,6 +128,46 @@ def test_she_can_look_for_something_that_was_said(memory):
     assert "few words" in skill(memory).search("%_")
 
 
+def said(author, surface="discord", **meta):
+    return Perception(kind=PerceptionKind.CHAT, surface=surface, content="x", meta=meta,
+                      author=Author("discord", author, author) if author else None)
+
+
+@pytest.mark.parametrize("batch, sees", [
+    ([said("2")], False),                                      # somebody else
+    ([said("1")], True),                                       # whose room it was
+    ([said("9")], False),                                      # the owner, in front of others
+    ([said("9", is_dm=True)], True),                           # the owner, alone
+    ([said("9", is_dm=True), said("2")], False),               # and with company
+    ([said("9", surface="chat:donations", is_dm=True)], False),  # a webhook claiming to be them
+    ([said(None, surface="chat:ui")], True),                   # the dashboard
+    ([], False),                                               # nobody asked
+])
+async def test_what_was_said_in_private_stays_there(memory, batch, sees):
+    def line(key, author, text, surface="discord"):
+        return {"conversation_key": key, "platform": "discord", "role": "user", "content": text,
+                "author_identity": f"discord:{author}", "surface": surface}
+
+    memory.conversations.add_many([
+        line("discord:dm", "1", "segreto privato"),
+        line("discord:room", "1", "segreto pubblico"), line("discord:room", "2", "ciao"),
+    ])
+    s = skill(memory)
+    s.config = SimpleNamespace(skills={"discord": {"admin_id": "9"}})
+    s.context.consciousness = SimpleNamespace(turn_batch=batch)
+    found = await s._tool_search("segreto")
+    assert "pubblico" in found
+    assert ("privato" in found) is sees
+
+
+async def test_what_the_owner_typed_is_not_for_the_others(memory):
+    memory.conversations.add(conversation_key="stage", role="user", content="la password nuova",
+                             surface="chat:ui")
+    s = skill(memory)
+    assert "password" in s.search("password")
+    assert "Nothing about that" in s.search("password", readers={"discord:2"})
+
+
 def test_somebody_whose_card_she_is_reading_is_not_recalled_as_well(memory):
     from src.core.memory.rag import Recollection
 

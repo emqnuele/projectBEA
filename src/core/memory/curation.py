@@ -400,7 +400,7 @@ def add_self_fact(memory, text: str) -> bool:
     text = _clean(text, 500)
     if not text:
         raise ValueError("A fact needs some text")
-    return memory.selflore.append_fact(text)
+    return memory.selflore.append_fact(text, OWNER)
 
 
 def edit_self_fact(memory, fact_id: int, text: str) -> None:

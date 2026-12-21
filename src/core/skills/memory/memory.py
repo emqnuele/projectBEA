@@ -6,10 +6,12 @@ from typing import Collection, Dict, List, Optional, Set
 
 from src.core.agent.tools import Tool
 from src.core.memory.rag import SOURCE_BEA
+from src.core.memory.store import DASHBOARD_SURFACE
 from src.core.memory.transcript import MIN_SPOKEN_LINES, render_stream, spoken_count
-from src.core.persona import persona_of
+from src.core.persona import owner_identities, persona_of
 from src.core.skills.base import Skill
 from src.core.skills.memory.generator import DiaryGenerator
+from src.core.skills.social.social import vouched_for
 from src.utils.logger import get_logger
 from src.utils.text_match import contains_any_word_fuzzy, plain
 
@@ -125,16 +127,29 @@ class MemorySkill(Skill):
         )]
 
     async def _tool_search(self, query: str) -> str:
-        return await asyncio.to_thread(self.search, query)
+        return await asyncio.to_thread(self.search, query, readers=self._readers())
 
-    def search(self, query: str, limit: int = 8) -> str:
+    def _readers(self) -> Optional[Set[str]]:
+        """Who will hear what the search finds. None when it is only the owner."""
+        batch = getattr(getattr(self.context, "consciousness", None), "turn_batch", None) or []
+        owners = set(owner_identities(self.config))
+        asking = [p for p in batch if p.author or p.surface == DASHBOARD_SURFACE]
+        # a call is heard by everyone in it, whoever asked
+        if asking and all(p.surface == DASHBOARD_SURFACE or (
+                (p.meta or {}).get("is_dm") and p.author.identity in owners
+                and vouched_for(p, p.author)) for p in asking):
+            return None
+        return {p.author.identity for p in asking if p.author and vouched_for(p, p.author)}
+
+    def search(self, query: str, limit: int = 8,
+               readers: Optional[Collection[str]] = None) -> str:
         words = [w for w in re.findall(r"\w+", query or "") if len(w) >= 3]
         if not words:
             return "Nothing to look for: give me a few words."
         out = []
         stream = self._stream
         if stream is not None:
-            for r in stream.search(words, limit):
+            for r in stream.search(words, limit, readers):
                 who = "you" if r["role"] == "bea" else r["display_name"] or "someone"
                 where = f" on {r['platform']}" if r["platform"] else ""
                 out.append(f"- [{_when(r['ts'])}] {who}{where}: "

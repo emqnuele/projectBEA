@@ -63,7 +63,7 @@ class SocialMemory(Skill):
         for p in batch:
             author = getattr(p, "author", None)
             if author and (author.is_owner or (
-                    author.identity in owners and _vouched_for(p, author))):
+                    author.identity in owners and vouched_for(p, author))):
                 owner_here = True
             if not author or author.is_owner:
                 continue
@@ -282,7 +282,7 @@ class SocialMemory(Skill):
         return None
 
 
-def _vouched_for(p, author) -> bool:
+def vouched_for(p, author) -> bool:
     """Whether the account came from its own platform: a donation webhook can claim any."""
     return str(p.surface).rsplit(":", 1)[-1] == author.platform
 
