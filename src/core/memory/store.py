@@ -8,7 +8,7 @@ import datetime
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from typing import Any, Collection, Dict, List, Optional
 
 from src.core.affect.rules import PERSON_HALF_LIFE_SECONDS, clamp, faded, warmth_phrase
 from src.core.expression import tags
@@ -521,14 +521,14 @@ class SelfLore:
     def facts(self) -> List[str]:
         return [r["text"] for r in self.db.query("SELECT text FROM self_facts ORDER BY id")]
 
-    def append_fact(self, fact: str) -> bool:
+    def append_fact(self, fact: str, source: str = "dreamer") -> bool:
         fact = (fact or "").strip().lstrip("- ").strip()
         if not fact:
             return False
         before = self.db.scalar("SELECT COUNT(*) FROM self_facts")
         self.db.execute(
-            "INSERT OR IGNORE INTO self_facts (text, created_at) VALUES (?, ?)",
-            (fact, time.time()),
+            "INSERT OR IGNORE INTO self_facts (text, source, created_at) VALUES (?, ?, ?)",
+            (fact, source, time.time()),
         )
         return self.db.scalar("SELECT COUNT(*) FROM self_facts") > before
 
@@ -565,6 +565,9 @@ STREAM_LIMIT = 2000
 # typing or speaking into it. Everything else reaching the stage is someone
 # else in another room.
 DASHBOARD_SURFACE = "chat:ui"
+
+# the `kind` of a line only one player in the game could read
+WHISPER = "whisper"
 
 
 class Conversations:
@@ -664,6 +667,33 @@ class Conversations:
             "SELECT COUNT(*) FROM messages WHERE author_identity = ? AND role = 'user'",
             (identity,),
         ))
+
+    def search(self, words: List[str], limit: int = 8,
+               readers: Optional[Collection[str]] = None) -> List[Dict[str, Any]]:
+        """Lines anybody said holding the most of these words, newest first among equals.
+
+        `readers` are the accounts the answer is for: a room only one person ever
+        wrote in is left out unless it is theirs. Whispers, and what she and the
+        owner said to each other from the dashboard, are left out for everybody.
+        None reads everything.
+        """
+        likes = [f"%{w.replace('%', '').replace('_', '')}%" for w in words[:8] if w.strip("%_ ")]
+        if not likes:
+            return []
+        score = " + ".join(["(content LIKE ?)"] * len(likes))
+        allowed, who = "", tuple(readers or ())
+        if readers is not None:
+            marks = ",".join("?" * len(who))
+            allowed = (
+                "AND surface != ? AND platform != 'ui' AND addressee_identity NOT LIKE 'ui:%' "
+                "AND kind != ? AND (conversation_key = 'stage' OR conversation_key IN ("
+                "SELECT conversation_key FROM messages WHERE role = 'user' GROUP BY conversation_key "
+                f"HAVING COUNT(DISTINCT author_identity) > 1 OR MAX(author_identity IN ({marks})))) ")
+            who = (DASHBOARD_SURFACE, WHISPER, *who)
+        return [dict(r) for r in self.db.query(
+            f"SELECT * FROM (SELECT ts, role, display_name, platform, content, {score} AS hits "
+            f"FROM messages WHERE role IN ('user', 'bea') {allowed}) WHERE hits > 0 "
+            "ORDER BY hits DESC, ts DESC LIMIT ?", (*likes, *who, limit))]
 
     def messages_by(self, identity: str, limit: int = 60) -> List[str]:
         rows = self.db.query(

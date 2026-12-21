@@ -91,6 +91,35 @@ async def test_a_piece_nobody_settles_drops_the_turn():
     assert pieces.pending() == 0
 
 
+async def test_what_was_handed_over_early_is_not_said_again_at_the_end():
+    pieces = TurnPieces()
+    pieces.begin("a", None)
+    pieces.heard("a", "allora ieri")
+    pieces.settle("a", MORE)
+    assert await pieces.finish("a", wait=True) is None
+    assert pieces.going_on("a")
+    assert await pieces.so_far("a") == "allora ieri"
+    assert await pieces.so_far("a") == "", "the same words were handed over twice"
+    pieces.begin("b", "a")
+    pieces.heard("b", "è esploso il server")
+    pieces.settle("b", END)
+    assert await pieces.finish("b", wait=True) == "è esploso il server"
+    assert pieces.pending() == 0
+
+
+async def test_a_turn_that_ends_while_it_is_read_early_is_told_once():
+    pieces = TurnPieces()
+    pieces.begin("a", None)
+    pieces.begin("b", "a")
+    early = asyncio.ensure_future(pieces.so_far("b"))
+    pieces.settle("b", END)
+    ending = asyncio.ensure_future(pieces.finish("b", wait=True))
+    await asyncio.sleep(0)
+    pieces.heard("a", "uno")
+    pieces.heard("b", "due")
+    assert sorted([await early, await ending]) == ["", "uno due"]
+
+
 async def test_a_piece_with_nothing_in_it_leaves_no_gap_in_the_line():
     pieces = TurnPieces()
     pieces.begin("a", None)
@@ -119,6 +148,12 @@ class VoiceStub:
 
     def perceive(self, transcript, user, **kw):
         self.log.append(("perceive", transcript))
+
+    def finished(self, user, user_id, whitelisted, listeners):
+        return False
+
+    async def offer_cut_in(self, piece, user, user_id, **kw):
+        return False
 
     def transcribed(self, user_id):
         self.log.append(("transcribed", user_id))

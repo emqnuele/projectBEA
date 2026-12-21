@@ -245,6 +245,7 @@ class BrainConfig:
         "name": DEFAULT_NAME,
         "pronouns": DEFAULT_PRONOUNS,
         "role": "",        # what she is there for, in a sentence; empty = only the soul says
+        "owner": "",       # what she calls the person who runs her
     })
 
     # skills
@@ -324,6 +325,8 @@ class BrainConfig:
             "api_port": 3030,
             "brain_api_url": "http://127.0.0.1:8000",
             "admin_id": "",
+            # polite | natural | bold: how she takes her turn among people talking
+            "talk_over": "natural",
             "duck_threshold_ms": 400,
             "interrupt_threshold_ms": 4000,
             # a turn goes to be transcribed in pieces this far into each silence,

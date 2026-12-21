@@ -42,9 +42,9 @@ def test_the_morning_finds_the_latest_conversation_recap():
 
         lines = skill_for(memory)._yesterday()
 
-        assert lines[0].startswith("last time in discord:77")
+        assert lines[0].startswith("last time on discord")
         assert "luca organizza la serata film" in lines[0]
-        assert any("telegram:55" in line for line in lines)
+        assert any("on telegram" in line for line in lines)
     finally:
         memory.close()
 

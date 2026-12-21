@@ -51,6 +51,12 @@ const TICK_MS = 20;
 // and what she stops at. 0.25 is audible but gone quickly, and 200ms is short
 // enough to feel immediate on both ramps
 const DUCK_GAIN = 0.25;
+// in a group somebody is always talking over her: turned down that far for each
+// of them she would never be heard at all
+const CROWD = 3;
+const CROWD_DUCK_GAIN = 0.7;
+// how much longer it takes to stop her in a group, or when she cut in on purpose
+const HOLDS_HER_GROUND = 2;
 const DUCK_RAMP_MS = 250;
 const UNDUCK_RAMP_MS = 200;
 const STOP_RAMP_MS = 200;
@@ -380,10 +386,17 @@ class VoiceManager {
         if (!data) return;
         const now = Date.now();
         const beaSpeaking = this.audible(data, now);
+        const patience = this.patienceOf(guildId, data);
         for (const [userId, speaker] of data.speakers) {
-            this.act(guildId, userId, speaker.buffer.gap(now, { beaSpeaking }));
+            this.act(guildId, userId, speaker.buffer.gap(now, { beaSpeaking, patience }));
             this.sendEarly(guildId, userId, speaker, now);
         }
+    }
+
+    // how much longer than usual she goes on under somebody talking over her
+    patienceOf(guildId, data) {
+        const over = Boolean(data.speech && data.speech.over);
+        return over || this.listenerCount(guildId) >= CROWD ? HOLDS_HER_GROUND : 1;
     }
 
     // whether sound of hers is actually reaching the room. The player keeps a
@@ -422,6 +435,7 @@ class VoiceManager {
             const report = speaker.buffer.push(chunk, {
                 now,
                 beaSpeaking: this.audible(data, now),
+                patience: this.patienceOf(guildId, data),
             });
             // told the moment it is believed, not when the turn is over: the
             // turn reaches the brain seconds later, and by then she may already
@@ -452,8 +466,13 @@ class VoiceManager {
     act(guildId, userId, report) {
         if (report.duck) {
             this.ducking.add(userId);
-            console.log('[VoiceManager] Someone is talking over her — ducking');
-            this.duck(DUCK_GAIN, DUCK_RAMP_MS);
+            const data = this.connections.get(guildId);
+            // she is the one talking over them: turning herself down for it is no way to cut in
+            if (!(data && data.speech && data.speech.over)) {
+                console.log('[VoiceManager] Someone is talking over her — ducking');
+                const crowded = this.listenerCount(guildId) >= CROWD;
+                this.duck(crowded ? CROWD_DUCK_GAIN : DUCK_GAIN, DUCK_RAMP_MS);
+            }
         }
 
         if (report.interrupt) {
@@ -607,18 +626,23 @@ class VoiceManager {
         return form;
     }
 
-    // humans in the call, Bea excluded: at one, everything said is said to her
-    listenerCount(guildId) {
+    // everyone in the call but her
+    membersOf(guildId) {
         const data = this.connections.get(guildId);
         const channelId = data && data.channelId;
-        if (!channelId) return 0;
+        if (!channelId) return [];
         try {
             const channel = this.client.channels.cache.get(channelId);
-            if (!channel || !channel.members) return 0;
-            return [...channel.members.values()].filter((m) => m.id !== this.client.user.id).length;
+            if (!channel || !channel.members) return [];
+            return [...channel.members.values()].filter((m) => m.id !== this.client.user.id);
         } catch (e) {
-            return 0;
+            return [];
         }
+    }
+
+    // humans in the call, Bea excluded: at one, everything said is said to her
+    listenerCount(guildId) {
+        return this.membersOf(guildId).length;
     }
 
     async displayNameOf(guildId, userId) {
@@ -647,6 +671,9 @@ class VoiceManager {
             type: 'joined',
             channel_id: data.channelId,
             listeners: this.listenerCount(guildId),
+            people: this.membersOf(guildId).map((m) => ({
+                id: String(m.id), name: String(m.displayName || (m.user && m.user.username) || ''),
+            })),
         });
     }
 
@@ -661,7 +688,7 @@ class VoiceManager {
 
         let speech = data.speech;
         if (!speech || speech.id !== header.utterance_id) {
-            speech = this.openUtterance(guildId, header.utterance_id);
+            speech = this.openUtterance(guildId, header.utterance_id, Boolean(header.over));
         } else if (pcm && pcm.length && !speech.ended && !this.canTakeMore(data, speech)) {
             this.resumeUtterance(data, speech);
         }
@@ -687,11 +714,11 @@ class VoiceManager {
         if (data.player.state.status === AudioPlayerStatus.Idle) this.finishUtterance(guildId, 'done');
     }
 
-    openUtterance(guildId, utteranceId) {
+    openUtterance(guildId, utteranceId, over = false) {
         const data = this.connections.get(guildId);
         this.finishUtterance(guildId, 'stopped');
 
-        data.speech = { id: utteranceId, ended: false, playedBefore: 0, writtenMs: 0, resumed: 0 };
+        data.speech = { id: utteranceId, over, ended: false, playedBefore: 0, writtenMs: 0, resumed: 0 };
         // the player's count starts over for the new line, so the starved
         // tracker must too or it would keep reading the old line's count.
         // playedAt too, or the new line reads as speaking before its first

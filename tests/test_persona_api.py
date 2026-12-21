@@ -39,7 +39,7 @@ def client(tmp_path, monkeypatch):
             self.reloads = 0
             self.memory = MemoryStore(":memory:")
             self.llm = FakeLLMClient(json_script=[
-                {"identity": ["Sarcastica e curiosa."], "voice": ["Corta e secca."]},
+                {"portrait": "Sarcastica e curiosa.", "voice": ["Corta e secca."]},
             ])
 
         # the real brain has this; a stub without it hides a wiring break
@@ -261,6 +261,22 @@ def test_a_draft_is_generated_without_saving_anything(client, tmp_path):
     assert "Sarcastica" not in (tmp_path / "data/prompts/soul.md").read_text()
 
 
+def test_changing_the_character_in_words_saves_nothing(client, tmp_path):
+    api, stub, _ = client
+    soul = "# SOUL\n\nYou are {name}, " + "very polite. " * 20
+    stub.llm.json_script = [{"soul": soul.replace("polite", "rude")}, {"soul": "x"}]
+    body = {"soul": soul, "instruction": "ruder", "name": "Luna"}
+    assert "very rude" in api.post("/persona/refine", json=body).json()["soul"]
+    assert api.post("/persona/refine", json=body).status_code == 502
+    assert "rude" not in (tmp_path / "data/prompts/soul.md").read_text()
+
+
+def test_she_learns_what_to_call_you(client):
+    api, _, _ = client
+    assert api.put("/persona", json={"owner": " Marco\n "}).json()["owner"] == "Marco"
+    assert api.put("/persona", json={"owner": "x" * 61}).status_code == 422
+
+
 def test_a_draft_needs_a_name(client):
     api, _, _ = client
     assert api.post("/onboarding/draft", json={"adjectives": "x"}).status_code == 422
@@ -299,5 +315,6 @@ def test_the_dashboard_asks_for_every_endpoint_that_exists():
     from pathlib import Path
 
     client = Path(__file__).parents[1].joinpath("src/web/frontend/src/api.js").read_text()
-    for path in ("/persona", "/onboarding", "/onboarding/draft", "/onboarding/skip"):
+    for path in ("/persona", "/onboarding", "/onboarding/draft", "/onboarding/skip",
+                 "/persona/refine"):
         assert f"'{path}'" in client or f'`{path}' in client

@@ -3,6 +3,7 @@ from typing import Dict, List, Optional, Tuple
 from src.core.agent.tools import Tool
 from src.core.memory.store import PersonCard, RosterEntry
 from src.core.perception.types import PerceptionKind
+from src.core.persona import owner_identities, persona_of
 from src.core.skills.base import Skill
 from src.core.skills.social.people import (
     merge_cards,
@@ -56,8 +57,14 @@ class SocialMemory(Skill):
         # used to be invisible in her context, which is how a regular gets made
         present_names: Dict[str, str] = {}
 
+        owners = set(owner_identities(self.config))
+        owner_here = False
+
         for p in batch:
             author = getattr(p, "author", None)
+            if author and (author.is_owner or (
+                    author.identity in owners and vouched_for(p, author))):
+                owner_here = True
             if not author or author.is_owner:
                 continue
             present_names.setdefault(author.identity, author.display_name)
@@ -90,6 +97,11 @@ class SocialMemory(Skill):
         self._last_speakers = list(present_names.items())
 
         blocks = []
+        if owner_here:
+            card = self._owner_card(owners)
+            if card:
+                present_cards = {card.person_id: card, **present_cards}
+            blocks.append(self._owner_note(owners, card))
 
         if present_cards:
             # cap how many people we describe at once so the prompt stays lean
@@ -110,6 +122,25 @@ class SocialMemory(Skill):
             )
 
         return "\n\n".join(blocks) or None
+
+    def _owner_card(self, owners) -> Optional[PersonCard]:
+        """What she knows about the person who runs her, whichever door they used."""
+        for identity in sorted(owners):
+            card = self.people.get_by_identity(identity)
+            if card:
+                return card
+        name = persona_of(self.config).owner
+        return self.people.find_by_name(name) if name else None
+
+    def _owner_note(self, owners, card: Optional[PersonCard]) -> str:
+        name = persona_of(self.config).owner or (card.primary_name if card else "")
+        doors = ["the dashboard", *(i.split(":")[0] for i in sorted(owners))]
+        who = f"{name} is" if name else "The one on the dashboard is"
+        note = f"[YOUR OWNER]\n{who} the person who runs you"
+        if len(doors) > 1:
+            note += (f", and the same person on {', '.join(doors[:-1])} and {doors[-1]}. "
+                     "Answer once, where they wrote")
+        return note + "."
 
     def _maybe_promote(self, entry: RosterEntry) -> Optional[PersonCard]:
         if not should_promote(entry):
@@ -249,6 +280,11 @@ class SocialMemory(Skill):
         if len(speakers) == 1:
             return speakers[0]
         return None
+
+
+def vouched_for(p, author) -> bool:
+    """Whether the account came from its own platform: a donation webhook can claim any."""
+    return str(p.surface).rsplit(":", 1)[-1] == author.platform
 
 
 def _names_in(text: str) -> List[str]:

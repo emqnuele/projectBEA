@@ -129,6 +129,7 @@ export const api = {
     savePersona: (patch) => request('/persona', { method: 'PUT', body: patch }),
 
     onboarding: () => request('/onboarding'),
+    refinePersona: (body) => request('/persona/refine', { method: 'POST', body }),
     draftPersona: (answers) => request('/onboarding/draft', { method: 'POST', body: answers }),
     skipOnboarding: () => request('/onboarding/skip', { method: 'POST' }),
 

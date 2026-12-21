@@ -11,6 +11,7 @@ from src.core.persona import persona_of
 from src.core.skills.base import Skill
 from src.core.skills.dream.dreamer import DAY_SECONDS, Dreamer
 from src.core.skills.dream.journal import Journal
+from src.core.skills.dream.tidy import Tidier
 from src.core.skills.memory.memory import MemorySkill
 from src.core.timeline import now_in_timezone
 from src.utils.logger import get_logger
@@ -18,6 +19,8 @@ from src.utils.logger import get_logger
 logger = get_logger("bea.skills.dream")
 
 REGULAR_ABSENCE_DAYS = 10
+FORGOTTEN_DAYS = 45
+MISSING_SHOWN = 2
 
 # the date of the last nightly pass, so a restart inside the dreaming hour
 # neither skips a night nor doubles one
@@ -172,10 +175,10 @@ class DreamSkill(Skill):
             elif days <= 14:
                 self.recent.add(f"your birthday is in {days} days", ttl, "morning_pass")
 
-        # 2. how long since last stream
+        # 2. how long since anybody was around
         gap = self._days_since_last_session()
         if gap is not None and gap >= 1:
-            self.recent.add(f"you haven't streamed in {gap} day(s)", ttl, "morning_pass")
+            self.recent.add(f"nobody has been around for {gap} day{'s' if gap > 1 else ''}", ttl, "morning_pass")
 
         # 3. what happened the last time round, from the dream's conversation
         # recaps: she should be able to pick a conversation up, not restart it
@@ -187,15 +190,17 @@ class DreamSkill(Skill):
         social = self._social()
         if social:
             now = time.time()
+            missing = []
             for entry in social.roster.all():
                 if not entry.promoted:
                     continue
                 away = (now - entry.last_seen) / DAY_SECONDS
-                if away >= REGULAR_ABSENCE_DAYS:
-                    self.recent.add(
-                        f"{entry.display_name} hasn't shown up in {int(away)} days",
-                        ttl, "morning_pass",
-                    )
+                if REGULAR_ABSENCE_DAYS <= away < FORGOTTEN_DAYS:
+                    missing.append((away, entry.display_name))
+            # the ones who only just stopped coming: after that it is not news
+            for away, name in sorted(missing)[:MISSING_SHOWN]:
+                self.recent.add(f"{name} hasn't shown up in {int(away)} days",
+                                ttl, "morning_pass")
 
     def _yesterday(self, limit: int = 2) -> List[str]:
         """One line per conversation that was going somewhere recently.
@@ -216,7 +221,7 @@ class DreamSkill(Skill):
         except Exception as e:
             logger.warning(f"DreamSkill: could not read the recaps: {e}")
             return []
-        return [f"last time in {r['scope_key']}: {_first_line(r['text'])}"
+        return [f"last time {_place(r['scope_key'])}: {_first_line(r['text'])}"
                 for r in rows]
 
     def _days_since_last_session(self) -> Optional[int]:
@@ -308,6 +313,7 @@ class DreamSkill(Skill):
         if self.dreamer:
             self.dreamer.note = journal.note
             summary = await self.dreamer.run()
+            summary["tidied"] = await self._tidy(journal)
             summary["pages"] = await self._write_pages(summary.get("sittings") or [], journal)
             if summary.get("ok"):
                 self._mark_dreamed()
@@ -323,6 +329,18 @@ class DreamSkill(Skill):
         self.morning_pass()
         self._note_morning(journal)
         return summary, trouble
+
+    async def _tidy(self, journal: Journal) -> int:
+        """Merges what has piled up. Never the reason a dream fails."""
+        llm = self.dreamer.llm if self.dreamer else None
+        if llm is None:
+            return 0
+        try:
+            return await Tidier(llm, self.brain.memory.db, name=persona_of(self.config).name,
+                                language=self.config.language).run(journal.note)
+        except Exception as e:
+            logger.error(f"DreamSkill: could not tidy her notes: {e}")
+            return 0
 
     def _cut_short(self, consolidated: set, journal: Journal) -> None:
         """What a dream that will not finish still owes the sittings it did consolidate."""
@@ -448,6 +466,12 @@ class DreamSkill(Skill):
         if memory is None:
             return ""
         return str(memory.db.get_setting(LAST_NIGHT_KEY))
+
+
+def _place(key: str) -> str:
+    """A conversation key as somewhere a person would say they were."""
+    platform = key.split(":", 1)[0]
+    return "out loud" if platform == "stage" else f"on {platform}"
 
 
 def _first_line(text: str, limit: int = 120) -> str:

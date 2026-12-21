@@ -177,9 +177,10 @@ function createSpeechBuffer(options = {}) {
      * Turns one answer from the detector into what the call should do about it.
      * `duck` and `interrupt` fire once each per turn; `released` says this
      * person has stopped leaning on her, which is not the same as her being
-     * free to come back up — somebody else may still be talking.
+     * free to come back up — somebody else may still be talking. `patience`
+     * stretches how long talking over her takes to stop her.
      */
-    function act(frame, beaSpeaking) {
+    function act(frame, beaSpeaking, patience) {
         const report = { duck: false, interrupt: false, released: false, ended: false };
 
         if (frame.started && !started) {
@@ -204,7 +205,7 @@ function createSpeechBuffer(options = {}) {
                 ducking = true;
                 report.duck = true;
             }
-            if (!pressed && overlapMs >= interruptMs) {
+            if (!pressed && overlapMs >= interruptMs * patience) {
                 pressed = true;
                 interrupted = true;
                 report.interrupt = true;
@@ -235,7 +236,7 @@ function createSpeechBuffer(options = {}) {
         },
 
         /** Decoded audio for this person, 48 khz stereo, straight off the wire. */
-        push(pcm, { now = 0, beaSpeaking = false } = {}) {
+        push(pcm, { now = 0, beaSpeaking = false, patience = 1 } = {}) {
             lastAt = now;
             counted = 0;
             const frame = activity.push(pcm);
@@ -266,7 +267,7 @@ function createSpeechBuffer(options = {}) {
 
             voicedMs += frame.voicedMs;
             if (frame.voicedMs > 0) lastVoiceAt = now;
-            return act(frame, beaSpeaking);
+            return act(frame, beaSpeaking, patience);
         },
 
         /**
@@ -275,7 +276,7 @@ function createSpeechBuffer(options = {}) {
          * the hangover across the gaps discord leaves between one stream and
          * the next. Between two packets it has nothing to say.
          */
-        gap(now, { beaSpeaking = false } = {}) {
+        gap(now, { beaSpeaking = false, patience = 1 } = {}) {
             if (lastAt === null) lastAt = now;
             const idle = now - lastAt;
             if (idle < GAP_MS) return NOTHING;
@@ -284,7 +285,7 @@ function createSpeechBuffer(options = {}) {
             const fresh = idle - counted;
             counted = idle;
             // a breath taken while talking over her is still talking over her
-            return act(activity.silence(fresh), beaSpeaking);
+            return act(activity.silence(fresh), beaSpeaking, patience);
         },
 
         /**

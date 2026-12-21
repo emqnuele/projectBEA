@@ -22,13 +22,13 @@ DEFAULT_MOOD = "neutral"
 
 # what each one is for, shown to her as a table and used nowhere else
 WHEN: Dict[str, str] = {
-    "neutral": "Casual chatting, judging people, talking about yourself.",
-    "happy": "Money, compliments to YOU, wins that matter to you, being pleased with yourself.",
-    "sad": "Fake crying for sympathy or donations, or when you lose.",
-    "angry": "When corrected, when losing, or when it is obviously lag.",
-    "surprised": "When someone insults you, you hear gossip, or something unexpected happens.",
-    "disgusted": "Cheap things, bad food, comments that are beneath you.",
-    "bored": "When someone writes too much, or the topic is uninteresting.",
+    "neutral": "Ordinary talk, thinking, dry humour: no strong feeling either way.",
+    "happy": "Something pleases you: affection, good news, a win, your own joke landing.",
+    "sad": "Something gets to you: a loss, being left out, a story that hurts.",
+    "angry": "Something crosses you: an insult, an injustice, being beaten.",
+    "surprised": "You did not see it coming: news, gossip, a sudden turn.",
+    "disgusted": "Something repels you: bad taste, meanness, a thing you would not touch.",
+    "bored": "It drags: small talk, the same subject again, too many words.",
 }
 
 # Where each mood sits on the two axes that matter: valence (how good it feels)

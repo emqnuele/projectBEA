@@ -7,12 +7,14 @@ from src.core.agent.tools import Tool
 from src.core.events import EventCategory
 from src.core.expression import outlets
 from src.core.floor import FloorController
+from src.core.floor.manners import Manners, manners_of, may_cut_in
 from src.core.perception.types import Author, Perception, PerceptionKind
 from src.core.skills.platform import PlatformSkill
 from src.core.skills.voice.channel import VoiceChannel
-from src.core.skills.voice.early import TurnPieces
+from src.core.skills.voice.early import UNINTELLIGIBLE, TurnPieces
 from src.core.skills.voice.echo import is_echo
 from src.core.skills.voice.latency import TRANSPORT, VoiceLatency
+from src.core.skills.voice.phantom import is_phantom
 from src.core.skills.voice.transport import DiscordTransport
 from src.utils.logger import get_logger
 
@@ -20,6 +22,12 @@ logger = get_logger("bea.skills.voice")
 
 # how much quieter someone she has not been introduced to arrives
 STRANGER_DAMPING = 0.55
+
+# how long after a line of hers a bare "thanks" can be an answer to it
+THANKED_WITHIN_S = 30.0
+
+# how many people in the call are named to her before it becomes a list
+NAMED = 12
 
 # what only makes sense while she may be in a call
 _CALL_TOOLS = {"discord_list_voice_channels", "discord_join_voice", "discord_summon"}
@@ -57,6 +65,10 @@ class VoiceSurface(PlatformSkill):
     # killed by the shutdown itself is brought straight back up mid-shutdown.
     _shutting_down: bool = False
 
+    # when she was last offered to cut into somebody, and whose turn was half told
+    _offered_at: Optional[float] = None
+    _half_told: frozenset = frozenset()
+
     def initialize(self) -> None:
         super().initialize()
         self.transport = DiscordTransport(self.config)
@@ -73,6 +85,7 @@ class VoiceSurface(PlatformSkill):
         self.channel.on_call_change = self._on_call_change
         self.channel.calls_allowed = lambda: outlets.in_calls(self.config)
         self.channel.on_first_sound = self._on_first_sound
+        self.channel.manners = lambda: self.manners
         if self.expression is not None:
             self.expression.set_call(self.channel)
             self.expression.latency = self.latency
@@ -105,8 +118,33 @@ class VoiceSurface(PlatformSkill):
             return 0.0
 
     def holds(self, items) -> bool:
-        """Whether this batch from the call has more of it on its way."""
-        return self.channel.busy() and any(p.surface == self.name for p in items)
+        """Whether this batch from the call has more of it on its way.
+
+        In a crowd somebody is always talking: only the people already in the
+        batch can have more of it coming, and they get a moment, not until
+        they stop.
+        """
+        heard = [p for p in items if p.surface == self.name and p.kind is PerceptionKind.VOICE]
+        if not heard:
+            return self.channel.busy() and any(p.surface == self.name for p in items)
+        whole = [p for p in heard if not p.is_partial]
+        if not whole:
+            # still talking is why it was sent; once they stop, the end is coming
+            users = {str(p.meta.get("user_id")) for p in heard}
+            return not (users & set(self.channel.talking)) and self.channel.transcribing(users)
+        if not self.channel.crowded:
+            return self.channel.busy()
+        users = {str(p.meta.get("user_id")) for p in whole}
+        if self.channel.transcribing(users):
+            return True
+        waited = time.time() - min(p.ts for p in whole)
+        return waited < self.manners.hold_s and self.channel.busy(users)
+
+    @property
+    def manners(self) -> Manners:
+        """How she takes her turn among people talking, read live."""
+        skills = getattr(self.config, "skills", None) or {}
+        return manners_of(skills.get("discord", {}).get("talk_over"))
 
     def _on_first_sound(self) -> None:
         """Sound actually reached the room: that, and not the send, ends the clock."""
@@ -348,6 +386,14 @@ class VoiceSurface(PlatformSkill):
             logger.info(f"Ignored her own voice coming back from {user}: '{transcript}'")
             return None
 
+        crowded = self.channel.crowded
+        if crowded and transcript == UNINTELLIGIBLE:
+            return None
+        lately = bool(self.channel.recent_texts(within=THANKED_WITHIN_S))
+        if is_phantom(transcript, answering_her=lately and not crowded):
+            logger.info(f"Ignored words nobody said, from {user}: '{transcript}'")
+            return None
+
         # `listeners` is how many humans are in the call with her. At one, every
         # word is said to her and the gate can stop rolling dice — the rule has
         # always been in attention/rules.py, nobody was ever setting the flag
@@ -355,10 +401,12 @@ class VoiceSurface(PlatformSkill):
         if listeners is not None:
             extra["listeners"] = listeners
             extra["alone_with_speaker"] = listeners <= 1
+        how = ", going on" if str(user_id) in self._half_told else ""
+        self._half_told = self._half_told - {str(user_id)}
         p = Perception(
             kind=PerceptionKind.VOICE,
             surface=self.name,
-            content=f"[{user}] (voice): {transcript}",
+            content=f"[{user}] (voice{how}): {transcript}",
             # same reasoning as the text path: a stranger in the room is heard,
             # just not loudly enough to pull her out of what she is doing
             salience=0.85 * (1.0 if whitelisted else STRANGER_DAMPING),
@@ -369,6 +417,54 @@ class VoiceSurface(PlatformSkill):
         self.floor.heard()
         self.bus.put(p)
         return p
+
+    def finished(self, user: str, user_id: Optional[str], whitelisted: bool,
+                 listeners: Optional[int]) -> bool:
+        """The turn she already heard the words of is over. False if it is not one."""
+        if str(user_id) not in self._half_told:
+            return False
+        self.perceive("(stops there: that was all of it)", user, user_id=user_id,
+                      whitelisted=whitelisted, listeners=listeners)
+        return True
+
+    async def offer_cut_in(self, piece: str, user: str, user_id: Optional[str],
+                           whitelisted: bool = True, listeners: Optional[int] = None) -> bool:
+        """Somebody is going on and on: she hears it so far, and may break in.
+
+        A turn reaches her once it is over, so a person who does not stop was a
+        person she could not interrupt. True when she was handed the words.
+        """
+        now = time.monotonic()
+        since = None if self._offered_at is None else now - self._offered_at
+        if not may_cut_in(talking_for_s=self.channel.talking_for(user_id),
+                          manners=self.manners, since_last_s=since):
+            return False
+        if not self.pieces.going_on(piece) or getattr(self.expression, "is_speaking", False):
+            return False
+        previously, self._offered_at = self._offered_at, now
+        text = await self.pieces.so_far(piece)
+        if not text:
+            self._offered_at = previously
+            return False
+        seconds = round(self.channel.talking_for(user_id))
+        said = f"[{user}] (voice): {text}…"
+        extra = {} if listeners is None else {
+            "listeners": listeners, "alone_with_speaker": listeners <= 1}
+        self._half_told = self._half_told | {str(user_id)}
+        self.channel.offer(user_id)
+        self.floor.heard()
+        self.bus.put(Perception(
+            kind=PerceptionKind.VOICE, surface=self.name,
+            content=(f"{said}\n[{user} has been talking for {seconds}s and has NOT finished. "
+                     "`speak` now talks over them. Do it if you have something that cannot "
+                     "wait: you disagree, it is about you, you have the joke or the answer. "
+                     "One short line. Otherwise `stay_silent`: the rest is coming.]"),
+            salience=0.85 * (1.0 if whitelisted else STRANGER_DAMPING),
+            meta={"user": user, "user_id": user_id, "whitelisted": whitelisted,
+                  "window": 0.0, "partial": True, "keep_as": said, **extra},
+            author=self._author(user, user_id),
+        ))
+        return True
 
     def perceive_text(self, text: str, *, author: Author, channel_id: Any,
                       message_id: Optional[str] = None, is_dm: bool = False,
@@ -418,6 +514,34 @@ class VoiceSurface(PlatformSkill):
         return p
 
     # --- prompt context -----------------------------------------------------
+
+    def live_state(self) -> Optional[str]:
+        """Who is in the call and how it is going, as it stands right now."""
+        if not self.active or not self.in_call or self.channel.listeners < 1:
+            return None
+        names = [n for n in self.channel.people.values() if n]
+        count = self.channel.listeners
+        listed = ", ".join(names[:NAMED]) + (" and others" if len(names) > NAMED else "")
+        who = f": {listed}" if listed else ""
+        lines = [f"[THE CALL] You are in a voice call with {count} "
+                 f"{'person' if count == 1 else 'people'}{who}."]
+        talking = [self.channel.people.get(u, "") for u in self.channel.talking]
+        if any(talking):
+            lines.append(f"Talking right now: {', '.join(n for n in talking if n)}.")
+        quiet = self.channel.quiet_for()
+        if quiet is None:
+            lines.append("You have not said anything in here yet.")
+        elif quiet >= 30:
+            ago = f"{round(quiet)}s" if quiet < 90 else f"{round(quiet / 60)} min"
+            lines.append(f"You last spoke {ago} ago.")
+        if self.channel.crowded:
+            lines.append(
+                "Nobody in a group waits for your turn, and nobody has to: come in when you "
+                "have something. Follow ONE thread, talk to one person about what they "
+                "actually said, in a line or two. Do not answer everybody, do not sum up "
+                "the conversation, and do not keep remarking that they are all talking at "
+                "once. What is not for you and does not move you, let go by.")
+        return " ".join(lines)
 
     @property
     def context_section(self) -> Optional[str]:

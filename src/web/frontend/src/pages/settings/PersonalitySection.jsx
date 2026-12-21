@@ -7,6 +7,7 @@ import { Glass, MotionGlass } from '../../components/glass/Glass';
 import { Button } from '../../components/ui/controls';
 import { Field, TextArea, TextInput } from '../../components/ui/fields';
 import { Skeleton } from '../../components/ui/feedback';
+import { RefineBox } from '../../components/RefineBox';
 import { useBrain } from '../../state/BrainProvider';
 import { useToast } from '../../state/ToastProvider';
 import { Group } from './parts';
@@ -39,6 +40,7 @@ export function PersonalitySection() {
             setDraft({
                 name: data.name,
                 pronouns: data.pronouns,
+                owner: data.owner,
                 soul: data.soul,
                 trigger_words: (data.derived_triggers ? [] : data.trigger_words).join(', '),
             });
@@ -57,6 +59,7 @@ export function PersonalitySection() {
         if (!loaded || !draft) return false;
         return draft.name !== loaded.name
             || draft.pronouns !== loaded.pronouns
+            || draft.owner !== loaded.owner
             || draft.soul !== loaded.soul
             || draft.trigger_words !== (loaded.derived_triggers ? '' : loaded.trigger_words.join(', '));
     }, [loaded, draft]);
@@ -69,6 +72,7 @@ export function PersonalitySection() {
             await api.savePersona({
                 name: draft.name,
                 pronouns: draft.pronouns,
+                owner: draft.owner,
                 soul: draft.soul,
                 trigger_words: draft.trigger_words
                     .split(',').map((w) => w.trim()).filter(Boolean),
@@ -107,7 +111,7 @@ export function PersonalitySection() {
                             She is still the character we ship
                         </h2>
                         <p className="mt-1 text-[11px] leading-snug text-faint">
-                            Answer six questions and she becomes someone of yours instead.
+                            Answer a few open questions and she becomes someone of yours instead.
                         </p>
                     </div>
                     <Button variant="outline" size="sm" onClick={() => navigate('/dashboard/onboarding')}>
@@ -148,6 +152,20 @@ export function PersonalitySection() {
                 </div>
 
                 <Field
+                    label="What she calls you"
+                    htmlFor="persona-owner"
+                    help="So she knows who is writing from this dashboard, and that it is the same person as your Discord and Telegram accounts."
+                >
+                    <TextInput
+                        id="persona-owner"
+                        value={draft.owner}
+                        maxLength={60}
+                        onChange={(e) => set('owner', e.target.value)}
+                        placeholder="Your name or a nickname"
+                    />
+                </Field>
+
+                <Field
                     label="Also answers to"
                     htmlFor="persona-triggers"
                     help="Extra words that reach her, cooldown or not. Her own name is always one of them, whatever you put here."
@@ -184,6 +202,12 @@ export function PersonalitySection() {
                     className="font-mono text-[12.5px] leading-relaxed"
                     placeholder="# SOUL — Who {name} Is"
                 />
+                <RefineBox soul={draft.soul} name={draft.name} onChange={(soul) => set('soul', soul)} />
+                {loaded?.customised && (
+                    <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard/onboarding')}>
+                        <Sparkles size={13} /> Start a new character
+                    </Button>
+                )}
                 <p className="tnum text-[11px] text-faint">
                     {draft.soul.length} characters · the previous version is kept next to it as
                     {' '}<span className="font-mono">soul.md.bak</span>

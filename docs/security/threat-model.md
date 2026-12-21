@@ -199,7 +199,8 @@ uvicorn on loopback answered `GET /config` and `POST /plan/reset` with
 | GET `/persona` | soul file at `soul_path` | **S**: any UTF-8 file under `data/` once `soul_path` points at it, backup `.env` included (run) | | file read | read | O |
 | PUT `/persona` | writes soul file and `.bak` | - | yes | overwrites the file at `soul_path`, anything under `data/` (read) | pre | O |
 | GET `/onboarding` | questions | - | | | read | O |
-| POST `/onboarding/draft` | asks the background model | provider error text | | model call | json | O |
+| POST `/onboarding/draft` | asks the mind's model | provider error text | | model call | json | O |
+| POST `/persona/refine` | asks the mind's model, writes nothing | - | | model call | json | O |
 | POST `/onboarding/skip` | sets a flag | - | yes | | **yes** | O |
 
 ### chat and sessions (`routers/chat.py`)

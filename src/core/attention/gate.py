@@ -101,6 +101,11 @@ class Attention:
 
     # --- the priority -------------------------------------------------------
 
+    def addressed(self, p: Perception) -> bool:
+        """Whether this one is said to her outright, not merely near her."""
+        return bool(is_addressed(
+            p, trigger_words=self.trigger_words, self_ids=self._cfg.get("self_ids", [])))
+
     def annotate(self, batch: List[Perception]) -> List[Tuple[Perception, float]]:
         """Priority per perception, deterministic: no threshold, no dice.
 

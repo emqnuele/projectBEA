@@ -239,6 +239,11 @@ def test_her_self_lore_is_edited_by_id(memory):
     assert memory.selflore.facts() == ["odia la domenica"]
 
 
+def test_a_fact_the_owner_adds_is_the_owners(memory):
+    curation.add_self_fact(memory, "ama la pizza")
+    assert memory.db.scalar("SELECT source FROM self_facts") == curation.OWNER
+
+
 def test_profile_and_live_facts(memory):
     curation.set_profile(memory, "birthday", "03-14")
     curation.add_hot_fact(memory, "sta giocando a minecraft", hours=2)
