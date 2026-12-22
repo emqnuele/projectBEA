@@ -435,10 +435,10 @@ uv run bea --web    # or: make web  (installs and builds the javascript first)
 
 Serves the API and the dashboard at `http://127.0.0.1:8000`.
 
-> The server binds to `127.0.0.1` and asks for no password there. Binding
-> anything else, or setting a public URL, turns sign-in on: you create an account
-> (password of at least 12 characters) with the setup code printed in the console,
-> and she refuses to take a password over plain http unless you allow it.
+> The dashboard asks you to sign in, on `127.0.0.1` too. The first visit creates
+> the owner account (password of at least 12 characters). Binding anything else,
+> or setting a public URL, also asks for the setup code printed in the console to
+> create it, and she refuses to take a password over plain http unless you allow it.
 > `uv run bea --reset-password` forgets the account. See
 > [putting her online](security/online.md).
 

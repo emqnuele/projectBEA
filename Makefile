@@ -50,7 +50,7 @@ run: ## start the engine in CLI mode
 web: node ## build the javascript and start the web dashboard
 	uv run bea --web
 
-node: ## install the dashboard and the discord bot (needs node 20+)
+node: ## install the dashboard and the discord bot (needs node 22.12+)
 	uv run bea --install-node
 
 test: ## run the test suite

@@ -34,7 +34,7 @@ Open a pull request directly for anything local: a bug fix, a provider, a skill,
 a docs correction, a test.
 
 Open an issue first if the change touches how the system is put together:
-anything that breaks one of the three invariants below, changes the on-disk
+anything that breaks one of the four invariants below, changes the on-disk
 schema, changes `config.json`, or adds a dependency. Those are worth agreeing on
 before you spend an evening on them.
 
@@ -50,8 +50,8 @@ uv sync          # or: make install
 
 `uv` installs Python for you, so there is no pyenv step and no virtualenv to
 activate by hand. Node is only needed if you are touching the dashboard or the
-Discord bot: CI uses Node 20 for the dashboard, and the bot's dependencies need
-22.12 or newer.
+Discord bot: the dashboard build needs 20.19+ or 22.12+, and the bot's
+dependencies need 22.12 or newer.
 
 You do **not** need API keys to develop. The whole test suite runs without
 network access, because every model client, surface and transport is faked.
@@ -76,7 +76,7 @@ Discord bot's tests and a call end to end through the real bot.
 
 ---
 
-## The three invariants
+## The four invariants
 
 These hold the system together. Breaking one is the kind of change that needs an
 issue first, not a surprise in a diff.
