@@ -107,7 +107,7 @@ if command -v npm >/dev/null 2>&1; then
   ok "dashboard and discord bot ready"
 else
   warn "Node.js not found — skipping the dashboard and the discord bot."
-  warn "Install Node 20+ from https://nodejs.org, then run: uv run bea --install-node"
+  warn "Install Node 22.12+ from https://nodejs.org, then run: uv run bea --install-node"
 fi
 
 # --- 5. configuration -------------------------------------------------------

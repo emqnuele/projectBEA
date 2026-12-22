@@ -19,8 +19,8 @@ Every request passes one layer (`src/web/security/`) that refuses by default.
 ## Who may call
 
 Sign-in is decided once, at start, from the bind address and the configuration,
-never from where a request comes from. `auto` (the default) asks for it when the
-server binds anything but loopback, or a public URL is set. The settings live in
+never from where a request comes from. `auto` (the default) asks for it on every
+bind, loopback included. The settings live in
 the `server` block of `config.json` or the environment, which wins, and no route
 can write them.
 
@@ -1138,7 +1138,7 @@ Starts the run on a worker thread and returns the initial step list. `409` while
 one is in flight, `403` when `updates.allow_web_apply` is false.
 
 > This endpoint runs `git`, `uv sync` and `npm ci`, which is to say it
-> executes code. With sign-in on it answers `403` unless the machine's
+> executes code. On an exposed server it answers `403` unless the machine's
 > environment has `BEA_ALLOW_REMOTE_UPDATE=1`, and then wants
 > `{"password": "..."}` in the body; `GET /update` reports `needs_password`.
 > `POST /update/reviews/{name}` follows the same password rule. Both are owner

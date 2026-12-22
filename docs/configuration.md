@@ -783,6 +783,6 @@ Who may reach the web server. Read once at start and never writable over HTTP.
 ```
 
 The server binds `127.0.0.1` unless `--host` says otherwise. With `auth: "auto"`
-it asks for no password there, and requires sign-in when it binds anything else
-or `public_url` is set. See [Web API](web/api.md#who-may-call) and
+it requires sign-in there too; binding anything else, or setting `public_url`,
+also makes it exposed, which asks for a setup code to create the account. See [Web API](web/api.md#who-may-call) and
 [putting her online](security/online.md).

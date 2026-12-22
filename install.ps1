@@ -102,7 +102,7 @@ if (Get-Command npm -ErrorAction SilentlyContinue) {
     Ok "dashboard and discord bot ready"
 } else {
     Warn "Node.js not found - skipping the dashboard and the discord bot."
-    Warn "Install Node 20+ from https://nodejs.org, then run: uv run bea --install-node"
+    Warn "Install Node 22.12+ from https://nodejs.org, then run: uv run bea --install-node"
 }
 
 # --- 5. configuration -------------------------------------------------------

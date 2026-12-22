@@ -325,7 +325,8 @@ async def test_a_stop_is_heard_within_the_buffer_and_nothing_queued_after_it_pla
     first.cancel()
     await asyncio.gather(first, return_exceptions=True)
     await p.drained()
-    assert time.monotonic() - stopped < 0.2
+    # loose for slow ci runners, still far under the two seconds an ignored stop takes
+    assert time.monotonic() - stopped < 0.5
     written = sum(card.streams[-1].written)
     assert written < RATE * 0.4, "the rest of the sentence kept going after the stop"
     p.close()

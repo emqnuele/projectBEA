@@ -355,8 +355,9 @@ one loop reasons over each batch and acts through tools.
         Expression → TTS + OBS      ·      bea.db (memory)
 ```
 
-Three invariants hold it together: one bus, one mind, one sink. They are
-written down in **[Contributing](docs/contributing.md#the-three-invariants)**,
+Four invariants hold it together: one bus, one mind, one set of facts about
+what she can do, one sink. They are
+written down in **[Contributing](docs/contributing.md#the-four-invariants)**,
 and a change that breaks one is agreed on in an issue first.
 
 **[Full architecture →](docs/architecture.md)** · **[Repository layout →](docs/architecture.md#repository-layout)**
@@ -459,7 +460,7 @@ and publishes nothing else. **[Putting her online →](docs/security/online.md)*
 `uv run bea --setup` covers all of this. Here it is by hand.
 
 **Prerequisites:** [uv](https://docs.astral.sh/uv/) (it installs Python for
-you), Node.js (20+ for the dashboard, 22.12+ for the Discord bot), OBS Studio with the
+you), Node.js (20.19+ or 22.12+ for the dashboard, 22.12+ for the Discord bot), OBS Studio with the
 WebSocket server enabled if you are streaming (*Tools -> WebSocket Server
 Settings*), and a virtual audio cable such as
 [VB-Audio Cable](https://vb-audio.com/Cable/) if you want her voice on a
