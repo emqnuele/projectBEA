@@ -8,6 +8,8 @@
  */
 
 const FAILURE = /(?:ProviderError|ProviderStalled|ClientConnector\w*Error|ClientConnectionError):\s*(.*)$/s;
+// every model of a role failed: the last one's answer is the reason
+const POOL = /ModelPoolError:.*?Last error:\s*(.*)$/s;
 const STATUS = /^(.*?):\s*HTTP (\d{3}):\s*(.*)$/s;
 const SPENT = /quota|allocation|exhausted|insufficient|credit|billing|balance/i;
 
@@ -40,7 +42,7 @@ function byStatus(status, model, body) {
 }
 
 export function modelError(message = '') {
-    const failure = FAILURE.exec(message);
+    const failure = POOL.exec(message) || FAILURE.exec(message);
     if (!failure) return null;
     const reason = failure[1];
     const answered = STATUS.exec(reason);

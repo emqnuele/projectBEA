@@ -12,12 +12,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
+import { FILTERS } from '../src/lib/activity.js';
 import { FLUX, fluxOf } from '../src/lib/cn.js';
 
 // the source of truth: src/core/events.py
 const CATEGORIES = ['system', 'input', 'output', 'thought', 'skill', 'tool', 'error'];
 
-const activity = readFileSync(new URL('../src/pages/ActivityPage.jsx', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
 
 describe('the event flux', () => {
@@ -39,7 +39,7 @@ describe('the event flux', () => {
         for (const category of CATEGORIES) {
             if (category === 'system') continue; // cost and attention split it up
             assert.ok(
-                activity.includes(`e.category === '${category}'`),
+                FILTERS.some((filter) => filter.match({ category, source: 'mind' })),
                 `the activity page has no filter matching '${category}'`,
             );
         }

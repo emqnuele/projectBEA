@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowDown, Check, ChevronDown, Copy } from 'lucide-react';
 import { cn } from '../lib/cn';
 import { clockTime } from '../lib/format';
+import { dayLabel } from '../lib/days';
 import { EmptyState, Spinner } from '../components/ui/feedback';
 import { modelError } from '../lib/modelError';
 import { cutParts } from './talk';
@@ -15,7 +16,7 @@ const OPENERS = [
 
 const NEAR_BOTTOM = 120;
 
-export default function Transcript({ items, loaded, name, thinking, onOpener, onRetry, empty, below, work }) {
+export default function Transcript({ items, loaded, name, thinking, onOpener, onRetry, empty, below, work, dated = false }) {
     const scroller = useRef(null);
     const [pinned, setPinned] = useState(true);
 
@@ -65,8 +66,17 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, on
                     {items.map((item, index) => {
                         const before = items[index - 1];
                         const newSitting = item.sessionId && before?.sessionId && item.sessionId !== before.sessionId;
+                        const day = dated && item.ts ? dayLabel(item.ts) : '';
+                        const newDay = day && day !== (before?.ts ? dayLabel(before.ts) : '');
                         return (
                             <React.Fragment key={item.key}>
+                                {newDay && (
+                                    <li className="flex items-center gap-3 py-1 text-[11px] text-faint">
+                                        <span className="h-px flex-1 bg-line" />
+                                        {day}
+                                        <span className="h-px flex-1 bg-line" />
+                                    </li>
+                                )}
                                 {newSitting && (
                                     <li className="flex items-center gap-3 py-1 text-[11px] text-faint">
                                         <span className="h-px flex-1 bg-line" />
@@ -77,7 +87,7 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, on
                                 <li className={cn('flex flex-col', item.who === 'you' ? 'items-end' : item.who === 'her' ? 'items-start' : 'items-center')}>
                                     {item.who === 'note'
                                         ? <Note item={item} name={name} />
-                                        : <Bubble item={item} name={name} onRetry={onRetry} />}
+                                        : <Bubble item={item} name={name} onRetry={onRetry} stamped={dated} />}
                                 </li>
                                 {work?.get(item.key) && <li><Work entries={work.get(item.key)} /></li>}
                             </React.Fragment>
@@ -166,7 +176,7 @@ function Trouble({ text }) {
     );
 }
 
-function Bubble({ item, name, onRetry }) {
+function Bubble({ item, name, onRetry, stamped }) {
     const [copied, setCopied] = useState(false);
     const mine = item.who === 'you';
     const failed = item.phase === 'failed';
@@ -211,7 +221,7 @@ function Bubble({ item, name, onRetry }) {
                         No sound came out. <Link to="/dashboard/settings/voice" className="underline underline-offset-2">Check {name}&apos;s voice</Link>
                     </span>
                 )}
-                <span className="tnum opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
+                <span className={cn('tnum', !stamped && 'opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100')}>
                     {clockTime(item.ts)}
                     {item.mood ? `, ${item.mood}` : ''}
                 </span>

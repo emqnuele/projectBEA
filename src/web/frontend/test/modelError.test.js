@@ -27,6 +27,12 @@ describe('model errors', () => {
         assert.equal(found.hint, 'bad "tools" field');
     });
 
+    it('reads the last answer when every model of a role failed', () => {
+        const found = modelError('A turn failed: ModelPoolError: every model in mind[ResponsesClient(a), ResponsesClient(b)] failed. '
+            + 'Last error: b: HTTP 401: {"error":{"message":"Invalid API Key"}}');
+        assert.equal(found.title, 'b refused the API key');
+    });
+
     it('names a stalled provider', () => {
         const found = modelError('A turn failed: ProviderStalled: m: no answer within 20s');
         assert.equal(found.title, 'The model did not answer in time');

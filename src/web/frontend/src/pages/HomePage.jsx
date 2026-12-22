@@ -21,6 +21,8 @@ import { Button } from '../components/ui/controls';
 import { Badge, EmptyState, Skeleton } from '../components/ui/feedback';
 import { useDream, useLatestDream } from '../hooks/useDreams';
 import { useStageConfig } from '../companion/useStageConfig';
+import { pollWhileVisible } from '../lib/poll';
+import { money, rangeOf, totalOf, within } from '../lib/usage';
 import { AnimatedIcon, CountUp, ProgressRing } from '../components/motion/effects';
 import { STAGE_FRAME } from '../lib/stageFrame';
 
@@ -196,16 +198,8 @@ export default function HomePage() {
                 </Tile>
 
                 {/* --- what the turns cost --- */}
-                <Tile className="md:col-span-3 xl:col-span-3" title="Spend" hint="Since she started" to="/dashboard/usage" icon={Coins}>
-                    <p className="font-display text-3xl font-bold leading-none text-text">
-                        <CountUp value={lastCost?.metadata?.session_tokens ?? 0} format={compact} />
-                        <span className="ml-1.5 font-sans text-xs font-medium text-faint">tokens</span>
-                    </p>
-                    <p className="mt-2 text-[11px] leading-snug text-dim">
-                        {lastCost
-                            ? `Last turn took ${lastCost.metadata.steps} call(s) and ${lastCost.metadata.tokens} tokens.`
-                            : 'No turn has been billed yet this run.'}
-                    </p>
+                <Tile className="md:col-span-3 xl:col-span-3" title="Spend" hint="Last 24 hours" to="/dashboard/usage" icon={Coins}>
+                    <Spend lastCost={lastCost} />
                 </Tile>
 
                 {/* --- the live feed --- */}
@@ -339,6 +333,41 @@ export default function HomePage() {
             </motion.div>
             <StarNudge />
         </div>
+    );
+}
+
+/** The last day, restarts included: the run's own counter starts again from zero. */
+function Spend({ lastCost }) {
+    const [total, setTotal] = useState(null);
+
+    useEffect(() => {
+        const gone = new AbortController();
+        const range = rangeOf('day');
+        const read = () => api.usage(range.hours, gone.signal)
+            .then((data) => setTotal(totalOf(within(data.rows, range, data.now))))
+            .catch(() => { /* the usage page says why */ });
+        read();
+        const stop = pollWhileVisible(read, 60_000);
+        return () => { gone.abort(); stop(); };
+    }, []);
+
+    if (!total) return <Skeleton className="h-12" />;
+    return (
+        <>
+            <p className="font-display text-3xl font-bold leading-none text-text">
+                <CountUp value={total.total} format={compact} />
+                <span className="ml-1.5 font-sans text-xs font-medium text-faint">tokens</span>
+            </p>
+            {total.priced > 0 && (
+                <p className="tnum mt-1.5 font-mono text-[11px] text-dim">{money(total.cost)} on OpenRouter</p>
+            )}
+            <p className="mt-2 text-[11px] leading-snug text-dim">
+                {total.calls
+                    ? `${total.calls.toLocaleString()} ${total.calls === 1 ? 'call' : 'calls'} to the model.`
+                    : 'No call to a model yet.'}
+                {lastCost && ` Last turn took ${compact(lastCost.metadata.tokens)} tokens.`}
+            </p>
+        </>
     );
 }
 

@@ -5,6 +5,7 @@ import {
     ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, CornerDownLeft, RotateCcw, Save, Search, X,
 } from 'lucide-react';
 import { api } from '../api';
+import { applyChanges, changes, draft } from '../lib/draft';
 import { cn } from '../lib/cn';
 import { SETTINGS_GROUPS, SETTINGS_SECTIONS } from '../lib/nav';
 import { docsPage, LINKS } from '../lib/links';
@@ -41,6 +42,7 @@ export default function SettingsPage() {
     const toast = useToast();
     const { refreshOverview } = useBrain();
     const loadedOnce = useRef(false);
+    const loaded = useRef(false);
 
     const loadSecrets = useCallback(() => {
         api.secrets().then(setSecrets).catch(() => { });
@@ -49,8 +51,10 @@ export default function SettingsPage() {
     const load = useCallback(async () => {
         try {
             const data = await api.config();
-            setConfig(data);
+            // what was edited before leaving the page goes back over what is there now
+            setConfig(applyChanges(data, draft.read()));
             setSaved(JSON.stringify(data));
+            loaded.current = true;
         } catch (e) {
             toast.error('Could not read the settings', e.message);
             setConfig({});
@@ -71,13 +75,10 @@ export default function SettingsPage() {
         [config, saved],
     );
 
-    // leaving the tab with unsaved edits should cost a confirmation, not the edits
+    // only once something was read: an empty page must not forget the held edits
     useEffect(() => {
-        if (!dirty) return undefined;
-        const warn = (event) => { event.preventDefault(); event.returnValue = ''; };
-        window.addEventListener('beforeunload', warn);
-        return () => window.removeEventListener('beforeunload', warn);
-    }, [dirty]);
+        if (loaded.current && config && saved) draft.keep(changes(JSON.parse(saved), config));
+    }, [config, saved]);
 
     const update = useCallback((key, value) => {
         setConfig((prev) => ({ ...prev, [key]: value }));
@@ -128,6 +129,19 @@ export default function SettingsPage() {
         setConfig(JSON.parse(saved));
         toast.info('Changes discarded');
     };
+
+    // ctrl/cmd+s saves, as anywhere else something is being edited
+    const saveRef = useRef(null);
+    saveRef.current = dirty && !saving ? save : null;
+    useEffect(() => {
+        const onKeyDown = (event) => {
+            if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 's') return;
+            event.preventDefault();
+            saveRef.current?.();
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, []);
 
     const current = section ? SETTINGS_SECTIONS.find((s) => s.id === section) || null : null;
     const matches = useMemo(() => new Set(searchSettings(filter).map((s) => s.id)), [filter]);

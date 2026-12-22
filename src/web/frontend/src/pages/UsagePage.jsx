@@ -7,6 +7,7 @@ import {
     RANGES, ceiling, contentsOf, didLabel, groupBy, money, purposeLabel, rangeOf, slotLabel, slotStarts,
     slotsOf, totalOf, within,
 } from '../lib/usage';
+import { SM, useMediaQuery } from '../hooks/useMediaQuery';
 import { Glass } from '../components/glass/Glass';
 import { Button, Segmented } from '../components/ui/controls';
 import { EmptyState, Skeleton } from '../components/ui/feedback';
@@ -181,8 +182,9 @@ function Headline({ total, purpose }) {
 function TokenChart({ slots, range }) {
     const [over, setOver] = useState(null);
     const top = ceiling(Math.max(...slots.map((slot) => slot.total)));
-    // about six names whatever the number of bars, always including the last
-    const every = Math.ceil(slots.length / 6);
+    // a handful of names whatever the number of bars, fewer on a phone, always the last
+    const wide = useMediaQuery(SM);
+    const every = Math.ceil(slots.length / (wide ? 6 : 3));
     const named = (i) => (slots.length - 1 - i) % every === 0;
     const focus = over === null ? null : slots[over];
 

@@ -24,8 +24,8 @@ Design decisions worth knowing before changing anything:
   mixing toward the neutral text colour, so importance reads as saturation and
   the badge beside them carries the kind. Red is the one exception, because
   failure has to be unmistakable. `FLUX` in `cn.js` carries one badge per
-  category the engine publishes and the Activity page one filter each; a
-  category missing from either is invisible rather than obvious, so
+  category the engine publishes and `FILTERS` in `activity.js` one filter each;
+  a category missing from either is invisible rather than obvious, so
   `test/flux.test.js` checks both against the list in `src/core/events.py`.
 - **Pages load on demand, motion stays off the main thread.** `App.jsx` splits
   every page into its own chunk (the shell shows a skeleton while one arrives),
@@ -38,7 +38,14 @@ Design decisions worth knowing before changing anything:
   two snapshot endpoints (`/status` and `/overview`) in one place. Pages never
   fetch status themselves. Live
   `talk` messages from the same stream reach the companion through
-  `subscribeTalk`.
+  `subscribeTalk`. Lines that arrive together are drawn together
+  (`lib/feed.js`), and a hidden tab polls less (`lib/poll.js`): `/status` every
+  ten seconds, the rest not until the tab is looked at again.
+- **Unsaved settings survive the page.** Only what changed is held
+  (`lib/draft.js`) and put back over a freshly read config, with a mark beside
+  Settings in the sidebar. `Ctrl S` / `⌘S` saves.
+- **The tab says what she is doing.** Its title carries the page, and a mark
+  while she thinks, speaks, sleeps or cannot be reached.
 - **Nothing fails quietly.** Every request goes through `src/api.js`, which turns a
   failure into an `ApiError` that reaches a toast or an inline error.
 - **A model failure is said in plain words.** `lib/modelError.js` turns the
@@ -112,6 +119,10 @@ src/web/frontend/
     │   ├── lens.js             the displacement map behind each glass pane
     │   ├── springs.js          the three springs every motion uses
     │   ├── usage.js            token rows folded into bars, totals and rankings
+    │   ├── activity.js         the event filters and their counts
+    │   ├── feed.js · poll.js   batching the live feed, timers that rest when hidden
+    │   ├── draft.js            settings edited and not saved yet
+    │   ├── days.js · title.js  day headings, the tab's title
     │   ├── memory.js           finding people by any name, sorting the roster, warmth, dates
     │   ├── dreams.js           reading a dream's record
     │   ├── diff.js             the prompt review's diff
@@ -151,9 +162,9 @@ src/web/frontend/
 | `/` | Boot screen — probes the brain, then enters on its own |
 | `/dashboard` | Overview (bento) |
 | `/dashboard/companion` | Her and your private line to her; `/dashboard/chat` redirects here |
-| `/dashboard/conversations/:sessionId` | A saved conversation, read-only, with a button to continue it |
+| `/dashboard/conversations/:sessionId` | A saved conversation, read-only, dated and timed, to copy whole or continue. The sidebar lists them under their day, with a search once there are many |
 | `/dashboard/plan` | Today's orders and objectives |
-| `/dashboard/activity` | Attention gate and the event stream |
+| `/dashboard/activity` | Attention gate and the event stream: filters with counts, a freeze that still filters, copy and save to a file |
 | `/dashboard/usage` | Tokens over 24 hours, 7 or 30 days, what they cost on OpenRouter, what they went on, what filled the prompts, and the dearest turns one by one |
 | `/dashboard/memory` | Everything she remembers, editable. Seven sections, each its own address (`/dashboard/memory/:section`): `people` (her cards), `roster` (everyone met, sortable and filterable, noticed or forgotten in one click), `notebook` (every diary page, recap and note, searchable, rewritten or deleted line by line), `recall` (semantic search, with the same corrections), `herself` (self-lore, profile, live facts), `agenda` (her intentions: add, move, close) and `mind` (the live context window) |
 | `/dashboard/memory/people/:personId` | One person, all of it: the card's facts, how she feels about them, every name and account, every note and diary line that names them, what they said to her, what she means to do with them. Merge another card in, add or remove a name, take a wrong account off |

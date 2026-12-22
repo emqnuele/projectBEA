@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, Reorder, useDragControls } from 'framer-motion';
 import { Ban, Check, GripVertical, Megaphone, Play, Plus, RotateCcw, Trash2, Undo2 } from 'lucide-react';
 import { api } from '../api';
+import { relativeTime } from '../lib/format';
+import { pollWhileVisible } from '../lib/poll';
 import { cn } from '../lib/cn';
 import { useToast } from '../state/ToastProvider';
 import { useDialog } from '../state/DialogProvider';
@@ -54,8 +56,7 @@ export default function PlanPage() {
     // she closes objectives herself while the stream runs, so this stays a poll
     useEffect(() => {
         load();
-        const timer = setInterval(load, 5000);
-        return () => clearInterval(timer);
+        return pollWhileVisible(load, 5000);
     }, [load]);
 
     const call = async (promise, failure) => {
@@ -304,6 +305,11 @@ function ObjectiveRow({ objective, onStatus, onEdit, onRemove }) {
                     </button>
                 )}
                 {objective.detail && <p className="mt-0.5 text-[11px] text-faint">{objective.detail}</p>}
+                {closed && objective.updated_at && (
+                    <p className="mt-0.5 font-mono text-[10px] text-faint">
+                        {status.label.toLowerCase()} {relativeTime(objective.updated_at)}
+                    </p>
+                )}
                 {objective.outcome && (
                     <p className="mt-1 text-[11px] italic text-dim">“{objective.outcome}”</p>
                 )}
