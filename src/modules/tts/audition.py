@@ -59,8 +59,9 @@ def tried(config: Any, settings: Dict[str, Any]) -> Any:
     plan = plan_config(config, {key: value for key, value in settings.items() if key in known})
     after = copy.copy(config)
     plan.apply(after)
-    # a failure is what somebody is here to find out about
-    after.voice = {**(after.voice or {}), "backup": "off"}
+    # a failure is what somebody is here to find out about, and the voice on the
+    # page is the one to be heard, whatever language the line is in
+    after.voice = {**(after.voice or {}), "backup": "off", "languages": []}
     return after
 
 

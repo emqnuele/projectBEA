@@ -125,7 +125,7 @@ function Remote({ studio, text, latest, shown }) {
                 {shown && (
                     <motion.div
                         initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={SETTLE}
-                        className="glass-thick mx-auto flex w-full max-w-md items-center gap-3 rounded-full border border-line-strong py-1.5 pl-1.5 pr-5"
+                        className="mx-auto flex w-full max-w-md items-center gap-3 rounded-full border border-line-strong bg-[color:var(--glass-solid)] py-1.5 pl-1.5 pr-5 shadow-lg"
                     >
                         <button
                             type="button" aria-label="Hear it with these settings" disabled={!text.trim() || Boolean(making)} onClick={() => studio.hear(text)}
@@ -136,9 +136,9 @@ function Remote({ studio, text, latest, shown }) {
                         {latest && !studio.error
                             ? <Wave take={latest} playing={playing?.id === latest.id ? playing.audio : null} className="h-7 min-w-0 flex-1" onSeek={() => studio.play(latest)} />
                             : (
-                                <p className="min-w-0 flex-1 truncate text-[11px] text-faint" style={studio.error ? { color: 'var(--flux-err)' } : undefined}>
+                                <span className="block min-w-0 flex-1 truncate text-[11px] text-faint" style={studio.error ? { color: 'var(--flux-err)' } : undefined}>
                                     {studio.error || text}
-                                </p>
+                                </span>
                             )}
                     </motion.div>
                 )}
@@ -240,11 +240,11 @@ function Bars({ peaks, color }) {
     );
 }
 
-/** The little play button next to a voice: hear it, without choosing it. */
-export function HearButton({ studio, line, changes, id, label }) {
+/** The little play button next to a voice: hear it, without choosing it. `own` says `line` and not what is written in the studio. */
+export function HearButton({ studio, line, changes, id, label, own = false }) {
     const busy = studio.making === id;
     return (
-        <IconButton size="sm" label={label} onClick={() => studio.hear(studio.text ?? line, changes, id)}>
+        <IconButton size="sm" label={label} onClick={() => studio.hear(own ? line : studio.text ?? line, changes, id)}>
             {busy ? <Loader2 size={13} className="animate-spin" /> : <Play size={12} className="ml-px fill-current" />}
         </IconButton>
     );

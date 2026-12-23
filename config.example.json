@@ -42,7 +42,7 @@
     "cartesia_voice": "",
     "deepgram_voice": "",
     "gemini_tts_voice": "Kore",
-    "voice": {"pronunciations": [], "backup": "off"},
+    "voice": {"pronunciations": [], "languages": [], "backup": "off"},
     "tts_compat_base_url": "",
     "tts_compat_model": "tts-1",
     "tts_compat_voice": "alloy",

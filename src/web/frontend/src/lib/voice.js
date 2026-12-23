@@ -99,3 +99,17 @@ export function earsState({ status }, chosen) {
     if (status.last_error) return say(true, 'bad', () => status.last_error);
     return say(true, 'good', (labelOf) => `${labelOf(status.provider)} is listening.`);
 }
+
+/** `["en=kokoro/af_heart"]`, as who speaks each language. */
+export const readCast = (entries) => readPairs(entries).map(({ from, to }) => {
+    const at = to.indexOf('/');
+    return at < 0 ? { language: from, engine: to, voice: '' } : { language: from, engine: to.slice(0, at), voice: to.slice(at + 1) };
+});
+
+export const writeCast = (rows) => rows.map(({ language, engine, voice }) => `${language}=${engine}/${voice}`);
+
+/** The voices an engine has for a language, best first: its own, then the ones that speak them all. */
+export const voicesFor = (engine, language) => (engine ? [
+    ...engine.voices.filter((v) => v.language === language),
+    ...engine.voices.filter((v) => v.language === 'auto' || (engine.multilingual && v.language !== language)),
+] : []);

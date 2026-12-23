@@ -599,6 +599,10 @@ VOICE = Section(
         Setting("pronunciations", "How to say it", "list",
                 "Words an engine gets wrong, as written=said: GG=gi gi. She still writes them "
                 "the normal way.", []),
+        Setting("languages", "Another voice for a language", "list",
+                "Who speaks when she answers in that language, as language=engine/voice: "
+                "en=kokoro/af_heart. Each one is loaded ahead, so a local one costs its memory "
+                "all the time.", []),
         Setting("backup", "If her voice fails", "select",
                 "The engine that speaks when hers cannot: no internet, no credit. A local one "
                 "is loaded ahead, so it costs its memory all the time.",

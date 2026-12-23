@@ -14,14 +14,16 @@ import contextlib
 import dataclasses
 import threading
 import time
-from typing import Any, AsyncGenerator, AsyncIterator, Callable, Dict, Optional, Tuple
+from typing import Any, AsyncGenerator, AsyncIterator, Callable, Dict, Optional, Set, Tuple
 
 import numpy as np
 
+from src.core import language as language_module
 from src.core.expression.prosody import NEUTRAL
 from src.interfaces.base_interfaces import TTSInterface
 from src.modules.tts import effects
 from src.modules.tts.pronounce import Pronunciations
+from src.modules.tts.providers import PROVIDERS, cast_of, plan_for_language
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.tts.voice")
@@ -49,6 +51,12 @@ class StyledVoice(TTSInterface):
         self.name = name
         self.engine = engine
         self.backup: Optional[Engine] = None
+        # who speaks the languages that are not hers to say, as (engine, voice):
+        # one voice for two of them is loaded once
+        self.cast: Dict[str, Tuple[str, str]] = {}
+        self.speakers: Dict[Tuple[str, str], TTSInterface] = {}
+        self._casting: Set[Tuple[str, str]] = set()
+        self._last_language = language_module.AUTO
         self.mix = effects.Mix()
         self.words = Pronunciations()
         self._loop: Optional[asyncio.AbstractEventLoop] = None
@@ -84,8 +92,8 @@ class StyledVoice(TTSInterface):
     def close(self) -> None:
         self._closed = True
         _tell(self.engine, "close")
-        if self.backup is not None:
-            _tell(self.backup[1], "close")
+        for engine in (*self.speakers.values(), *([self.backup[1]] if self.backup else ())):
+            _tell(engine, "close")
 
     def status(self) -> Dict[str, Any]:
         """Who is speaking, who is being loaded, and what last went wrong."""
@@ -95,6 +103,8 @@ class StyledVoice(TTSInterface):
             "error": self._error,
             "backup": self.backup[0] if self.backup else "",
             "on_backup": bool(self.backup) and self._clock() < self._benched_until,
+            "languages": {code: who[0] for code, who in self.cast.items()
+                          if who in self.speakers},
         }
 
     # --- configuration --------------------------------------------------------
@@ -144,6 +154,7 @@ class StyledVoice(TTSInterface):
         self.mix = effects.mix_from(style)
         self.words = Pronunciations(style.get("pronunciations") or ())
         self._prepare_backup(str(style.get("backup") or ""))
+        self._prepare_cast(cast_of(style.get("languages")))
 
     def _prepare_backup(self, wanted: str) -> None:
         """Loads the engine that speaks when hers cannot, before it is needed."""
@@ -177,6 +188,43 @@ class StyledVoice(TTSInterface):
             _tell(before[1], "close")
         logger.info(f"{wanted} will speak if her own voice fails.")
 
+    def _prepare_cast(self, wanted: Dict[str, Tuple[str, str]]) -> None:
+        """Loads who speaks the other languages, before the first line in one."""
+        with self._lock:
+            self.cast = wanted
+            gone = [self.speakers.pop(who) for who in set(self.speakers) - set(wanted.values())]
+        for engine in gone:
+            _tell(engine, "close")
+        for who in set(wanted.values()):
+            if who in self.speakers:
+                self.speakers[who].reload_config(self._as_speaker(who))
+            elif who not in self._casting:
+                self._casting.add(who)
+                threading.Thread(target=self._load_speaker, args=(who,), daemon=True,
+                                 name="voice-cast").start()
+
+    def _as_speaker(self, who: Tuple[str, str]) -> "AsEngine":
+        spoken = [code for code, other in self.cast.items() if other == who]
+        # one voice for several languages reads each line for what it is
+        return AsEngine(self._config, *who, spoken[0] if len(spoken) == 1 else language_module.AUTO)
+
+    def _load_speaker(self, who: Tuple[str, str]) -> None:
+        try:
+            engine = self._build(self._as_speaker(who), who[0])
+        except Exception as e:
+            logger.error(f"the voice {'/'.join(who)} could not be loaded, {self.name} speaks for it: {e}")
+            return
+        finally:
+            self._casting.discard(who)
+        with self._lock:
+            if self._closed or who not in self.cast.values():
+                _tell(engine, "close")
+                return
+            self.speakers[who] = engine
+        if self._loop is not None:
+            _tell(engine, "bind_loop", self._loop)
+        logger.info(f"{'/'.join(who)} speaks for her in {', '.join(c for c, w in self.cast.items() if w == who)}.")
+
     # --- saying something -----------------------------------------------------
 
     def _ask(self, engine: TTSInterface, prosody: Any) -> Tuple[Any, float, float]:
@@ -204,8 +252,13 @@ class StyledVoice(TTSInterface):
             else max(min(raised, 1.0), min(1.0, pace / slower))
         return dataclasses.replace(asked, rate=pace / speedup), speedup, raised / speedup
 
-    def _lineup(self) -> Tuple[TTSInterface, Optional[TTSInterface]]:
+    def _lineup(self, text: str) -> Tuple[TTSInterface, Optional[TTSInterface]]:
         """Who tries first, and who if that fails."""
+        if self.cast:
+            self._last_language = language_module.detect(text, self._last_language)
+            chosen = self.speakers.get(self.cast.get(self._last_language, ("", "")))
+            if chosen is not None:
+                return chosen, self.engine
         backup = self.backup[1] if self.backup else None
         if backup is not None and self._clock() < self._benched_until:
             return backup, self.engine
@@ -215,6 +268,9 @@ class StyledVoice(TTSInterface):
         if engine is self.engine and self.backup is not None:
             self._benched_until = self._clock() + BENCH_S
             logger.warning(f"{self.name} said nothing ({why}); {self.backup[0]} speaks for it.")
+        elif engine is not self.engine:
+            logger.warning(f"the voice for {language_module.endonym(self._last_language)} said "
+                           f"nothing ({why}); {self.name} speaks for it.")
 
     async def generate_audio(self, text: str, prosody=None) -> Audio:
         parts = [part async for part in self._speak(text, prosody, whole=True)]
@@ -233,7 +289,7 @@ class StyledVoice(TTSInterface):
 
     async def _speak(self, text: str, prosody: Any, whole: bool) -> AsyncGenerator[Audio, None]:
         said = self.words.apply(text)
-        first, second = self._lineup()
+        first, second = self._lineup(text)
         for engine in (first, second):
             if engine is None:
                 return
@@ -286,16 +342,20 @@ class AsEngine:
     """The same config, read as if another engine were the chosen one.
 
     That engine's own voice may be one nobody ever looked at, set to a
-    language she does not speak: it is moved to hers, here only.
+    language she does not speak: it is moved to `language` (hers, unless one is
+    given), here only. A `voice` that was chosen for it is taken as it is.
     """
 
-    def __init__(self, config: Any, name: str):
-        from src.modules.tts.providers import plan_for_language
-
+    def __init__(self, config: Any, name: str, voice: str = "", language: str = ""):
         self._config = config
         self.tts_provider = name
-        for key, value in plan_for_language(self, getattr(config, "language", "")).items():
-            setattr(self, key, value)
+        if language:
+            self.language = language
+        if voice:
+            setattr(self, PROVIDERS[name].voice_field, voice)
+        for key, value in plan_for_language(self, self.language).items():
+            if key != PROVIDERS[name].voice_field or not voice:
+                setattr(self, key, value)
 
     def __getattr__(self, key: str) -> Any:
         return getattr(self._config, key)

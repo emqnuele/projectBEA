@@ -545,6 +545,7 @@ The `voice` block. Everything at its default leaves the engine's sound alone.
 | `warmth`, `evenness`, `room`, `echo`, `chorus`, `robot`, `radio` | `0` | 0 to 1 | How much of each |
 | `mood_pitch` | `false` | | Her mood raises and lowers the pitch, on engines that cannot |
 | `pronunciations` | `[]` | | `"GG=gi gi"`: what is written, and how it is said |
+| `languages` | `[]` | | `"en=kokoro/af_heart"`: the engine and voice that speak when she answers in that language |
 | `backup` | `"off"` | | `supertonic`, `kokoro`, `piper` or `edge`: who speaks when her engine cannot |
 
 [TTS modules →](modules/tts.md)

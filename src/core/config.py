@@ -226,6 +226,7 @@ class BrainConfig:
         "gain": 0.0,           # dB
         "mood_pitch": False,   # her mood moves the pitch of engines with no knob for it
         "pronunciations": [],  # "GG=gi gi": said that way, still written the other
+        "languages": [],       # "en=kokoro/af_heart": who speaks when she answers in it
         "backup": "off",       # the engine that speaks when hers cannot
     })
 
