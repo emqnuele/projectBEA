@@ -5,10 +5,13 @@ from typing import Optional
 import numpy as np
 import requests
 from kokoro_onnx import Kokoro
+from kokoro_onnx.session import resolve_providers
 
+from src.core.perf import physical_cores
 from src.interfaces.base_interfaces import TTSInterface
 from src.modules.tts import blend
 from src.utils.logger import get_logger
+from src.utils.onnx_model import session
 
 logger = get_logger("bea.tts.kokoro")
 
@@ -99,6 +102,13 @@ def discard_unreadable_voices(path: str) -> None:
         logger.error(f"could not remove {path}: {e}")
 
 
+def _load(model_path: str, voices_path: str) -> Kokoro:
+    # a build for a graphics card loads the original, the way the library does it
+    if resolve_providers() != ["CPUExecutionProvider"]:
+        return Kokoro(model_path, voices_path)
+    return Kokoro.from_session(session(model_path, physical_cores()), voices_path)
+
+
 class KokoroTTSWrapper(TTSInterface):
     rates = (MIN_SPEED, MAX_SPEED)
 
@@ -148,7 +158,7 @@ class KokoroTTSWrapper(TTSInterface):
     def _initialize_model(self):
         try:
             logger.info(f"initializing with model={self.model_path}, voices={self.voices_path}")
-            self.kokoro = Kokoro(self.model_path, self.voices_path)
+            self.kokoro = _load(self.model_path, self.voices_path)
             logger.info("initialized successfully.")
         except Exception as e:
             logger.error(f"initialization failed: {e}")
