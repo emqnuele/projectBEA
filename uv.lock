@@ -1163,6 +1163,15 @@ wheels = [
 ]
 
 [[package]]
+name = "mss"
+version = "10.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/e5/5d/eee782a6d674f562c946ae6a026f4c595ea2b7b031f290bf9fbf60da09b5/mss-10.2.0.tar.gz", hash = "sha256:ab271860775545e62f29d7b11f82f279ac1048f5bbdd26cfad84830208dbd393", size = 200317, upload-time = "2026-04-23T10:44:57.305Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f2/c3/313e14f245c79b4c05bd0f3a84a4813aa26fa10f8993aebd91d04c5fad3f/mss-10.2.0-py3-none-any.whl", hash = "sha256:e79f428899280e7e64e38365b5bfed683851ebea807eeaeadaf06eb8e0d67197", size = 67106, upload-time = "2026-04-23T10:44:56.266Z" },
+]
+
+[[package]]
 name = "multidict"
 version = "7.2.1"
 source = { registry = "https://pypi.org/simple" }
@@ -1441,7 +1450,7 @@ wheels = [
 
 [[package]]
 name = "projectbea"
-version = "2.25.0"
+version = "2.26.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },
@@ -1454,8 +1463,10 @@ dependencies = [
     { name = "groq" },
     { name = "kokoro-onnx" },
     { name = "mlx-whisper", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
+    { name = "mss" },
     { name = "numpy" },
     { name = "obsws-python" },
+    { name = "pillow" },
     { name = "psutil" },
     { name = "python-dotenv" },
     { name = "python-multipart" },
@@ -1492,8 +1503,10 @@ requires-dist = [
     { name = "groq" },
     { name = "kokoro-onnx" },
     { name = "mlx-whisper", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'", specifier = ">=0.4.3" },
+    { name = "mss", specifier = ">=10.2" },
     { name = "numpy", specifier = "<2.0.0" },
     { name = "obsws-python" },
+    { name = "pillow", specifier = ">=11" },
     { name = "psutil", specifier = ">=7.2.2" },
     { name = "python-dotenv" },
     { name = "python-multipart" },

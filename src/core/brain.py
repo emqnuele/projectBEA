@@ -28,6 +28,7 @@ from src.core.skills.memory.memory import MemorySkill
 from src.core.skills.minecraft.surface import MinecraftSurface
 from src.core.skills.plan.surface import StreamPlanSkill
 from src.core.skills.presence.surface import PresenceSkill
+from src.core.skills.screen.surface import ScreenSkill
 from src.core.skills.social.social import SocialMemory
 from src.core.skills.speak import SpeakSkill, speaking_rules
 from src.core.skills.telegram.surface import TelegramSkill
@@ -66,7 +67,7 @@ def _settle_line(future: "asyncio.Future", value: str) -> None:
 SKILL_CLASSES = (
     SpeakSkill, ChatSurface, VoiceSurface, TelegramSkill, TwitchSkill, YouTubeSkill,
     DonationSkill, IdleSurface, MinecraftSurface, MemorySkill, SocialMemory, DreamSkill,
-    StreamPlanSkill, PresenceSkill, ClockSkill, WebSkill,
+    StreamPlanSkill, PresenceSkill, ClockSkill, WebSkill, ScreenSkill,
 )
 
 

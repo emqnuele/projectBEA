@@ -1,6 +1,6 @@
 import {
     Activity, AudioLines, Blocks, BookUser, BrainCircuit, Brain, Coins, Cpu, Ear, Eye, Gamepad2, Gauge, Globe,
-    KeyRound, ListChecks, Lock, MessageCircle, MessageSquare, Moon, Palette, ScrollText, Send, Smile, Sparkles,
+    KeyRound, ListChecks, Lock, MessageCircle, MessageSquare, MonitorPlay, Moon, Palette, ScrollText, Send, Smile, Sparkles,
     Timer, Tv, Users, Video, Volume2, Wrench, Youtube,
 } from 'lucide-react';
 import { LINKS, docsPage } from './links.js';
@@ -189,6 +189,11 @@ export const SETTINGS_GROUPS = [
                     { label: 'Get the mod (latest)', href: LINKS.modLatest },
                     ABILITIES,
                 ],
+            },
+            {
+                id: 'screen', label: 'Screen', icon: MonitorPlay, hint: 'Watching while you play or work',
+                docs: 'skills/screen', keywords: 'watch see vision eyes monitor desktop capture obs comment',
+                related: [ABILITIES],
             },
             {
                 id: 'donations', label: 'Donations', icon: Coins, hint: 'The webhook that tells her about money',

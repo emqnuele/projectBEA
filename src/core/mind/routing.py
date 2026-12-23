@@ -39,6 +39,8 @@ def conversation_key(p: Perception) -> str:
 
 def purpose_of(p: Perception) -> str:
     """What a turn about this perception is spent on, for the token count."""
+    if p.surface == "screen":
+        return "screen"
     if p.kind in (PerceptionKind.IDLE, PerceptionKind.SYSTEM):
         return "initiative"
     if p.kind is PerceptionKind.VOICE:

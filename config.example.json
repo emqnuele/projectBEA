@@ -179,6 +179,14 @@
             "channel": "",
             "client_id": ""
         },
+        "screen": {
+            "enabled": false,
+            "source": "auto",
+            "monitor": 1,
+            "obs_source": "",
+            "look_seconds": 5,
+            "comment_seconds": 60
+        },
         "donations": {
             "enabled": false
         },

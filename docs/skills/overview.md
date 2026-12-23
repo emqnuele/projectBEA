@@ -41,7 +41,7 @@ source of truth** — Bea can never arm a capability by herself. A skill with
 `skill_name = None` is core: always on, never shown as a toggle. A skill reaches
 the rest of the engine only through what `SkillContext` lists: `memory`,
 `history_manager`, `event_manager`, `skill_registry`, `consciousness`, `stt`,
-`llm` and `model_for(role)`.
+`llm`, `obs` and `model_for(role)`.
 
 ---
 
@@ -92,6 +92,7 @@ each one, and `Consciousness.start()` calls `start()` on them.
 | `SocialMemory` | `social` | `social_memory` | [who people are](social.md) |
 | `DreamSkill` | `dream` | `dream` | [sleep, self-lore, consolidation](dream.md) |
 | `WebSkill` | `web` | `web` | [searching, and reading pages](web.md) |
+| `ScreenSkill` | `screen` | `screen` | [watching your screen](screen.md) while you play or work |
 
 ---
 

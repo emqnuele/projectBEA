@@ -33,6 +33,7 @@ class SkillContext(Protocol):
     consciousness: Any
     stt: Any
     llm: Any
+    obs: Any
 
     def model_for(self, role: str) -> Any:
         ...
