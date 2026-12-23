@@ -455,7 +455,9 @@ class DirectorSkill(Skill):
             add("make_clip", "Keep the last half minute of the stream as a clip.",
                 self._tool_make_clip,
                 {"title": {"type": "string", "description": "a few words on what happened"}})
-        if self._may(POLLS):
+        # not before knowing what is already running: a poll started in between
+        # would be forgotten when that answer came
+        if self._picked_up and self._may(POLLS):
             if self.poll is None:
                 add("start_poll", "Ask the viewers something and let them vote on it.",
                     self._tool_start_poll, question("choices", POLL_TITLE, POLL_CHOICES),
@@ -463,7 +465,7 @@ class DirectorSkill(Skill):
             else:
                 add("end_poll", "End the running poll now, and see how it went.",
                     self._tool_end_poll)
-        if self._may(PREDICTIONS):
+        if self._picked_up and self._may(PREDICTIONS):
             if self.prediction is None:
                 add("start_prediction",
                     "Let the viewers bet channel points on how something will go. Only on "

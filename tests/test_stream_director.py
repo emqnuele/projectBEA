@@ -36,6 +36,8 @@ class Twitch:
     def __init__(self):
         self.scopes, self.kind, self.token_ok = list(EVERYTHING), "affiliate", True
         self.live, self.clip_after = True, 0
+        self.answering = asyncio.Event()     # cleared: reading polls and predictions hangs
+        self.answering.set()
         self.polls, self.predictions, self.clips, self.calls = [], [], {}, []
 
     def _no(self, status, message):
@@ -62,6 +64,7 @@ class Twitch:
             return self._clip(how, body)
         kept = self.polls if what == "polls" else self.predictions
         if how == "GET":
+            await self.answering.wait()
             found = [q for q in kept if body.get("id") in (None, q["id"])]
             return web.json_response({"data": found[-1:]})
         if how == "POST":
@@ -306,6 +309,15 @@ async def test_a_poll_started_by_hand_or_before_a_restart_is_picked_up(twitch):
     async with director() as skill:
         await until(lambda: "end_poll" in armed(skill))
         assert "Old one" in skill.live_state()
+
+
+async def test_she_cannot_start_one_before_knowing_whether_one_is_running(twitch):
+    twitch.answering.clear()
+    async with director() as skill:
+        await until(lambda: twitch.asked("GET", "polls"))
+        assert armed(skill) == {"make_clip"}
+        twitch.answering.set()
+        await until(lambda: armed(skill) == TWITCH_TOOLS)
 
 
 async def test_twitch_saying_no_reaches_her_with_its_reason(twitch):
