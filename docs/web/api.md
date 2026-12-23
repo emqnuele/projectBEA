@@ -242,6 +242,15 @@ licence, voices: [{id, label, language}], knobs: [{field, label, kind, help, min
 max, step, options}]}], presets: {name: {dial: value}} }`. The dashboard draws the
 whole Voice page from it.
 
+#### `POST /voices/take`
+A line in a voice being tried. Nothing is saved and nobody else hears it.
+**Body:** `{ "text": "…", "settings": {…}, "mood": "happy" }`. `text` is at most 400
+characters. `settings` are config fields over her own, only the ones that change how
+she sounds; the rest is ignored. They pass the rules of a save, so a refused value is
+a `422`, and a stored key is not used with a new address.
+Returns `{ ok, audio, seconds, ms, loaded_ms }`, `audio` being a WAV in base64, or
+`{ ok: false, error }`.
+
 #### `GET /ears`
 The transcribers and how hers is doing. `{ providers: [{id, label, blurb, local,
 languages, any_language, needs_key, key_field, url_field, models, open_models,

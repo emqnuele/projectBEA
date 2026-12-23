@@ -6,10 +6,11 @@ against declared rules before anything is applied, and both send secrets to
 `.env` rather than to config.json, which strips them.
 """
 
+import base64
 from typing import Any, Dict, List
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from src.core import language
 from src.core import secrets as secret_store
@@ -24,6 +25,7 @@ from src.core.settings_schema import section as _section
 from src.modules.STT import vocabulary
 from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
 from src.modules.tts import providers as tts_providers
+from src.modules.tts.audition import Audition, tried
 from src.modules.tts.effects import PRESETS
 from src.modules.tts.styles import own_styles
 from src.setup.env_file import UnwritableValue
@@ -33,6 +35,19 @@ from src.web.deps import get_brain
 logger = get_logger("bea.web.settings")
 
 router = APIRouter(tags=["settings"])
+
+# long enough to tell two voices apart: a question, a name, something to feel
+STUDIO_LINES = {
+    "en": "Hey, you came back! I was starting to think you had forgotten about me.",
+    "it": "Ehi, sei tornato! Cominciavo a pensare che ti fossi dimenticato di me.",
+    "ja": "おかえり！わたしのこと、忘れちゃったのかと思ったよ。",
+    "es": "¡Eh, has vuelto! Empezaba a pensar que te habías olvidado de mí.",
+    "fr": "Hé, te revoilà ! Je commençais à croire que tu m'avais oubliée.",
+    "de": "Hey, du bist wieder da! Ich dachte schon, du hättest mich vergessen.",
+    "pt": "Ei, você voltou! Eu já estava achando que você tinha me esquecido.",
+    "zh": "嘿，你回来啦！我还以为你把我忘了呢。",
+    "ko": "어, 돌아왔네! 나를 잊어버린 줄 알았잖아.",
+}
 
 
 class ConfigUpdateRequest(BaseModel):
@@ -106,7 +121,35 @@ def get_voices():
                       for code, label in language.options()],
         "providers": [_voice_provider(p) for p in tts_providers.PROVIDERS.values()],
         "presets": PRESETS,
+        # what the studio says until something else is written
+        "lines": STUDIO_LINES,
     }
+
+
+class TakeRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=400)
+    # the ones on the screen, saved or not
+    settings: Dict[str, Any] = Field(default_factory=dict)
+    mood: str = Field(default="", max_length=40)
+
+
+_audition = Audition()
+
+
+@router.post("/voices/take")
+async def make_take(request: TakeRequest, brain: AIVtuberBrain = Depends(get_brain)):
+    """A line in a voice being tried, for the browser to play. Nothing is saved."""
+    try:
+        config = tried(brain.config, request.settings)
+    except WriteRejected as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    try:
+        take = await _audition.take(config, request.text, request.mood)
+    except Exception as e:
+        logger.warning(f"a take in {config.tts_provider} failed: {e}")
+        return {"ok": False, "error": str(e)[:300] or "The voice engine failed."}
+    return {"ok": True, "audio": base64.b64encode(take.wav).decode(),
+            "seconds": round(take.seconds, 2), "ms": take.ms, "loaded_ms": take.loaded_ms}
 
 
 def _voice_provider(p: tts_providers.VoiceProvider) -> Dict[str, Any]:
