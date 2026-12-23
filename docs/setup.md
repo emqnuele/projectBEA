@@ -295,8 +295,9 @@ instance. It lands in `.env` as `BRAVE_API_KEY` / `TAVILY_API_KEY`, never in
 
 Kokoro runs **entirely locally** — no API key required.
 
-Set `tts_provider` to `kokoro`. `kokoro-v0_19.onnx` and `voices.json` are
-downloaded into `data/models/` on first use. Its voices speak English only.
+Set `tts_provider` to `kokoro`. `kokoro-v1.0.fp16.onnx` and `voices-v1.0.bin` are
+downloaded into `data/models/` on first use. Its voices speak English, Italian,
+Spanish, French and Portuguese.
 
 To use a different path, update `kokoro_model` and `kokoro_voices_file` in `config.json`.
 

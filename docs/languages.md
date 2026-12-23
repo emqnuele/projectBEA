@@ -93,7 +93,7 @@ API offers them as `suggested`.
 | Engine | Languages |
 |---|---|
 | EdgeTTS | `en` `it` `ja` `es` `fr` `de` `pt` `zh` `ko` |
-| Kokoro | `en` |
+| Kokoro | `en` `it` `es` `fr` `pt` |
 | Orpheus | `en` |
 | `openai_compat` | whatever your server speaks |
 
@@ -102,9 +102,10 @@ no language is refused and no voice is swapped. EdgeTTS has an open catalogue: a
 read from the locale in the id. The listed voices are a shortlist for the menus.
 
 Kokoro and Orpheus have closed catalogues — only the listed ids exist. Kokoro's
-voice pack is English-only; the multilingual v1.0 pack needs a `kokoro-onnx`
-release that requires `numpy>=2`, which conflicts with this project's
-`numpy<2.0.0` pin.
+v1.0 pack also holds Japanese, Chinese and Hindi voices, which are not listed:
+its phonemiser, espeak-ng, reads a kanji out as the words "chinese letter" and
+gets Mandarin tones wrong. An id that starts with `b` is read with British
+phonemes, any other English one with American ones.
 
 > An EdgeTTS voice given text outside its language returns no audio, not an
 > accent. `warnings(config)` is surfaced by `POST /config`, by `make doctor` and

@@ -108,6 +108,9 @@ async def test_warm_from_another_thread_opens_on_the_bound_loop():
     spare.bind(asyncio.get_running_loop())
 
     await asyncio.to_thread(spare.warm)
+    # since 3.13 a thread that is already done is awaited without a turn of the
+    # loop, and the spare it asked for starts on that turn
+    await asyncio.sleep(0)
 
     assert await spare.take() is opened[0]
 

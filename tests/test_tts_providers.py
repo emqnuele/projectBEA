@@ -52,12 +52,19 @@ def test_edge_speaks_the_three_that_matter():
         assert providers.speaks(edge, code)
 
 
-def test_kokoro_is_honest_about_being_english_only():
-    """The v0.19 pack this project pins has no other language in it."""
+def test_kokoro_offers_only_the_languages_it_was_heard_to_say():
+    """The pack has Japanese and Chinese voices too, and espeak cannot read for them."""
     kokoro = providers.PROVIDERS["kokoro"]
-    assert providers.languages(kokoro) == ("en",)
-    assert not providers.speaks(kokoro, "it")
+    assert set(providers.languages(kokoro)) == {"en", "it", "es", "fr", "pt"}
     assert not providers.speaks(kokoro, "ja")
+    assert not providers.speaks(kokoro, "zh")
+
+
+def test_every_voice_of_the_old_kokoro_pack_is_still_there():
+    """Nobody's configured voice may disappear with the move to v1.0."""
+    ids = {v.id for v in providers.PROVIDERS["kokoro"].voices}
+    assert {"af_bella", "af_nicole", "af_sarah", "af_sky", "am_adam", "am_michael",
+            "bf_emma", "bf_isabella", "bm_george", "bm_lewis"} <= ids
 
 
 def test_orpheus_is_honest_about_being_english_only():
@@ -71,7 +78,7 @@ def test_an_unset_language_rules_nothing_out():
 
 
 def test_the_wizard_is_offered_only_engines_that_can_speak_it():
-    assert {p.id for p in providers.for_language("it")} == {"edge", "openai_compat"}
+    assert {p.id for p in providers.for_language("it")} == {"edge", "kokoro", "openai_compat"}
     assert {p.id for p in providers.for_language("ja")} == {"edge", "openai_compat"}
     assert {p.id for p in providers.for_language("en")} == set(providers.PROVIDERS)
     assert {p.id for p in providers.for_language("auto")} == set(providers.PROVIDERS)
@@ -176,7 +183,18 @@ def test_kokoro_keeps_a_voice_it_has_rather_than_phonemising_a_language_it_canno
 def test_espeaks_own_spelling_is_used_rather_than_ours():
     kokoro = providers.PROVIDERS["kokoro"]
     assert providers.engine_language(kokoro, "en") == "en-us"
-    assert providers.engine_language(kokoro, "zh") == "cmn"
+    assert providers.engine_language(kokoro, "pt") == "pt-br"
+
+
+def test_a_british_voice_is_read_with_british_phonemes():
+    settings = config(tts_provider="kokoro", kokoro_voice="bf_emma")
+    assert kokoro_language(settings) == "en-gb"
+
+
+def test_an_italian_kokoro_voice_is_read_in_italian():
+    """Whatever language she opens in, the voice says how it is to be read."""
+    settings = config(tts_provider="kokoro", kokoro_voice="if_sara", language="en")
+    assert kokoro_language(settings) == "it"
 
 
 # --- what it says is wrong --------------------------------------------------
@@ -214,24 +232,33 @@ def test_a_missing_key_is_named():
 # --- kokoro's files ---------------------------------------------------------
 
 
-def test_the_voice_pack_is_the_format_the_library_can_read():
-    """`voices.bin` made `Kokoro()` raise, which left the engine silently mute."""
-    from src.modules.tts.kokoro_tts_wrapper import normalize_voices_file
+def test_a_config_from_the_old_kokoro_is_read_as_the_new_one():
+    """The library cannot open the v0.19 files: naming them would leave her mute."""
+    from src.modules.tts.kokoro_tts_wrapper import (
+        MODEL,
+        VOICES,
+        normalize_model_file,
+        normalize_voices_file,
+    )
 
-    assert normalize_voices_file("voices.bin") == "voices.json"
-    assert normalize_voices_file("data/models/voices.bin") == "data/models/voices.json"
+    assert normalize_model_file("kokoro-v0_19.onnx") == MODEL
+    assert normalize_model_file("C:\\bea\\Kokoro-v0_19.onnx") == f"C:\\bea\\{MODEL}"
+    for old in ("voices.json", "voices.bin", ""):
+        assert normalize_voices_file(old) == VOICES
+    assert normalize_voices_file("data/models/voices.json") == f"data/models/{VOICES}"
 
 
-def test_a_voice_pack_that_is_already_right_is_left_alone():
-    from src.modules.tts.kokoro_tts_wrapper import normalize_voices_file
+def test_files_of_somebodys_own_are_left_alone():
+    from src.modules.tts.kokoro_tts_wrapper import normalize_model_file, normalize_voices_file
 
-    assert normalize_voices_file("voices.json") == "voices.json"
-    assert normalize_voices_file("/somewhere/mine.json") == "/somewhere/mine.json"
-    assert normalize_voices_file("") == "voices.json"
+    assert normalize_model_file("/somewhere/mine.onnx") == "/somewhere/mine.onnx"
+    assert normalize_voices_file("/somewhere/mine.bin") == "/somewhere/mine.bin"
 
 
-def test_a_fresh_config_asks_for_a_voice_pack_that_works():
-    assert BrainConfig().kokoro_voices_file == "voices.json"
+def test_a_fresh_config_asks_for_the_files_the_engine_downloads():
+    from src.modules.tts.kokoro_tts_wrapper import MODEL, VOICES
+
+    assert (BrainConfig().kokoro_model, BrainConfig().kokoro_voices_file) == (MODEL, VOICES)
 
 
 def test_each_file_is_fetched_under_its_own_name(monkeypatch, tmp_path):
@@ -244,11 +271,11 @@ def test_each_file_is_fetched_under_its_own_name(monkeypatch, tmp_path):
     monkeypatch.setattr(kokoro_tts_wrapper.KokoroTTSWrapper, "_initialize_model",
                         lambda self: None)
 
-    kokoro_tts_wrapper.KokoroTTSWrapper(model_path="kokoro-v0_19.onnx",
-                                        voices_path="voices.json")
+    kokoro_tts_wrapper.KokoroTTSWrapper(model_path="kokoro-v1.0.onnx",
+                                        voices_path="voices-v1.0.bin")
 
     assert [url.rsplit("/", 1)[-1] for url, _ in asked] == \
-        ["kokoro-v0_19.onnx", "voices.json"]
+        ["kokoro-v1.0.onnx", "voices-v1.0.bin"]
 
 
 def test_a_download_that_dies_half_way_leaves_nothing_behind(monkeypatch, tmp_path):
@@ -258,7 +285,7 @@ def test_a_download_that_dies_half_way_leaves_nothing_behind(monkeypatch, tmp_pa
 
     from src.modules.tts import kokoro_tts_wrapper
 
-    target = tmp_path / "voices.json"
+    target = tmp_path / "voices-v1.0.bin"
 
     class Dying:
         def __enter__(self):
@@ -279,18 +306,18 @@ def test_a_download_that_dies_half_way_leaves_nothing_behind(monkeypatch, tmp_pa
         kokoro_tts_wrapper.KokoroTTSWrapper)
 
     with pytest.raises(OSError):
-        wrapper._download_file("https://example/voices.json", str(target))
+        wrapper._download_file("https://example/voices-v1.0.bin", str(target))
 
     assert not target.exists()
-    assert not (tmp_path / "voices.json.part").exists()
+    assert not (tmp_path / "voices-v1.0.bin.part").exists()
 
 
-def test_the_old_binary_pack_under_the_new_name_is_thrown_away(tmp_path):
-    """Renaming the file left every existing install mute: the bytes were wrong."""
+def test_an_error_page_saved_as_the_voice_pack_is_thrown_away(tmp_path):
+    """It passes `os.path.exists` for ever and leaves her mute."""
     from src.modules.tts.kokoro_tts_wrapper import discard_unreadable_voices
 
-    target = tmp_path / "voices.json"
-    target.write_bytes(b"\x93NUMPY\x01\x00v\x00")
+    target = tmp_path / "voices-v1.0.bin"
+    target.write_bytes(b"<html>404</html>")
 
     discard_unreadable_voices(str(target))
 
@@ -298,11 +325,11 @@ def test_the_old_binary_pack_under_the_new_name_is_thrown_away(tmp_path):
 
 
 def test_a_voice_pack_that_reads_is_kept(tmp_path):
-    """It is megabytes of json and downloading it again is not free."""
+    """Downloading it again is not free."""
     from src.modules.tts.kokoro_tts_wrapper import discard_unreadable_voices
 
-    target = tmp_path / "voices.json"
-    target.write_text('\n  {"af_bella": [[0.0]]}')
+    target = tmp_path / "voices-v1.0.bin"
+    target.write_bytes(b"PK\x03\x04 the rest of it")
 
     discard_unreadable_voices(str(target))
 
@@ -313,7 +340,7 @@ def test_an_empty_voice_pack_is_thrown_away_too(tmp_path):
     """A download killed before the `.part` rename existed left one of these."""
     from src.modules.tts.kokoro_tts_wrapper import discard_unreadable_voices
 
-    target = tmp_path / "voices.json"
+    target = tmp_path / "voices-v1.0.bin"
     target.write_bytes(b"")
 
     discard_unreadable_voices(str(target))
@@ -321,11 +348,11 @@ def test_an_empty_voice_pack_is_thrown_away_too(tmp_path):
     assert not target.exists()
 
 
-def test_nothing_is_checked_for_a_pack_that_is_not_json(tmp_path):
-    """The model itself is binary on purpose, and so is a `voices.bin` kept by hand."""
+def test_a_pack_of_somebodys_own_is_never_deleted(tmp_path):
+    """Only the file this engine downloaded is its to remove."""
     from src.modules.tts.kokoro_tts_wrapper import discard_unreadable_voices
 
-    target = tmp_path / "kokoro-v0_19.onnx"
+    target = tmp_path / "mine.bin"
     target.write_bytes(b"\x08\x07onnx")
 
     discard_unreadable_voices(str(target))
@@ -337,8 +364,8 @@ def test_a_corrupt_pack_is_fetched_again_on_startup(monkeypatch, tmp_path):
     """The whole point: the engine has to recover without anyone deleting a file."""
     from src.modules.tts import kokoro_tts_wrapper
 
-    target = tmp_path / "voices.json"
-    target.write_bytes(b"\x93NUMPY\x01\x00")
+    target = tmp_path / "voices-v1.0.bin"
+    target.write_bytes(b"<html>404</html>")
 
     asked = []
     monkeypatch.setattr(kokoro_tts_wrapper.KokoroTTSWrapper, "_download_file",
@@ -346,8 +373,42 @@ def test_a_corrupt_pack_is_fetched_again_on_startup(monkeypatch, tmp_path):
     monkeypatch.setattr(kokoro_tts_wrapper.KokoroTTSWrapper, "_initialize_model",
                         lambda self: None)
 
-    kokoro_tts_wrapper.KokoroTTSWrapper(model_path=str(tmp_path / "kokoro-v0_19.onnx"),
+    kokoro_tts_wrapper.KokoroTTSWrapper(model_path=str(tmp_path / "kokoro-v1.0.onnx"),
                                         voices_path=str(target))
 
     assert not target.exists()
     assert str(target) in asked
+
+
+async def test_a_piece_with_nothing_to_pronounce_is_silence_not_a_crash():
+    """`...` has no phonemes, and the library raises on it."""
+    from src.modules.tts.kokoro_tts_wrapper import KokoroTTSWrapper
+
+    class Nothing:
+        def create(self, *args):
+            raise ValueError("produced no phonemes")
+
+    engine = KokoroTTSWrapper.__new__(KokoroTTSWrapper)
+    engine.kokoro, engine.voice, engine.speed, engine.lang = Nothing(), "af_bella", 1.0, "en-us"
+    samples, rate = await engine.generate_audio("...")
+    assert len(samples) == 0 and rate == 24000
+
+
+async def test_a_mood_cannot_push_kokoro_past_the_speed_it_accepts():
+    from types import SimpleNamespace
+
+    import numpy as np
+
+    from src.modules.tts.kokoro_tts_wrapper import KokoroTTSWrapper
+
+    asked = []
+
+    class Speaking:
+        def create(self, text, voice, speed, lang):
+            asked.append(speed)
+            return np.zeros(10, dtype=np.float32), 24000
+
+    engine = KokoroTTSWrapper.__new__(KokoroTTSWrapper)
+    engine.kokoro, engine.voice, engine.speed, engine.lang = Speaking(), "af_bella", 1.9, "en-us"
+    await engine.generate_audio("hi", SimpleNamespace(rate=1.2, volume=1.0))
+    assert asked == [2.0]

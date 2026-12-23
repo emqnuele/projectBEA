@@ -183,15 +183,19 @@ A mood moves pitch, rate and volume on top of the configured values.
 
 Runs the Kokoro model locally via ONNX Runtime. No internet connection is needed once the model files are downloaded, and no text leaves the machine. A mood changes its speed and volume; it has no pitch control.
 
-**Model files:** `kokoro_model` and `kokoro_voices_file` are **downloaded automatically** when the engine is built and they are missing, each from the kokoro-onnx release asset of the same basename. A name without a folder is kept in `data/models/`, unless that file already sits in the working directory. The voice pack must be `voices.json`; the pinned library cannot read the `.bin` form, and a path ending in `voices.bin` is read as `voices.json` with a warning.
+**Model files:** `kokoro_model` and `kokoro_voices_file` are **downloaded automatically** when the engine is built and they are missing, each from the kokoro-onnx release asset of the same basename. A name without a folder is kept in `data/models/`, unless that file already sits in the working directory. A config from before v1.0 names `kokoro-v0_19.onnx` and `voices.json`, which the library no longer reads: both are read as the v1.0 files in the same folder, with a warning. Every voice of the old pack is in the new one.
 
-To use a custom path, update `kokoro_model` and `kokoro_voices_file` in `config.json`.
+| `kokoro_model` | Download | 5.3 s of Italian speech, 4 threads |
+|---|---|---|
+| `kokoro-v1.0.fp16.onnx` (default) | 177 MB | 1.4 s |
+| `kokoro-v1.0.onnx` | 325 MB | 1.9 s |
+| `kokoro-v1.0.int8.onnx` | 92 MB | 2.3 s |
 
-**Voice examples:** `af_bella`, `af_sarah`, `am_adam`, `bf_emma`
+Measured on a 4-core Xeon with half-precision instructions (2026-12-23). A CPU without them runs the first two at about the same speed.
 
-**Languages:** English only — the v0.19 voice pack contains no other. The
-multilingual v1.0 pack needs a `kokoro-onnx` release requiring `numpy>=2`, which
-conflicts with this project's `numpy<2.0.0` pin.
+To use a custom path, set `kokoro_model` and `kokoro_voices_file` in `config.json`.
+
+**Voices:** 37, in English, Italian, Spanish, French and Portuguese: `af_heart`, `bf_emma`, `if_sara`, `im_nicola`... See [Languages](../languages.md#voice-engines) for the ones left out and why.
 
 ---
 

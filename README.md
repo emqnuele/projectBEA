@@ -19,7 +19,7 @@
 <p align="center">
   <a href="https://github.com/emqnuele/projectBEA/actions/workflows/ci.yml"><img src="https://github.com/emqnuele/projectBEA/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="#run-it-in-docker"><img src="https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white" alt="Docker" /></a>
-  <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%20%7C%203.12-blue" alt="Python" /></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue" alt="Python" /></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Femqnuele%2FprojectBEA%2Fmain%2Fpyproject.toml&query=%24.project.version&label=version&color=blue" alt="Version" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/emqnuele/projectBEA" alt="License" /></a>
 </p>
@@ -373,7 +373,7 @@ Each component sits behind an abstract interface, in
 | Component | Interface | Implementations |
 |---|---|---|
 | **LLM** | `LLMClient` (tool-aware) | OpenRouter, OpenAI, Groq, Google AI Studio, Claude, any OpenAI- or Anthropic-compatible endpoint, local models (Ollama / LM Studio) |
-| **TTS** | `TTSInterface` | EdgeTTS (free, online), Kokoro (local ONNX, English), Orpheus (API), any OpenAI-compatible server |
+| **TTS** | `TTSInterface` | EdgeTTS (free, online), Kokoro (local, 5 languages), Orpheus (API), any OpenAI-compatible server |
 | **STT** | `STTInterface` | Local Whisper (faster-whisper, MLX on Apple Silicon), OpenRouter, Groq, any OpenAI-compatible server |
 | **Avatar** | `AvatarInterface` | Images (OBS), 3D model (VRM), VTube Studio |
 | **Caption** | `CaptionInterface` | OBS text source, browser source, off |
@@ -402,7 +402,7 @@ or local and cloud models can be mixed.
 
 Memory embeddings are always local. The default voice (EdgeTTS) and the default
 transcriber (OpenRouter) are online services: to keep everything on your
-machine, also choose Kokoro (English only) and local Whisper.
+machine, also choose Kokoro (English, Italian, Spanish, French, Portuguese) and local Whisper.
 
 **[Local setup →](docs/setup.md#7c-local-models-optional)**
 

@@ -63,7 +63,7 @@ class VoiceProvider:
     any_language: bool = False
 
 
-def _edge(code: str, *pairs: Tuple[str, str]) -> Tuple[Voice, ...]:
+def _voices(code: str, *pairs: Tuple[str, str]) -> Tuple[Voice, ...]:
     return tuple(Voice(voice_id, label, code) for voice_id, label in pairs)
 
 
@@ -71,47 +71,49 @@ def _edge(code: str, *pairs: Tuple[str, str]) -> Tuple[Voice, ...]:
 # thousands, and a menu nobody can read is worse than four good names. Every id
 # here was checked against `edge_tts.list_voices()`.
 EDGE_VOICES: Tuple[Voice, ...] = (
-    *_edge("en", ("en-US-AvaNeural", "Ava (US)"), ("en-US-AndrewNeural", "Andrew (US)"),
+    *_voices("en", ("en-US-AvaNeural", "Ava (US)"), ("en-US-AndrewNeural", "Andrew (US)"),
            ("en-GB-SoniaNeural", "Sonia (UK)"), ("en-GB-RyanNeural", "Ryan (UK)")),
-    *_edge("it", ("it-IT-IsabellaNeural", "Isabella"), ("it-IT-ElsaNeural", "Elsa"),
+    *_voices("it", ("it-IT-IsabellaNeural", "Isabella"), ("it-IT-ElsaNeural", "Elsa"),
            ("it-IT-DiegoNeural", "Diego")),
-    *_edge("ja", ("ja-JP-NanamiNeural", "Nanami"), ("ja-JP-KeitaNeural", "Keita")),
-    *_edge("es", ("es-ES-ElviraNeural", "Elvira"), ("es-ES-AlvaroNeural", "Álvaro")),
-    *_edge("fr", ("fr-FR-DeniseNeural", "Denise"), ("fr-FR-HenriNeural", "Henri")),
-    *_edge("de", ("de-DE-KatjaNeural", "Katja"), ("de-DE-ConradNeural", "Conrad")),
-    *_edge("pt", ("pt-BR-FranciscaNeural", "Francisca"), ("pt-BR-AntonioNeural", "Antônio")),
-    *_edge("zh", ("zh-CN-XiaoxiaoNeural", "Xiaoxiao"), ("zh-CN-YunxiNeural", "Yunxi")),
-    *_edge("ko", ("ko-KR-SunHiNeural", "SunHi"), ("ko-KR-InJoonNeural", "InJoon")),
+    *_voices("ja", ("ja-JP-NanamiNeural", "Nanami"), ("ja-JP-KeitaNeural", "Keita")),
+    *_voices("es", ("es-ES-ElviraNeural", "Elvira"), ("es-ES-AlvaroNeural", "Álvaro")),
+    *_voices("fr", ("fr-FR-DeniseNeural", "Denise"), ("fr-FR-HenriNeural", "Henri")),
+    *_voices("de", ("de-DE-KatjaNeural", "Katja"), ("de-DE-ConradNeural", "Conrad")),
+    *_voices("pt", ("pt-BR-FranciscaNeural", "Francisca"), ("pt-BR-AntonioNeural", "Antônio")),
+    *_voices("zh", ("zh-CN-XiaoxiaoNeural", "Xiaoxiao"), ("zh-CN-YunxiNeural", "Yunxi")),
+    *_voices("ko", ("ko-KR-SunHiNeural", "SunHi"), ("ko-KR-InJoonNeural", "InJoon")),
 )
 
-# The ten voices in the v0.19 pack, which is the one this project pins:
-# the first letter is the accent (a American, b British) and the second the
-# gender. Enumerated from the voice file rather than remembered.
+# Kokoro v1.0. The first letter is the accent (a American, b British, i Italian,
+# e Spanish, f French, p Brazilian) and the second the gender; the best graded
+# ones of each language come first, so the first is a good default.
 #
-# They are all English, and that is a property of the weights, not a shortlist.
-# Kokoro v1.0 adds Italian, Japanese and six more languages — but every
-# kokoro-onnx release that can read the v1.0 pack requires numpy>=2, and this
-# project pins numpy<2. Until that moves, Kokoro is an English engine and says
-# so, so that nobody picks it for Japanese and goes silent on stream.
+# The pack also has Japanese, Chinese and Hindi voices, left out on purpose: the
+# phonemiser is espeak-ng, which reads a kanji out as the words "chinese
+# letter" and gets Mandarin tones wrong. Heard back through a transcriber, the
+# five languages below came out word for word and those did not.
 KOKORO_VOICES: Tuple[Voice, ...] = (
-    Voice("af_bella", "Bella (US)", "en"),
-    Voice("af_nicole", "Nicole (US)", "en"),
-    Voice("af_sarah", "Sarah (US)", "en"),
-    Voice("af_sky", "Sky (US)", "en"),
-    Voice("am_adam", "Adam (US)", "en"),
-    Voice("am_michael", "Michael (US)", "en"),
-    Voice("bf_emma", "Emma (UK)", "en"),
-    Voice("bf_isabella", "Isabella (UK)", "en"),
-    Voice("bm_george", "George (UK)", "en"),
-    Voice("bm_lewis", "Lewis (UK)", "en"),
+    *_voices("en", ("af_heart", "Heart (US)"), ("af_bella", "Bella (US)"),
+             ("af_nicole", "Nicole (US)"), ("af_aoede", "Aoede (US)"), ("af_kore", "Kore (US)"),
+             ("af_sarah", "Sarah (US)"), ("af_nova", "Nova (US)"), ("af_sky", "Sky (US)"),
+             ("af_alloy", "Alloy (US)"), ("af_jessica", "Jessica (US)"),
+             ("af_river", "River (US)"), ("am_fenrir", "Fenrir (US)"),
+             ("am_michael", "Michael (US)"), ("am_puck", "Puck (US)"), ("am_echo", "Echo (US)"),
+             ("am_eric", "Eric (US)"), ("am_liam", "Liam (US)"), ("am_onyx", "Onyx (US)"),
+             ("am_santa", "Santa (US)"), ("am_adam", "Adam (US)")),
+    *_voices("en", ("bf_emma", "Emma (UK)"), ("bf_isabella", "Isabella (UK)"),
+             ("bf_alice", "Alice (UK)"), ("bf_lily", "Lily (UK)"), ("bm_george", "George (UK)"),
+             ("bm_fable", "Fable (UK)"), ("bm_lewis", "Lewis (UK)"),
+             ("bm_daniel", "Daniel (UK)")),
+    *_voices("it", ("if_sara", "Sara"), ("im_nicola", "Nicola")),
+    *_voices("es", ("ef_dora", "Dora"), ("em_alex", "Alex"), ("em_santa", "Santa")),
+    *_voices("fr", ("ff_siwis", "Siwis")),
+    *_voices("pt", ("pf_dora", "Dora"), ("pm_alex", "Alex"), ("pm_santa", "Santa")),
 )
 
-# what Kokoro calls each language when it phonemises: espeak-ng's names, not
-# ours. Wider than the voice list on purpose — the phonemiser handles these
-# whatever the weights offer, and the table stops being a lie the day the
-# voice pack catches up.
+# what Kokoro calls each language when it phonemises: espeak-ng's names, not ours
 KOKORO_LANGUAGES: Mapping[str, str] = {
-    "en": "en-us", "ja": "ja", "fr": "fr-fr", "zh": "cmn", "ko": "ko",
+    "en": "en-us", "it": "it", "es": "es", "fr": "fr-fr", "pt": "pt-br",
 }
 
 # Orpheus ships English voices only. Listed so the wizard and the settings can
@@ -132,7 +134,7 @@ PROVIDERS: Dict[str, VoiceProvider] = {
         open_catalogue=True),
     "kokoro": VoiceProvider(
         id="kokoro", label="Kokoro",
-        blurb="Runs on this machine. No key, no account, nothing leaves the room.",
+        blurb="Runs on this machine, in five languages. No key, and nothing leaves the room.",
         voice_field="kokoro_voice", voices=KOKORO_VOICES, local=True,
         language_field="kokoro_lang", engine_languages=KOKORO_LANGUAGES),
     "orpheus": VoiceProvider(
