@@ -171,6 +171,13 @@ passes the engine's samples through untouched.
   which needs the whole piece first.
 - **Pronunciations** (`pronounce.py`). `GG=gi gi` changes what the engine is
   given. Captions, memory and transcript keep the word as written.
+- **A voice for each language.** She answers in the language she was written to.
+  `voice.languages` gives one its own engine and voice, `"en=kokoro/af_heart"`,
+  and hers says every other. The language of a piece is read off its words
+  (`core/language.py`), and a piece that could be any ("Ahah!") stays with who
+  was speaking. If that voice fails, hers says the line. Each is loaded ahead: a
+  hosted one costs nothing, a local one its memory, twice when it is the engine
+  she already uses. One voice given to two languages is loaded once.
 - **Backup.** If the engine raises or says nothing, the backup says that piece,
   and keeps speaking for 30 s before hers is tried again. A piece that broke
   halfway is not said twice. The backup is loaded ahead, so a local one costs

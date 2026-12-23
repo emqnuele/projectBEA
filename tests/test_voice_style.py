@@ -270,7 +270,8 @@ def test_the_old_engine_keeps_talking_until_the_new_one_is_loaded():
     say(voice)
     until(lambda: before.closed)
     assert after.said and voice.status() == {
-        "engine": "piper", "loading": "", "error": "", "backup": "", "on_backup": False}
+        "engine": "piper", "loading": "", "error": "", "backup": "", "on_backup": False,
+        "languages": {}}
 
 
 def test_an_engine_that_cannot_be_loaded_leaves_her_the_one_she_had():
@@ -321,3 +322,81 @@ def test_a_line_cut_short_reaches_the_engines_own_clean_up_at_once():
         return list(cleaned)
 
     assert asyncio.run(cut()) == [True]
+
+
+# --- another voice for another language ----------------------------------------
+
+
+ITALIAN = "ciao, come stai oggi? io sto bene"
+ENGLISH = "hello, how are you doing today?"
+
+
+def bilingual(**built):
+    """Hers is italian; `en` is somebody else's to say."""
+    made = {}
+
+    def build(config, name):
+        made[name] = built.get(name) or Engine(name)
+        made[name].config = config
+        return made[name]
+
+    hers = Engine("hers")
+    voice = StyledVoice(config(languages=["en=kokoro/af_heart"]), "edge", hers, build)
+    until(lambda: voice.speakers)
+    return voice, hers, made
+
+
+def test_each_language_is_said_by_its_own_voice():
+    voice, hers, made = bilingual()
+    say(voice, ITALIAN)
+    say(voice, ENGLISH)
+    assert [text for text, _ in hers.said] == [ITALIAN]
+    assert [text for text, _ in made["kokoro"].said] == [ENGLISH]
+    assert made["kokoro"].config.kokoro_voice == "af_heart"
+    assert voice.status()["languages"] == {"en": "kokoro"}
+
+
+def test_a_word_that_could_be_any_language_stays_with_who_was_speaking():
+    voice, hers, made = bilingual()
+    say(voice, ENGLISH)
+    say(voice, "Ahah!")
+    assert not hers.said and len(made["kokoro"].said) == 2
+
+
+def test_a_language_voice_that_fails_leaves_the_line_to_hers():
+    voice, hers, _ = bilingual(kokoro=Engine(fails=True))
+    assert say(voice, ENGLISH).size and hers.said
+
+
+def test_a_language_taken_off_the_list_goes_back_to_her_voice():
+    voice, hers, made = bilingual()
+    voice.reload_config(config())
+    assert made["kokoro"].closed and not voice.speakers
+    say(voice, ENGLISH)
+    assert hers.said
+
+
+def test_an_entry_nobody_can_read_changes_nothing():
+    from src.modules.tts.providers import cast_of
+    assert cast_of(["en=kokoro/af_heart", "xx=kokoro/a", "it=nobody/b", "junk", 3]) == {
+        "en": ("kokoro", "af_heart")}
+    assert cast_of(None) == {}
+
+
+def test_a_voice_that_cannot_say_its_language_is_called_out():
+    from src.modules.tts.providers import warnings
+    said = " ".join(warnings(config(languages=["ko=kokoro/af_heart", "it=kokoro/af_heart"])))
+    assert "no 한국어 voice" in said and "chosen for Italiano speaks English" in said
+
+
+def test_one_voice_for_two_languages_is_loaded_once():
+    built = []
+
+    def build(config, name):
+        built.append(config)
+        return Engine(name)
+
+    voice = StyledVoice(config(languages=["en=supertonic/F1", "fr=supertonic/F1"]), "edge", Engine(), build)
+    until(lambda: voice.speakers)
+    assert len(built) == 1 and built[0].language == "auto"
+    assert set(voice.status()["languages"]) == {"en", "fr"}

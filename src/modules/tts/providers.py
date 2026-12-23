@@ -18,7 +18,7 @@ apply where the owner can see it.
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, Mapping, Optional, Tuple
+from typing import Any, Dict, Iterator, Mapping, Optional, Tuple
 
 from src.core import language as language_module
 from src.core.language import AUTO
@@ -422,6 +422,36 @@ def plan_for_language(config: Any, code: Optional[str]) -> Dict[str, Any]:
     return changes
 
 
+def cast_of(entries: Any) -> Dict[str, Tuple[str, str]]:
+    """`["en=kokoro/af_heart"]` as {language: (engine, voice)}.
+
+    What cannot be read, or names nobody, is left out: the voice she has says
+    those lines, as it did before anybody wrote the entry.
+    """
+    cast: Dict[str, Tuple[str, str]] = {}
+    for entry in entries if isinstance(entries, (list, tuple)) else ():
+        spoken, _, who = str(entry).partition("=")
+        engine, _, voice = who.strip().partition("/")
+        code = language_module.resolve(spoken)
+        if code != AUTO and engine in PROVIDERS:
+            cast[code] = (engine, voice.strip())
+    return cast
+
+
+def _cast_warnings(config: Any) -> Iterator[str]:
+    style = getattr(config, "voice", None) or {}
+    for code, (engine, voice) in cast_of(style.get("languages")).items():
+        provider, name = PROVIDERS[engine], language_module.endonym(code)
+        spoken = language_of(provider, voice) if voice else AUTO
+        if not speaks(provider, code):
+            yield f"{provider.label} has no {name} voice, so it cannot be the one she answers in."
+        elif spoken not in (AUTO, code) and not provider.multilingual:
+            yield (f"The voice {voice!r} chosen for {name} speaks "
+                   f"{language_module.endonym(spoken) or 'another language'}.")
+        if provider.needs_key and not getattr(config, provider.key_field, None):
+            yield f"{provider.label} needs {provider.key_field} for the {name} voice and it is not set."
+
+
 def warnings(config: Any) -> Tuple[str, ...]:
     """Everything wrong with this combination, in plain words.
 
@@ -454,11 +484,11 @@ def warnings(config: Any) -> Tuple[str, ...]:
     if provider.url_field and not str(getattr(config, provider.url_field, "") or "").strip():
         out.append(f"{provider.label} needs {provider.url_field} and it is not set.")
 
-    return tuple(out)
+    return (*out, *_cast_warnings(config))
 
 
 __all__ = [
-    "AUTO", "DEFAULT_PROVIDER", "PROVIDERS", "Knob", "Voice", "VoiceProvider",
+    "AUTO", "DEFAULT_PROVIDER", "PROVIDERS", "Knob", "Voice", "VoiceProvider", "cast_of",
     "default_voice", "engine_language", "for_config", "for_language", "get",
     "language_of", "languages", "plan_for_language", "speaks", "voice_for",
     "voice_for_provider", "voices_for", "warnings",

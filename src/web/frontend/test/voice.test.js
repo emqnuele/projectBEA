@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    dialsOf, earsState, earTraits, engineTraits, presetOf, readBlend, readPairs, shiftShare, writeBlend, writePairs,
+    dialsOf, earsState, earTraits, engineTraits, presetOf, readBlend, readCast, readPairs, shiftShare, voicesFor, writeBlend, writeCast,
+    writePairs,
 } from '../src/lib/voice.js';
 
 test('a plain voice is a blend of one and is written back as itself', () => {
@@ -69,4 +70,17 @@ test('ears that could not be loaded cannot be tried', () => {
     const broken = earsState({ status: { provider: 'groq', loaded: false, last_error: 'no key' } }, 'groq');
     assert.equal(broken.ready, false);
     assert.equal(broken.text(String), 'no key');
+});
+
+test('who speaks each language survives being read and written, blends included', () => {
+    const entries = ['en=kokoro/af_heart:60+af_bella:40', 'ja=edge/ja-JP-NanamiNeural'];
+    assert.deepEqual(readCast(entries)[0], { language: 'en', engine: 'kokoro', voice: 'af_heart:60+af_bella:40' });
+    assert.deepEqual(writeCast(readCast(entries)), entries);
+});
+
+test('a language is offered the voices that speak it', () => {
+    const one = { voices: [{ id: 'a', language: 'en' }, { id: 'b', language: 'it' }] };
+    assert.deepEqual(voicesFor(one, 'it').map((v) => v.id), ['b']);
+    assert.deepEqual(voicesFor({ ...one, multilingual: true }, 'it').map((v) => v.id), ['b', 'a']);
+    assert.deepEqual(voicesFor(undefined, 'it'), []);
 });

@@ -3,7 +3,8 @@ import { Check, Cloud, Cpu, Headphones, Plus, RefreshCw, X } from 'lucide-react'
 import { api } from '../../api';
 import { cn } from '../../lib/cn';
 import {
-    MAX_PARTS, dials, dialsOf, presetOf, readBlend, readPairs, shiftShare, writeBlend, writePairs,
+    MAX_PARTS, dials, dialsOf, presetOf, readBlend, readCast, readPairs, shiftShare, voicesFor, writeBlend, writeCast,
+    writePairs,
 } from '../../lib/voice';
 import { Button, IconButton } from '../../components/ui/controls';
 import { CheckRow, Field, Select, Slider, TextInput } from '../../components/ui/fields';
@@ -59,6 +60,10 @@ export function VoiceSection({ config, update, secrets, devices }) {
                     config={config} update={update} secrets={secrets} studio={studio} line={line}
                 />
             )}
+
+            <Languages
+                config={config} update={update} providers={providers} languages={languages} lines={lines} studio={studio}
+            />
 
             <StylePanel config={config} update={update} presets={presets} providers={providers} />
 
@@ -312,6 +317,86 @@ function Knob({ knob, value, onChange }) {
                 <TextInput aria-label={knob.label} value={value ?? ''} onChange={(e) => onChange(e.target.value)} />
             )}
         </Field>
+    );
+}
+
+// --- who speaks the other languages -----------------------------------------------
+
+/** She answers in the language she was written to. These are the ones another voice says. */
+function Languages({ config, update, providers, languages, lines, studio }) {
+    const style = config.voice || {};
+    const rows = readCast(style.languages);
+    const write = (next) => update('voice', { ...style, languages: writeCast(next) });
+    const edit = (index, patch) => write(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+    const spoken = languages.filter((l) => l.code !== 'auto');
+    const taken = new Set([...rows.map((row) => row.language), config.language]);
+    const free = spoken.filter((l) => !taken.has(l.code));
+    const speaking = (code) => providers.filter((p) => p.any_language || p.languages.includes(code));
+
+    // the engine she already has when it can, so that adding a row is one click
+    const casting = (code) => {
+        const able = speaking(code);
+        const engine = able.find((p) => p.id === config.tts_provider) || able.find((p) => p.local) || able[0];
+        return { language: code, engine: engine?.id || 'edge', voice: voicesFor(engine, code)[0]?.id || '' };
+    };
+
+    if (!providers.length) return null;
+    return (
+        <Group
+            title="A voice for each language"
+            description="She answers in the language she was written to. Give one its own voice, and her usual one says the rest."
+        >
+            {rows.length > 0 && (
+                <ul className="space-y-2">
+                    {rows.map((row, index) => {
+                        const engine = providers.find((p) => p.id === row.engine);
+                        const voices = voicesFor(engine, row.language);
+                        const name = spoken.find((l) => l.code === row.language)?.label || row.language;
+                        return (
+                            <li key={row.language} className="grid grid-cols-[1fr_auto_auto] items-center gap-2 rounded-b2 border border-line bg-fill p-2 sm:grid-cols-[7rem_9rem_1fr_auto_auto]">
+                                <span className="px-1 text-[13px] font-semibold text-text">{name}</span>
+                                <span className="order-last col-span-3 sm:order-none sm:col-span-1">
+                                    <Select
+                                        aria-label={`Engine for ${name}`} value={row.engine}
+                                        onChange={(e) => edit(index, {
+                                            engine: e.target.value,
+                                            voice: voicesFor(providers.find((p) => p.id === e.target.value), row.language)[0]?.id || '',
+                                        })}
+                                    >
+                                        {speaking(row.language).map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+                                    </Select>
+                                </span>
+                                <span className="order-last col-span-3 sm:order-none sm:col-span-1">
+                                    {voices.length > 0 ? (
+                                        <Select aria-label={`Voice for ${name}`} value={row.voice} onChange={(e) => edit(index, { voice: e.target.value })}>
+                                            <VoiceOptions voices={voices} current={row.voice} languages={languages} named={engine.voices} />
+                                        </Select>
+                                    ) : (
+                                        <TextInput
+                                            aria-label={`Voice for ${name}`} value={row.voice} placeholder="the voice id" className="font-mono"
+                                            onChange={(e) => edit(index, { voice: e.target.value })}
+                                        />
+                                    )}
+                                </span>
+                                <HearButton
+                                    studio={studio} line={lines[row.language] || lines.en} own id={`language:${row.language}`} label={`Hear ${name}`}
+                                    changes={{ tts_provider: row.engine, language: row.language, ...(row.voice && engine ? { [engine.voice_field]: row.voice } : {}) }}
+                                />
+                                <IconButton size="sm" label={`Remove ${name}`} onClick={() => write(rows.filter((_, i) => i !== index))}>
+                                    <X size={13} />
+                                </IconButton>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+            {free.length > 0 && (
+                <Select aria-label="Add a language" value="" onChange={(e) => write([...rows, casting(e.target.value)])}>
+                    <option value="">Add a language…</option>
+                    {free.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+                </Select>
+            )}
+        </Group>
     );
 }
 
