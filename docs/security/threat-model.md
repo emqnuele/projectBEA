@@ -103,7 +103,18 @@ same page for its preview.
 `POST /webhook/donation`. The secret is accepted in the `X-Bea-Secret` header or
 in `?secret=`, and compared in constant time.
 
-### 3.7 Chat surfaces
+### 3.7 The owner's screen
+
+With the `screen` skill on (off by default), a picture of the desktop or of an OBS
+source goes to the model provider with some turns. It is attached to turns from the
+dashboard, a voice call, or her own initiative, and not to one that is only about
+written chat from Telegram, Discord or a game (`ScreenSkill._for_the_room`). A turn
+that answers both the dashboard and Telegram carries it, and whoever is in the call
+with her can ask about it: what she says then is up to the model. Pictures are held in memory, one at a time, and are not
+written to disk, to the logs or to the conversation. Text on the screen reaches the
+model like any other text written by strangers: 3.8 applies to it.
+
+### 3.8 Chat surfaces
 
 Discord, Telegram, Twitch, YouTube and Minecraft chat end up as text in the model's
 window. The tools it can call include web search and fetch, sending messages,

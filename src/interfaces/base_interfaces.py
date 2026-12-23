@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Any, AsyncIterator, Optional, Sequence, Tuple, Union
+from typing import Any, AsyncIterator, Callable, Optional, Sequence, Tuple, Union
 
 
 class TTSInterface(ABC):
@@ -44,6 +44,10 @@ class TTSInterface(ABC):
         """
         pass
 
+class OBSUnavailable(Exception):
+    """OBS is not there, did not answer in time, or said no. The message says which."""
+
+
 class OBSInterface(ABC):
     # which OBS source her body is drawn into. The brain sets it from config
     # before connecting, so renaming the source in the UI takes effect without
@@ -86,6 +90,13 @@ class OBSInterface(ABC):
         Returns the final font size used.
         """
         pass
+
+    async def ask(self, question: Callable[[Any], Any], timeout: Optional[float] = None) -> Any:
+        """
+        Asks OBS something and returns what it answered. Raises OBSUnavailable
+        when there is no answer to be had.
+        """
+        raise OBSUnavailable("this OBS cannot be asked anything")
 
     @abstractmethod
     def set_text(self, text: str, source_name: str, font_size: Optional[int] = None) -> None:

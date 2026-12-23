@@ -707,7 +707,7 @@ behind. Each has a `phase`:
 #### `GET /skills`
 Returns the skills that can be switched on and off, keyed by name (`speak`,
 `discord`, `telegram`, `twitch`, `youtube`, `donations`, `monologue`, `minecraft`,
-`memory`, `social_memory`, `dream`, `web`):
+`memory`, `social_memory`, `dream`, `web`, `screen`):
 
 ```json
 {
@@ -980,7 +980,7 @@ row. Days are left to the caller, which knows the timezone.
 ```
 
 `purpose` is one of `call`, `dashboard`, `discord`, `telegram`, `twitch`, `youtube`,
-`minecraft`, `donation`, `initiative`, `web`, `dream`, `people`, `handoff`,
+`minecraft`, `screen`, `donation`, `initiative`, `web`, `dream`, `people`, `handoff`,
 `upkeep` or `other`. `cached_tokens` are part of `prompt_tokens`. A provider
 that reports no usage leaves its calls counted with zero tokens.
 

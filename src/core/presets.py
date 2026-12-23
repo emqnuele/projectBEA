@@ -90,8 +90,9 @@ PRESETS: List[Preset] = [
 
 _BY_KEY = {p.key: p for p in PRESETS}
 
-DISCORD, TELEGRAM, TWITCH, YOUTUBE, MINECRAFT, DONATIONS, MONOLOGUE = (
-    "discord", "telegram", "twitch", "youtube", "minecraft", "donations", "monologue")
+DISCORD, TELEGRAM, TWITCH, YOUTUBE, MINECRAFT, SCREEN, DONATIONS, MONOLOGUE = (
+    "discord", "telegram", "twitch", "youtube", "minecraft", "screen", "donations",
+    "monologue")
 
 # the chats of a stream, and what each is called
 STREAM_CHATS = ((TWITCH, "Twitch"), (YOUTUBE, "YouTube"))
@@ -164,6 +165,11 @@ def _filled(config: Any, key: str, field: str) -> bool:
     return bool(str((config.skills.get(key) or {}).get(field) or "").strip())
 
 
+def _comments_on_the_screen(config: Any) -> bool:
+    """Whether she speaks up about it herself, rather than only when spoken to."""
+    return bool((config.skills.get(SCREEN) or {}).get("comment_seconds", 60))
+
+
 def whereabouts(config: Any) -> List[Dict[str, str]]:
     """Where she answers and how, one line per place."""
     aloud, calls = outlets.aloud(config), outlets.in_calls(config)
@@ -196,6 +202,10 @@ def whereabouts(config: Any) -> List[Dict[str, str]]:
             out.append({"key": chat, "where": name,
                         "what": f"Answers {' and '.join(ways)}" if ways
                         else "Reads the chat, and cannot answer"})
+    if _on(config, SCREEN):
+        comments = _comments_on_the_screen(config) and (aloud or (calls and discord))
+        out.append({"key": SCREEN, "where": "Your screen",
+                    "what": "Watches it, and comments" if comments else "Sees it when you talk to her"})
     if _on(config, MONOLOGUE) and (aloud or (calls and discord)):
         out.append({"key": MONOLOGUE, "where": "When it is quiet", "what": "Thinks out loud"})
     return out
@@ -230,6 +240,9 @@ def warnings(config: Any) -> List[Dict[str, str]]:
             _writes_in(config, chat) for chat, _ in STREAM_CHATS):
         warn(DONATIONS, "Donations are on, but there is no way to thank anybody: no voice, and "
                         "no Twitch or YouTube token to write with.")
+    if _on(config, SCREEN) and _comments_on_the_screen(config) and not heard:
+        warn(SCREEN, "She watches your screen but cannot comment on it: that is said out loud, "
+                     "and there is no voice.")
     if _on(config, MONOLOGUE) and not heard:
         warn(MONOLOGUE, "Idle thoughts are on, but they are said out loud and there is no voice.")
     return out

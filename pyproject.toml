@@ -1,6 +1,6 @@
 [project]
 name = "projectbea"
-version = "2.31.0"
+version = "2.25.0"
 description = "ProjectBEA - AI Vtuber Engine"
 readme = "README.md"
 license = "AGPL-3.0-only"
@@ -39,6 +39,9 @@ dependencies = [
     "ddgs>=9.0",
     "psutil>=7.2.2",
     "argon2-cffi>=23.1",
+    # looking at the owner's screen (src/core/vision)
+    "mss>=10.2",
+    "pillow>=11",
     # the console screen `bea` opens in a terminal (src/tui)
     "textual>=8.0",
     # what shapes her voice after the engine: equaliser, room, compressor

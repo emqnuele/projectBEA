@@ -359,6 +359,31 @@ MINECRAFT = Section(
     ],
 )
 
+SCREEN = Section(
+    key="screen", label="Screen", scope="skills", toggleable=True,
+    blurb="She watches your screen while you play or work. Needs a model that takes images: "
+          "what is on it is sent to that model.",
+    settings=[
+        Setting("enabled", "On", "bool", "Whether she can see your screen.", False),
+        Setting("source", "What she looks at", "select",
+                "Auto reads the screen of this computer, and asks OBS where that is not "
+                "possible: Docker, a server, Wayland.",
+                "auto", options=["auto", "screen", "obs"]),
+        Setting("monitor", "Monitor", "int",
+                "Which one, when there are several. 0 is all of them side by side.",
+                1, minimum=0, maximum=16),
+        Setting("obs_source", "OBS source", "string",
+                "One source by name, like your game capture. Empty is the scene on air.", ""),
+        Setting("look_seconds", "Look every", "int",
+                "Seconds between two looks. They stay on this computer until a turn needs one.",
+                5, minimum=1, maximum=120),
+        Setting("comment_seconds", "Say something every", "int",
+                "At most this often, and only when the screen has changed. 0 never: she still "
+                "sees it when you talk to her.",
+                60, minimum=0, maximum=3600),
+    ],
+)
+
 DONATIONS = Section(
     key="donations", label="Donations", scope="skills", toggleable=True,
     blurb="Money always earns a reaction.",
@@ -731,8 +756,8 @@ HEARING = Section(
 
 
 SECTIONS: List[Section] = [
-    SPEAK, VOICE, HEARING, TELEGRAM, DISCORD, TWITCH, YOUTUBE, MINECRAFT, DONATIONS, WEB, MONOLOGUE,
-    ATTENTION, RHYTHM, AFFECT, MODELS, CONSCIOUSNESS, MEMORY, SOCIAL_MEMORY, DREAM,
+    SPEAK, VOICE, HEARING, TELEGRAM, DISCORD, TWITCH, YOUTUBE, MINECRAFT, SCREEN, DONATIONS, WEB,
+    MONOLOGUE, ATTENTION, RHYTHM, AFFECT, MODELS, CONSCIOUSNESS, MEMORY, SOCIAL_MEMORY, DREAM,
 ]
 
 _BY_KEY = {s.key: s for s in SECTIONS}

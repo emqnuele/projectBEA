@@ -51,7 +51,7 @@ The skills the brain wires up are listed in `SKILL_CLASSES` (`brain.py`), in
 registration order: `SpeakSkill`, `ChatSurface`, `VoiceSurface`, `TelegramSkill`,
 `TwitchSkill`, `YouTubeSkill`, `DonationSkill`, `IdleSurface`,
 `MinecraftSurface`, `MemorySkill`, `SocialMemory`, `DreamSkill`, `StreamPlanSkill`, `PresenceSkill`,
-`ClockSkill`, `WebSkill`.
+`ClockSkill`, `WebSkill`, `ScreenSkill`.
 
 ---
 
@@ -480,6 +480,7 @@ not been given invents the call.
 | `DreamSkill` | `dream` | `dream` | self-lore + hot facts always in context; morning pass; `go_to_sleep`; offline dreamer, which also merges what has piled up |
 | `StreamPlanSkill` | `plan` | — (core) | the owner's plan for the stream in `live_state`; `objective_started/progress/done/dropped`, and `objective_add` for when the owner asks out loud. Only the last one while the plan is empty |
 | `PresenceSkill` | `social:presence` | — (core) | `remember_to`, `reminder_move`, `reminder_drop`, and with `rhythm.cross_platform` also `where_can_i_reach` and `message_person` |
+| `ScreenSkill` | `screen` | `screen` | the newest look at the owner's screen as a `picture`, and a poke when it has changed. See [screen](skills/screen.md) |
 | `ClockSkill` | `clock` | — (core) | the date, time and configured timezone in `live_state` |
 | `WebSkill` | `web` | `web` | `web_search` down a provider chain with the keyless search last, `web_fetch` as markdown; off by default, every URL and DNS answer SSRF-checked |
 

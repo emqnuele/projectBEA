@@ -18,17 +18,20 @@ failed request once more unless a newer one for the same field replaced it.
 """
 
 import asyncio
+import contextlib
 import logging
 import threading
 import time
 from collections import OrderedDict
+from concurrent.futures import Future, InvalidStateError
 from pathlib import Path
 from typing import Any, Callable, Dict, Hashable, Optional, Union
 
 from obsws_python import ReqClient
 from obsws_python.error import OBSSDKRequestError
 
-from src.interfaces.base_interfaces import OBSInterface
+from src.interfaces.base_interfaces import OBSInterface, OBSUnavailable
+from src.utils import aio
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.obs")
@@ -51,6 +54,15 @@ FLUSH_CEILING = 1.0
 
 def _refused(error: Exception) -> bool:
     return isinstance(error, ConnectionRefusedError) or "WinError 10061" in str(error)
+
+
+def _settle(answer: "Future[Any]", result: Any = None, error: Optional[Exception] = None) -> None:
+    """Fills in an answer, unless whoever asked has stopped waiting."""
+    with contextlib.suppress(InvalidStateError):
+        if error is not None:
+            answer.set_exception(error)
+        else:
+            answer.set_result(result)
 
 
 class OBSController(OBSInterface):
@@ -207,6 +219,37 @@ class OBSController(OBSInterface):
                 self.set_text("", source_name, font_size=font_size)
 
         return font_size
+
+    async def ask(self, question: Callable[[Any], Any], timeout: Optional[float] = None) -> Any:
+        """Runs `question` on the worker and returns what it returned.
+
+        The one method that waits, and it waits without holding the loop. It is
+        for reading and for what has to be known to have worked: unlike a
+        caption, an answer nobody is waiting for any more is not worth a retry.
+        """
+        if not self.connected:
+            raise OBSUnavailable("OBS is not connected")
+        answer: "Future[Any]" = Future()
+
+        def job(client) -> None:
+            # given up on while it waited its turn, or failed once already
+            if answer.done():
+                return
+            try:
+                result = question(client)
+            except OBSSDKRequestError as e:
+                _settle(answer, error=OBSUnavailable(f"OBS refused: {e}"))
+            except Exception as e:
+                _settle(answer, error=OBSUnavailable(f"OBS did not answer: {type(e).__name__}: {e}"))
+                raise  # the socket is out of step: the worker opens a new one
+            else:
+                _settle(answer, result)
+
+        self._submit(answer, job)
+        try:
+            return await aio.wait_for(asyncio.wrap_future(answer), timeout or self.timeout + 1.0)
+        except asyncio.TimeoutError:
+            raise OBSUnavailable("OBS did not answer in time") from None
 
     # --- the worker ---------------------------------------------------------
 

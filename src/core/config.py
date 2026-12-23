@@ -364,6 +364,15 @@ class BrainConfig:
             "channel": "",      # a handle, or a link to the channel or the stream
             "client_id": ""
         },
+        # off by default: what is on the screen goes to the model
+        "screen": {
+            "enabled": False,
+            "source": "auto",       # screen, obs, or whichever of the two works
+            "monitor": 1,           # 0 = all of them side by side
+            "obs_source": "",       # empty = the scene that is on air
+            "look_seconds": 5,      # between two looks, kept here and sent nowhere
+            "comment_seconds": 60   # 0 = she never speaks up about it herself
+        },
         # the shared secret is read from DONATION_SECRET
         "donations": {
             "enabled": False,
