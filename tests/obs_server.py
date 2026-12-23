@@ -28,7 +28,7 @@ class FakeOBS:
         self.screen = jpeg()
         self.asked = []
         self.silent = threading.Event()   # set: requests are read and never answered
-        self.replay_buffer = True
+        self.replay_buffer = True         # False: not running. None: not set up in OBS
 
     def answer(self, kind, data):
         """What one request gets back: its data, or an error code."""
@@ -45,6 +45,8 @@ class FakeOBS:
                 return NOT_FOUND
             self.current = data["sceneName"]
             return {}
+        if kind == "GetReplayBufferStatus":
+            return 604 if self.replay_buffer is None else {"outputActive": self.replay_buffer}
         if kind == "SaveReplayBuffer":
             return {} if self.replay_buffer else 501
         return {}

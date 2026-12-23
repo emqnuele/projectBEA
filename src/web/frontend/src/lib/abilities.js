@@ -1,7 +1,7 @@
 /** The abilities page, in the order somebody looks for things. */
 export const ABILITY_GROUPS = [
     { title: 'Where she talks', keys: ['speak', 'discord', 'telegram', 'twitch', 'youtube'] },
-    { title: 'What she does', keys: ['minecraft', 'screen', 'web', 'monologue', 'donations'] },
+    { title: 'What she does', keys: ['minecraft', 'screen', 'director', 'web', 'monologue', 'donations'] },
     { title: 'What she remembers', keys: ['memory', 'social_memory', 'dream'] },
 ];
 

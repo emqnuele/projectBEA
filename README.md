@@ -277,6 +277,7 @@ she cannot enable one herself.
 | **[YouTube](docs/skills/youtube.md)** | The live chat of your stream, super chats and members, no key needed |
 | **[Minecraft](docs/skills/minecraft.md)** | A player on a vanilla server: she works on objectives, reads game chat, remembers players |
 | **[Screen](docs/skills/screen.md)** | She sees your screen while you play or work, and comments on it. Off by default |
+| **[Director](docs/skills/director.md)** | Runs the stream: OBS scenes, Twitch polls and predictions, clips of the big moments |
 | **[Donations](docs/skills/donations.md)** | A webhook whose events bypass cooldowns |
 | **[Stream Plan](docs/skills/plan.md)** | Today's objectives, set by the owner; she works through them and ticks them off |
 | **[Memory](docs/skills/memory.md)** | Diary entries and recall, over one SQLite file |
@@ -564,7 +565,7 @@ same source.
 | [Updating](docs/updating.md) | How an update keeps the prompts you edited |
 | [Skills Overview](docs/skills/overview.md) | The `Skill` API, the registry, every tool |
 | [Modules](docs/modules/llm.md) | [LLM](docs/modules/llm.md) · [TTS](docs/modules/tts.md) · [STT](docs/modules/stt.md) · [Avatar](docs/modules/avatar.md) · [OBS](docs/modules/obs.md) |
-| [Skills](docs/skills/overview.md) | [Memory](docs/skills/memory.md) · [Social](docs/skills/social.md) · [Dream](docs/skills/dream.md) · [Plan](docs/skills/plan.md) · [Discord](docs/skills/discord.md) · [Telegram](docs/skills/telegram.md) · [Twitch](docs/skills/twitch.md) · [YouTube](docs/skills/youtube.md) · [Screen](docs/skills/screen.md) · [Minecraft](docs/skills/minecraft.md) · [Donations](docs/skills/donations.md) · [Monologue](docs/skills/monologue.md) · [Speak](docs/skills/speak.md) · [Web](docs/skills/web.md) |
+| [Skills](docs/skills/overview.md) | [Memory](docs/skills/memory.md) · [Social](docs/skills/social.md) · [Dream](docs/skills/dream.md) · [Plan](docs/skills/plan.md) · [Discord](docs/skills/discord.md) · [Telegram](docs/skills/telegram.md) · [Twitch](docs/skills/twitch.md) · [YouTube](docs/skills/youtube.md) · [Screen](docs/skills/screen.md) · [Director](docs/skills/director.md) · [Minecraft](docs/skills/minecraft.md) · [Donations](docs/skills/donations.md) · [Monologue](docs/skills/monologue.md) · [Speak](docs/skills/speak.md) · [Web](docs/skills/web.md) |
 | [Web](docs/web/api.md) | [API reference](docs/web/api.md) · [Frontend](docs/web/frontend.md) |
 | [Contributing](docs/contributing.md) | Where to start, the invariants, tests, pull requests |
 | [Security](SECURITY.md) | What is in scope, and how to report it privately; [online](docs/security/online.md), [threat model](docs/security/threat-model.md) |

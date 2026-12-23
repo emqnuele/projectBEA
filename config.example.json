@@ -187,6 +187,16 @@
             "look_seconds": 5,
             "comment_seconds": 60
         },
+        "director": {
+            "enabled": false,
+            "switch_scenes": true,
+            "scenes": [],
+            "polls": true,
+            "predictions": true,
+            "clips": true,
+            "auto_clips": true,
+            "clip_cooldown": 180
+        },
         "donations": {
             "enabled": false
         },

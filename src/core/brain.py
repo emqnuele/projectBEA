@@ -21,6 +21,7 @@ from src.core.persona import Persona, persona_of
 from src.core.skills.base import SkillRegistry
 from src.core.skills.chat import ChatSurface
 from src.core.skills.clock import ClockSkill
+from src.core.skills.director.surface import DirectorSkill
 from src.core.skills.donation.surface import DonationSkill
 from src.core.skills.dream.surface import DreamSkill
 from src.core.skills.idle import IdleSurface
@@ -68,6 +69,7 @@ SKILL_CLASSES = (
     SpeakSkill, ChatSurface, VoiceSurface, TelegramSkill, TwitchSkill, YouTubeSkill,
     DonationSkill, IdleSurface, MinecraftSurface, MemorySkill, SocialMemory, DreamSkill,
     StreamPlanSkill, PresenceSkill, ClockSkill, WebSkill, ScreenSkill,
+    DirectorSkill,
 )
 
 

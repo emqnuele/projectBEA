@@ -138,6 +138,7 @@ TELEGRAM_TOKEN=...
 TWITCH_OAUTH_TOKEN=oauth:...
 
 # YouTube — only needed to WRITE in the live chat; reading needs nothing
+TWITCH_BROADCASTER_TOKEN=...   # polls, predictions and clips
 YOUTUBE_CLIENT_SECRET=...
 YOUTUBE_REFRESH_TOKEN=...
 
@@ -296,6 +297,14 @@ Settings → Web — [Brave](https://brave.com/search/api/) or
 [Tavily](https://www.tavily.com/) — or point `searxng_url` at your own
 instance. It lands in `.env` as `BRAVE_API_KEY` / `TAVILY_API_KEY`, never in
 `config.json`, and applies to the next search. [Details →](skills/web.md)
+
+---
+
+## 6d. Running the stream (optional)
+
+With the `director` skill on she switches OBS scenes with nothing more to set up.
+Polls, predictions and Twitch clips need a token of the account that streams: see
+[Director](skills/director.md#the-twitch-token).
 
 ---
 

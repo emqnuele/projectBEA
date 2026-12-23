@@ -51,6 +51,7 @@ cannot be parsed is reported in the log and the defaults are used.
 | `skills.discord.token` | `DISCORD_TOKEN` |
 | `skills.telegram.token` | `TELEGRAM_TOKEN` |
 | `skills.twitch.oauth_token` | `TWITCH_OAUTH_TOKEN` |
+| `skills.director.broadcaster_token` | `TWITCH_BROADCASTER_TOKEN` |
 | `skills.youtube.client_secret` | `YOUTUBE_CLIENT_SECRET` |
 | `skills.youtube.refresh_token` | `YOUTUBE_REFRESH_TOKEN` |
 | `skills.web.brave_api_key` | `BRAVE_API_KEY` |
@@ -248,6 +249,16 @@ Every writable field with its default, secrets left out.
             "obs_source": "",
             "look_seconds": 5,
             "comment_seconds": 60
+        },
+        "director": {
+            "enabled": false,
+            "switch_scenes": true,
+            "scenes": [],
+            "polls": true,
+            "predictions": true,
+            "clips": true,
+            "auto_clips": true,
+            "clip_cooldown": 180
         },
         "donations": {
             "enabled": false
@@ -666,6 +677,7 @@ Every block lives under `skills.<key>`. Skills are switched from the dashboard,
 | `twitch` | `enabled` false, `channel`, `nick`, `say_rate_limit` 19, `announce_raids` true, `announce_subs` true, `chatter_salience` 0.4 | [twitch](skills/twitch.md) |
 | `youtube` | `enabled` false, `channel`, `client_id`, `say_rate_limit` 10, `announce_raids` true, `announce_members` true, `chatter_salience` 0.4 | [youtube](skills/youtube.md) |
 | `screen` | `enabled` false, `source` `"auto"`, `monitor` 1, `obs_source`, `look_seconds` 5, `comment_seconds` 60 | [screen](skills/screen.md) |
+| `director` | `enabled` false, `switch_scenes` true, `scenes` `[]`, `polls` true, `predictions` true, `clips` true, `auto_clips` true, `clip_cooldown` 180, `broadcaster_token` | [director](skills/director.md) |
 | `donations` | `enabled` false | [donations](skills/donations.md) |
 | `web` | `enabled` false, `search_provider` `"auto"`, `searxng_url`, `safesearch` `"moderate"`, `max_results` 5, `max_chars` 6000, `long_pages` `"passages"`, `wait_seconds` 3 | [web](skills/web.md) |
 
@@ -692,6 +704,7 @@ plus her name.
 | `DISCORD_ADMIN_ID` | Fallback for `skills.discord.admin_id` |
 | `TELEGRAM_TOKEN` | The Telegram bot |
 | `TWITCH_OAUTH_TOKEN` | Writing in Twitch chat. Reading needs nothing |
+| `TWITCH_BROADCASTER_TOKEN` | Twitch polls, predictions and clips, as the account that streams |
 | `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` | Writing in YouTube chat. Reading needs nothing |
 | `DONATION_SECRET` | Shared secret on the donation webhook. Required once she is exposed |
 | `OBS_PASSWORD` | obs-websocket password |

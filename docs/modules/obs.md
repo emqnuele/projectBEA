@@ -76,7 +76,7 @@ The engine, the voice, the call and the dashboard share one event loop, so
   loop: `await obs.ask(lambda client: client.send("GetSceneList", raw=True))`. It
   shares the worker's table, is never retried, and raises `OBSUnavailable` when OBS
   is closed, silent or says no. [Screen](../skills/screen.md) takes its pictures
-  through it.
+  through it, and [Director](../skills/director.md) reads and switches scenes.
 - `check()` opens a separate connection and reports whether OBS accepts it. It
   blocks up to the timeout, so only the dashboard's test endpoint (a threadpool
   handler) calls it.
