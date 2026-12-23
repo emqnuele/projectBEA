@@ -11,6 +11,7 @@ import { createSchemaSection } from './SchemaSection';
 import GamePanel from '../../components/console/GamePanel';
 import { PersonalitySection } from './PersonalitySection';
 import { HearingSection } from './HearingSection';
+import { TuneSection } from './TuneSection';
 import { VoiceSection } from './VoiceSection';
 import { useVoiceCatalogue } from './useVoiceCatalogue';
 import { StageLink } from './StageLink';
@@ -656,6 +657,7 @@ export const SECTIONS = {
     engine: EngineSection,
     voice: VoiceSection,
     hearing: HearingSection,
+    tune: TuneSection,
     stream: StreamSection,
     world: WorldSection,
     ...Object.fromEntries(SCHEMA_DRIVEN.map((key) => [key, createSchemaSection(key)])),

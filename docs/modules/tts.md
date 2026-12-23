@@ -207,6 +207,32 @@ any other line.
 
 ---
 
+## Fit to this PC
+
+Settings → Fit to this PC (`src/modules/tuning.py`) runs the local voices and the
+[local ears](stt.md#which-one) on the machine they will run on and says which pair
+to use. In one language, yours or the one picked there:
+
+1. Each voice says a short opening three times, and the middle time counts: that
+   is what somebody waits for. Then it says a whole sentence, for how many times
+   faster than speech it is.
+2. Each transcriber hears that sentence back three times, and what it wrote is
+   compared with what was said.
+
+The best voice is the highest quality one that opens in under 900 ms and is at
+least 2.5 times faster than speech; when none is, the fastest. The best ears are
+the fastest among those within 5 points of the most accurate. When even the best
+would be slow, the page suggests an online engine.
+
+Engines already on the disk are ticked; one that has to be downloaded is only tried
+if you tick it, and its size is next to it. They run one at a time and leave the
+memory after. She goes on working while they do, on the same cores, so the times
+are those of a busy machine: run it with the game open. One synthesized sentence
+says little about accuracy with your voice and microphone; for that, use Settings →
+Hearing → Try it.
+
+---
+
 ## Providers
 
 | Engine | Where | Languages | Download | 7.5 s of Italian | A short line |

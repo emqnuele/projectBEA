@@ -31,6 +31,20 @@ logger = get_logger("bea.tts.audition")
 IDLE_S = 180.0
 
 
+# long enough to tell two voices apart: a question, a name, something to feel
+STUDIO_LINES = {
+    "en": "Hey, you came back! I was starting to think you had forgotten about me.",
+    "it": "Ehi, sei tornato! Cominciavo a pensare che ti fossi dimenticato di me.",
+    "ja": "おかえり！わたしのこと、忘れちゃったのかと思ったよ。",
+    "es": "¡Eh, has vuelto! Empezaba a pensar que te habías olvidado de mí.",
+    "fr": "Hé, te revoilà ! Je commençais à croire que tu m'avais oubliée.",
+    "de": "Hey, du bist wieder da! Ich dachte schon, du hättest mich vergessen.",
+    "pt": "Ei, você voltou! Eu já estava achando que você tinha me esquecido.",
+    "zh": "嘿，你回来啦！我还以为你把我忘了呢。",
+    "ko": "어, 돌아왔네! 나를 잊어버린 줄 알았잖아.",
+}
+
+
 @dataclass(frozen=True)
 class Take:
     wav: bytes
