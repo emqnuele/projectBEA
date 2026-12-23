@@ -128,6 +128,7 @@ ANTHROPIC_API_KEY=sk-ant-...    # Claude, called directly
 ELEVENLABS_API_KEY=...
 CARTESIA_API_KEY=...
 DEEPGRAM_API_KEY=...
+MISTRAL_API_KEY=...
 ORPHEUS_API_KEY=...
 ORPHEUS_ENDPOINT=https://model-xxxxxxxx.api.baseten.co/environments/production/predict
 
@@ -313,7 +314,21 @@ To use a different path, update `kokoro_model` and `kokoro_voices_file` in `conf
 
 ---
 
-## 7b. Local Whisper Setup (optional)
+## 7b. Local Ears (optional)
+
+Three transcribers run on this machine, with no key and no account:
+
+| `stt_provider` | On disk | Pick it for |
+|---|---|---|
+| `parakeet` | 672 MB | English, Italian, Spanish, French, German, Portuguese |
+| `sensevoice` | 240 MB | Japanese, Chinese, Korean, English |
+| `faster_whisper` | 75 MB to 1.6 GB | Any language, or a machine with a GPU |
+
+The wizard offers the ones that know her language. The first two have nothing to
+set: they download into `data/models` and run on the CPU.
+[How they compare →](modules/stt.md#which-one)
+
+### Local Whisper
 
 The same deal for her ears. `faster_whisper` transcribes on this machine, so
 voice input needs no key and no account, and nothing you say is uploaded

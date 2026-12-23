@@ -133,8 +133,12 @@ builder, a builder has no row, or a row names a config field that does not exist
 
 ## Transcribers
 
-All three resolve `config.stt_language` through `whisper_code` before it reaches a
-provider, so the same config.json behaves identically on each. The local one
+All of them resolve `config.stt_language` through `whisper_code` before it reaches a
+provider, so the same config.json behaves identically on each. Two know fewer
+languages than the table: Parakeet has the six European ones, SenseVoice has
+English, Japanese, Chinese and Korean. Saving one of them with a language it does
+not know is answered with a warning. Parakeet takes no pin: it always works the
+language out from the sound. Local Whisper
 additionally checks the code against the languages its build of whisper has,
 falling back to detection with a warning.
 

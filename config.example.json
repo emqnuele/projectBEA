@@ -199,6 +199,7 @@
     "stt_provider": "groq",
     "stt_model": "whisper-large-v3-turbo",
     "stt_language": "auto",
+    "hearing": {"vocabulary": [], "corrections": [], "backup": "off"},
     "stt_compat_base_url": "",
     "faster_whisper_device": "auto",
     "faster_whisper_compute_type": "auto",

@@ -606,8 +606,25 @@ VOICE = Section(
     ],
 )
 
+HEARING = Section(
+    key="hearing", label="What she listens for", scope="root",
+    blurb="The names she gets right, and who listens when her ears cannot.",
+    settings=[
+        Setting("vocabulary", "Names and words", "list",
+                "People, games, nicknames. Her own name and the names she cares about are "
+                "already in.", []),
+        Setting("corrections", "Always a mistake", "list",
+                "What is heard and what it should have been, as heard=meant: bae=Bea.", []),
+        Setting("backup", "If her ears fail", "select",
+                "The one that listens when hers cannot: no internet, no credit. It is loaded "
+                "ahead, so it costs its memory all the time.",
+                "off", options=("off", "parakeet", "sensevoice", "faster_whisper")),
+    ],
+)
+
+
 SECTIONS: List[Section] = [
-    SPEAK, VOICE, TELEGRAM, DISCORD, TWITCH, MINECRAFT, DONATIONS, WEB,
+    SPEAK, VOICE, HEARING, TELEGRAM, DISCORD, TWITCH, MINECRAFT, DONATIONS, WEB,
     ATTENTION, RHYTHM, AFFECT, MODELS, CONSCIOUSNESS, MEMORY, DREAM,
 ]
 

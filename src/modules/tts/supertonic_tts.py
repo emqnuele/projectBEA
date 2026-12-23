@@ -23,9 +23,9 @@ from src.core import language as language_module
 from src.core.perf import physical_cores
 from src.interfaces.base_interfaces import TTSInterface
 from src.modules.tts import blend
-from src.modules.tts.onnx_model import MODELS_DIR, ModelFiles, session
 from src.modules.tts.styles import STYLES_DIR
 from src.utils.logger import get_logger
+from src.utils.onnx_model import MODELS_DIR, ModelFiles, session
 
 logger = get_logger("bea.tts.supertonic")
 

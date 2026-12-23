@@ -4,6 +4,7 @@ import asyncio
 import hmac
 import json
 import shutil
+import time
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
@@ -253,6 +254,24 @@ async def settle_turn_piece(verdict: PieceVerdict, brain: AIVtuberBrain = Depend
         raise HTTPException(status_code=409, detail="No voice call to settle a turn in.")
     pieces.settle(verdict.id, verdict.verdict)
     return {"status": "settled"}
+
+
+@router.post("/test/stt")
+async def test_ears(file: UploadFile = File(...), brain: AIVtuberBrain = Depends(get_brain)):
+    """What her ears make of a recording. She is not told about it."""
+    if brain.stt is None:
+        return {"ok": False, "transcript": "", "ms": 0, "error": "She has no transcriber."}
+    with _saved(file, "temp") as path:
+        started = time.perf_counter()
+        transcript = await asyncio.to_thread(brain.stt.transcribe, str(path))
+    status = getattr(brain.stt, "status", None)
+    state = status() if status is not None else {}
+    return {
+        "ok": bool(transcript), "transcript": transcript,
+        "ms": round((time.perf_counter() - started) * 1000),
+        "provider": state.get("provider", ""),
+        "error": "" if transcript else str(state.get("last_error") or "")[:300],
+    }
 
 
 @router.post("/voice/transcript")

@@ -874,6 +874,9 @@ def _model_of(client) -> str:
 
 
 def _ears_fix(config: BrainConfig) -> str:
+    if config.stt_provider in STT_LOCAL and config.stt_provider != "faster_whisper":
+        return ("Check that data/models is writable and huggingface.co is reachable: the first run "
+                "downloads the weights.")
     if config.stt_provider in STT_LOCAL:
         from src.modules.STT.faster_whisper_stt import device_advice
 

@@ -21,7 +21,6 @@ src/modules/tts/
 ├── effects.py             pitch, tone, room, robot…: the treatment of the sound
 ├── pronounce.py           how she says the words an engine gets wrong
 ├── blend.py               one voice made of several
-├── onnx_model.py          pinned downloads and onnxruntime sessions
 ├── supertonic_tts.py      Supertonic 3 (local, one voice in eight languages)
 ├── kokoro_tts_wrapper.py  Kokoro (local)
 ├── piper_tts.py           Piper (local, the lightest); piper_catalogue.py its voices

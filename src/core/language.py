@@ -60,6 +60,9 @@ LANGUAGES: Dict[str, Language] = {
 # Japanese and whisper refuses it outright; the endonyms are what the setup
 # wizard's voice menu is keyed by.
 ALIASES: Dict[str, str] = {
+    # three letters are what some transcribers answer with
+    "eng": "en", "ita": "it", "spa": "es", "fra": "fr", "deu": "de", "por": "pt",
+    "zho": "zh", "cmn": "zh", "kor": "ko",
     "jp": "ja", "jpn": "ja", "japanese": "ja", "日本語": "ja",
     "cn": "zh", "chinese": "zh", "中文": "zh", "zh-cn": "zh", "zh-tw": "zh",
     "kr": "ko", "korean": "ko", "한국어": "ko",

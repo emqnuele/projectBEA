@@ -52,16 +52,17 @@ export function presetOf(values, presets, settings) {
 export const dialsOf = (preset, settings) =>
     Object.fromEntries(dials(settings).map(({ key, default: rest }) => [key, preset[key] ?? rest]));
 
-export function readPronunciations(entries) {
+/** `["GG=gi gi"]`, as rows to edit. */
+export function readPairs(entries) {
     return (Array.isArray(entries) ? entries : []).map((entry) => {
         const at = String(entry).indexOf('=');
         return at < 0
-            ? { written: String(entry), said: '' }
-            : { written: entry.slice(0, at), said: entry.slice(at + 1) };
+            ? { from: String(entry), to: '' }
+            : { from: entry.slice(0, at), to: entry.slice(at + 1) };
     });
 }
 
-export const writePronunciations = (rows) => rows.map(({ written, said }) => `${written}=${said}`);
+export const writePairs = (rows) => rows.map(({ from, to }) => `${from}=${to}`);
 
 /** What it costs to choose this engine, as the few words a card has room for. */
 export function engineTraits(engine) {
@@ -72,4 +73,29 @@ export function engineTraits(engine) {
         engine.megabytes ? `${engine.megabytes} MB once` : null,
         engine.needs_key ? 'needs a key' : null,
     ].filter(Boolean);
+}
+
+/** The same for an engine that listens. */
+export function earTraits(engine) {
+    const count = engine.languages.length;
+    return [
+        engine.any_language ? 'any language' : `${count} languages`,
+        engine.vocabulary ? 'listens for names' : null,
+        engine.megabytes ? `${engine.megabytes} MB once` : null,
+        engine.needs_key ? 'needs a key' : null,
+    ].filter(Boolean);
+}
+
+/** Whether she can be tried right now, and what to say about it. */
+export function earsState({ status }, chosen) {
+    const say = (ready, tone, text) => ({ ready, tone, text });
+    if (!status) return say(false, 'off', () => 'She has no ears yet. Pick an engine, save, and restart her.');
+    if (status.loading) {
+        return say(true, 'busy', (labelOf) => `${labelOf(status.loading)} is getting ready. Until then ${labelOf(status.provider)} listens.`);
+    }
+    if (status.error) return say(true, 'bad', (labelOf) => `Still on ${labelOf(status.provider)}: ${status.error}`);
+    if (!status.loaded) return say(false, 'bad', () => status.last_error || 'It could not be loaded.');
+    if (chosen !== status.provider) return say(true, 'good', (labelOf) => `${labelOf(status.provider)} is listening. Save to change it.`);
+    if (status.last_error) return say(true, 'bad', () => status.last_error);
+    return say(true, 'good', (labelOf) => `${labelOf(status.provider)} is listening.`);
 }

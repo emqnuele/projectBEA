@@ -307,10 +307,11 @@ class AIVtuberBrain:
                 memories = db.scalar("SELECT COUNT(*) FROM memories")
             except Exception:
                 memories = "?"
-            stt = getattr(self, "stt", None)
-            if stt is not None and getattr(stt, "device", None):
+            status = getattr(getattr(self, "stt", None), "status", None)
+            ears = status() if status is not None else {}
+            if ears.get("compute_type"):
                 # resolved at load: cuda when the probe saw it, cpu otherwise
-                whisper = f"{stt.device}/{stt.compute_type}"
+                whisper = f"{ears['device']}/{ears['compute_type']}"
             else:
                 whisper = (f"{self.config.faster_whisper_device or 'auto'}"
                            f"/{self.config.faster_whisper_compute_type or 'auto'}")

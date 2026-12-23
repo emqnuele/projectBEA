@@ -211,7 +211,8 @@ Updates one or more config fields and hot-reloads the engine.
 }
 ```
 
-`restart_required` is `true` when `stt_provider` changes. A new `tts_provider` is loaded while she goes on with the old one.
+`restart_required` is `true` when `stt_provider` goes from none to one, or back. A new
+`tts_provider` or `stt_provider` is loaded while she goes on with the old one.
 `warnings` names voice, language and provider combinations that cannot work
 together; the save is applied anyway, and `suggested` holds the values that
 would bring them into step.
@@ -240,6 +241,14 @@ has_catalogue, local, needs_key, key_field, url_field, quality, megabytes,
 licence, voices: [{id, label, language}], knobs: [{field, label, kind, help, min,
 max, step, options}]}], presets: {name: {dial: value}} }`. The dashboard draws the
 whole Voice page from it.
+
+#### `GET /ears`
+The transcribers and how hers is doing. `{ providers: [{id, label, blurb, local,
+languages, any_language, needs_key, key_field, url_field, models, open_models,
+vocabulary, megabytes, licence}], status, known }`. `status` is `null` without
+ears; otherwise it has `provider`, `loaded`, `last_error`, `loading` (the one
+being loaded to replace it), `error` (why the last change failed), `backup` and
+`on_backup`. `known` is every name she listens for.
 
 #### `GET /voices/{provider}/account`
 The voices your own account holds, for `elevenlabs` and `cartesia`, asked of the
@@ -1081,6 +1090,10 @@ Which secrets are set, never their values:
 ```json
 { "openrouter_key": true, "openai_key": false, "discord.token": true }
 ```
+
+#### `POST /test/stt`
+**Body:** multipart `file`, a recording. What her ears make of it, without telling
+her: `{ ok, transcript, ms, provider, error }`.
 
 #### `POST /test/llm` · `/test/tts` · `/test/obs` · `/test/vts`
 Each returns `{ "ok": bool, "message": str, "detail": str }`. The LLM probe asks

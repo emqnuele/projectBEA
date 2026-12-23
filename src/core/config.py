@@ -37,6 +37,7 @@ SECRET_ENV_VARS: Dict[str, str] = {
     "elevenlabs_key": "ELEVENLABS_API_KEY",
     "cartesia_key": "CARTESIA_API_KEY",
     "deepgram_key": "DEEPGRAM_API_KEY",
+    "mistral_key": "MISTRAL_API_KEY",
     "stt_compat_key": "STT_COMPAT_API_KEY",
     "discord.token": "DISCORD_TOKEN",
     "telegram.token": "TELEGRAM_TOKEN",
@@ -490,6 +491,17 @@ class BrainConfig:
     # "openai_compat". The model is stt_model, as for every provider
     stt_compat_base_url: str = field(default_factory=lambda: os.getenv("STT_COMPAT_BASE_URL", ""))
     stt_compat_key: Optional[str] = field(default_factory=lambda: os.getenv("STT_COMPAT_API_KEY"))
+
+    # Mistral's transcriber. The other hosted ones ride on a key that already
+    # has another use: openai_key, deepgram_key, elevenlabs_key
+    mistral_key: Optional[str] = field(default_factory=lambda: os.getenv("MISTRAL_API_KEY"))
+
+    # what is hers about hearing, whichever transcriber it is. See STT/ears.py
+    hearing: Dict[str, Any] = field(default_factory=lambda: {
+        "vocabulary": [],      # names to get right; hers and attention.hot_names are added
+        "corrections": [],     # "bae=Bea": what is heard, and what it should have been
+        "backup": "off",       # the transcriber that listens when hers cannot
+    })
 
     # local whisper. Only read when stt_provider is "faster_whisper"; the model
     # id comes from stt_model like everywhere else, hosted spellings included

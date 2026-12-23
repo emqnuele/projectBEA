@@ -8,6 +8,7 @@ from src.core.config import BrainConfig
 from src.core.language import whisper_code
 from src.interfaces.base_interfaces import STTInterface
 from src.modules.STT.heard import HeardLanguage, clip_seconds
+from src.modules.STT.providers import PROVIDERS, model_for
 from src.utils.connections import stale
 from src.utils.logger import get_logger
 from src.utils.warm import Warmer
@@ -28,7 +29,7 @@ class OpenRouterSTT(STTInterface):
         if not self.key:
             logger.error("No OpenRouter API Key found.")
 
-        raw_model = self.config.stt_model or "openai/whisper-large-v3-turbo"
+        raw_model = model_for(PROVIDERS["openrouter"], self.config.stt_model)
         if raw_model == "whisper-large-v3-turbo":
             self.model = "openai/whisper-large-v3-turbo"
         else:
@@ -37,6 +38,7 @@ class OpenRouterSTT(STTInterface):
         # a turn too short to place borrows the last one that was not. Same
         # problem here as on the local engine: it is the audio, not the api
         self.heard = HeardLanguage()
+        self.last_error: Optional[str] = None
         # one connection kept between turns: a bare `requests.post` opened a new
         # one for every transcription, handshake and all
         self._http = requests.Session()
@@ -52,6 +54,7 @@ class OpenRouterSTT(STTInterface):
         lang = whisper_code(language if language else self.config.stt_language)
 
         if not self.key:
+            self.last_error = "no API key"
             logger.error("OpenRouter API Key not configured.")
             return ""
 
@@ -95,12 +98,15 @@ class OpenRouterSTT(STTInterface):
                 # short turns exactly where they were
                 if pin is None:
                     self.heard.remember(result.get("language"), seconds)
+                self.last_error = None
                 logger.info(f"OpenRouter Transcription result: '{text}'")
                 return text
             else:
+                self.last_error = f"{response.status_code}: {response.text[:300]}"
                 logger.error(f"OpenRouter STT API error {response.status_code}: {response.text}")
                 return ""
         except Exception as e:
+            self.last_error = str(e)
             logger.error(f"OpenRouter transcription failed: {e}")
             return ""
 
@@ -121,7 +127,7 @@ class OpenRouterSTT(STTInterface):
 
     def reload_config(self, config) -> None:
         """Updates model and API key if they changed."""
-        raw_model = config.stt_model or "openai/whisper-large-v3-turbo"
+        raw_model = model_for(PROVIDERS["openrouter"], config.stt_model)
         if raw_model == "whisper-large-v3-turbo":
             new_model = "openai/whisper-large-v3-turbo"
         else:

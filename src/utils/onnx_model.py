@@ -1,4 +1,4 @@
-"""Getting a voice model from Hugging Face onto this machine and into onnxruntime."""
+"""Getting a model from Hugging Face onto this machine and into onnxruntime."""
 
 import os
 import time
@@ -9,7 +9,7 @@ from typing import Any, Tuple
 from src.utils.huggingface import download_hint, quiet
 from src.utils.logger import get_logger
 
-logger = get_logger("bea.tts.models")
+logger = get_logger("bea.models")
 
 MODELS_DIR = "data/models"
 
@@ -19,7 +19,7 @@ class ModelFiles:
     """Named files of one repository, at one revision, kept in one folder."""
 
     repo: str
-    # pinned: a file replaced upstream must not change her voice, or its licence
+    # pinned: a file replaced upstream must not change how she sounds or hears, or its licence
     revision: str
     files: Tuple[str, ...]
     folder: str

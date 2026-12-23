@@ -1,23 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Check, Cloud, Cpu, Plus, RefreshCw, X } from 'lucide-react';
+import { Cloud, Cpu, Plus, RefreshCw, X } from 'lucide-react';
 import { api } from '../../api';
 import { cn } from '../../lib/cn';
 import {
-    MAX_PARTS, dials, dialsOf, engineTraits, presetOf, readBlend, readPronunciations, shiftShare,
-    writeBlend, writePronunciations,
+    MAX_PARTS, dials, dialsOf, presetOf, readBlend, readPairs, shiftShare, writeBlend, writePairs,
 } from '../../lib/voice';
 import { Button, IconButton } from '../../components/ui/controls';
-import { CheckRow, Field, Select, Slider, StoredSecret, TextInput } from '../../components/ui/fields';
-import { AudioTuning, Group, OutputDevice, SecretState, TestButton } from './parts';
+import { CheckRow, Field, Select, Slider, TextInput } from '../../components/ui/fields';
+import { AudioTuning, Group, OutputDevice, TestButton } from './parts';
+import { EngineAccess, EngineCards, PairRows } from './engines';
 import { useVoiceCatalogue } from './useVoiceCatalogue';
-
-// where a key is made, for the services that sell one
-const KEY_PAGES = {
-    elevenlabs: 'https://elevenlabs.io/app/settings/api-keys',
-    cartesia: 'https://play.cartesia.ai/keys',
-    deepgram: 'https://console.deepgram.com',
-    gemini: 'https://aistudio.google.com/apikey',
-};
 
 /**
  * How she sounds: who makes the voice, which one it is, and what makes it hers.
@@ -77,91 +69,14 @@ export function VoiceSection({ config, update, secrets, devices }) {
 
 // --- the engines --------------------------------------------------------------
 
-function EngineCards({ icon, title, note, engines, value, onChange }) {
-    if (!engines.length) return null;
-    const Icon = icon;
-    return (
-        <section>
-            <p className="mb-2 flex items-baseline gap-1.5 text-[11px] text-faint">
-                <Icon size={12} className="self-center" />
-                <span className="font-semibold text-dim">{title}</span>
-                {note}
-            </p>
-            <div className="grid gap-2 sm:grid-cols-2">
-                {engines.map((engine) => {
-                    const active = engine.id === value;
-                    return (
-                        <button
-                            key={engine.id}
-                            type="button"
-                            onClick={() => onChange(engine.id)}
-                            aria-pressed={active}
-                            className={cn(
-                                'flex h-full flex-col items-stretch rounded-b2 border p-3 text-left',
-                                'transition-[background-color,border-color,box-shadow,transform] duration-150 ease-out active:scale-[0.99] active:duration-75',
-                                active ? 'border-transparent' : 'border-line hover:border-line-strong',
-                            )}
-                            style={active ? {
-                                background: 'var(--vital-soft)',
-                                boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--vital) 45%, transparent)',
-                            } : undefined}
-                        >
-                            <span className="flex items-center gap-2">
-                                <span className={cn('text-[13px] font-semibold', active ? 'text-text' : 'text-dim')}>
-                                    {engine.label}
-                                </span>
-                                {active && <Check size={13} className="ml-auto shrink-0" style={{ color: 'var(--vital)' }} />}
-                            </span>
-                            <span className="mt-1 block text-[11px] leading-snug text-faint">{engine.blurb}</span>
-                            <span className="mt-auto pt-2 text-[10px] leading-snug text-dim">
-                                {engineTraits(engine).join(' · ')}
-                            </span>
-                        </button>
-                    );
-                })}
-            </div>
-        </section>
-    );
-}
-
 /** The chosen engine: its key, its address, its voice, and whatever else it can be set to. */
 function EnginePanel({ engine, language, languages, config, update, secrets }) {
-    // an address that is a secret too (a private endpoint) is stored like one
-    const urlIsSecret = engine.url_field && engine.url_field in secrets;
     return (
         <Group title={engine.label} description={engine.licence ? `Licence of the voices: ${engine.licence}.` : null}>
-            {engine.url_field && (urlIsSecret ? (
-                <Field label="Endpoint" action={<SecretState configured={secrets[engine.url_field]} />}>
-                    <StoredSecret
-                        value={config[engine.url_field]} stored={secrets[engine.url_field]} placeholder="https://…"
-                        onChange={(next) => update(engine.url_field, next)}
-                    />
-                </Field>
-            ) : (
-                <Field label="Base URL" help="Up to and including /v1.">
-                    <TextInput
-                        value={config[engine.url_field] || ''} placeholder="http://localhost:8880/v1" className="font-mono"
-                        onChange={(e) => update(engine.url_field, e.target.value)}
-                    />
-                </Field>
-            ))}
-
-            {engine.key_field && (
-                <Field
-                    label={engine.needs_key ? 'API key' : 'API key (optional)'}
-                    action={<SecretState configured={secrets[engine.key_field]} envHint="saved to .env" />}
-                    help={KEY_PAGES[engine.id] && (
-                        <a href={KEY_PAGES[engine.id]} target="_blank" rel="noreferrer" className="underline hover:text-text">
-                            Get a key
-                        </a>
-                    )}
-                >
-                    <StoredSecret
-                        value={config[engine.key_field]} stored={secrets[engine.key_field]}
-                        onChange={(next) => update(engine.key_field, next)}
-                    />
-                </Field>
-            )}
+            <EngineAccess
+                engine={engine} config={config} update={update} secrets={secrets}
+                urlPlaceholder="http://localhost:8880/v1"
+            />
 
             <VoiceChoice
                 engine={engine} language={language} languages={languages}
@@ -419,31 +334,13 @@ function StylePanel({ config, update, presets, providers }) {
 }
 
 function Pronunciations({ value, onChange }) {
-    const rows = readPronunciations(value);
-    const write = (next) => onChange(writePronunciations(next));
-    const edit = (index, patch) => write(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
     return (
         <Group title="How to say it" description="Names and acronyms an engine gets wrong. She still writes them the normal way.">
-            {rows.length > 0 && (
-                <ul className="space-y-2">
-                    {rows.map((row, index) => (
-                        // the row is its place in the list: its words change while they are typed
-                        <li key={index} className="flex items-center gap-2">
-                            <TextInput aria-label="Written" placeholder="written: GG" value={row.written}
-                                onChange={(e) => edit(index, { written: e.target.value.replace('=', '') })} />
-                            <span className="shrink-0 text-[11px] text-faint">is said</span>
-                            <TextInput aria-label="Said" placeholder="gi gi" value={row.said}
-                                onChange={(e) => edit(index, { said: e.target.value })} />
-                            <IconButton size="sm" label="Remove" onClick={() => write(rows.filter((_, i) => i !== index))}>
-                                <X size={13} />
-                            </IconButton>
-                        </li>
-                    ))}
-                </ul>
-            )}
-            <Button size="sm" variant="ghost" onClick={() => write([...rows, { written: '', said: '' }])}>
-                <Plus size={13} /> Add a word
-            </Button>
+            <PairRows
+                rows={readPairs(value)} onChange={(rows) => onChange(writePairs(rows))}
+                left={{ label: 'Written', example: 'written: GG' }} right={{ label: 'Said', example: 'gi gi' }}
+                between="is said" add="Add a word"
+            />
         </Group>
     );
 }

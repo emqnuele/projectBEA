@@ -146,7 +146,7 @@ export const SETTINGS_GROUPS = [
             },
             {
                 id: 'hearing', label: 'Hearing', icon: Ear, hint: 'How speech becomes text',
-                docs: 'modules/stt', keywords: 'stt microphone whisper transcription mic',
+                docs: 'modules/stt', keywords: 'stt microphone whisper parakeet sensevoice deepgram scribe voxtral transcription mic names vocabulary backup',
                 related: [{ label: 'Try the microphone', to: '/dashboard/companion' }],
             },
             {

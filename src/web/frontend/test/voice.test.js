@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    dialsOf, engineTraits, presetOf, readBlend, readPronunciations, shiftShare, writeBlend, writePronunciations,
+    dialsOf, earsState, earTraits, engineTraits, presetOf, readBlend, readPairs, shiftShare, writeBlend, writePairs,
 } from '../src/lib/voice.js';
 
 test('a plain voice is a blend of one and is written back as itself', () => {
@@ -42,12 +42,31 @@ test('choosing a preset leaves nothing of the one before', () => {
 
 test('pronunciations keep an equals sign in what is said and a half-typed row', () => {
     const entries = ['GG=gi gi', 'x=a=b', 'new='];
-    assert.deepEqual(readPronunciations(entries)[1], { written: 'x', said: 'a=b' });
-    assert.deepEqual(writePronunciations(readPronunciations(entries)), entries);
+    assert.deepEqual(readPairs(entries)[1], { from: 'x', to: 'a=b' });
+    assert.deepEqual(writePairs(readPairs(entries)), entries);
 });
 
 test('a card says what an engine costs', () => {
     assert.deepEqual(engineTraits({ languages: ['en'], needs_key: true }), ['1 language', 'needs a key']);
     assert.deepEqual(engineTraits({ languages: [], any_language: true, megabytes: 63 }),
         ['any language', '63 MB once']);
+});
+
+test('a card says whether an engine listens for names', () => {
+    assert.deepEqual(earTraits({ languages: ['en', 'it'], vocabulary: true, needs_key: true }),
+        ['2 languages', 'listens for names', 'needs a key']);
+});
+
+test('while the new ears load, the old ones are the ones listening', () => {
+    const labelOf = (id) => id.toUpperCase();
+    const state = earsState({ status: { provider: 'groq', loaded: true, loading: 'parakeet' } }, 'parakeet');
+    assert.equal(state.ready, true);
+    assert.match(state.text(labelOf), /PARAKEET is getting ready.*GROQ listens/);
+});
+
+test('ears that could not be loaded cannot be tried', () => {
+    assert.equal(earsState({ status: null }, 'groq').ready, false);
+    const broken = earsState({ status: { provider: 'groq', loaded: false, last_error: 'no key' } }, 'groq');
+    assert.equal(broken.ready, false);
+    assert.equal(broken.text(String), 'no key');
 });

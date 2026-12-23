@@ -259,7 +259,7 @@ def test_a_new_model_does_reload(tmp_path, monkeypatch, loaded):
 
 def test_the_factory_builds_it(tmp_path, monkeypatch, loaded):
     settings = config(tmp_path, monkeypatch, stt_provider="faster_whisper", stt_model="base")
-    assert isinstance(build_stt(settings), FasterWhisperSTT)
+    assert isinstance(build_stt(settings).engine, FasterWhisperSTT)
 
 
 def test_every_local_provider_is_one_the_factory_can_build():

@@ -18,7 +18,9 @@ from src.core import language as language_module
 from src.core.config import BrainConfig
 from src.interfaces.base_interfaces import STTInterface
 from src.modules.STT import mlx_engine
+from src.modules.STT.audio import plain_wav as _plain_wav
 from src.modules.STT.heard import HeardLanguage
+from src.modules.STT.providers import PROVIDERS, model_for
 from src.utils.huggingface import directory_bytes, download_hint, quiet, watched
 from src.utils.logger import get_logger
 
@@ -187,9 +189,14 @@ def normalize_language(code: Optional[str]) -> Optional[str]:
     return code
 
 
+def configured_model(config) -> str:
+    """The whisper this config means, when `stt_model` may be another provider's."""
+    return normalize_model(model_for(PROVIDERS["faster_whisper"], config.stt_model))
+
+
 def _wanted(config: BrainConfig) -> tuple:
     """The raw config the model was built from. Compared, not resolved."""
-    return (normalize_model(config.stt_model),
+    return (configured_model(config),
             config.faster_whisper_device or "auto",
             config.faster_whisper_compute_type or "auto",
             config.faster_whisper_download_root or None)
@@ -211,7 +218,7 @@ def _resolve_device(config: BrainConfig, model: Optional[str] = None) -> tuple:
         return want_device, (want_compute if want_compute != "auto"
                              else "float16" if want_device == "cuda" else "int8")
     device = want_device
-    model = normalize_model(model or config.stt_model)
+    model = normalize_model(model) if model else configured_model(config)
     if device == "auto":
         if _cuda_count() > 0:
             device = "cuda"
@@ -304,32 +311,10 @@ def _build(stt: "FasterWhisperSTT"):
                         download_root=stt.download_root, **kwargs)
 
 
-def _plain_wav(path: str):
-    """The samples of a wav already in whisper's own format, or None.
-
-    What the discord bot sends is exactly that — 16 kHz, mono, 16-bit — and
-    reading it is a copy, where opening it through ffmpeg costs ~5ms of every
-    turn to produce the very same array. Anything else goes through ffmpeg.
-    """
-    import wave
-
-    import numpy as np
-
-    try:
-        with wave.open(path) as clip:
-            if (clip.getframerate(), clip.getnchannels(), clip.getsampwidth(),
-                    clip.getcomptype()) != (SAMPLE_RATE, 1, 2, "NONE"):
-                return None
-            frames = clip.readframes(clip.getnframes())
-    except Exception:
-        return None
-    return np.frombuffer(frames, dtype="<i2").astype(np.float32) / 32768.0
-
-
 class FasterWhisperSTT(STTInterface):
     def __init__(self, config: BrainConfig):
         self.config = config
-        self.model_name = normalize_model(config.stt_model)
+        self.model_name = configured_model(config)
         # raw config, for the reload comparison below: `device` holds what the
         # probe resolved, and comparing resolved against configured would
         # rebuild the model on every unrelated save

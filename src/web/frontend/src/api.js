@@ -230,6 +230,11 @@ export const api = {
     secrets: () => request('/secrets'),
 
     testLlm: () => request('/test/llm', { method: 'POST' }),
+    testEars: (blob, filename) => {
+        const form = new FormData();
+        form.append('file', blob, filename);
+        return request('/test/stt', { method: 'POST', body: form });
+    },
     testTts: () => request('/test/tts', { method: 'POST' }),
     testObs: () => request('/test/obs', { method: 'POST' }),
     testVts: () => request('/test/vts', { method: 'POST' }),
@@ -261,6 +266,7 @@ export const api = {
     libraryUpload: (kind, file) => upload(`/stage/library/${kind}/upload?name=${encodeURIComponent(file.name)}`, file),
     stageMoods: () => request('/stage/moods'),
     voices: () => request('/voices'),
+    ears: () => request('/ears'),
     accountVoices: (provider) => request(`/voices/${encodeURIComponent(provider)}/account`),
     vtsModel: () => request('/vts/model'),
 };

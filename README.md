@@ -374,7 +374,7 @@ Each component sits behind an abstract interface, in
 |---|---|---|
 | **LLM** | `LLMClient` (tool-aware) | OpenRouter, OpenAI, Groq, Google AI Studio, Claude, any OpenAI- or Anthropic-compatible endpoint, local models (Ollama / LM Studio) |
 | **TTS** | `TTSInterface` | Local: Supertonic (one voice in 8 languages), Kokoro, Piper. Online: EdgeTTS (free), ElevenLabs, Cartesia, Deepgram, Gemini, Orpheus, any OpenAI-compatible server |
-| **STT** | `STTInterface` | Local Whisper (faster-whisper, MLX on Apple Silicon), OpenRouter, Groq, any OpenAI-compatible server |
+| **STT** | `STTInterface` | Local: Parakeet, SenseVoice, Whisper (faster-whisper, MLX on Apple Silicon). Online: OpenRouter, Groq, OpenAI, Deepgram, ElevenLabs Scribe, Mistral Voxtral, any OpenAI-compatible server |
 | **Avatar** | `AvatarInterface` | Images (OBS), 3D model (VRM), VTube Studio |
 | **Caption** | `CaptionInterface` | OBS text source, browser source, off |
 | **OBS** | `OBSInterface` | OBS WebSocket |
@@ -402,7 +402,8 @@ or local and cloud models can be mixed.
 
 Memory embeddings are always local. The default voice (EdgeTTS) and the default
 transcriber (OpenRouter) are online services: to keep everything on your
-machine, also choose Supertonic, Kokoro or Piper for her voice, and local Whisper.
+machine, also choose Supertonic, Kokoro or Piper for her voice, and Parakeet,
+SenseVoice or local Whisper for her ears.
 
 **[Local setup →](docs/setup.md#7c-local-models-optional)**
 

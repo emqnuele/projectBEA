@@ -20,7 +20,6 @@ from pathlib import Path
 from typing import Any, Callable, List, Optional
 
 from src.core.memory.embedder import DEFAULT_CACHE_DIR, FastEmbedEmbedder, resolve_model
-from src.modules.STT.factory import LOCAL as STT_LOCAL
 from src.modules.STT.faster_whisper_stt import (
     WEIGHTS_MB,
     device_for,
@@ -29,10 +28,10 @@ from src.modules.STT.faster_whisper_stt import (
     weights_downloader,
     weights_here,
 )
-from src.modules.tts.onnx_model import ModelFiles
 from src.modules.tts.piper_catalogue import find
 from src.modules.tts.providers import PROVIDERS, voice_for_provider
 from src.utils.huggingface import watched
+from src.utils.onnx_model import ModelFiles
 
 EMBEDDER_FALLBACK_MB = 220
 
@@ -106,6 +105,17 @@ class Job:
     fetch: Callable[[Callable[[int], None]], Optional[Exception]]
 
 
+def ear_files(engine: str) -> Optional[ModelFiles]:
+    """What a transcriber of ours downloads. Whisper has its own way of doing it."""
+    if engine == "parakeet":
+        from src.modules.STT.parakeet import FILES
+        return FILES
+    if engine == "sensevoice":
+        from src.modules.STT.sense_voice import FILES
+        return FILES
+    return None
+
+
 def plan(config, answers: Optional[dict] = None) -> List[Job]:
     """The weights this machine does not have yet, given what was just chosen.
 
@@ -117,12 +127,18 @@ def plan(config, answers: Optional[dict] = None) -> List[Job]:
     answers = answers or {}
     jobs: List[Job] = []
 
+    ears = answers.get("stt_provider", config.stt_provider)
+    graphs = ear_files(ears)
+    if graphs is not None and not graphs.here:
+        jobs.append(Job(
+            f"her ears ({ears})", graphs.folder, graphs.megabytes,
+            lambda report, graphs=graphs: watched(graphs.fetch, graphs.folder, report)))
+
     model = normalize_model(answers.get("stt_model") or config.stt_model)
     root = config.faster_whisper_download_root or DEFAULT_WHISPER_ROOT
-    provider = answers.get("stt_provider", config.stt_provider)
     # the weights of the device it will run on: the gpu of a mac reads its own
-    downloader = weights_downloader(device_for(config, model)) if provider in STT_LOCAL else None
-    if provider in STT_LOCAL and not weights_here(model, root, downloader):
+    downloader = weights_downloader(device_for(config, model)) if ears == "faster_whisper" else None
+    if ears == "faster_whisper" and not weights_here(model, root, downloader):
         jobs.append(Job(
             f"whisper {model}", root, WEIGHTS_MB.get(model, 0),
             lambda report, model=model, root=root, downloader=downloader: fetch_weights(

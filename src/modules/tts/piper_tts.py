@@ -13,10 +13,10 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from src.interfaces.base_interfaces import TTSInterface
-from src.modules.tts.onnx_model import session
 from src.modules.tts.phonemes import phonemize
 from src.modules.tts.piper_catalogue import PiperVoice, find
 from src.utils.logger import get_logger
+from src.utils.onnx_model import session
 
 logger = get_logger("bea.tts.piper")
 
