@@ -10,9 +10,11 @@ collapse into the same region and retrieval becomes close to random.
 
 import warnings
 from importlib import metadata
+from pathlib import Path
 from typing import Any, List, Optional, Sequence
 
-from src.core.perf import perf_enabled, physical_cores
+from src.core.perf import onnx_providers, perf_enabled, physical_cores
+from src.utils import ready_model
 from src.utils.huggingface import download_hint
 from src.utils.logger import get_logger
 
@@ -55,6 +57,14 @@ def _threads() -> Optional[int]:
     return physical_cores() if perf_enabled() else None
 
 
+def _options() -> Any:
+    import onnxruntime as ort
+
+    options = ort.SessionOptions()
+    options.log_severity_level = 3
+    return options
+
+
 class FastEmbedEmbedder:
     def __init__(self, model_name: Optional[str] = DEFAULT_MODEL,
                  cache_dir: Optional[str] = DEFAULT_CACHE_DIR) -> None:
@@ -83,6 +93,8 @@ class FastEmbedEmbedder:
                 threads = _threads()
                 if threads is not None:
                     kwargs["threads"] = threads
+                if perf_enabled():
+                    kwargs.update(self._prepared(TextEmbedding))
                 self._model = TextEmbedding(model_name=self.model_name,
                                            cache_dir=self.cache_dir, **kwargs)
         except Exception as error:
@@ -95,6 +107,21 @@ class FastEmbedEmbedder:
                 logger.error(hint)
             raise
         return self._model
+
+    def _prepared(self, library: Any) -> dict:
+        """Where fastembed finds the copy made for this processor, if there is one."""
+        # downloads the model and reads none of it
+        model = library(model_name=self.model_name, cache_dir=self.cache_dir, lazy_load=True).model
+        try:
+            folder, name = Path(model._model_dir), model.model_description.model_file
+        except AttributeError as e:
+            logger.debug(f"this fastembed keeps its models somewhere else: {e}")
+            return {}
+        if "CUDAExecutionProvider" in onnx_providers() or Path(name).name != name:
+            return {}
+        copy = ready_model.ready(str(folder / name), _options, [
+            str(file) for file in folder.iterdir() if file.suffix != ".onnx" and file.is_file()])
+        return {"specific_model_path": str(Path(copy).parent)} if copy else {}
 
     @property
     def identity(self) -> str:

@@ -219,6 +219,31 @@ The wrapper keeps one spare and hands it to `edge-tts` without touching its
 protocol ([how](modules/tts.md#edgetts-edge_tts_wrapperpy)). The service drops
 an idle socket after 30–45 s whatever is sent on it, so a spare lives 20 s.
 
+**Models read off the disk.** onnxruntime rewrites a model while loading it and
+packs its weights for the processor, in memory, next to the original.
+`src/utils/ready_model.py` saves the result once, in `data/models/.ready`, and later
+loads map that file: its pages are disk cache, which the system takes back when a
+game needs it. Private memory of one process that loads the model and uses it, and
+the time to its first answer, on 4 cores at 2.3 GHz:
+
+| | before | after | first answer |
+|---|---|---|---|
+| Parakeet | 1272 MB | 135 MB | 2.9 s → 1.2 s |
+| SenseVoice | 458 MB | 83 MB | 2.3 s → 0.7 s |
+| Kokoro | 468 MB | 198 MB | 3.0 s → 2.3 s |
+| memory embeddings | 616 MB | 337 MB | same |
+| Piper | 330 MB | 164 MB | 1.1 s → 0.5 s |
+| **the whole app** (Kokoro, Parakeet, SenseVoice as backup, memory) | **3.0 GB** | **0.7 GB** | |
+
+What they compute is the same: identical vectors, audio and transcripts, and no
+measurable change in the time of a sentence. Supertonic is left out: its weights
+are not packed, so a copy would only add to them.
+
+The price is disk, about twice each model (2.3 GB for the row in bold). No
+copy is made for a model that would leave less than 5 GB free. A copy belongs to one
+model file, one onnxruntime and one processor, and is made again when any changes;
+the folder can be deleted at any time. `BEA_PERF=off` reads the originals.
+
 **Whisper on the GPU of a Mac.** faster-whisper has no Metal backend; MLX runs
 the same weights on the GPU ([numbers](modules/stt.md#local-whisper-faster_whisper_sttpy)).
 `small` takes 213 ms p50 on MLX against 1147 ms on the CPU, but MLX has no beam

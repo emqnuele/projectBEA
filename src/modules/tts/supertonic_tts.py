@@ -82,7 +82,9 @@ class Supertonic:
         self._index = np.fromfile(files.path("unicode_indexer.bin"), dtype="<i4")
         self.styles = read_styles(files.path("voice.bin"))
         self._duration, self._text, self._estimator, self._vocoder = (
-            session(files.path(f"{name}.int8.onnx"), threads) for name in GRAPHS)
+            session(files.path(f"{name}.int8.onnx"), threads,
+                    # its weights are not packed, so a copy only adds to them
+                    prepared=False) for name in GRAPHS)
 
     def tokens(self, text: str, language: str) -> np.ndarray:
         """The model's id for every character it knows, wrapped in the language."""

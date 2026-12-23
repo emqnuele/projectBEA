@@ -432,6 +432,10 @@ transcriber (OpenRouter) are online services: to keep everything on your
 machine, also choose Supertonic, Kokoro or Piper for her voice, and Parakeet,
 SenseVoice or local Whisper for her ears.
 
+A local voice, local ears and her memory take about 0.7 GB of RAM together: the
+models are laid out for your processor once and read off the disk after
+([how](docs/performance.md)).
+
 **[Local setup →](docs/setup.md#7c-local-models-optional)**
 
 ---

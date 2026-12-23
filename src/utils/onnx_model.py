@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Tuple
 
+from src.core.perf import perf_enabled
+from src.utils import ready_model
 from src.utils.huggingface import download_hint, quiet
 from src.utils.logger import get_logger
 
@@ -53,14 +55,34 @@ class ModelFiles:
         logger.info(f"{self.repo} downloaded in {time.monotonic() - started:.0f}s")
 
 
-def session(path: str, threads: int) -> Any:
-    """An onnx session that gives its threads back between two runs."""
+def session(path: str, threads: int, prepared: bool = True) -> Any:
+    """An onnx session that gives its threads back between two runs.
+
+    Read from the copy prepared for this machine when there can be one: see
+    `ready_model`. `prepared=False` is for a model that takes more memory that way.
+    """
     import onnxruntime as ort
 
-    options = ort.SessionOptions()
-    options.intra_op_num_threads = max(1, threads)
-    options.inter_op_num_threads = 1
-    # idle workers otherwise spin, and the cores they burn are the call's
-    options.add_session_config_entry("session.intra_op.allow_spinning", "0")
-    options.log_severity_level = 3
-    return ort.InferenceSession(path, options, providers=["CPUExecutionProvider"])
+    def options() -> Any:
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = max(1, threads)
+        options.inter_op_num_threads = 1
+        # idle workers otherwise spin, and the cores they burn are the call's
+        options.add_session_config_entry("session.intra_op.allow_spinning", "0")
+        # the memory plan of every new length of sentence is kept, and none comes twice
+        options.enable_mem_pattern = False
+        options.log_severity_level = 3
+        return options
+
+    providers = ["CPUExecutionProvider"]
+    copy = ready_model.ready(path, options) if prepared and perf_enabled() else None
+    if copy:
+        as_it_is = options()
+        # it has been through all of it already
+        as_it_is.graph_optimization_level = ort.GraphOptimizationLevel.ORT_DISABLE_ALL
+        try:
+            return ort.InferenceSession(copy, as_it_is, providers=providers)
+        except Exception as e:
+            logger.warning(f"the prepared copy of {path} would not load, making do without: {e}")
+            ready_model.forget(copy)
+    return ort.InferenceSession(path, options(), providers=providers)
