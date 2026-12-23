@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
     ArrowUpRight, BookOpen, Boxes, Coins, Download, Gamepad2, Globe, HeartHandshake, MessageCircle, Moon, Radio, Send,
-    Settings2, Terminal, Tv, Users, Volume2,
+    Settings2, Terminal, Tv, Users, Volume2, Youtube,
 } from 'lucide-react';
 import { docsPage, LINKS } from '../lib/links';
 import { useMinecraftConsole } from '../state/ConsoleProvider';
@@ -65,6 +65,12 @@ const CATALOGUE = {
         icon: Tv, title: 'Twitch',
         blurb: 'Reads your Twitch chat and answers the parts that concern her.',
         settings: 'twitch',
+    },
+    youtube: {
+        docs: 'skills/youtube',
+        icon: Youtube, title: 'YouTube',
+        blurb: 'Reads the live chat of your stream, and notices super chats and new members.',
+        settings: 'youtube',
     },
     donations: {
         docs: 'skills/donations',

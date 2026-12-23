@@ -84,6 +84,7 @@ each one, and `Consciousness.start()` calls `start()` on them.
 | `VoiceSurface` | `voice:discord` | `discord` | [Discord](discord.md) voice + text; owns the node subprocess |
 | `TelegramSkill` | `chat:telegram` | `telegram` | [Telegram](telegram.md), in-process |
 | `TwitchSkill` | `chat:twitch` | `twitch` | [Twitch](twitch.md) chat, read anonymously |
+| `YouTubeSkill` | `chat:youtube` | `youtube` | [YouTube](youtube.md) live chat, read without a key |
 | `DonationSkill` | `donation` | `donations` | [donations](donations.md) via webhook |
 | `MinecraftSurface` | `game:mc` | `minecraft` | [the game body](minecraft.md) |
 | `IdleSurface` | `idle` | `monologue` | [the passage of time](monologue.md) |
@@ -179,10 +180,15 @@ Memory page.
 
 ## Two shapes of skill
 
-**A platform** (Discord, Telegram, Twitch) extends `PlatformSkill`
+**A platform** (Discord, Telegram, Twitch, YouTube) extends `PlatformSkill`
 (`src/core/skills/platform.py`) instead of `Skill`. It only owes three things —
 `platform`, a way to build an `Author`, and a way to send text — and inherits
 perception building, the humanizer delivery and the conversation tools.
+
+A stream chat extends `StreamChatSkill` (`src/core/skills/stream_chat.py`), a
+platform whose people are watching her. It adds the tally, the texture line and
+the events, and sets `audience`: what she says out loud counts as an answer
+there. A platform she can only read says so with `can_write`.
 
 **Everything else** extends `Skill` directly.
 

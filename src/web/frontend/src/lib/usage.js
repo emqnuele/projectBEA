@@ -13,6 +13,7 @@ const PURPOSES = {
     discord: 'Discord chat',
     telegram: 'Telegram',
     twitch: 'Twitch chat',
+    youtube: 'YouTube chat',
     minecraft: 'Minecraft',
     donation: 'Donations',
     initiative: 'Speaking up on her own',

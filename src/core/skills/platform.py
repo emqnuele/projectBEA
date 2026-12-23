@@ -1,6 +1,6 @@
 """What every text platform has in common, so it is written once.
 
-Discord, Telegram and Twitch differ in their transport and little else: each
+Discord, Telegram, Twitch and YouTube differ in their transport and little else: each
 turns an incoming message into a `Perception` with a correct `Author`, and
 sends text back out through the humanizer.
 
@@ -65,6 +65,15 @@ class PlatformSkill(Skill):
 
     # can she open a private conversation with someone here?
     supports_dm: bool = True
+
+    # are the people here watching her stream? Then what she says out loud is
+    # an answer to them as much as a written line is
+    audience: bool = False
+
+    @property
+    def can_write(self) -> bool:
+        """Whether she can write here at all, as opposed to only reading it."""
+        return True
 
     @property
     def supports_reactions(self) -> bool:

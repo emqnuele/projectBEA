@@ -298,6 +298,35 @@ TWITCH = Section(
     ],
 )
 
+YOUTUBE = Section(
+    key="youtube", label="YouTube", scope="skills", toggleable=True,
+    blurb="The live chat of your stream. Reading it needs only the channel.",
+    settings=[
+        Setting("enabled", "On", "bool", "Whether she is reading your live chat.", False),
+        Setting("channel", "Channel", "string",
+                "Your handle, like @bea, or a link to the channel. She finds the live stream by "
+                "herself. An unlisted stream needs its own link.", ""),
+        Setting("client_id", "Client ID", "string",
+                "Only needed to write; reading the chat needs none. From your Google Cloud "
+                "project.", "", restart=True),
+        Setting("client_secret", "Client secret", "secret",
+                "The other half of the client ID. Saved to `.env`.", restart=True),
+        Setting("refresh_token", "Refresh token", "secret",
+                "The account she writes as. Saved to `.env`.", restart=True),
+        Setting("say_rate_limit", "Messages per 30s", "int",
+                "How fast she may write. Google also allows about 500 messages a day.",
+                10, minimum=1, maximum=100, restart=True),
+        Setting("announce_raids", "Notice raids", "bool",
+                "Another channel sending its viewers over reaches her as an event.", True),
+        Setting("announce_members", "Notice members", "bool",
+                "New members, milestones and gifted memberships become something she can "
+                "thank people for.", True),
+        Setting("chatter_salience", "Chat pull", "float",
+                "How hard an ordinary chat line pulls. Low keeps a busy chat cheap.",
+                0.4, minimum=0.0, maximum=1.0),
+    ],
+)
+
 MINECRAFT = Section(
     key="minecraft", label="Minecraft", scope="skills", toggleable=True,
     blurb="She plays on a vanilla server.",
@@ -702,7 +731,7 @@ HEARING = Section(
 
 
 SECTIONS: List[Section] = [
-    SPEAK, VOICE, HEARING, TELEGRAM, DISCORD, TWITCH, MINECRAFT, DONATIONS, WEB, MONOLOGUE,
+    SPEAK, VOICE, HEARING, TELEGRAM, DISCORD, TWITCH, YOUTUBE, MINECRAFT, DONATIONS, WEB, MONOLOGUE,
     ATTENTION, RHYTHM, AFFECT, MODELS, CONSCIOUSNESS, MEMORY, SOCIAL_MEMORY, DREAM,
 ]
 

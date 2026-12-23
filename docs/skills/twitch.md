@@ -13,9 +13,12 @@ to. With no voice, typing is the only way she answers (see [speak](speak.md)).
 
 ```
 src/core/skills/twitch/
-├── surface.py  TwitchSkill: tally, texture, events, one tool
+├── surface.py  TwitchSkill: what reaches her, and one tool
 └── irc.py      raw IRC over asyncio; the parsing half is pure
 ```
+
+The tally, the texture and the events are shared with [YouTube](youtube.md), in
+`src/core/skills/stream_chat.py`.
 
 ---
 
@@ -68,8 +71,9 @@ a client library would only drag in another HTTP stack. Read-only works
 **anonymously** (`justinfan<random>`, no password), so you can follow chat with
 nothing configured but the channel name.
 
-A token is only needed to write back. Without one, `twitch_say` is not offered
-to her and she is a listener.
+A token is only needed to write back. Without one she is not told of any way to
+write here, and the chat is not somewhere `send_message` reaches: she answers
+out loud, or not at all.
 
 The connection is TLS on port 6697. It reconnects with a backoff from 2 s to
 60 s and answers PINGs; the parsing half is pure and tested against captured

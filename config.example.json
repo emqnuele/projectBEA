@@ -189,6 +189,11 @@
             "channel": "",
             "nick": ""
         },
+        "youtube": {
+            "enabled": false,
+            "channel": "",
+            "client_id": ""
+        },
         "donations": {
             "enabled": false,
             "react_from": 0,

@@ -33,6 +33,7 @@ She answers where she was written to, with what the switches leave her.
 | the dashboard | `speak`, or `dashboard_reply` if set to written | `dashboard_reply` |
 | Discord or Telegram text | `send_message` | `send_message` |
 | Twitch chat | `speak`, `twitch_say` with a token | `twitch_say` with a token |
+| YouTube chat | `speak`, `send_message` with an account | `send_message` with an account |
 | Minecraft chat | `mc_chat`, and `speak` | `mc_chat` |
 | a Discord call | `speak` | she does not join |
 | nobody (idle thoughts, commentary) | `speak` | the turn never starts |
@@ -69,10 +70,10 @@ engine ever asks which one was picked.
 
 | Preset | Her voice | Turns on | Turns off |
 |---|---|---|---|
-| Companion | out loud, or never | | Discord, Twitch, donations, Minecraft |
-| Friend on Discord | never, or only in calls | Discord | Twitch, donations, Minecraft, idle thoughts |
-| Minecraft player | never, or out loud | Minecraft | Discord, Twitch, donations, idle thoughts |
-| Discord and Minecraft | never, or only in calls | Discord, Minecraft | Twitch, donations, idle thoughts |
+| Companion | out loud, or never | | Discord, Twitch, YouTube, donations, Minecraft |
+| Friend on Discord | never, or only in calls | Discord | Twitch, YouTube, donations, Minecraft, idle thoughts |
+| Minecraft player | never, or out loud | Minecraft | Discord, Twitch, YouTube, donations, idle thoughts |
+| Discord and Minecraft | never, or only in calls | Discord, Minecraft | Twitch, YouTube, donations, idle thoughts |
 | Streamer | out loud | Twitch, donations, idle thoughts | |
 
 It also fills in her **role** (`persona.role`): a sentence on what she is there to

@@ -66,7 +66,8 @@ class MindTools:
 
     def _writers(self):
         return (s for s in self.surfaces.active()
-                if getattr(s, "platform", "") and callable(getattr(s, "deliver", None)))
+                if getattr(s, "platform", "") and callable(getattr(s, "deliver", None))
+                and getattr(s, "can_write", True))
 
     def _heard_where(self) -> str:
         if self.voice() == "call" and self.dashboard_written():
@@ -80,7 +81,7 @@ class MindTools:
             "speak",
             "Say something out loud (with a facial expression). Non-blocking: you keep "
             f"acting while it plays. {self._heard_where()} — never for "
-            "telegram/discord/twitch/minecraft text.",
+            "telegram/discord/minecraft text.",
             {"type": "object", "properties": {
                 # an enum, not a description: the model is told what exists
                 # rather than asked to remember it
