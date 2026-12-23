@@ -8,7 +8,8 @@ Everything here is pure, so the whole thing is testable against a fixed moment
 instead of against whatever time the suite happens to run at.
 """
 
-from datetime import datetime, tzinfo
+import re
+from datetime import datetime, timedelta, tzinfo
 from typing import Optional
 
 from src.utils.logger import get_logger
@@ -82,6 +83,29 @@ def now_in_timezone(timezone: str = "") -> datetime:
 def today_in_timezone(timezone: str = "") -> str:
     """Today's date in the configured zone, for prompts and records."""
     return now_in_timezone(timezone).strftime("%Y-%m-%d")
+
+
+_CLOCK = re.compile(r"^(\d{1,2}):(\d{2})$")
+
+
+def moment(text: str, now: datetime) -> Optional[datetime]:
+    """`21:30` or `2026-12-24 21:30`, in the zone of `now`. None when it is neither.
+
+    A bare clock time is the next one there is: said at ten in the evening,
+    "at nine" is tomorrow morning.
+    """
+    text = (text or "").strip()
+    clock = _CLOCK.match(text)
+    try:
+        if clock:
+            at = now.replace(hour=int(clock[1]), minute=int(clock[2]), second=0, microsecond=0)
+            return at if at > now else at + timedelta(days=1)
+        at = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if ":" not in text:
+        return None  # a day with no time is midnight to python and a guess to anybody else
+    return at.replace(tzinfo=now.tzinfo) if at.tzinfo is None else at
 
 
 def now_block(

@@ -53,6 +53,9 @@ from src.utils.prompts import compose, load_text
 
 logger = get_logger("bea.brain")
 
+# how late something she promised for a time may be
+AGENDA_SECONDS = 20.0
+
 
 def _settle_line(future: "asyncio.Future", value: str) -> None:
     """Hands one line of stdin back, unless the loop is already gone."""
@@ -383,7 +386,7 @@ class AIVtuberBrain:
         self.rhythm = RhythmTick(
             agenda=AgendaRunner(
                 agenda=self.memory.agenda, bus=self.perception_bus,
-                reach=self.reach,
+                reach=self.reach, config=self.config,
             ),
             spontaneous=self.spontaneous,
         )
@@ -790,14 +793,22 @@ class AIVtuberBrain:
         Nothing here is on the hot path — it is what makes her a person with a
         day rather than a process reacting to events.
         """
-        rhythm = getattr(self.config, "rhythm", {}) or {}
-        interval = float(rhythm.get("tick_seconds", 900))
+        since = 0.0
         while True:
-            await asyncio.sleep(interval)
+            rhythm = getattr(self.config, "rhythm", {}) or {}
+            interval = float(rhythm.get("tick_seconds", 900))
+            # "in five minutes" is a promise about a time, so what is due is looked
+            # at far more often than whether she feels like talking
+            pause = min(AGENDA_SECONDS, max(1.0, interval - since))
+            await asyncio.sleep(pause)
+            since += pause
+            whole = since >= interval
+            if whole:
+                since = 0.0
             if self.is_sleeping or self.rhythm is None:
                 continue
             try:
-                started = await self.rhythm.run_once()
+                started = await (self.rhythm.run_once() if whole else self.rhythm.run_due())
                 if started:
                     logger.info(f"Rhythm: opened {started} conversation(s) unprompted.")
             except asyncio.CancelledError:

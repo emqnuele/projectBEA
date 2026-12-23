@@ -34,7 +34,7 @@ const CATALOGUE = {
         docs: 'skills/monologue',
         icon: Radio, title: 'Idle thoughts',
         blurb: 'She says something on her own when the room has gone quiet for a while.',
-        settings: null,
+        settings: 'monologue',
     },
     memory: {
         docs: 'skills/memory',
@@ -46,7 +46,7 @@ const CATALOGUE = {
         docs: 'skills/social',
         icon: HeartHandshake, title: 'Social memory',
         blurb: 'Keeps track of who is who across platforms and how she feels about them.',
-        settings: 'memory',
+        settings: 'social_memory',
     },
     dream: {
         docs: 'skills/dream',

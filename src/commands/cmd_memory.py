@@ -13,7 +13,7 @@ from typing import Any, Dict, List
 from src.commands import output
 from src.commands.context import Context
 
-SCOPES = ("diary", "conversation", "person")
+SCOPES = ("diary", "conversation", "person", "note")
 
 
 class MemoryProblem(ValueError):

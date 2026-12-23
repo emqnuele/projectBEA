@@ -18,7 +18,7 @@ import { StageLink } from './StageLink';
 
 // --- who she is -------------------------------------------------------------
 
-function MindSection({ config, update, updateSkill }) {
+function MindSection({ config, update }) {
     const { languages } = useVoiceCatalogue();
     return (
         <>
@@ -76,17 +76,6 @@ function MindSection({ config, update, updateSkill }) {
                         onChange={(e) => update('system_prompt_path', e.target.value)}
                         placeholder="data/prompts/chat.md"
                         className="font-mono"
-                    />
-                </Field>
-            </Group>
-
-            <Group title="Idle thoughts" description="What she does when nothing has happened for a while.">
-                <Field label="Speaks up after" help="Seconds of quiet before she says something unprompted.">
-                    <TextInput
-                        type="number"
-                        value={config.skills?.monologue?.interval_seconds ?? 120}
-                        onChange={(e) => updateSkill('monologue', 'interval_seconds', parseInt(e.target.value, 10) || 0)}
-                        className="w-32"
                     />
                 </Field>
             </Group>
@@ -648,7 +637,7 @@ function WorldSection({ config, updateSkill }) {
 // it does more than set a value (file pickers, provider trade-offs, live tests).
 const SCHEMA_DRIVEN = [
     'speak', 'models', 'attention', 'rhythm', 'discord', 'telegram', 'twitch', 'donations', 'web',
-    'consciousness', 'memory', 'dream', 'affect',
+    'consciousness', 'memory', 'social_memory', 'dream', 'affect', 'monologue',
 ];
 
 export const SECTIONS = {

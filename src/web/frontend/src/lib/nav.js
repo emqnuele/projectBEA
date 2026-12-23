@@ -1,6 +1,6 @@
 import {
-    Activity, AudioLines, Blocks, BookUser, BrainCircuit, Brain, Coins, Cpu, Ear, Eye, Gamepad2, Gauge, Globe,
-    KeyRound, ListChecks, Lock, MessageCircle, MessageSquare, Moon, Palette, ScrollText, Send, Smile, Sparkles,
+    Activity, AudioLines, Blocks, BookUser, BrainCircuit, Brain, Coins, Cpu, Ear, Eye, Gamepad2, Gauge, Globe, HeartHandshake,
+    KeyRound, ListChecks, Lock, MessageCircle, MessageSquare, Moon, Palette, Radio, ScrollText, Send, Smile, Sparkles,
     Timer, Tv, Users, Video, Volume2, Wrench,
 } from 'lucide-react';
 import { LINKS, docsPage } from './links.js';
@@ -80,13 +80,18 @@ export const SETTINGS_GROUPS = [
                 related: [{ label: 'Talk to her', to: '/dashboard/companion' }],
             },
             {
-                id: 'mind', label: 'Mind', icon: Brain, hint: 'Language, files and idle thoughts',
-                docs: 'languages', keywords: 'language prompt files soul operating manual idle monologue',
+                id: 'mind', label: 'Mind', icon: Brain, hint: 'Language and the files behind her',
+                docs: 'languages', keywords: 'language prompt files soul operating manual',
             },
             {
                 id: 'memory', label: 'Memory', icon: BookUser, hint: 'What she keeps and how she finds it',
                 docs: 'skills/memory', keywords: 'people diary recall embedding remember',
                 related: [{ label: 'Who she knows', to: '/dashboard/memory' }],
+            },
+            {
+                id: 'social_memory', label: 'People', icon: HeartHandshake, hint: 'Knowing who is who, and how to treat them',
+                docs: 'skills/social', keywords: 'social cards regulars friends who',
+                related: [{ label: 'Who she knows', to: '/dashboard/memory' }, ABILITIES],
             },
             {
                 id: 'dream', label: 'Dreaming', icon: Moon, hint: 'The nightly consolidation pass',
@@ -128,6 +133,11 @@ export const SETTINGS_GROUPS = [
                 id: 'rhythm', label: 'Initiative', icon: Timer, hint: 'When she starts something herself',
                 docs: 'configuration#rhythm', keywords: 'rhythm initiative proactive plan',
                 related: [{ label: "Today's plan", to: '/dashboard/plan' }],
+            },
+            {
+                id: 'monologue', label: 'Idle thoughts', icon: Radio, hint: 'What she says into a silence',
+                docs: 'skills/monologue', keywords: 'monologue silence quiet topics talk alone idle',
+                related: [ABILITIES],
             },
         ],
     },

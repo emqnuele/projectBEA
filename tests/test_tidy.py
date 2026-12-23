@@ -110,6 +110,7 @@ def test_a_grunt_is_not_something_that_made_her_day():
 def skill(memory):
     s = MemorySkill.__new__(MemorySkill)
     s.context, s.active = SimpleNamespace(memory=memory), True
+    s.config = SimpleNamespace(skills={})
     return s
 
 

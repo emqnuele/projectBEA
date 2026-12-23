@@ -669,18 +669,29 @@ class Conversations:
         ))
 
     def search(self, words: List[str], limit: int = 8,
-               readers: Optional[Collection[str]] = None) -> List[Dict[str, Any]]:
+               readers: Optional[Collection[str]] = None, *,
+               since: Optional[float] = None,
+               by: Optional[Collection[str]] = None) -> List[Dict[str, Any]]:
         """Lines anybody said holding the most of these words, newest first among equals.
 
         `readers` are the accounts the answer is for: a room only one person ever
         wrote in is left out unless it is theirs. Whispers, and what she and the
         owner said to each other from the dashboard, are left out for everybody.
-        None reads everything.
+        None reads everything. `since` leaves out what is older, and `by` keeps only
+        what those accounts wrote; with one of the two the words may be missing.
         """
         likes = [f"%{w.replace('%', '').replace('_', '')}%" for w in words[:8] if w.strip("%_ ")]
-        if not likes:
+        if not likes and since is None and by is None:
             return []
-        score = " + ".join(["(content LIKE ?)"] * len(likes))
+        score = " + ".join(["(content LIKE ?)"] * len(likes)) or "1"
+        narrowed: tuple = ()
+        only = ""
+        if since is not None:
+            only += "AND ts >= ? "
+            narrowed += (float(since),)
+        if by is not None:
+            only += f"AND author_identity IN ({','.join('?' * len(by))}) "
+            narrowed += tuple(by)
         allowed, who = "", tuple(readers or ())
         if readers is not None:
             marks = ",".join("?" * len(who))
@@ -692,8 +703,8 @@ class Conversations:
             who = (DASHBOARD_SURFACE, WHISPER, *who)
         return [dict(r) for r in self.db.query(
             f"SELECT * FROM (SELECT ts, role, display_name, platform, content, {score} AS hits "
-            f"FROM messages WHERE role IN ('user', 'bea') {allowed}) WHERE hits > 0 "
-            "ORDER BY hits DESC, ts DESC LIMIT ?", (*likes, *who, limit))]
+            f"FROM messages WHERE role IN ('user', 'bea') {only}{allowed}) WHERE hits > 0 "
+            "ORDER BY hits DESC, ts DESC LIMIT ?", (*likes, *narrowed, *who, limit))]
 
     def messages_by(self, identity: str, limit: int = 60) -> List[str]:
         rows = self.db.query(

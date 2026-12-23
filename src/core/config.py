@@ -309,10 +309,14 @@ class BrainConfig:
             "dashboard": "voice",   # how the dashboard chat is answered: voice | written
             "prompt_path": "data/prompts/speak.md"
         },
-        # the idle timer itself is consciousness.idle_after, not a key here
+        # any skill also takes "instructions": the owner's own words, added to its rules
         "monologue": {
             "enabled": False,
-            "prompt_path": "data/prompts/monologue.md"
+            "prompt_path": "data/prompts/monologue.md",
+            "interval_seconds": 0,  # 0 = follow consciousness.idle_after
+            "in_a_row": 0,          # thoughts to an empty room before she waits; 0 = no limit
+            "topics": [],
+            "sparks": True          # may start from her self-lore and her open notes
         },
         # everything Bea remembers now lives in one sqlite file; the embedding
         # model is multilingual because her people write in italian
@@ -321,7 +325,10 @@ class BrainConfig:
             "db_path": "data/bea.db",
             "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
             "embedding_cache_dir": "data/embeddings_cache",
-            "min_similarity": 0.35
+            "min_similarity": 0.35,
+            "recall_limit": 3,      # of each kind, on every turn
+            "notes_shown": 3,
+            "diary_pages": 2
         },
         "social_memory": {
             "enabled": True
@@ -350,7 +357,12 @@ class BrainConfig:
         },
         # the shared secret is read from DONATION_SECRET
         "donations": {
-            "enabled": False
+            "enabled": False,
+            "react_from": 0,        # below this she sees it without having to react
+            "big_from": 0,
+            "goal": "",
+            "goal_amount": 0,       # 0 = no goal
+            "goal_currency": "EUR"
         },
         # off by default: pages are written by strangers. The search keys are
         # absent on purpose, read from BRAVE_API_KEY and TAVILY_API_KEY

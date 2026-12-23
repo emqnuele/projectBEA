@@ -10,8 +10,9 @@ When nothing has happened for a while, Bea says something anyway — a streamer
 filling dead air. "Time passed with nothing in it" is a first-class perception,
 and she reacts to it the way she reacts to anything else.
 
-**File:** `src/core/skills/idle.py`. It is very small, because almost none of the
-work belongs to the skill.
+**File:** `src/core/skills/idle.py`. The timer belongs to the bus; the skill
+decides how long the wait is, how many silences in a row are worth breaking and
+what she is handed to start from.
 
 ---
 
@@ -20,8 +21,8 @@ work belongs to the skill.
 ```
 Consciousness.run()
     │
-    ├─ idle skill active?   ──► bus.wait_or_idle(idle_after)
-    │                             └─ nothing for `idle_after` seconds
+    ├─ idle skill active?   ──► bus.wait_or_idle(interval_seconds, or idle_after)
+    │                             └─ nothing for that many seconds
     │                                → Perception(kind=IDLE, surface="idle")
     │
     └─ idle skill off?      ──► bus.drain()
@@ -31,7 +32,7 @@ Consciousness.run()
 Two consequences worth knowing:
 
 - **The timer is the gate.** An `IDLE` perception enters the one frame like
-  anything else — the bus only emits one after `idle_after` seconds of true
+  anything else — the bus only emits one after that many seconds of true
   silence, so it arrives with low priority and she speaks only if something is
   genuinely worth saying.
 - **Texture does not count as silence broken.** A surface that heartbeats marks
@@ -45,8 +46,8 @@ Two consequences worth knowing:
 
 ## What the skill contributes
 
-Only the prompt rules, and only on a **pure-idle turn**. They are left out of
-the system prompt and added to that turn's briefing:
+The prompt rules and [something to start from](#something-to-start-from), and only
+on a **pure-idle turn**. The rules are left out of the system prompt and added to that turn's briefing:
 
 ```python
 if is_idle:  # every perception in the batch is IDLE
@@ -72,19 +73,45 @@ This skill is about saying something into a silence. Writing to people first is
 
 ---
 
+### Something to start from
+
+Left to an empty prompt she makes the same small remark all night. So an idle turn
+may carry one thing to start from, picked at random from:
+
+- your `topics`
+- what she has learned about herself
+- the [notes](memory.md#notes) she keeps in the open
+
+Never a diary page, a person or a secret note: this is said out loud to whoever is
+there. None of the last 12 comes back.
+
+### An empty room
+
+`in_a_row` stops her after that many thoughts with nothing happening in between.
+She then waits, at no cost, for a message, a voice or a game event, and the count
+starts over. The game heartbeat does not count as something happening.
+
+---
+
 ## Configuration
 
-The toggle is `skills.monologue.enabled`. The timing knob is **not** in that
-block:
-
 ```json
-"consciousness": {
-  "idle_after": 240.0
+"monologue": {
+  "enabled": false,
+  "interval_seconds": 0,
+  "in_a_row": 0,
+  "topics": [],
+  "sparks": true
 }
 ```
 
 | Key | Where | Default | Description |
 |---|---|---|---|
 | `enabled` | `skills.monologue` | `false` | Whether she may self-trigger at all |
+| `interval_seconds` | `skills.monologue` | `0` | Seconds of silence before she speaks. `0` follows `idle_after` |
+| `in_a_row` | `skills.monologue` | `0` | Thoughts to an empty room before she waits. `0` for no limit |
+| `topics` | `skills.monologue` | `[]` | Things she can go on about |
+| `sparks` | `skills.monologue` | `true` | Whether she may start from her self-lore and her open notes |
+| `instructions` | `skills.monologue` | none | [Your own instructions](overview.md#your-own-instructions) |
 | `prompt_path` | `skills.monologue` | `data/prompts/monologue.md` | The idle rules |
-| `idle_after` | `consciousness` | `240.0` | Seconds of silence before an IDLE perception |
+| `idle_after` | `consciousness` | `240.0` | The wait when `interval_seconds` is `0` |

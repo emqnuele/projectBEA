@@ -485,11 +485,16 @@ class Consciousness:
             started_over = False
             try:
                 idle = self.surfaces.get("idle")
-                if idle and idle.active:
-                    batch = await self.bus.wait_or_idle(self.idle_after)
+                patience = idle.patience(self.idle_after) if idle and idle.active else None
+                if patience is not None:
+                    batch = await self.bus.wait_or_idle(patience)
                 else:
-                    # monologue is off: block until something real happens, never self-trigger
+                    # monologue is off, or she has said enough to an empty room:
+                    # block until something real happens, never self-trigger
                     batch = await self.bus.drain()
+
+                if idle:
+                    idle.noticed(batch)
 
                 # a caller the batch carries must still be freed, not left
                 # hanging until its timeout
@@ -512,10 +517,12 @@ class Consciousness:
                 if not self._needs_mind(batch):
                     continue
 
-                # her mind wanders out loud: with no voice there is nowhere for it to go
-                if (self.expression.voice_route is None
-                        and all(p.kind is PerceptionKind.IDLE for p in batch)):
-                    continue
+                if all(p.kind is PerceptionKind.IDLE for p in batch):
+                    # her mind wanders out loud: with no voice there is nowhere for it to go
+                    if self.expression.voice_route is None:
+                        continue
+                    if idle:
+                        idle.filling()
 
                 started_over = await self._run_turn(batch)
             except asyncio.CancelledError:
@@ -1421,7 +1428,9 @@ class Consciousness:
         language = directive(getattr(self.config, "language", ""))
         return {"role": "system",
                 "content": compose(self._get_soul(), role_section(self.config), language,
-                                   self._get_operating(), *sections, self._outlets_note())}
+                                   self._get_operating(), *sections,
+                                   self.surfaces.owner_rules(exclude=("idle",)),
+                                   self._outlets_note())}
 
     def _outlets_note(self) -> str:
         """Where she can be heard, when that is not simply everywhere.

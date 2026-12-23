@@ -267,7 +267,9 @@ CREATE TABLE IF NOT EXISTS agenda (
     conversation_key TEXT NOT NULL DEFAULT '',
     due_ts           REAL NOT NULL,
     created_at       REAL NOT NULL,
-    done             INTEGER NOT NULL DEFAULT 0
+    done             INTEGER NOT NULL DEFAULT 0,
+    -- '' (once) | 'daily' | 'weekdays' | 'weekly'
+    repeat           TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_agenda_due ON agenda(done, due_ts);
 

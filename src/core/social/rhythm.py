@@ -18,13 +18,20 @@ class RhythmTick:
         self.agenda = agenda
         self.spontaneous = spontaneous
 
+    async def run_due(self) -> int:
+        """Only what she promised for a time: a reminder is not a dice roll."""
+        return await self._run((("agenda", self.agenda),))
+
     async def run_once(self) -> int:
         """Returns how many conversations she opened. One failure never stops the rest."""
         # intentions first: having a reason beats having a gap, and filling the
         # silence with small talk right before remembering she meant to say
         # something is exactly how a bot gives itself away
+        return await self._run((("agenda", self.agenda), ("spontaneous", self.spontaneous)))
+
+    async def _run(self, passes) -> int:
         started = 0
-        for label, runner in (("agenda", self.agenda), ("spontaneous", self.spontaneous)):
+        for label, runner in passes:
             if runner is None:
                 continue
             try:

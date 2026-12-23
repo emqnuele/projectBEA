@@ -14,6 +14,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 from src.core.affect.rules import warmth_phrase
+from src.core.social.agenda import REPEATS
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.memory.curation")
@@ -21,7 +22,7 @@ logger = get_logger("bea.memory.curation")
 # what an owner wrote by hand, so it can be told apart from what she worked out
 OWNER = "owner"
 
-SCOPES = ("diary", "conversation", "person")
+SCOPES = ("diary", "conversation", "person", "note")
 
 MAX_TEXT = 4000
 
@@ -458,6 +459,7 @@ def _agenda_row(r) -> Dict[str, Any]:
         "id": int(r["id"]), "note": r["note"], "person_id": r["person_id"] or "",
         "conversation_key": r["conversation_key"] or "", "due_ts": float(r["due_ts"]),
         "created_at": float(r["created_at"]), "done": bool(r["done"]),
+        "repeat": r["repeat"] or "",
     }
 
 
@@ -482,19 +484,25 @@ def list_agenda(memory, *, done_limit: int = 30) -> Dict[str, Any]:
 
 
 def add_agenda(memory, note: str, due_ts: float, person_id: str = "",
-               conversation_key: str = "") -> Optional[int]:
+               conversation_key: str = "", repeat: str = "") -> Optional[int]:
     if person_id:
         _require_person(memory, person_id)
     item = memory.agenda.add(note, due_ts=due_ts, person_id=person_id,
-                             conversation_key=_clean(conversation_key, 200))
+                             conversation_key=_clean(conversation_key, 200), repeat=repeat)
     if item is None:
         raise ValueError("An intention needs a note")
     return item
 
 
 def update_agenda(memory, item_id: int, *, note: Optional[str] = None,
-                  due_ts: Optional[float] = None, done: Optional[bool] = None) -> None:
+                  due_ts: Optional[float] = None, done: Optional[bool] = None,
+                  repeat: Optional[str] = None) -> None:
     sets, params = [], []
+    if repeat is not None:
+        if repeat not in REPEATS:
+            raise ValueError(f"Unknown repeat '{repeat}'")
+        sets.append("repeat = ?")
+        params.append(repeat)
     if note is not None:
         note = _clean(note, 300)
         if not note:

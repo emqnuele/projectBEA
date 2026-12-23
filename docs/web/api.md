@@ -1055,13 +1055,14 @@ The same semantic recall she runs on herself, returned split:
 `facts` is what people told her; `hers` is what she said herself. They are kept
 apart deliberately — her persona invents on purpose, and her own output must
 never come back as though it were true. `scope` names where the memory lives
-(`diary`, `conversation`, `person`), `scope_key` which page, thread or person
+(`diary`, `conversation`, `person`, `note`), `scope_key` which page, thread or person
 it belongs to. `400` when the memory skill is off.
 
 #### `GET /memory/browse?scope=diary&limit=20`
 The latest entries of one scope, newest first, without a semantic query.
 `scope` is one of `diary` (one page per session), `conversation` (one recap
-per thread) or `person` (one note per person met). Recall finds "what was
+per thread), `person` (one note per person met) or `note` (what she wrote down
+on purpose). Recall finds "what was
 said about x"; this is "what is written down at all" — what the diary screen
 reads. Anything else is a `400`. Each entry carries its `id`, as recall does.
 
@@ -1092,7 +1093,7 @@ logic lives in `src/core/memory/curation.py`.
 | `PUT /memory/self/profile` · `DELETE /memory/self/profile?key=` | `{key, value}`; an empty value removes the key |
 | `POST /memory/self/hot` · `DELETE /memory/self/hot/{id}` | `{text, hours}`: something true for a while |
 | `GET /memory/agenda` | Her intentions: `{pending, done}`, each with the person's name |
-| `POST /memory/agenda` · `PATCH`/`DELETE /memory/agenda/{id}` | `{note, due_ts, person_id?, conversation_key?}`; a patch takes `note`, `due_ts`, `done` |
+| `POST /memory/agenda` · `PATCH`/`DELETE /memory/agenda/{id}` | `{note, due_ts, person_id?, conversation_key?, repeat?}`; a patch takes `note`, `due_ts`, `done`, `repeat`. `repeat` is `daily`, `weekdays`, `weekly` or empty |
 | `GET /memory/window` | Her working memory: the live context window line by line, its token budget, and the prose carried over from the last window |
 
 Every write on a person, her self-lore or the agenda answers with the whole

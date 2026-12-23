@@ -1,3 +1,4 @@
+import re
 from typing import Dict, List, Optional, Tuple
 
 from src.core.agent.tools import Tool
@@ -16,6 +17,7 @@ from src.core.skills.social.people import (
 )
 from src.core.timeline import today_in_timezone
 from src.utils.logger import get_logger
+from src.utils.text_match import plain
 
 logger = get_logger("bea.skills.social")
 
@@ -58,13 +60,10 @@ class SocialMemory(Skill):
         present_names: Dict[str, str] = {}
 
         owners = set(owner_identities(self.config))
-        owner_here = False
+        owner_here = is_owner_here(self.config, batch)
 
         for p in batch:
             author = getattr(p, "author", None)
-            if author and (author.is_owner or (
-                    author.identity in owners and vouched_for(p, author))):
-                owner_here = True
             if not author or author.is_owner:
                 continue
             present_names.setdefault(author.identity, author.display_name)
@@ -184,6 +183,16 @@ class SocialMemory(Skill):
                 self._tool_recall_person,
             ),
             Tool(
+                "find_people",
+                "Who, among the people you know, has something to do with this: who plays "
+                "a game, who has a cat, who lives somewhere, who you can't stand.",
+                {"type": "object", "properties": {
+                    "about": {"type": "string",
+                              "description": "the words that would be on their card"}},
+                 "required": ["about"]},
+                self._tool_find_people,
+            ),
+            Tool(
                 "link_person",
                 "Declare that someone talking to you right now is a person you "
                 "already know under another name (a minecraft player telling "
@@ -226,6 +235,22 @@ class SocialMemory(Skill):
             return (f"{entry.display_name}: seen {entry.message_count} times across "
                     f"{entry.session_count} session(s). Nothing memorable noted yet.")
         return f"You don't know anyone called '{name}'."
+
+    def _tool_find_people(self, about: str) -> str:
+        words = [w for w in re.findall(r"\w+", plain(about or "")) if len(w) > 2]
+        if not words:
+            return "FAILED: give a word or two that would be on their card."
+        found = []
+        for card in self.people.all():
+            known = plain(" ".join([card.bea_attitude, *card.facts]))
+            hits = sum(w in known for w in words)
+            if hits:
+                found.append((hits, card))
+        if not found:
+            return "Nobody you know, as far as you wrote down."
+        # the sort is stable, so equals stay in the order the store gave them
+        found.sort(key=lambda pair: -pair[0])
+        return "\n".join(card.render() for _, card in found[:MAX_CARDS_INJECTED])
 
     def _tool_link_person(self, name: str, speaking_as: str = "") -> str:
         """Links whoever is in front of her to an existing card.
@@ -280,6 +305,15 @@ class SocialMemory(Skill):
         if len(speakers) == 1:
             return speakers[0]
         return None
+
+
+def is_owner_here(config, batch) -> bool:
+    """Whether the person who runs her wrote any of this, from whichever door."""
+    owners = set(owner_identities(config))
+    return any(
+        p.author is not None and (p.author.is_owner or (
+            p.author.identity in owners and vouched_for(p, p.author)))
+        for p in batch)
 
 
 def vouched_for(p, author) -> bool:
