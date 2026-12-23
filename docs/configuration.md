@@ -51,6 +51,8 @@ cannot be parsed is reported in the log and the defaults are used.
 | `skills.discord.token` | `DISCORD_TOKEN` |
 | `skills.telegram.token` | `TELEGRAM_TOKEN` |
 | `skills.twitch.oauth_token` | `TWITCH_OAUTH_TOKEN` |
+| `skills.youtube.client_secret` | `YOUTUBE_CLIENT_SECRET` |
+| `skills.youtube.refresh_token` | `YOUTUBE_REFRESH_TOKEN` |
 | `skills.web.brave_api_key` | `BRAVE_API_KEY` |
 | `skills.web.tavily_api_key` | `TAVILY_API_KEY` |
 | `skills.donations.secret` | `DONATION_SECRET` |
@@ -233,6 +235,11 @@ Every writable field with its default, secrets left out.
             "enabled": false,
             "channel": "",
             "nick": ""
+        },
+        "youtube": {
+            "enabled": false,
+            "channel": "",
+            "client_id": ""
         },
         "donations": {
             "enabled": false
@@ -649,6 +656,7 @@ Every block lives under `skills.<key>`. Skills are switched from the dashboard,
 | `discord` | `enabled` false, `api_port` 3030, `brain_api_url`, `admin_id`, `access_mode`, `talk_over` `"natural"`, `duck_threshold_ms` 400, `interrupt_threshold_ms` 4000, `early_stt_ms` -1, `fill_silences` true, `silence_seconds` 6, `silence_jitter_seconds` 2, `silence_min_gap_seconds` 25, `unprompted_per_minute` 1, `invite_max_age_seconds` 3600, `invite_max_uses` 1, `auto_leave_seconds` 120 | [discord](skills/discord.md) |
 | `telegram` | `enabled` false, `owner_id`, `allowed_chats` `[]` (every chat), `read_media` true, `reactions` true, `transcribe_voice` true, `group_salience` 0.8 | [telegram](skills/telegram.md) |
 | `twitch` | `enabled` false, `channel`, `nick`, `say_rate_limit` 19, `announce_raids` true, `announce_subs` true, `chatter_salience` 0.4 | [twitch](skills/twitch.md) |
+| `youtube` | `enabled` false, `channel`, `client_id`, `say_rate_limit` 10, `announce_raids` true, `announce_members` true, `chatter_salience` 0.4 | [youtube](skills/youtube.md) |
 | `donations` | `enabled` false | [donations](skills/donations.md) |
 | `web` | `enabled` false, `search_provider` `"auto"`, `searxng_url`, `safesearch` `"moderate"`, `max_results` 5, `max_chars` 6000, `long_pages` `"passages"`, `wait_seconds` 3 | [web](skills/web.md) |
 
@@ -675,6 +683,7 @@ plus her name.
 | `DISCORD_ADMIN_ID` | Fallback for `skills.discord.admin_id` |
 | `TELEGRAM_TOKEN` | The Telegram bot |
 | `TWITCH_OAUTH_TOKEN` | Writing in Twitch chat. Reading needs nothing |
+| `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` | Writing in YouTube chat. Reading needs nothing |
 | `DONATION_SECRET` | Shared secret on the donation webhook. Required once she is exposed |
 | `OBS_PASSWORD` | obs-websocket password |
 | `TTS_COMPAT_API_KEY` / `TTS_COMPAT_BASE_URL` | A custom speech endpoint |

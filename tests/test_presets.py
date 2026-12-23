@@ -32,7 +32,7 @@ def on(c, key) -> bool:
 
 
 @pytest.mark.parametrize("key,voice,enabled,disabled", [
-    ("companion", "aloud", [], ["twitch", "donations", "minecraft", "discord"]),
+    ("companion", "aloud", [], ["twitch", "youtube", "donations", "minecraft", "discord"]),
     ("discord", "none", ["discord"], ["twitch", "minecraft", "monologue"]),
     ("player", "none", ["minecraft"], ["discord", "twitch", "monologue"]),
     ("discord_minecraft", "none", ["discord", "minecraft"], ["twitch", "monologue"]),
@@ -122,6 +122,25 @@ def test_the_summary_of_somebody_who_talks_in_calls():
 
 def test_the_summary_of_a_streamer_without_a_twitch_token():
     assert said(set_up_as("streamer"))["twitch"] == "Answers out loud"
+
+
+def test_the_summary_of_somebody_streaming_on_youtube(monkeypatch):
+    c = set_up_as("streamer")
+    c.skills["youtube"].update(enabled=True, channel="@bea")
+    assert said(c)["youtube"] == "Answers out loud"
+    assert "youtube" not in warned(c)
+
+    c.skills["speak"]["enabled"] = False
+    assert said(c)["youtube"] == "Reads the chat, and cannot answer"
+    assert "youtube" in warned(c)
+
+    # all three make an account, not one of them
+    c.skills["youtube"]["client_id"] = "id"
+    monkeypatch.setenv("YOUTUBE_CLIENT_SECRET", "x")
+    assert "youtube" in warned(c)
+    monkeypatch.setenv("YOUTUBE_REFRESH_TOKEN", "x")
+    assert said(c)["youtube"] == "Answers in the chat"
+    assert not {"youtube", "donations"} & warned(c)
 
 
 def test_a_platform_with_no_token_is_pointed_out(monkeypatch):

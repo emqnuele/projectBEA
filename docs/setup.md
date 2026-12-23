@@ -137,6 +137,10 @@ TELEGRAM_TOKEN=...
 # Twitch — only needed to WRITE in chat; reading works anonymously
 TWITCH_OAUTH_TOKEN=oauth:...
 
+# YouTube — only needed to WRITE in the live chat; reading needs nothing
+YOUTUBE_CLIENT_SECRET=...
+YOUTUBE_REFRESH_TOKEN=...
+
 # Donations — shared secret checked on the webhook. Required once sign-in is on
 # (see putting her online)
 DONATION_SECRET=...
@@ -262,9 +266,9 @@ Then turn Discord on from the dashboard's Abilities page, with
 
 ---
 
-## 6b. Telegram & Twitch (optional)
+## 6b. Telegram, Twitch & YouTube (optional)
 
-Neither needs a subprocess — both run in-process.
+None needs a subprocess — they run in-process.
 
 **Telegram:** create a bot with [@BotFather](https://t.me/botfather), put the
 token in `.env` as `TELEGRAM_TOKEN`, set `skills.telegram.owner_id` to your own
@@ -274,6 +278,10 @@ to. [Details →](skills/telegram.md)
 **Twitch:** set `skills.twitch.channel` and toggle it on — reading needs no
 credentials at all. Only add `TWITCH_OAUTH_TOKEN` and `skills.twitch.nick` if
 you want her to type in chat. [Details →](skills/twitch.md)
+
+**YouTube:** set `skills.youtube.channel` to your handle and toggle it on. She
+finds the live stream by herself and reads its chat with no key. Writing needs a
+Google project of your own. [Details →](skills/youtube.md)
 
 ---
 

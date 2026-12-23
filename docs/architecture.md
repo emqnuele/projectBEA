@@ -49,8 +49,8 @@ reactive chat path: the consciousness is the only mind.
 
 The skills the brain wires up are listed in `SKILL_CLASSES` (`brain.py`), in
 registration order: `SpeakSkill`, `ChatSurface`, `VoiceSurface`, `TelegramSkill`,
-`TwitchSkill`, `DonationSkill`, `IdleSurface`, `MinecraftSurface`,
-`MemorySkill`, `SocialMemory`, `DreamSkill`, `StreamPlanSkill`, `PresenceSkill`,
+`TwitchSkill`, `YouTubeSkill`, `DonationSkill`, `IdleSurface`,
+`MinecraftSurface`, `MemorySkill`, `SocialMemory`, `DreamSkill`, `StreamPlanSkill`, `PresenceSkill`,
 `ClockSkill`, `WebSkill`.
 
 ---
@@ -188,8 +188,8 @@ her next step, never to a second context beside it: she reads it knowing what
 she has already said, marked as having come in after her reply, and answers it
 once or lets it pass.
 
-What is the **stage**: her voice, a Discord call, the game, the console, Twitch
-chat. She is present, live, and answers out loud. What is a **written
+What is the **stage**: her voice, a Discord call, the game, the console, the
+Twitch and YouTube chats. She is present, live, and answers out loud. What is a **written
 conversation**: asynchronous text — a Discord channel, a Telegram group. It is
 read in the same frame and answered with `send_message(platform, channel,
 text)` — never out loud — because the destination rides in the tool arguments,
@@ -471,6 +471,7 @@ not been given invents the call.
 | `VoiceSurface` | `voice:discord` | `discord` | owns the **node subprocess** (needed for voice); input arrives via the HTTP endpoints the bot calls |
 | `TelegramSkill` | `chat:telegram` | `telegram` | in-process polling, no subprocess; written conversations answered via `send_message` |
 | `TwitchSkill` | `chat:twitch` | `twitch` | anonymous IRC read; every message is tallied, all of them reach the one frame with a priority |
+| `YouTubeSkill` | `chat:youtube` | `youtube` | live chat read from the public page, written through the API; the same shape as Twitch |
 | `DonationSkill` | `donation` | `donations` | `POST /webhook/donation`; always reacts, promotes the donor immediately |
 | `IdleSurface` | `idle` | `monologue` | produces no input: supplies the monologue rules on a pure-idle frame |
 | `MinecraftSurface` | `game:mc` | `minecraft` | WebSocket client to the mod; every game tool is hers, actions that take time run in the background and answer as `ACTION` perceptions |

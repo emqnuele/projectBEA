@@ -38,6 +38,8 @@ SECRET_ENV_VARS: Dict[str, str] = {
     "discord.token": "DISCORD_TOKEN",
     "telegram.token": "TELEGRAM_TOKEN",
     "twitch.oauth_token": "TWITCH_OAUTH_TOKEN",
+    "youtube.client_secret": "YOUTUBE_CLIENT_SECRET",
+    "youtube.refresh_token": "YOUTUBE_REFRESH_TOKEN",
     "web.brave_api_key": "BRAVE_API_KEY",
     "web.tavily_api_key": "TAVILY_API_KEY",
     "obs_password": "OBS_PASSWORD",
@@ -296,6 +298,13 @@ class BrainConfig:
             "enabled": False,
             "channel": "",
             "nick": ""
+        },
+        # reading needs no account. To write: the client id here, and
+        # YOUTUBE_CLIENT_SECRET and YOUTUBE_REFRESH_TOKEN in `.env`
+        "youtube": {
+            "enabled": False,
+            "channel": "",      # a handle, or a link to the channel or the stream
+            "client_id": ""
         },
         # the shared secret is read from DONATION_SECRET
         "donations": {

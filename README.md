@@ -5,7 +5,7 @@
 <h1 align="center">ProjectBEA</h1>
 
 <p align="center">
-  An always-on AI persona engine for Discord, Telegram, Twitch and Minecraft.<br />
+  An always-on AI persona engine for Discord, Telegram, Twitch, YouTube and Minecraft.<br />
   One loop reads all of them and keeps one memory.
 </p>
 
@@ -34,7 +34,7 @@ ProjectBEA runs one character, Bea by default, as a long-lived process. It does
 not wait for a request: it takes in what happens on every surface, decides what
 to do, and acts.
 
-- **Input.** Twitch chat, Discord text and voice, Telegram, Minecraft events,
+- **Input.** Twitch and YouTube chat, Discord text and voice, Telegram, Minecraft events,
   donations and notes from the dashboard all become *perceptions* on one bus.
 - **Attention.** Each perception gets a priority. The model reads them as one
   batch and decides which deserve an answer, a tool call or nothing.
@@ -274,6 +274,7 @@ she cannot enable one herself.
 | **[Discord](docs/skills/discord.md)** | Voice calls and text channels, through a Node.js bot it runs itself |
 | **[Telegram](docs/skills/telegram.md)** | Private chats and groups, polled in-process |
 | **[Twitch](docs/skills/twitch.md)** | Chat read anonymously, no token needed |
+| **[YouTube](docs/skills/youtube.md)** | The live chat of your stream, super chats and members, no key needed |
 | **[Minecraft](docs/skills/minecraft.md)** | A player on a vanilla server: she works on objectives, reads game chat, remembers players |
 | **[Donations](docs/skills/donations.md)** | A webhook whose events bypass cooldowns |
 | **[Stream Plan](docs/skills/plan.md)** | Today's objectives, set by the owner; she works through them and ticks them off |
@@ -327,7 +328,7 @@ Every surface pushes onto one bus, the attention gate assigns priorities, and
 one loop reasons over each batch and acts through tools.
 
 ```
-  discord · telegram · twitch · minecraft · donations · the dashboard
+  discord · telegram · twitch · youtube · minecraft · donations · the dashboard
                           │  perceptions
                           ▼
                   ┌───────────────┐
@@ -437,7 +438,7 @@ BEA_UID=$(id -u) BEA_GID=$(id -g) docker compose up -d
 ```
 
 **What runs in a container:** the dashboard, her memory, Discord (voice
-included, since it travels over the network), Telegram, Twitch and Minecraft.
+included, since it travels over the network), Telegram, Twitch, YouTube and Minecraft.
 
 **Her voice:** press **Hear her here** on the Companion screen and it plays in
 your browser.
@@ -562,7 +563,7 @@ same source.
 | [Updating](docs/updating.md) | How an update keeps the prompts you edited |
 | [Skills Overview](docs/skills/overview.md) | The `Skill` API, the registry, every tool |
 | [Modules](docs/modules/llm.md) | [LLM](docs/modules/llm.md) · [TTS](docs/modules/tts.md) · [STT](docs/modules/stt.md) · [Avatar](docs/modules/avatar.md) · [OBS](docs/modules/obs.md) |
-| [Skills](docs/skills/overview.md) | [Memory](docs/skills/memory.md) · [Social](docs/skills/social.md) · [Dream](docs/skills/dream.md) · [Plan](docs/skills/plan.md) · [Discord](docs/skills/discord.md) · [Telegram](docs/skills/telegram.md) · [Twitch](docs/skills/twitch.md) · [Minecraft](docs/skills/minecraft.md) · [Donations](docs/skills/donations.md) · [Monologue](docs/skills/monologue.md) · [Speak](docs/skills/speak.md) · [Web](docs/skills/web.md) |
+| [Skills](docs/skills/overview.md) | [Memory](docs/skills/memory.md) · [Social](docs/skills/social.md) · [Dream](docs/skills/dream.md) · [Plan](docs/skills/plan.md) · [Discord](docs/skills/discord.md) · [Telegram](docs/skills/telegram.md) · [Twitch](docs/skills/twitch.md) · [YouTube](docs/skills/youtube.md) · [Minecraft](docs/skills/minecraft.md) · [Donations](docs/skills/donations.md) · [Monologue](docs/skills/monologue.md) · [Speak](docs/skills/speak.md) · [Web](docs/skills/web.md) |
 | [Web](docs/web/api.md) | [API reference](docs/web/api.md) · [Frontend](docs/web/frontend.md) |
 | [Contributing](docs/contributing.md) | Where to start, the invariants, tests, pull requests |
 | [Security](SECURITY.md) | What is in scope, and how to report it privately; [online](docs/security/online.md), [threat model](docs/security/threat-model.md) |

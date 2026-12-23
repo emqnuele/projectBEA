@@ -595,6 +595,7 @@ SURFACES: List[Tuple[str, str, str]] = [
     ("discord", "Discord", "Voice calls and text channels. Needs a bot token."),
     ("telegram", "Telegram", "Private chats and groups. Needs a bot token."),
     ("twitch", "Twitch", "Reads chat anonymously. No token needed."),
+    ("youtube", "YouTube", "Reads your live chat. No key needed."),
     ("minecraft", "Minecraft", "A body on a vanilla server, through the mod."),
     ("donations", "Donations", "A webhook that always earns a reaction."),
 ]
@@ -635,6 +636,8 @@ def _ask_surface(console: Console, name: str) -> Dict[str, Any]:
     if name == "twitch":
         channel = Prompt.ask("    Channel to read", default="")
         return {"channel": channel, "nick": channel}
+    if name == "youtube":
+        return {"channel": Prompt.ask("    Your channel, like @bea", default="")}
     if name == "minecraft":
         return {"server_url": Prompt.ask("    Mod WebSocket URL", default="ws://127.0.0.1:8080")}
     return {"token": Prompt.ask("    Shared secret", password=True, default="",

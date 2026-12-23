@@ -180,7 +180,7 @@ Returns the full current config as a JSON object (all `BrainConfig` fields).
 > **Secrets:** the response is `BrainConfig.public_dict()`. Top-level secret
 > fields (the keys in the [secrets table](../configuration.md)) are removed
 > outright, and nested skill secrets (`discord.token`, `telegram.token`,
-> `twitch.oauth_token`, the web search keys, `donations.secret`) come back masked
+> `twitch.oauth_token`, the two YouTube ones, the web search keys, `donations.secret`) come back masked
 > as `********` so the UI can show that one is stored. Use `GET /secrets` to learn
 > *which* are set. Posting a masked value back is ignored rather than applied.
 
@@ -670,7 +670,7 @@ behind. Each has a `phase`:
 
 #### `GET /skills`
 Returns the skills that can be switched on and off, keyed by name (`speak`,
-`discord`, `telegram`, `twitch`, `donations`, `monologue`, `minecraft`,
+`discord`, `telegram`, `twitch`, `youtube`, `donations`, `monologue`, `minecraft`,
 `memory`, `social_memory`, `dream`, `web`):
 
 ```json
@@ -943,7 +943,7 @@ row. Days are left to the caller, which knows the timezone.
 }
 ```
 
-`purpose` is one of `call`, `dashboard`, `discord`, `telegram`, `twitch`,
+`purpose` is one of `call`, `dashboard`, `discord`, `telegram`, `twitch`, `youtube`,
 `minecraft`, `donation`, `initiative`, `web`, `dream`, `people`, `handoff`,
 `upkeep` or `other`. `cached_tokens` are part of `prompt_tokens`. A provider
 that reports no usage leaves its calls counted with zero tokens.

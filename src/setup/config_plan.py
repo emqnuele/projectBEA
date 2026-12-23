@@ -66,7 +66,7 @@ SKILL_SECRETS = {
 }
 
 # every capability the wizard can arm, in the order it asks about them
-PLATFORM_SKILLS = ("discord", "telegram", "twitch", "minecraft", "donations")
+PLATFORM_SKILLS = ("discord", "telegram", "twitch", "youtube", "minecraft", "donations")
 
 
 def apply_answers(config, answers: Dict[str, Any]):

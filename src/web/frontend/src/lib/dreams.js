@@ -1,7 +1,7 @@
 import { modelError } from './modelError.js';
 
 const PLACES = {
-    discord: 'Discord', telegram: 'Telegram', twitch: 'Twitch', minecraft: 'Minecraft', donation: 'Donations',
+    discord: 'Discord', telegram: 'Telegram', twitch: 'Twitch', youtube: 'YouTube', minecraft: 'Minecraft', donation: 'Donations',
 };
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;

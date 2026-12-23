@@ -1,7 +1,7 @@
 import {
     Activity, AudioLines, Blocks, BookUser, BrainCircuit, Brain, Coins, Cpu, Ear, Eye, Gamepad2, Gauge, Globe,
     KeyRound, ListChecks, Lock, MessageCircle, MessageSquare, Moon, Palette, ScrollText, Send, Smile, Sparkles,
-    Timer, Tv, Users, Video, Volume2, Wrench,
+    Timer, Tv, Users, Video, Volume2, Wrench, Youtube,
 } from 'lucide-react';
 import { LINKS, docsPage } from './links.js';
 
@@ -175,6 +175,11 @@ export const SETTINGS_GROUPS = [
             {
                 id: 'twitch', label: 'Twitch', icon: Tv, hint: 'Chat, raids and subs',
                 docs: 'skills/twitch', keywords: 'stream chat oauth raid sub',
+                related: [ABILITIES],
+            },
+            {
+                id: 'youtube', label: 'YouTube', icon: Youtube, hint: 'Live chat, super chats and members',
+                docs: 'skills/youtube', keywords: 'stream chat super chat member raid google live',
                 related: [ABILITIES],
             },
             {

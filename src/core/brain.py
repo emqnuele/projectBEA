@@ -36,6 +36,7 @@ from src.core.skills.voice.echo import is_echo
 from src.core.skills.voice.latency import STT
 from src.core.skills.voice.surface import VoiceSurface
 from src.core.skills.web.surface import WebSkill
+from src.core.skills.youtube.surface import YouTubeSkill
 from src.core.social.agenda import AgendaRunner
 from src.core.social.reach import Reach
 from src.core.social.rhythm import RhythmTick
@@ -63,8 +64,8 @@ def _settle_line(future: "asyncio.Future", value: str) -> None:
 # every capability the brain wires up. PresenceSkill is core: without it she can
 # only ever answer where she was spoken to.
 SKILL_CLASSES = (
-    SpeakSkill, ChatSurface, VoiceSurface, TelegramSkill, TwitchSkill, DonationSkill,
-    IdleSurface, MinecraftSurface, MemorySkill, SocialMemory, DreamSkill,
+    SpeakSkill, ChatSurface, VoiceSurface, TelegramSkill, TwitchSkill, YouTubeSkill,
+    DonationSkill, IdleSurface, MinecraftSurface, MemorySkill, SocialMemory, DreamSkill,
     StreamPlanSkill, PresenceSkill, ClockSkill, WebSkill,
 )
 

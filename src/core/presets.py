@@ -52,7 +52,7 @@ PRESETS: List[Preset] = [
         "You keep one person company. There is no audience and no stream: you are "
         "talking with somebody you know, so talk with them instead of performing.",
         voices=("aloud", "none"),
-        off=("discord", "twitch", "donations", "minecraft"),
+        off=("discord", "twitch", "youtube", "donations", "minecraft"),
     ),
     Preset(
         "discord", "Friend on Discord",
@@ -60,7 +60,7 @@ PRESETS: List[Preset] = [
         "You hang out on Discord as one of the group. There is no stream and nobody "
         "to entertain: join in when you have something to say, like everybody else.",
         voices=("none", "calls"),
-        on=("discord",), off=("twitch", "donations", "minecraft", "monologue"),
+        on=("discord",), off=("twitch", "youtube", "donations", "minecraft", "monologue"),
     ),
     Preset(
         "player", "Minecraft player",
@@ -68,7 +68,7 @@ PRESETS: List[Preset] = [
         "You are a player on a Minecraft server with other people. Nobody is watching "
         "you play: you play, and you talk to the others in the game chat.",
         voices=("none", "aloud"),
-        on=("minecraft",), off=("discord", "twitch", "donations", "monologue"),
+        on=("minecraft",), off=("discord", "twitch", "youtube", "donations", "monologue"),
     ),
     Preset(
         "discord_minecraft", "Discord and Minecraft",
@@ -76,7 +76,7 @@ PRESETS: List[Preset] = [
         "You play Minecraft with people you also talk to on Discord. There is no "
         "stream: answer each of them where they write to you.",
         voices=("none", "calls"),
-        on=("discord", "minecraft"), off=("twitch", "donations", "monologue"),
+        on=("discord", "minecraft"), off=("twitch", "youtube", "donations", "monologue"),
     ),
     Preset(
         "streamer", "Streamer",
@@ -90,8 +90,11 @@ PRESETS: List[Preset] = [
 
 _BY_KEY = {p.key: p for p in PRESETS}
 
-DISCORD, TELEGRAM, TWITCH, MINECRAFT, DONATIONS, MONOLOGUE = (
-    "discord", "telegram", "twitch", "minecraft", "donations", "monologue")
+DISCORD, TELEGRAM, TWITCH, YOUTUBE, MINECRAFT, DONATIONS, MONOLOGUE = (
+    "discord", "telegram", "twitch", "youtube", "minecraft", "donations", "monologue")
+
+# the chats of a stream, and what each is called
+STREAM_CHATS = ((TWITCH, "Twitch"), (YOUTUBE, "YouTube"))
 
 
 def find(key: str) -> Optional[Preset]:
@@ -146,8 +149,19 @@ def current(config: Any) -> Optional[Dict[str, str]]:
     return None
 
 
-def _writes_on_twitch(config: Any) -> bool:
-    return _on(config, TWITCH) and _secret(config, TWITCH, "oauth_token", "TWITCH_OAUTH_TOKEN")
+def _writes_in(config: Any, chat: str) -> bool:
+    """Whether she has an account to write in this stream chat with."""
+    if not _on(config, chat):
+        return False
+    if chat == TWITCH:
+        return _secret(config, TWITCH, "oauth_token", "TWITCH_OAUTH_TOKEN")
+    return (_filled(config, YOUTUBE, "client_id")
+            and _secret(config, YOUTUBE, "client_secret", "YOUTUBE_CLIENT_SECRET")
+            and _secret(config, YOUTUBE, "refresh_token", "YOUTUBE_REFRESH_TOKEN"))
+
+
+def _filled(config: Any, key: str, field: str) -> bool:
+    return bool(str((config.skills.get(key) or {}).get(field) or "").strip())
 
 
 def whereabouts(config: Any) -> List[Dict[str, str]]:
@@ -175,12 +189,13 @@ def whereabouts(config: Any) -> List[Dict[str, str]]:
         out.append({"key": MINECRAFT, "where": "Minecraft",
                     "what": "Plays, and talks in the game chat"
                     + (" and out loud" if aloud else "")})
-    if _on(config, TWITCH):
-        ways = [w for w, yes in (("out loud", aloud), ("in the chat", _writes_on_twitch(config)))
-                if yes]
-        out.append({"key": TWITCH, "where": "Twitch",
-                    "what": f"Answers {' and '.join(ways)}" if ways
-                    else "Reads the chat, and cannot answer"})
+    for chat, name in STREAM_CHATS:
+        if _on(config, chat):
+            ways = [w for w, yes in (("out loud", aloud), ("in the chat", _writes_in(config, chat)))
+                    if yes]
+            out.append({"key": chat, "where": name,
+                        "what": f"Answers {' and '.join(ways)}" if ways
+                        else "Reads the chat, and cannot answer"})
     if _on(config, MONOLOGUE) and (aloud or (calls and discord)):
         out.append({"key": MONOLOGUE, "where": "When it is quiet", "what": "Thinks out loud"})
     return out
@@ -203,15 +218,18 @@ def warnings(config: Any) -> List[Dict[str, str]]:
         warn(DISCORD, "Discord is on, but the bot has no token yet. Add it in Settings, Discord.")
     if _on(config, TELEGRAM) and not _secret(config, TELEGRAM, "token", "TELEGRAM_TOKEN"):
         warn(TELEGRAM, "Telegram is on, but the bot has no token yet. Add it in Settings, Telegram.")
-    if _on(config, TWITCH):
-        if not str((config.skills.get(TWITCH) or {}).get("channel") or "").strip():
-            warn(TWITCH, "Twitch is on, but no channel is set. Add it in Settings, Twitch.")
-        elif not aloud and not _writes_on_twitch(config):
-            warn(TWITCH, "The Twitch chat is read but never answered: there is no voice and no "
-                         "token to write with.")
-    if _on(config, DONATIONS) and not heard and not _writes_on_twitch(config):
+    for chat, name in STREAM_CHATS:
+        if not _on(config, chat):
+            continue
+        if not _filled(config, chat, "channel"):
+            warn(chat, f"{name} is on, but no channel is set. Add it in Settings, {name}.")
+        elif not aloud and not _writes_in(config, chat):
+            warn(chat, f"The {name} chat is read but never answered: there is no voice and no "
+                       "token to write with.")
+    if _on(config, DONATIONS) and not heard and not any(
+            _writes_in(config, chat) for chat, _ in STREAM_CHATS):
         warn(DONATIONS, "Donations are on, but there is no way to thank anybody: no voice, and "
-                        "no Twitch token to write with.")
+                        "no Twitch or YouTube token to write with.")
     if _on(config, MONOLOGUE) and not heard:
         warn(MONOLOGUE, "Idle thoughts are on, but they are said out loud and there is no voice.")
     return out
