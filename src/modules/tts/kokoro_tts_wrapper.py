@@ -1,11 +1,13 @@
 import asyncio
 import os
+from typing import Optional
 
 import numpy as np
 import requests
 from kokoro_onnx import Kokoro
 
 from src.interfaces.base_interfaces import TTSInterface
+from src.modules.tts import blend
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.tts.kokoro")
@@ -98,6 +100,8 @@ def discard_unreadable_voices(path: str) -> None:
 
 
 class KokoroTTSWrapper(TTSInterface):
+    rates = (MIN_SPEED, MAX_SPEED)
+
     def __init__(self, model_path: str, voices_path: str, voice: str = "af_bella", speed: float = 1.0, lang: str = "en-us"):
         self.model_path = placed(normalize_model_file(model_path))
         self.voices_path = placed(normalize_voices_file(voices_path))
@@ -105,6 +109,7 @@ class KokoroTTSWrapper(TTSInterface):
         self.speed = speed
         self.lang = lang
         self.kokoro = None
+        self._blended: Optional[tuple[str, np.ndarray]] = None
 
         self._ensure_models_exist()
         self._initialize_model()
@@ -149,13 +154,26 @@ class KokoroTTSWrapper(TTSInterface):
             logger.error(f"initialization failed: {e}")
             self.kokoro = None
 
+    def _style(self):
+        """What the library is handed: a voice id, or the vectors of a blend."""
+        if not blend.is_blend(self.voice):
+            return self.voice.partition(":")[0].strip()
+        if self._blended is None or self._blended[0] != self.voice:
+            assert self.kokoro is not None
+            try:
+                self._blended = (self.voice, blend.mix(self.voice, self.kokoro.get_voice_style))
+            except (KeyError, AssertionError, ValueError) as e:
+                logger.error(f"{self.voice!r} names a voice Kokoro does not have ({e}).")
+                return blend.main_voice(self.voice)
+        return self._blended[1]
+
     def reload_config(self, config) -> None:
         # the voice and the language it is phonemised in are one decision, and
         # it is made in `tts/providers.py` for every engine rather than here
         from src.modules.tts.factory import kokoro_language
-        from src.modules.tts.providers import voice_for
+        from src.modules.tts.providers import PROVIDERS, voice_for_provider
 
-        chosen = voice_for(config).id
+        chosen = voice_for_provider(config, PROVIDERS["kokoro"]).id
         if chosen and chosen != self.voice:
             logger.info(f"voice updated to {chosen}")
             self.voice = chosen
@@ -177,6 +195,8 @@ class KokoroTTSWrapper(TTSInterface):
         speed = self.speed if prosody is None else self.speed * prosody.rate
         speed = min(MAX_SPEED, max(MIN_SPEED, speed))
 
+        style = self._style()
+
         # run generation in thread to avoid blocking loop
         loop = asyncio.get_running_loop()
         try:
@@ -184,7 +204,7 @@ class KokoroTTSWrapper(TTSInterface):
                 None,
                 self.kokoro.create,
                 text,
-                self.voice,
+                style,
                 speed,
                 self.lang
             )

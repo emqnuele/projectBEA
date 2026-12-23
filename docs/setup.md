@@ -124,7 +124,10 @@ ANTHROPIC_API_KEY=sk-ant-...    # Claude, called directly
 # LOCAL_API_KEY=""
 # LOCAL_BASE_URL="http://localhost:11434/v1"
 
-# TTS — only if using Orpheus
+# TTS: only for the engine you chose. EdgeTTS and the local ones need none
+ELEVENLABS_API_KEY=...
+CARTESIA_API_KEY=...
+DEEPGRAM_API_KEY=...
 ORPHEUS_API_KEY=...
 ORPHEUS_ENDPOINT=https://model-xxxxxxxx.api.baseten.co/environments/production/predict
 
@@ -291,11 +294,18 @@ instance. It lands in `.env` as `BRAVE_API_KEY` / `TAVILY_API_KEY`, never in
 
 ---
 
-## 7. Kokoro TTS Setup (optional)
+## 7. A voice that runs here (optional)
 
-Kokoro runs **entirely locally** — no API key required.
+Three engines run **entirely on this machine**, with no key. Pick one in Settings →
+Voice or in `bea --setup`; it is downloaded once.
 
-Set `tts_provider` to `kokoro`. `kokoro-v1.0.fp16.onnx` and `voices-v1.0.bin` are
+| `tts_provider` | Choose it for |
+|---|---|
+| `supertonic` | one voice that speaks eight languages, and the cleanest sound (145 MB) |
+| `kokoro` | many voices in five languages (205 MB) |
+| `piper` | a weak machine, or the quickest answer (63 MB a voice) |
+
+**Kokoro.** `kokoro-v1.0.fp16.onnx` and `voices-v1.0.bin` are
 downloaded into `data/models/` on first use. Its voices speak English, Italian,
 Spanish, French and Portuguese.
 

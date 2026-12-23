@@ -34,6 +34,9 @@ SECRET_ENV_VARS: Dict[str, str] = {
     "orpheus_key": "ORPHEUS_API_KEY",
     "orpheus_endpoint": "ORPHEUS_ENDPOINT",
     "tts_compat_key": "TTS_COMPAT_API_KEY",
+    "elevenlabs_key": "ELEVENLABS_API_KEY",
+    "cartesia_key": "CARTESIA_API_KEY",
+    "deepgram_key": "DEEPGRAM_API_KEY",
     "stt_compat_key": "STT_COMPAT_API_KEY",
     "discord.token": "DISCORD_TOKEN",
     "telegram.token": "TELEGRAM_TOKEN",
@@ -153,7 +156,8 @@ class BrainConfig:
     # the latency asked of portaudio; 0 is its default, the quickest to the speaker
     audio_latency_s: float = 0.0
 
-    tts_provider: str = "edge" # edge or kokoro or orpheus
+    # which engine makes her voice: the ids of modules/tts/providers.py
+    tts_provider: str = "edge"
     tts_voice: str = "en-US-AvaNeural"
     tts_pitch: str = "+5Hz"
     tts_rate: str = "+10%"
@@ -178,6 +182,51 @@ class BrainConfig:
     kokoro_voice: str = "af_bella"
     kokoro_speed: float = 1.0
     kokoro_lang: str = "en-us"
+
+    # supertonic: one local voice for every language. The voice is one of F1-F5
+    # and M1-M5, a style of your own in data/voices, or a blend like F1:70+F3:30
+    supertonic_voice: str = "F1"
+    supertonic_steps: int = 5
+
+    # piper: the lightest local one. Empty takes the first voice of her language
+    piper_voice: str = ""
+
+    # the hosted voices. An empty voice takes the first one of the account
+    elevenlabs_key: Optional[str] = field(default_factory=lambda: os.getenv("ELEVENLABS_API_KEY"))
+    elevenlabs_voice: str = ""
+    elevenlabs_model: str = "eleven_v4_turbo"
+    elevenlabs_stability: float = 0.5
+    elevenlabs_similarity: float = 0.75
+    elevenlabs_style: float = 0.0
+    cartesia_key: Optional[str] = field(default_factory=lambda: os.getenv("CARTESIA_API_KEY"))
+    cartesia_voice: str = ""
+    cartesia_model: str = "sonic-3.6"
+    deepgram_key: Optional[str] = field(default_factory=lambda: os.getenv("DEEPGRAM_API_KEY"))
+    deepgram_voice: str = ""
+    # gemini's voice uses google_key, the same as its models
+    gemini_tts_voice: str = "Kore"
+    gemini_tts_model: str = "gemini-3.8-flash-lite-tts"
+    gemini_tts_style: str = ""
+
+    # what happens to her voice after the engine, whichever it is. At these
+    # values it is the engine's own sound, sample for sample. See tts/effects.py
+    voice: Dict[str, Any] = field(default_factory=lambda: {
+        "speed": 1.0,          # on top of the engine's own
+        "pitch": 0.0,          # semitones
+        "bass": 0.0,           # dB
+        "treble": 0.0,         # dB
+        "warmth": 0.0,         # from here 0 to 1
+        "evenness": 0.0,
+        "room": 0.0,
+        "echo": 0.0,
+        "chorus": 0.0,
+        "robot": 0.0,
+        "radio": 0.0,
+        "gain": 0.0,           # dB
+        "mood_pitch": False,   # her mood moves the pitch of engines with no knob for it
+        "pronunciations": [],  # "GG=gi gi": said that way, still written the other
+        "backup": "off",       # the engine that speaks when hers cannot
+    })
 
     # avatar: one slot per mood, derived so a new mood is never avatar-less.
     # Used by the `png` backend; the others have their own maps under `stage`.

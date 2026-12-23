@@ -261,5 +261,6 @@ export const api = {
     libraryUpload: (kind, file) => upload(`/stage/library/${kind}/upload?name=${encodeURIComponent(file.name)}`, file),
     stageMoods: () => request('/stage/moods'),
     voices: () => request('/voices'),
+    accountVoices: (provider) => request(`/voices/${encodeURIComponent(provider)}/account`),
     vtsModel: () => request('/vts/model'),
 };

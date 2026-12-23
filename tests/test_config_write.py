@@ -271,12 +271,17 @@ def test_an_ordinary_setting_is_not_mistaken_for_a_secret(config):
 # --- the one thing that needs a restart -------------------------------------
 
 
-def test_changing_the_voice_provider_asks_for_a_restart(config):
-    assert plan_config(config, {"tts_provider": "kokoro"}).restart_required
+def test_changing_the_ears_asks_for_a_restart(config):
+    assert plan_config(config, {"stt_provider": "faster_whisper"}).restart_required
+
+
+def test_changing_the_voice_engine_does_not(config):
+    """She goes on with the one she has until the new one is loaded."""
+    assert not plan_config(config, {"tts_provider": "kokoro"}).restart_required
 
 
 def test_saving_the_same_provider_does_not(config):
-    assert not plan_config(config, {"tts_provider": config.tts_provider}).restart_required
+    assert not plan_config(config, {"stt_provider": config.stt_provider}).restart_required
 
 
 def test_an_ordinary_setting_does_not(config):

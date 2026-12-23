@@ -22,6 +22,8 @@ from typing import Any, Dict, Mapping, Optional, Tuple
 
 from src.core import language as language_module
 from src.core.language import AUTO
+from src.modules.tts import blend
+from src.modules.tts.piper_catalogue import VOICES as PIPER_VOICES
 
 
 @dataclass(frozen=True)
@@ -31,6 +33,20 @@ class Voice:
     id: str        # what the engine is handed: `it-IT-IsabellaNeural`, `if_sara`, `zoe`
     label: str     # what a person picking one reads
     language: str  # a code from `core.language`, or AUTO when it speaks anything
+
+
+@dataclass(frozen=True)
+class Knob:
+    """One config field of an engine, and how a page should draw it."""
+
+    field: str
+    label: str
+    kind: str              # text | number | slider | secret | select
+    help: str = ""
+    minimum: Optional[float] = None
+    maximum: Optional[float] = None
+    step: Optional[float] = None
+    options: Tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -61,6 +77,19 @@ class VoiceProvider:
     # the voices are the owner's server's business: nothing here knows what
     # they speak, so no language is refused and no voice is swapped
     any_language: bool = False
+    # what every one of its voices speaks, when the line decides and not the voice
+    multilingual: Tuple[str, ...] = ()
+    # voices that can be mixed into one: `af_heart:60+af_bella:40`
+    blends: bool = False
+    # whether the account holds voices that have to be asked for
+    has_catalogue: bool = False
+    model_field: str = ""
+    # everything else it can be set to, beyond the voice
+    knobs: Tuple[Knob, ...] = ()
+    # what somebody choosing between engines wants to know
+    quality: str = ""      # basic | good | great
+    megabytes: int = 0     # downloaded the first time
+    licence: str = ""
 
 
 def _voices(code: str, *pairs: Tuple[str, str]) -> Tuple[Voice, ...]:
@@ -126,28 +155,122 @@ ORPHEUS_VOICES: Tuple[Voice, ...] = (
 )
 
 
+# Ten voices, and each of them speaks all eight languages.
+SUPERTONIC_VOICES: Tuple[Voice, ...] = tuple(
+    Voice(f"{letter}{n}", f"{kind} {n}", AUTO)
+    for letter, kind in (("F", "Female"), ("M", "Male")) for n in range(1, 6))
+SUPERTONIC_LANGUAGES = ("en", "it", "es", "fr", "de", "pt", "ja", "ko")
+
+PIPER_VOICE_ROWS: Tuple[Voice, ...] = tuple(
+    Voice(voice.id, voice.label, voice.language) for voice in PIPER_VOICES)
+
+# the featured ones; any other id of theirs works too
+DEEPGRAM_VOICES: Tuple[Voice, ...] = (
+    *_voices("en", ("aura-2-thalia-en", "Thalia"), ("aura-2-andromeda-en", "Andromeda"),
+             ("aura-2-helena-en", "Helena"), ("aura-2-apollo-en", "Apollo"),
+             ("aura-2-arcas-en", "Arcas"), ("aura-2-aries-en", "Aries")),
+    *_voices("it", ("aura-2-livia-it", "Livia"), ("aura-2-dionisio-it", "Dionisio")),
+    *_voices("ja", ("aura-2-izanami-ja", "Izanami"), ("aura-2-fujin-ja", "Fujin")),
+    *_voices("es", ("aura-2-celeste-es", "Celeste"), ("aura-2-estrella-es", "Estrella"),
+             ("aura-2-nestor-es", "Nestor")),
+    *_voices("fr", ("aura-2-agathe-fr", "Agathe"), ("aura-2-hector-fr", "Hector")),
+    *_voices("de", ("aura-2-viktoria-de", "Viktoria"), ("aura-2-julius-de", "Julius")),
+)
+
+GEMINI_VOICES: Tuple[Voice, ...] = tuple(Voice(name, name, AUTO) for name in (
+    "Kore", "Zephyr", "Puck", "Charon", "Fenrir", "Leda", "Orus", "Aoede", "Callirrhoe",
+    "Autonoe", "Enceladus", "Iapetus", "Umbriel", "Algieba", "Despina", "Erinome", "Algenib",
+    "Rasalgethi", "Laomedeia", "Achernar", "Alnilam", "Schedar", "Gacrux", "Pulcherrima",
+    "Achird", "Zubenelgenubi", "Vindemiatrix", "Sadachbia", "Sadaltager", "Sulafat"))
+
+ALL_LANGUAGES = tuple(language_module.LANGUAGES)
+
+
 PROVIDERS: Dict[str, VoiceProvider] = {
     "edge": VoiceProvider(
         id="edge", label="EdgeTTS",
         blurb="Free, no key, every language. Needs internet.",
         voice_field="tts_voice", voices=EDGE_VOICES, local=False,
-        open_catalogue=True),
+        open_catalogue=True, quality="great",
+        knobs=(Knob("tts_pitch", "Pitch", "text", "Like +5Hz."),
+               Knob("tts_rate", "Rate", "text", "Like +10%."),
+               Knob("tts_volume", "Volume", "text", "Like +33%."))),
+    "supertonic": VoiceProvider(
+        id="supertonic", label="Supertonic",
+        blurb="Runs on this machine at 44.1 kHz. The same voice in eight languages, whichever "
+              "she answers in.",
+        voice_field="supertonic_voice", voices=SUPERTONIC_VOICES, local=True,
+        open_catalogue=True, multilingual=SUPERTONIC_LANGUAGES, blends=True,
+        quality="great", megabytes=145, licence="OpenRAIL-M",
+        knobs=(Knob("supertonic_steps", "Quality", "slider",
+                    "How many times each line is refined. Each step takes as long as the last; "
+                    "under 5 she starts to mumble.", 2, 12, 1),)),
     "kokoro": VoiceProvider(
         id="kokoro", label="Kokoro",
         blurb="Runs on this machine, in five languages. No key, and nothing leaves the room.",
         voice_field="kokoro_voice", voices=KOKORO_VOICES, local=True,
-        language_field="kokoro_lang", engine_languages=KOKORO_LANGUAGES),
+        language_field="kokoro_lang", engine_languages=KOKORO_LANGUAGES, blends=True,
+        quality="great", megabytes=205, licence="Apache-2.0",
+        knobs=(Knob("kokoro_speed", "Speed", "slider", "", 0.5, 2.0, 0.05),)),
+    "piper": VoiceProvider(
+        id="piper", label="Piper",
+        blurb="Runs on this machine, and on far lesser ones: the lightest and the quickest to "
+              "start.",
+        voice_field="piper_voice", voices=PIPER_VOICE_ROWS, local=True,
+        quality="good", megabytes=63, licence="one per voice"),
+    "elevenlabs": VoiceProvider(
+        id="elevenlabs", label="ElevenLabs",
+        blurb="Your ElevenLabs voices, cloned ones included. Paid, by the character.",
+        voice_field="elevenlabs_voice", voices=(), local=False,
+        needs_key=True, key_field="elevenlabs_key", open_catalogue=True, any_language=True,
+        has_catalogue=True, model_field="elevenlabs_model", quality="great",
+        knobs=(Knob("elevenlabs_model", "Model", "select",
+                    "Turbo and Flash answer soonest, v4 sounds best.",
+                    options=("eleven_v4_turbo", "eleven_v4", "eleven_flash_v2_5",
+                             "eleven_multilingual_v2")),
+               Knob("elevenlabs_stability", "Stability", "slider",
+                    "Low is more emotional and less predictable.", 0, 1, 0.05),
+               Knob("elevenlabs_similarity", "Likeness", "slider",
+                    "How closely it sticks to the original voice.", 0, 1, 0.05),
+               Knob("elevenlabs_style", "Style", "slider",
+                    "Exaggerates the voice's manner. Above 0 it answers later.", 0, 1, 0.05))),
+    "cartesia": VoiceProvider(
+        id="cartesia", label="Cartesia",
+        blurb="Built for live conversation, and it acts out her mood. Paid.",
+        voice_field="cartesia_voice", voices=(), local=False,
+        needs_key=True, key_field="cartesia_key", open_catalogue=True, any_language=True,
+        has_catalogue=True, model_field="cartesia_model", quality="great",
+        knobs=(Knob("cartesia_model", "Model", "text", "sonic-3.6 follows its own updates."),)),
+    "deepgram": VoiceProvider(
+        id="deepgram", label="Deepgram",
+        blurb="Quick and plain-spoken, in six languages. Paid; the key also works for her ears.",
+        voice_field="deepgram_voice", voices=DEEPGRAM_VOICES, local=False,
+        needs_key=True, key_field="deepgram_key", open_catalogue=True, quality="good"),
+    "gemini": VoiceProvider(
+        id="gemini", label="Gemini",
+        blurb="Directed in words, like an actor, and it follows her mood. Uses your Google AI "
+              "Studio key. Starts later: it sends a piece only once it is whole.",
+        voice_field="gemini_tts_voice", voices=GEMINI_VOICES, local=False,
+        needs_key=True, key_field="google_key", multilingual=ALL_LANGUAGES,
+        model_field="gemini_tts_model", quality="great",
+        knobs=(Knob("gemini_tts_model", "Model", "select",
+                    "Lite answers sooner.",
+                    options=("gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts")),
+               Knob("gemini_tts_style", "Direction", "text",
+                    "How she should sound, in your words: playful, a little breathless."))),
     "orpheus": VoiceProvider(
         id="orpheus", label="Orpheus",
-        blurb="The most expressive. English only, and needs a Baseten endpoint.",
+        blurb="Very expressive. English only, and needs a Baseten endpoint.",
         voice_field="orpheus_voice", voices=ORPHEUS_VOICES, local=False,
-        needs_key=True, key_field="orpheus_key", url_field="orpheus_endpoint"),
+        needs_key=True, key_field="orpheus_key", url_field="orpheus_endpoint", quality="great"),
     "openai_compat": VoiceProvider(
         id="openai_compat", label="Custom OpenAI",
         blurb="Any server speaking OpenAI's speech API. You bring the URL, model and voice.",
         voice_field="tts_compat_voice", voices=(), local=False,
         key_field="tts_compat_key", url_field="tts_compat_base_url",
-        open_catalogue=True, any_language=True),
+        open_catalogue=True, any_language=True, model_field="tts_compat_model",
+        knobs=(Knob("tts_compat_model", "Model", "text"),
+               Knob("tts_compat_speed", "Speed", "slider", "", 0.25, 4.0, 0.05))),
 }
 
 DEFAULT_PROVIDER = "edge"
@@ -172,6 +295,8 @@ def for_config(config: Any) -> VoiceProvider:
 
 def languages(provider: VoiceProvider) -> Tuple[str, ...]:
     """Every language this engine has a voice for, in declaration order."""
+    if provider.multilingual:
+        return provider.multilingual
     seen: Dict[str, None] = {}
     for voice in provider.voices:
         if voice.language != AUTO:
@@ -198,7 +323,7 @@ def for_language(code: Optional[str]) -> Tuple[VoiceProvider, ...]:
 def voices_for(provider: VoiceProvider, code: Optional[str]) -> Tuple[Voice, ...]:
     """The voices to offer for a language. Everything, when nothing is pinned."""
     resolved = language_module.resolve(code)
-    if resolved == AUTO:
+    if resolved == AUTO or resolved in provider.multilingual:
         return provider.voices
     return tuple(v for v in provider.voices if v.language == resolved)
 
@@ -210,9 +335,12 @@ def language_of(provider: VoiceProvider, voice_id: str) -> str:
     EdgeTTS ids carry their own locale, so `it-IT-GiuseppeMultilingualNeural`
     answers for itself without being listed.
     """
-    if provider.any_language:
+    if provider.any_language or provider.multilingual:
         return AUTO
     wanted = (voice_id or "").strip()
+    if provider.blends:
+        # a blend has the accent of the voice there is most of
+        wanted = blend.main_voice(wanted)
     for voice in provider.voices:
         if voice.id == wanted:
             return voice.language
@@ -247,7 +375,11 @@ def voice_for(config: Any) -> Voice:
     usable is configured this falls back to the language's default voice, and
     failing that to the engine's first one, so there is always a voice.
     """
-    provider = for_config(config)
+    return voice_for_provider(config, for_config(config))
+
+
+def voice_for_provider(config: Any, provider: VoiceProvider) -> Voice:
+    """`voice_for`, for an engine that is not the configured one."""
     configured = str(getattr(config, provider.voice_field, "") or "").strip()
     if configured:
         return Voice(configured, configured, language_of(provider, configured))
@@ -279,7 +411,7 @@ def plan_for_language(config: Any, code: Optional[str]) -> Dict[str, Any]:
         # only when the configured voice cannot speak it: replacing a voice that
         # already can would undo a preference for no reason
         current = str(getattr(config, provider.voice_field, "") or "")
-        if language_of(provider, current) != resolved:
+        if not (current and provider.multilingual) and language_of(provider, current) != resolved:
             changes[provider.voice_field] = voice.id
 
     if provider.language_field:
@@ -326,8 +458,8 @@ def warnings(config: Any) -> Tuple[str, ...]:
 
 
 __all__ = [
-    "AUTO", "DEFAULT_PROVIDER", "PROVIDERS", "Voice", "VoiceProvider",
+    "AUTO", "DEFAULT_PROVIDER", "PROVIDERS", "Knob", "Voice", "VoiceProvider",
     "default_voice", "engine_language", "for_config", "for_language", "get",
     "language_of", "languages", "plan_for_language", "speaks", "voice_for",
-    "voices_for", "warnings",
+    "voice_for_provider", "voices_for", "warnings",
 ]

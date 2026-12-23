@@ -85,8 +85,10 @@ def _voice(engine: Engine, ms: int) -> str:
     if engine.tts_provider == "edge":
         return (f"Edge took {ms} ms to make her first sound: its service is slow right now, "
                 "not this machine.")
-    if engine.tts_provider == "kokoro":
-        return f"Kokoro takes {ms} ms on this machine's CPU for her first sound."
+    if engine.tts_provider in ("kokoro", "supertonic", "piper"):
+        lighter = "" if engine.tts_provider == "piper" else " Piper is the lightest of the local voices."
+        return (f"{engine.tts_provider.capitalize()} takes {ms} ms on this machine's CPU for her "
+                f"first sound.{lighter}")
     return (f"The {engine.tts_provider} voice takes {ms} ms to answer: the delay is the "
             "server's, not this machine's.")
 

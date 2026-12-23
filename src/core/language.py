@@ -23,8 +23,9 @@ in English, which is a thing she really does — perceptions from every surface
 arrive in one frame and are answered in one turn.
 """
 
+import re
 from dataclasses import dataclass
-from typing import Dict, Optional, Tuple
+from typing import Dict, FrozenSet, Optional, Tuple
 
 # no pin: let the transcriber detect, and let her mirror whoever is talking
 AUTO = "auto"
@@ -121,6 +122,97 @@ def options() -> Tuple[Tuple[str, str], ...]:
     """`(code, endonym)` for every language, `AUTO` first. For menus."""
     return ((AUTO, "Detect automatically"),
             *((code, language.endonym) for code, language in LANGUAGES.items()))
+
+
+# --- which language a line is in ----------------------------------------------
+
+# The words a language cannot say much without. Short lines are the rule here,
+# so the lists are the most frequent ones rather than long, and a word two
+# languages share is in both: it says "one of these" and the rest of the line
+# settles which.
+_COMMON_WORDS: Dict[str, FrozenSet[str]] = {code: frozenset(words.split()) for code, words in {
+    "en": "the and you i it is to of that what this in for not are was have be do don't it's i'm "
+          "sure thing right with my your me he she they we but so just know like can all no yes well hey how why "
+          "who where there here about would will on at if or as an a really hello thanks day",
+    "it": "il lo la i gli le e è di che non un una sono ho hai ha mi ti si ci per con ma come cosa "
+          "perché se io tu lui lei noi questo questa quello anche più bene ciao sì no dai allora "
+          "ecco beh del della al alla nel nella da in ne poi già tutto così grazie certo davvero "
+          "adesso oggi sto stai sta fai fa va",
+    "es": "el la los las y es de que no un una son he has ha me te se nos por para con pero como "
+          "qué porque si yo tú él ella esto esta eso también más bien hola sí del al en ya todo "
+          "así gracias claro ahora hoy muy estoy estás está lo le hay vale pues mi tu su a o",
+    "fr": "le la les et est de que ne pas un une des je tu il elle nous vous on ce cette ça c'est "
+          "j'ai qui quoi pour avec mais comme si oui non bien bonjour salut merci alors du au aux "
+          "en dans y a plus tout très suis es sont ai as mon ton son moi toi sur",
+    "de": "der die das und ist nicht ich du er sie es wir ihr ein eine einen zu den dem mit auf für "
+          "von was wie wer wo warum ja nein aber auch so noch nur schon mir mich dir dich hallo "
+          "danke gut sehr hier da im am bin bist sind habe hast hat war kann mal doch wenn dass",
+    "pt": "o os as e é de que não um uma uns são eu você ele ela nós isso isto esse essa por para "
+          "com mas como se sim também mais bem olá oi obrigado obrigada do da dos das no na em ao "
+          "já tudo assim agora hoje muito estou está tem tenho me te lhe meu minha seu sua foi a",
+}.items()}
+
+# letters that all but settle it by themselves
+_TELLING_LETTERS: Dict[str, str] = {
+    "es": "ñ¿¡", "pt": "ãõ", "de": "äöüß", "fr": "çêëîïœûÿ", "it": "ìò",
+}
+
+_WORD = re.compile(r"[^\W\d_]+(?:['’][^\W\d_]+)?")
+_ELISION = re.compile(r"['’]")
+
+
+def _by_script(text: str) -> Optional[str]:
+    """The language a writing system gives away, or None for the latin alphabet."""
+    kana = hangul = han = letters = 0
+    for char in text:
+        point = ord(char)
+        if 0x3040 <= point <= 0x30FF:
+            kana += 1
+        elif 0xAC00 <= point <= 0xD7A3 or 0x1100 <= point <= 0x11FF:
+            hangul += 1
+        elif 0x4E00 <= point <= 0x9FFF:
+            han += 1
+        elif char.isalpha():
+            letters += 1
+    if kana + hangul + han <= letters * 0.3:
+        return None
+    if hangul > kana + han:
+        return "ko"
+    # chinese has no kana at all, and japanese hardly a line without
+    return "ja" if kana else "zh"
+
+
+def detect(text: str, fallback: Optional[str] = None) -> str:
+    """The language a line is written in, or `fallback` when it does not say.
+
+    For an engine that has to be told, once per spoken piece: a few set lookups
+    rather than a model. A name, an "ahah" or a tie is not evidence, and keeps
+    whatever was being spoken.
+    """
+    otherwise = resolve(fallback)
+    script = _by_script(text or "")
+    if script is not None:
+        return script
+
+    lowered = (text or "").lower()
+    scores = dict.fromkeys(_COMMON_WORDS, 0.0)
+    for found in _WORD.findall(lowered):
+        word = found.replace("’", "'")
+        # `l'altro`, `c'est`: the article in front of the apostrophe is a word too
+        parts = {word, *(p for p in _ELISION.split(word) if len(p) > 1)}
+        for code, words in _COMMON_WORDS.items():
+            if parts & words:
+                scores[code] += 1.0
+    for code, letters in _TELLING_LETTERS.items():
+        scores[code] += 1.5 * sum(1 for letter in letters if letter in lowered)
+
+    best = max(scores.values())
+    if best < 1.0:
+        return otherwise
+    winners = [code for code, score in scores.items() if score == best]
+    if otherwise in winners:
+        return otherwise
+    return winners[0] if len(winners) == 1 else otherwise
 
 
 # --- what goes in the prompt -------------------------------------------------

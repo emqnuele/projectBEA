@@ -141,7 +141,7 @@ export const SETTINGS_GROUPS = [
             },
             {
                 id: 'voice', label: 'Voice', icon: AudioLines, hint: 'How she sounds and where the audio goes',
-                docs: 'modules/tts', keywords: 'tts edge kokoro orpheus speakers audio output device',
+                docs: 'modules/tts', keywords: 'tts edge supertonic kokoro piper elevenlabs cartesia deepgram gemini orpheus pitch speed effects preset blend pronunciation backup speakers audio output device',
                 related: [{ label: 'Hear her', to: '/dashboard/companion' }],
             },
             {

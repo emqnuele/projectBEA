@@ -40,7 +40,12 @@ def test_every_voice_declares_a_language_we_know():
     from src.core.language import LANGUAGES
     for provider in providers.PROVIDERS.values():
         for voice in provider.voices:
-            assert voice.language in LANGUAGES, f"{provider.id}/{voice.id}"
+            if provider.multilingual:
+                # the line decides, so the engine says what it can and not the voice
+                assert voice.language == providers.AUTO, f"{provider.id}/{voice.id}"
+            else:
+                assert voice.language in LANGUAGES, f"{provider.id}/{voice.id}"
+        assert set(provider.multilingual) <= set(LANGUAGES), provider.id
 
 
 # --- what an engine can say -------------------------------------------------
@@ -78,8 +83,9 @@ def test_an_unset_language_rules_nothing_out():
 
 
 def test_the_wizard_is_offered_only_engines_that_can_speak_it():
-    assert {p.id for p in providers.for_language("it")} == {"edge", "kokoro", "openai_compat"}
-    assert {p.id for p in providers.for_language("ja")} == {"edge", "openai_compat"}
+    assert {p.id for p in providers.for_language("it")} == set(providers.PROVIDERS) - {"orpheus"}
+    assert {p.id for p in providers.for_language("ja")} == \
+        set(providers.PROVIDERS) - {"orpheus", "kokoro", "piper"}
     assert {p.id for p in providers.for_language("en")} == set(providers.PROVIDERS)
     assert {p.id for p in providers.for_language("auto")} == set(providers.PROVIDERS)
 

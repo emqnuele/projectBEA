@@ -28,6 +28,7 @@ from rich.table import Table
 
 from src.core import language as language_module
 from src.core import paths
+from src.core.config import SECRET_ENV_VARS
 from src.core.presets import PRESETS, VOICE_LABELS, find
 
 # which transcribers need no account, asked of the one place that builds them
@@ -379,7 +380,20 @@ def _ask_voice(console: Console, answers: Dict[str, Any]) -> None:
         voices = [(v.id, v.label, "") for v in providers.voices_for(provider, language)]
         answers["kokoro_voice"] = _choose(console, "Voice", voices, voices[0][0])
         console.print("\n  [dim]The weights and the voice pack are downloaded on "
-                      "first use, into the project root.[/dim]")
+                      "first use, into data/models.[/dim]")
+
+    else:
+        console.print()
+        provider = providers.PROVIDERS[engine]
+        if provider.key_field:
+            answers["voice_key"] = _ask_key(console, f"{provider.label} API key",
+                                            SECRET_ENV_VARS[provider.key_field])
+        voices = [(v.id, v.label, "") for v in providers.voices_for(provider, language)]
+        if voices:
+            answers["voice_id"] = _choose(console, "Voice", voices, voices[0][0])
+        else:
+            console.print("  [dim]Your account's first voice is used until you pick one in "
+                          "Settings → Voice.[/dim]")
 
     # in a call she is heard through the bot, never through this machine
     if answers.get("voice") == "calls":

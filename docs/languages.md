@@ -93,7 +93,12 @@ API offers them as `suggested`.
 | Engine | Languages |
 |---|---|
 | EdgeTTS | `en` `it` `ja` `es` `fr` `de` `pt` `zh` `ko` |
+| Supertonic | `en` `it` `es` `fr` `de` `pt` `ja` `ko`, one voice for all of them |
 | Kokoro | `en` `it` `es` `fr` `pt` |
+| Piper | `en` `it` `es` `fr` `de` `pt` |
+| Deepgram | `en` `it` `ja` `es` `fr` `de` |
+| Gemini | all nine, one voice for all of them |
+| ElevenLabs, Cartesia | their voices decide; no language is refused |
 | Orpheus | `en` |
 | `openai_compat` | whatever your server speaks |
 

@@ -512,7 +512,8 @@ continues. [OBS module →](modules/obs.md)
 | `audio_buffer_ms` | `100` | Settings → Voice → Advanced, like the two below. The most of her voice written ahead of the speaker. Less stops sooner when she is talked over (a barge-in is heard within this plus the device's latency). It is a ceiling: the stream's own buffer can be smaller (about 85 ms on MacBook speakers, about 300 ms on a bluetooth headset). Floor 20 |
 | `audio_idle_close_s` | `30` | Seconds of silence before the sound card is let go. `0` keeps it open |
 | `audio_latency_s` | `0` | The latency asked of PortAudio. `0` is its default, the quickest to the speaker. A larger value gives the stream a bigger buffer, for a machine busy enough that her voice breaks up, at the price of a later first sound: on MacBook speakers `0.1` measured 40 ms to the speaker instead of 5 |
-| `tts_provider` | `"edge"` | `edge`, `kokoro`, `orpheus` or `openai_compat`; an unknown name falls back to `edge`. **Changing it needs a restart** |
+| `tts_provider` | `"edge"` | `edge`, `supertonic`, `kokoro`, `piper`, `elevenlabs`, `cartesia`, `deepgram`, `gemini`, `orpheus` or `openai_compat`; an unknown name falls back to `edge`. Changing it loads the new one while she goes on with the old |
+| `voice` | `{}` | What makes the voice hers on any engine, see [below](#voice-style) |
 | `tts_voice` / `tts_pitch` / `tts_rate` / `tts_volume` | `en-US-AvaNeural`, `+5Hz`, `+10%`, `+33%` | EdgeTTS |
 | `orpheus_voice` | `"zoe"` | Orpheus. Key and endpoint come from the environment |
 | `tts_compat_base_url` | `""` | Any server speaking OpenAI's `/audio/speech`, up to and including `/v1`. Its key is `TTS_COMPAT_API_KEY`, its own and not the mind's |
@@ -520,6 +521,30 @@ continues. [OBS module →](modules/obs.md)
 | `kokoro_model` / `kokoro_voices_file` | `kokoro-v1.0.fp16.onnx`, `voices-v1.0.bin` | Downloaded on first run if missing, each from the release asset of the same basename. A bare name is kept in `data/models/`, unless the file is already in the working directory. The `v0.19` names of an older config (`kokoro-v0_19.onnx`, `voices.json`) are read as these |
 | `kokoro_voice` / `kokoro_speed` | `af_bella`, `1.0` | Kokoro |
 | `kokoro_lang` | `en-us` | Derived from the chosen voice, then from `language`. Only read as a last fallback — see [Languages](languages.md) |
+
+| `supertonic_voice` / `supertonic_steps` | `F1`, `5` | Supertonic. The voice speaks every language it knows; the steps are quality against time (2 to 12) |
+| `piper_voice` | `""` | Piper, like `it_IT-paola-medium`. Empty is the first of her `language` |
+| `elevenlabs_voice` / `elevenlabs_model` | `""`, `eleven_v4_turbo` | ElevenLabs. Empty is the first voice of the account |
+| `elevenlabs_stability` / `elevenlabs_similarity` / `elevenlabs_style` | `0.5`, `0.75`, `0` | Its own three dials, 0 to 1 |
+| `cartesia_voice` / `cartesia_model` | `""`, `sonic-3.6` | Cartesia |
+| `deepgram_voice` | `""` | Deepgram, like `aura-2-livia-it` |
+| `gemini_tts_voice` / `gemini_tts_model` / `gemini_tts_style` | `Kore`, `gemini-3.8-flash-lite-tts`, `""` | Gemini, with the key of the mind's. The style is a direction in words |
+
+`kokoro_voice` and `supertonic_voice` also take a blend: `af_heart:60+af_bella:40`.
+
+### Voice style
+
+The `voice` block. Everything at its default leaves the engine's sound alone.
+
+| Key | Default | Range | What it does |
+|---|---|---|---|
+| `speed` | `1` | 0.5 to 2 | On top of the engine's own pace |
+| `pitch` | `0` | -12 to 12 | Semitones, at the same pace |
+| `bass`, `treble`, `gain` | `0` | -12 to 12 | dB |
+| `warmth`, `evenness`, `room`, `echo`, `chorus`, `robot`, `radio` | `0` | 0 to 1 | How much of each |
+| `mood_pitch` | `false` | | Her mood raises and lowers the pitch, on engines that cannot |
+| `pronunciations` | `[]` | | `"GG=gi gi"`: what is written, and how it is said |
+| `backup` | `"off"` | | `supertonic`, `kokoro`, `piper` or `edge`: who speaks when her engine cannot |
 
 [TTS modules →](modules/tts.md)
 

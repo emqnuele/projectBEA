@@ -29,8 +29,9 @@ from src.modules.tts.providers import warnings as voice_warnings
 # size of a novel. `server` decides who may reach her, so nothing over http writes it
 GUARDED = frozenset({"persona", "server"})
 
-# the provider object is built once at startup, so changing it needs a restart
-RESTART_FIELDS = ("tts_provider", "stt_provider")
+# the provider object is built once at startup, so changing it needs a restart.
+# Her voice is not here: it changes engine while she runs, see tts/styled.py
+RESTART_FIELDS = ("stt_provider",)
 
 _DECLARED: Dict[str, Dict[str, Setting]] = {
     sec.key: {s.key: s for s in sec.settings} for sec in SECTIONS
