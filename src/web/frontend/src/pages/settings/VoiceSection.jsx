@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Cloud, Cpu, Plus, RefreshCw, X } from 'lucide-react';
+import { Check, Cloud, Cpu, Headphones, Plus, RefreshCw, X } from 'lucide-react';
 import { api } from '../../api';
 import { cn } from '../../lib/cn';
 import {
@@ -9,6 +9,8 @@ import { Button, IconButton } from '../../components/ui/controls';
 import { CheckRow, Field, Select, Slider, TextInput } from '../../components/ui/fields';
 import { AudioTuning, Group, OutputDevice, TestButton } from './parts';
 import { EngineAccess, EngineCards, PairRows } from './engines';
+import { HearButton, VoiceStudio } from './VoiceStudio';
+import { useStudio } from './useStudio';
 import { useVoiceCatalogue } from './useVoiceCatalogue';
 
 /**
@@ -18,15 +20,19 @@ import { useVoiceCatalogue } from './useVoiceCatalogue';
  * shows up here with its voices, its key and its knobs.
  */
 export function VoiceSection({ config, update, secrets, devices }) {
-    const { providers, presets, languages } = useVoiceCatalogue();
+    const { providers, presets, languages, lines } = useVoiceCatalogue();
+    const studio = useStudio(config, providers);
     const engine = providers.find((p) => p.id === config.tts_provider);
     const language = config.language || 'auto';
     // an engine with no voice in the language she is set to will be silent
     // every time she answers in it, and the log is the only place that said so
+    const line = lines[language] || lines.en || '';
     const mute = engine && !engine.any_language && language !== 'auto' && !engine.languages.includes(language);
 
     return (
         <>
+            <VoiceStudio studio={studio} line={line} config={config} providers={providers} update={update} />
+
             <Group title="Engine" description="Who makes the sound. She keeps talking with the one she has until the new one is ready.">
                 <EngineCards
                     icon={Cpu} title="On this machine" note="Free, and nothing leaves the room."
@@ -50,7 +56,7 @@ export function VoiceSection({ config, update, secrets, devices }) {
                 <EnginePanel
                     key={engine.id}
                     engine={engine} language={language} languages={languages}
-                    config={config} update={update} secrets={secrets}
+                    config={config} update={update} secrets={secrets} studio={studio} line={line}
                 />
             )}
 
@@ -70,7 +76,7 @@ export function VoiceSection({ config, update, secrets, devices }) {
 // --- the engines --------------------------------------------------------------
 
 /** The chosen engine: its key, its address, its voice, and whatever else it can be set to. */
-function EnginePanel({ engine, language, languages, config, update, secrets }) {
+function EnginePanel({ engine, language, languages, config, update, secrets, studio, line }) {
     return (
         <Group title={engine.label} description={engine.licence ? `Licence of the voices: ${engine.licence}.` : null}>
             <EngineAccess
@@ -82,17 +88,18 @@ function EnginePanel({ engine, language, languages, config, update, secrets }) {
                 engine={engine} language={language} languages={languages}
                 stored={!engine.key_field || secrets[engine.key_field]}
                 value={config[engine.voice_field] || ''} onChange={(next) => update(engine.voice_field, next)}
+                studio={studio} line={line}
             />
 
             <Knobs knobs={engine.knobs} config={config} update={update} />
-            <TestButton label="Render a test line" run={api.testTts} />
+            <TestButton label="Test the voice she has now" run={api.testTts} />
         </Group>
     );
 }
 
 // --- which voice --------------------------------------------------------------
 
-function VoiceChoice({ engine, value, onChange, language, languages, stored }) {
+function VoiceChoice({ engine, value, onChange, language, languages, stored, studio, line }) {
     const [account, setAccount] = useState({ voices: [], error: '', loading: false });
 
     const ask = async () => {
@@ -114,31 +121,78 @@ function VoiceChoice({ engine, value, onChange, language, languages, stored }) {
         || v.language === 'auto' || v.language === language);
 
     if (engine.blends) {
-        return <BlendMixer voices={offered} all={voices} value={value} onChange={onChange} languages={languages} />;
+        return (
+            <>
+                <BlendMixer voices={offered} all={voices} value={value} onChange={onChange} languages={languages} />
+                <VoiceBrowser engine={engine} voices={offered} value={value} onChange={onChange} studio={studio} line={line} />
+            </>
+        );
     }
     return (
-        <Field
-            label="Voice"
-            help={account.error || (engine.open_catalogue ? 'Pick one, or write the id of any other.' : undefined)}
-            action={engine.has_catalogue && stored ? (
-                <Button size="sm" variant="ghost" onClick={ask} loading={account.loading}>
-                    <RefreshCw size={12} /> Ask again
-                </Button>
-            ) : null}
-        >
-            {voices.length > 0 && (
-                <Select aria-label="Voice" value={value} onChange={(e) => onChange(e.target.value)}>
-                    <VoiceOptions voices={offered} current={value} languages={languages} named={voices} />
-                </Select>
+        <>
+            <Field
+                label="Voice"
+                help={account.error || (engine.open_catalogue ? 'Pick one, or write the id of any other.' : undefined)}
+                action={engine.has_catalogue && stored ? (
+                    <Button size="sm" variant="ghost" onClick={ask} loading={account.loading}>
+                        <RefreshCw size={12} /> Ask again
+                    </Button>
+                ) : null}
+            >
+                {voices.length > 0 && (
+                    <Select aria-label="Voice" value={value} onChange={(e) => onChange(e.target.value)}>
+                        <VoiceOptions voices={offered} current={value} languages={languages} named={voices} />
+                    </Select>
+                )}
+                {engine.open_catalogue && (
+                    <TextInput
+                        aria-label="Voice id" value={value} className="font-mono"
+                        placeholder={engine.any_language && !voices.length ? 'the voice id' : 'any other id'}
+                        onChange={(e) => onChange(e.target.value)}
+                    />
+                )}
+            </Field>
+            <VoiceBrowser engine={engine} voices={offered} value={value} onChange={onChange} studio={studio} line={line} />
+        </>
+    );
+}
+
+/** Every voice with a play button, for choosing by ear instead of by name. */
+function VoiceBrowser({ engine, voices, value, onChange, studio, line }) {
+    const [open, setOpen] = useState(false);
+    if (voices.length < 2) return null;
+    return (
+        <div>
+            <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
+                <Headphones size={13} /> {open ? 'Close the list' : `Listen to the ${voices.length} voices`}
+            </Button>
+            {open && (
+                <ul className="mt-2 grid max-h-80 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
+                    {voices.map((voice) => {
+                        const chosen = voice.id === value;
+                        return (
+                            <li
+                                key={voice.id}
+                                className={cn('flex items-center gap-1.5 rounded-b2 border p-1.5', chosen ? 'border-line-strong bg-fill-2' : 'border-line bg-fill')}
+                            >
+                                <HearButton
+                                    studio={studio} line={line} id={`voice:${voice.id}`} label={`Hear ${voice.label}`}
+                                    changes={{ [engine.voice_field]: voice.id }}
+                                />
+                                <button
+                                    type="button" aria-pressed={chosen} onClick={() => onChange(voice.id)}
+                                    className="min-w-0 flex-1 truncate py-1 text-left text-[12px] font-medium text-text"
+                                >
+                                    {voice.label}
+                                    {voice.about && <span className="font-normal text-faint"> · {voice.about}</span>}
+                                </button>
+                                {chosen && <Check size={13} className="mr-1 shrink-0" style={{ color: 'var(--vital)' }} />}
+                            </li>
+                        );
+                    })}
+                </ul>
             )}
-            {engine.open_catalogue && (
-                <TextInput
-                    aria-label="Voice id" value={value} className="font-mono"
-                    placeholder={engine.any_language && !voices.length ? 'the voice id' : 'any other id'}
-                    onChange={(e) => onChange(e.target.value)}
-                />
-            )}
-        </Field>
+        </div>
     );
 }
 

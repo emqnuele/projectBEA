@@ -122,6 +122,7 @@ src/web/frontend/
     │   ├── activity.js         the event filters and their counts
     │   ├── feed.js · poll.js   batching the live feed, timers that rest when hidden
     │   ├── draft.js            settings edited and not saved yet
+    │   ├── voice.js · takes.js voices, blends and ears as the pages show them; the studio's takes
     │   ├── days.js · title.js  day headings, the tab's title
     │   ├── memory.js           finding people by any name, sorting the roster, warmth, dates
     │   ├── dreams.js           reading a dream's record

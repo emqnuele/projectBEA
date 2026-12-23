@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
 
-const NOTHING = { languages: [], providers: [], presets: {} };
+const NOTHING = { languages: [], providers: [], presets: {}, lines: {} };
 
 /** What the engine can speak, asked of the engine rather than copied here. */
 export function useVoiceCatalogue() {

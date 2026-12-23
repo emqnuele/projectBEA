@@ -267,6 +267,7 @@ export const api = {
     stageMoods: () => request('/stage/moods'),
     voices: () => request('/voices'),
     ears: () => request('/ears'),
+    takeVoice: (text, settings, mood) => request('/voices/take', { method: 'POST', body: { text, settings, mood } }),
     accountVoices: (provider) => request(`/voices/${encodeURIComponent(provider)}/account`),
     vtsModel: () => request('/vts/model'),
 };

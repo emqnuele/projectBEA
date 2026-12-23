@@ -17,6 +17,7 @@ The engine is selected with `tts_provider` and built by `factory.py`.
 src/modules/tts/
 ├── providers.py           every engine as data: voices, languages, key, knobs
 ├── factory.py             builds the selected one, handed the voice it should use
+├── audition.py            trying a voice: the studio's own engine
 ├── styled.py              her voice: the engine, plus everything below, whichever it is
 ├── effects.py             pitch, tone, room, robot…: the treatment of the sound
 ├── pronounce.py           how she says the words an engine gets wrong
@@ -181,6 +182,21 @@ passes the engine's samples through untouched.
 **Blends** (`blend.py`): where an engine's voices are vectors (Kokoro and
 Supertonic), up to four can be averaged into one. It is written in the voice's own
 field, `af_heart:60+af_bella:40`, and has the accent of its largest part.
+
+---
+
+## Trying a voice (`audition.py`)
+
+Settings → Voice opens on the studio: a line, a mood, and a play button that
+renders the settings on the page before they are saved. It plays in the browser,
+never on stream. The last eight takes stay to be compared, given back to the
+page, or downloaded as WAV; the engine's voices can be listened to one by one.
+
+It has an engine of its own, so trying a voice never touches the sentence she is
+in the middle of. That engine is dropped after three minutes without a take; on a
+local engine it holds as much memory as hers until then. The backup is off here:
+a voice that fails has to be heard failing. A take in a paid engine is billed like
+any other line.
 
 ---
 
