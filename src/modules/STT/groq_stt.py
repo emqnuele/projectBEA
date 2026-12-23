@@ -9,6 +9,7 @@ from src.core.config import BrainConfig
 from src.core.language import whisper_code
 from src.interfaces.base_interfaces import STTInterface
 from src.modules.STT.heard import HeardLanguage, clip_seconds
+from src.modules.STT.providers import PROVIDERS, model_for
 from src.utils.logger import get_logger
 from src.utils.warm import Warmer
 
@@ -52,7 +53,8 @@ class GroqSTT(STTInterface):
         else:
             self.client = _client(key)
 
-        self.model = self.config.stt_model or "whisper-large-v3-turbo"
+        self.model = model_for(PROVIDERS["groq"], self.config.stt_model)
+        self.last_error: Optional[str] = None
         # a turn too short to place borrows the last one that was not. Same
         # problem here as on the local engine: it is the audio, not the api
         self.heard = HeardLanguage()
@@ -69,6 +71,7 @@ class GroqSTT(STTInterface):
         lang = whisper_code(language if language else self.config.stt_language)
 
         if not self.client:
+            self.last_error = "no API key"
             logger.error("Client not initialized.")
             return ""
 
@@ -98,16 +101,19 @@ class GroqSTT(STTInterface):
                 # a code — `src.core.language` knows both
                 if pin is None:
                     self.heard.remember(getattr(transcription, "language", None), seconds)
+                self.last_error = None
                 logger.info(f"Transcription result: '{transcription.text}'")
                 return transcription.text
         except Exception as e:
+            self.last_error = str(e)
             logger.error(f"Transcription failed: {e}")
             return ""
 
     def reload_config(self, config) -> None:
         """Updates model and re-initializes client if the API key changed."""
-        if config.stt_model and config.stt_model != self.model:
-            self.model = config.stt_model
+        model = model_for(PROVIDERS["groq"], config.stt_model)
+        if model != self.model:
+            self.model = model
             logger.info(f"Model updated to {self.model}")
 
         new_key = config.groq_key or os.getenv("GROQ_API_KEY")

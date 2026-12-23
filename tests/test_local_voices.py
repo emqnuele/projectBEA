@@ -12,9 +12,10 @@ import numpy as np
 import pytest
 
 from src.core.expression.prosody import Prosody
-from src.modules.tts import blend, onnx_model, piper_catalogue, piper_tts, supertonic_tts
+from src.modules.tts import blend, piper_catalogue, piper_tts, supertonic_tts
 from src.modules.tts.piper_tts import Piper, PiperTTSWrapper
 from src.modules.tts.supertonic_tts import SupertonicTTSWrapper
+from src.utils import onnx_model
 
 
 def run(voice, text, prosody=None):

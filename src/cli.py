@@ -13,6 +13,7 @@ from src.core.agent.registry import ModelPoolError, ModelRegistry
 from src.core.brain import AIVtuberBrain
 from src.core.config import BrainConfig
 from src.modules.obs.obs_websocket import OBSController
+from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
 from src.modules.tts.providers import PROVIDERS as VOICE_PROVIDERS
 from src.utils import aio
 from src.utils.logger import get_logger
@@ -133,7 +134,7 @@ def parse_args(argv=None):
     parser.add_argument("--local-model", default=None, help="Local Model")
 
     # stt
-    parser.add_argument("--stt-provider", choices=["groq", "openrouter", "faster_whisper", "openai_compat"], default=None, help="STT Provider")
+    parser.add_argument("--stt-provider", choices=list(TRANSCRIBERS), default=None, help="STT Provider")
     parser.add_argument("--stt-model", default=None, help="STT Model")
     parser.add_argument("--stt-compat-base-url", default=None, help="Custom STT Endpoint Base URL")
     parser.add_argument("--stt-compat-key", default=None, help="Custom STT Endpoint API Key")

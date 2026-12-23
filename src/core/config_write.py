@@ -22,6 +22,7 @@ from typing import Any, Dict, Tuple, Union, get_args, get_origin, get_type_hints
 from src.core.config import MASK, SECRET_ENV_VARS, BrainConfig, deep_merge
 from src.core.config_policy import as_current, check_values, forget_orphaned_keys
 from src.core.settings_schema import SECTIONS, Setting, coerce
+from src.modules.STT.providers import warnings as ear_warnings
 from src.modules.tts.providers import plan_for_language
 from src.modules.tts.providers import warnings as voice_warnings
 
@@ -29,9 +30,10 @@ from src.modules.tts.providers import warnings as voice_warnings
 # size of a novel. `server` decides who may reach her, so nothing over http writes it
 GUARDED = frozenset({"persona", "server"})
 
-# the provider object is built once at startup, so changing it needs a restart.
-# Her voice is not here: it changes engine while she runs, see tts/styled.py
-RESTART_FIELDS = ("stt_provider",)
+# Her voice and her ears change engine while she runs (tts/styled.py,
+# STT/ears.py). Going from no ears to some is the one thing left: what listens
+# was wired around their absence when she started
+RESTART_FROM_NOTHING = ("stt_provider",)
 
 _DECLARED: Dict[str, Dict[str, Setting]] = {
     sec.key: {s.key: s for s in sec.settings} for sec in SECTIONS
@@ -261,10 +263,10 @@ def plan_config(config: BrainConfig, payload: Dict[str, Any]) -> Plan:
         changed=staged,
         secrets=_secret_paths(staged),
         restart_required=any(
-            name in staged and staged[name] != getattr(config, name)
-            for name in RESTART_FIELDS
+            name in staged and bool(staged[name]) != bool(getattr(config, name))
+            for name in RESTART_FROM_NOTHING
         ),
-        warnings=tuple(voice_warnings(after)) + tuple(
+        warnings=tuple(voice_warnings(after)) + tuple(ear_warnings(after)) + tuple(
             f"The {key} was for the old address and has been forgotten: enter it again."
             for key in dropped),
         suggested=plan_for_language(after, getattr(after, "language", "")),

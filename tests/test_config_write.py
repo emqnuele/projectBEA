@@ -271,7 +271,13 @@ def test_an_ordinary_setting_is_not_mistaken_for_a_secret(config):
 # --- the one thing that needs a restart -------------------------------------
 
 
-def test_changing_the_ears_asks_for_a_restart(config):
+def test_changing_the_ears_does_not_ask_for_a_restart(config):
+    config.stt_provider = "groq"
+    assert not plan_config(config, {"stt_provider": "faster_whisper"}).restart_required
+
+
+def test_giving_her_ears_when_she_had_none_does(config):
+    config.stt_provider = ""
     assert plan_config(config, {"stt_provider": "faster_whisper"}).restart_required
 
 

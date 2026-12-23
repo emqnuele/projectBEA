@@ -21,6 +21,8 @@ from src.core.expression import outlets
 from src.core.settings_schema import ValidationError, describe, plan_section, write_section
 from src.core.settings_schema import restart_needed as _restart_needed
 from src.core.settings_schema import section as _section
+from src.modules.STT import vocabulary
+from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
 from src.modules.tts import providers as tts_providers
 from src.modules.tts.effects import PRESETS
 from src.modules.tts.styles import own_styles
@@ -125,6 +127,25 @@ def _voice_provider(p: tts_providers.VoiceProvider) -> Dict[str, Any]:
         "knobs": [{"field": k.field, "label": k.label, "kind": k.kind, "help": k.help,
                    "min": k.minimum, "max": k.maximum, "step": k.step,
                    "options": list(k.options)} for k in p.knobs],
+    }
+
+
+@router.get("/ears")
+def get_ears(brain: AIVtuberBrain = Depends(get_brain)):
+    """The transcribers, from the one table, and how hers is doing."""
+    status = getattr(brain.stt, "status", None)
+    return {
+        "providers": [{
+            "id": row.id, "label": row.label, "blurb": row.blurb, "local": row.local,
+            "languages": list(row.languages), "any_language": not row.languages,
+            "needs_key": bool(row.key_field) and not row.key_optional,
+            "key_field": row.key_field, "url_field": row.url_field,
+            "models": list(row.models), "open_models": row.open_models,
+            "vocabulary": row.vocabulary, "megabytes": row.megabytes, "licence": row.licence,
+        } for row in TRANSCRIBERS.values()],
+        "status": status() if status is not None else None,
+        # what she listens for without being told
+        "known": vocabulary.of(brain.config),
     }
 
 

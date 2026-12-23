@@ -328,6 +328,7 @@ Every writable field with its default, secrets left out.
     "stt_provider": "openrouter",
     "stt_model": "whisper-large-v3-turbo",
     "stt_language": "auto",
+    "hearing": { "vocabulary": [], "corrections": [], "backup": "off" },
     "stt_compat_base_url": "",
     "faster_whisper_device": "auto",
     "faster_whisper_compute_type": "auto",
@@ -554,9 +555,12 @@ The `voice` block. Everything at its default leaves the engine's sound alone.
 
 | Key | Default | Description |
 |---|---|---|
-| `stt_provider` | `"openrouter"` | `faster_whisper`, `groq`, `openrouter` or `openai_compat`. Anything else disables speech input. **Changing it needs a restart** |
-| `stt_model` | `"whisper-large-v3-turbo"` | Rewritten to `openai/whisper-large-v3-turbo` on OpenRouter, and to `large-v3-turbo` on `faster_whisper` |
+| `stt_provider` | `"openrouter"` | Local: `parakeet`, `sensevoice`, `faster_whisper`. Online: `groq`, `openrouter`, `openai`, `deepgram`, `elevenlabs`, `mistral`, `openai_compat`. Anything else disables speech input. She changes ears while she runs; going from none to some needs a restart |
+| `stt_model` | `"whisper-large-v3-turbo"` | For the providers that have a choice. A model of another provider counts as none, and the default is used. Rewritten to `openai/whisper-large-v3-turbo` on OpenRouter, and to `large-v3-turbo` on `faster_whisper` |
 | `stt_language` | `"auto"` | The language the transcriber is pinned to, on every provider. `auto` detects per turn and misplaces short ones — see [Languages](languages.md#pin-or-detect) |
+| `hearing.vocabulary` | `[]` | Names to get right. Her own and `attention.hot_names` are added. See [Names](modules/stt.md#names) |
+| `hearing.corrections` | `[]` | What is heard and what was meant: `"bae=Bea"` |
+| `hearing.backup` | `"off"` | `parakeet`, `sensevoice` or `faster_whisper`: the one that listens when hers cannot |
 | `stt_compat_base_url` | `""` | `openai_compat`: any server speaking OpenAI's `/audio/transcriptions`, up to and including `/v1`. The model is `stt_model`; the key is `STT_COMPAT_API_KEY` |
 
 `faster_whisper` runs Whisper on this machine and needs no key. Its four extra
@@ -743,7 +747,7 @@ uv run bea --web --llm-provider openrouter --tts-provider kokoro --device-id 22
 | `--openai-compat-key` / `--openai-compat-base-url` / `--openai-compat-model` / `--openai-compat-api` | the custom OpenAI-protocol endpoint |
 | `--anthropic-compat-key` / `--anthropic-compat-base-url` / `--anthropic-compat-model` | the custom Messages-protocol endpoint |
 | `--local-key` / `--local-base-url` / `--local-model` | the models on this machine |
-| `--stt-provider` / `--stt-model` | `faster_whisper`, `groq`, `openrouter` or `openai_compat` |
+| `--stt-provider` / `--stt-model` | Any `stt_provider` above |
 | `--stt-compat-base-url` / `--stt-compat-key` | the custom transcription endpoint |
 | `--tts-provider` / `--tts-voice` | `edge`, `kokoro`, `orpheus`, `openai_compat` |
 | `--orpheus-key` / `--orpheus-endpoint` / `--orpheus-voice` | Orpheus |
@@ -783,7 +787,7 @@ A save applies the new values in place: the soul and the operating manual are
 re-read, the model pools rebuilt, and the voice, transcriber, OBS, avatar and
 caption reconfigured.
 
-A restart is needed to change `tts_provider` or `stt_provider`. The settings
+A restart is needed to give her ears (`stt_provider`) when she started with none. The settings
 screen also marks the model pools, bot tokens and several Discord keys as
 needing one.
 

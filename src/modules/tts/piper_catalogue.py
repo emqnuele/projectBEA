@@ -8,8 +8,8 @@ used, commercially too.
 from dataclasses import dataclass
 from typing import Dict, Tuple
 
-from src.modules.tts.onnx_model import MODELS_DIR, ModelFiles
 from src.utils.logger import get_logger
+from src.utils.onnx_model import MODELS_DIR, ModelFiles
 
 logger = get_logger("bea.tts.piper")
 

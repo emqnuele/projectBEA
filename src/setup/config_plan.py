@@ -11,6 +11,7 @@ from src.core import presets
 from src.core.config import SECRET_ENV_VARS
 from src.core.expression import outlets
 from src.modules.STT.factory import OWN_ENDPOINT as STT_OWN_ENDPOINT
+from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
 from src.modules.tts.providers import PROVIDERS, for_config, plan_for_language
 
 # provider -> (config field for the key, env var the engine reads it from)
@@ -183,8 +184,8 @@ def env_updates(answers: Dict[str, Any]) -> Dict[str, str]:
     if stt in STT_OWN_ENDPOINT:
         if answers.get("stt_key"):
             updates["STT_COMPAT_API_KEY"] = answers["stt_key"]
-    elif stt in PROVIDER_KEYS and answers.get("stt_key"):
-        updates[PROVIDER_KEYS[stt][1]] = answers["stt_key"]
+    elif stt in TRANSCRIBERS and answers.get("stt_key"):
+        updates[SECRET_ENV_VARS[TRANSCRIBERS[stt].key_field]] = answers["stt_key"]
 
     if answers.get("orpheus_key"):
         updates["ORPHEUS_API_KEY"] = answers["orpheus_key"]

@@ -10,6 +10,7 @@ import { PromptEditor } from './PromptEditor';
 import { createSchemaSection } from './SchemaSection';
 import GamePanel from '../../components/console/GamePanel';
 import { PersonalitySection } from './PersonalitySection';
+import { HearingSection } from './HearingSection';
 import { VoiceSection } from './VoiceSection';
 import { useVoiceCatalogue } from './useVoiceCatalogue';
 import { StageLink } from './StageLink';
@@ -195,110 +196,6 @@ function EngineSection({ config, update, secrets }) {
 
                 <TestButton label="Ask the model something" run={api.testLlm} />
             </Group>
-        </>
-    );
-}
-
-// --- how she hears ----------------------------------------------------------
-
-const STT_PLACEHOLDERS = {
-    groq: 'whisper-large-v3-turbo',
-    openrouter: 'openai/whisper-large-v3-turbo',
-    faster_whisper: 'small',
-    openai_compat: 'whisper-1',
-};
-
-function HearingSection({ config, update, secrets }) {
-    const provider = config.stt_provider;
-    const local = provider === 'faster_whisper';
-    const { languages } = useVoiceCatalogue();
-
-    return (
-        <>
-            <Group title="Speech to text" description="Changing the provider needs the engine restarted.">
-                <ProviderChoice
-                    value={provider}
-                    onChange={(id) => update('stt_provider', id)}
-                    options={[
-                        { id: 'faster_whisper', label: 'Local Whisper', blurb: 'Runs here. No key, nothing leaves the room.' },
-                        { id: 'groq', label: 'Groq Whisper', blurb: 'whisper-large-v3-turbo, very fast.' },
-                        { id: 'openrouter', label: 'OpenRouter', blurb: 'openai/whisper-large-v3-turbo.' },
-                        { id: 'openai_compat', label: 'Custom OpenAI', blurb: 'Any server speaking /audio/transcriptions.' },
-                    ]}
-                />
-                {provider === 'openai_compat' && (
-                    <>
-                        <Field label="Base URL" help="Up to and including /v1.">
-                            <TextInput value={config.stt_compat_base_url || ''} onChange={(e) => update('stt_compat_base_url', e.target.value)} placeholder="http://localhost:8000/v1" className="font-mono" />
-                        </Field>
-                        <Field label="API key" action={<SecretState configured={secrets.stt_compat_key} />}>
-                            <StoredSecret value={config.stt_compat_key} stored={secrets.stt_compat_key} onChange={(next) => update('stt_compat_key', next)} placeholder="if the endpoint wants one" />
-                        </Field>
-                    </>
-                )}
-                <Field
-                    label="Model"
-                    help={local
-                        ? 'tiny, base, small, medium, large-v3, large-v3-turbo — or any faster-whisper model on Hugging Face. Downloaded on first use.'
-                        : "Leave empty to use the provider's default."}
-                >
-                    <TextInput
-                        value={config.stt_model || ''}
-                        onChange={(e) => update('stt_model', e.target.value)}
-                        placeholder={STT_PLACEHOLDERS[provider] || ''}
-                        className="font-mono"
-                    />
-                </Field>
-                <Field
-                    label="Language"
-                    htmlFor="stt_language"
-                    help="Auto guesses on every turn and often gets short ones wrong. If everyone in the call speaks one language, pick it."
-                >
-                    <Select id="stt_language" value={config.stt_language || 'auto'} onChange={(e) => update('stt_language', e.target.value)}>
-                        {languages.map(({ code, label }) => (
-                            <option key={code} value={code}>{label}</option>
-                        ))}
-                    </Select>
-                </Field>
-            </Group>
-
-            {local && (
-                <Group title="Local Whisper" description="How it runs on this machine. Changing any of these reloads the model.">
-                    <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Device" help="Auto uses the GPU when there is one; on an Apple Silicon Mac only for medium and large-v3-turbo, since smaller models make more mistakes on its GPU.">
-                            <Select value={config.faster_whisper_device || 'auto'} onChange={(e) => update('faster_whisper_device', e.target.value)}>
-                                <option value="auto">Auto</option>
-                                <option value="cpu">CPU</option>
-                                <option value="cuda">CUDA</option>
-                                <option value="mlx">Apple GPU (MLX)</option>
-                            </Select>
-                        </Field>
-                        <Field label="Precision" help="Auto means int8 on a CPU and float16 on a GPU. Choosing one keeps a Mac on the CPU.">
-                            <Select value={config.faster_whisper_compute_type || 'auto'} onChange={(e) => update('faster_whisper_compute_type', e.target.value)}>
-                                <option value="auto">Auto</option>
-                                <option value="int8">int8</option>
-                                <option value="int8_float16">int8_float16</option>
-                                <option value="float16">float16</option>
-                                <option value="float32">float32</option>
-                            </Select>
-                        </Field>
-                    </div>
-                    <Field label="Where the weights live">
-                        <TextInput
-                            value={config.faster_whisper_download_root || ''}
-                            onChange={(e) => update('faster_whisper_download_root', e.target.value)}
-                            placeholder="data/models/whisper"
-                            className="font-mono"
-                        />
-                    </Field>
-                    <CheckRow
-                        checked={config.faster_whisper_vad ?? true}
-                        onChange={(value) => update('faster_whisper_vad', value)}
-                        title="Drop silence before transcribing"
-                        help="Whisper invents words for silence. Leave this on unless it is clipping quiet speech."
-                    />
-                </Group>
-            )}
         </>
     );
 }
