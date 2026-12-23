@@ -174,6 +174,33 @@ game.
 
 ---
 
+## Her voice and her ears
+
+<p align="center">
+  <img src="docs/images/voice-studio.jpg" width="680" alt="The voice studio: a line to say, its waveform, a mood, and two takes from different engines to compare" />
+</p>
+
+Ten voice engines and ten transcribers, all set from the dashboard. Three of each
+run on your own processor, with no GPU and no key.
+
+- **Hear it before you save it.** The studio plays her with the settings on the
+  page. Takes stay in a list, so two voices can be compared and either one put
+  back.
+- **Make a voice nobody else has.** Blend two Kokoro or Supertonic voices, change
+  speed and pitch, add effects, and teach her how names are pronounced.
+- **A voice for each language.** Italian on one engine, Japanese on another; she
+  changes when she changes language.
+- **Names come out right.** Give her the names of your people and games and they
+  are not turned into the nearest ordinary word.
+- **A backup for both.** When an online engine fails, the line is still said and
+  the sentence still heard.
+- **Fit to this PC.** One click times every local engine on your machine and
+  recommends the pair to use.
+
+**[Voices →](docs/modules/tts.md)** · **[Ears →](docs/modules/stt.md)** · **[Languages →](docs/languages.md)**
+
+---
+
 ## On stream
 
 There are three avatar backends. Pick one in **Settings → Stream**, which shows
@@ -539,6 +566,7 @@ lists everything CI runs.
 |---|---|
 | **A new LLM provider** | One row in `src/modules/llm/providers.py` if it speaks Responses, Chat Completions or Anthropic Messages, plus its config fields, CLI flags and wizard entry |
 | **A new TTS engine** | Implement `TTSInterface`, add its row and builder ([how](docs/languages.md#adding-an-engine)) and its CLI choice |
+| **A new transcriber** | Implement `STTInterface`, add its row in `src/modules/STT/providers.py` and its builder in `factory.py` |
 | **A new skill** | Extend `Skill`, add it to `SKILL_CLASSES` in `src/core/brain.py` |
 | **A new text platform** | Extend `PlatformSkill`; the roster, person cards and attention priorities come with it |
 
