@@ -9,6 +9,13 @@ class TTSInterface(ABC):
     # needs; a remote one spends most of a request waiting, and can overlap
     pieces_in_flight: int = 1
 
+    # the paces it can speak at, as multiples of its own; None when it has no
+    # knob for one. Her pitch is made out of this: see tts/effects.py
+    rates: Optional[Tuple[float, float]] = None
+
+    # whether it moves the pitch by itself when the prosody asks for it
+    has_pitch: bool = False
+
     @abstractmethod
     async def generate_audio(self, text: str, prosody=None) -> Tuple[Any, int]:
         """

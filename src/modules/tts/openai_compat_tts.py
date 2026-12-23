@@ -6,34 +6,23 @@ rate a server picked is not something to guess. The header is read off the
 front of the stream and everything after it is played as it arrives.
 """
 
-import asyncio
-import contextlib
 import io
 import struct
 import threading
 from typing import Iterator, Optional, Tuple
 
 import numpy as np
-import requests
 import soundfile as sf
 
-from src.interfaces.base_interfaces import TTSInterface
-from src.utils.connections import stale
+from src.modules.tts.http_voice import CONNECT_TIMEOUT_S, HttpVoice, louder
 from src.utils.logger import get_logger
-from src.utils.warm import Warmer
 
 logger = get_logger("bea.tts.openai_compat")
-
-CONNECT_TIMEOUT_S = 10.0
-READ_TIMEOUT_S = 60.0
-_TIMEOUT = (CONNECT_TIMEOUT_S, READ_TIMEOUT_S)
 
 # a header bigger than this is not one this parser understands
 MAX_HEADER_BYTES = 64 * 1024
 # counted in speech, not bytes, so a server's sample rate cannot move when she starts
 BLOCK_SECONDS = 0.15
-
-_abandoned: set = set()
 
 
 def speech_url(base_url: str) -> str:
@@ -93,10 +82,10 @@ def decode_samples(raw: bytes, tag: int, channels: int, bits: int) -> np.ndarray
     return samples
 
 
-class OpenAICompatTTSWrapper(TTSInterface):
+class OpenAICompatTTSWrapper(HttpVoice):
     # the protocol has speed and nothing else: the mood's rate rides on it, its
     # volume is applied here, and its pitch cannot be said
-    pieces_in_flight = 2
+    rates = (0.25, 4.0)
 
     def __init__(self, base_url: str, api_key: Optional[str], model: str,
                  voice: str, speed: float = 1.0):
@@ -105,8 +94,7 @@ class OpenAICompatTTSWrapper(TTSInterface):
         self.model = model
         self.voice = voice
         self.speed = speed
-        self.client = requests.Session()
-        self.warm = Warmer(self._open_connection)
+        super().__init__()
         if not self.base_url:
             logger.error("tts_compat_base_url is not set; she will be silent.")
 
@@ -131,19 +119,13 @@ class OpenAICompatTTSWrapper(TTSInterface):
             payload["speed"] = round(speed, 3)
         return payload
 
+    @property
+    def ready(self) -> bool:
+        return bool(self.base_url)
+
     def _post(self, text: str, prosody=None, stream: bool = False):
-        """One request, sent again once if the kept connection had gone."""
-        url = speech_url(self.base_url)
-        headers, payload = self._headers(), self._payload(text, prosody)
-        try:
-            return self.client.post(url, headers=headers, json=payload,
-                                    stream=stream, timeout=_TIMEOUT)
-        except requests.ConnectionError as e:
-            if not stale(e):
-                raise
-            logger.debug(f"the kept connection had gone ({e}); sending again")
-            return self.client.post(url, headers=headers, json=payload,
-                                    stream=stream, timeout=_TIMEOUT)
+        return self.send(speech_url(self.base_url), self._headers(),
+                         self._payload(text, prosody), stream)
 
     def _open_connection(self) -> None:
         # any answer will do, a 405 included: what is kept is the socket
@@ -197,64 +179,9 @@ class OpenAICompatTTSWrapper(TTSInterface):
                 cut = len(pending) - len(pending) % frame
                 yield decode_samples(pending[:cut], fmt[0], fmt[1], fmt[3]), fmt[2]
 
-    async def generate_stream(self, text: str, prosody=None):
-        if not text:
-            return
-
-        loop = asyncio.get_running_loop()
-        queue: asyncio.Queue = asyncio.Queue()
-        stop = threading.Event()
-        opened: list = []
-
-        def pump():
-            try:
-                for block in self._stream_sync(text, prosody, stop, opened):
-                    loop.call_soon_threadsafe(queue.put_nowait, block)
-            except Exception as e:
-                if not stop.is_set():
-                    logger.error(f"stream failed: {e}")
-            finally:
-                with contextlib.suppress(RuntimeError):
-                    loop.call_soon_threadsafe(queue.put_nowait, None)
-
-        worker = asyncio.create_task(asyncio.to_thread(pump))
-        try:
-            while True:
-                block = await queue.get()
-                if block is None:
-                    break
-                yield _louder(block[0], prosody), block[1]
-        finally:
-            if worker.done():
-                await worker
-            else:
-                # a barge-in must not wait for audio nobody will hear
-                stop.set()
-                for resp in opened:
-                    with contextlib.suppress(Exception):
-                        resp.close()
-                _abandoned.add(worker)
-                worker.add_done_callback(_abandoned.discard)
-
     def _whole_sync(self, text: str, prosody=None) -> Tuple[np.ndarray, int]:
         resp = self._post(text, prosody)
         if resp.status_code != 200:
             raise RuntimeError(f"{resp.status_code}: {resp.text[:300]}")
         data, rate = sf.read(io.BytesIO(resp.content), dtype="float32", always_2d=True)
-        return _louder(data.mean(axis=1), prosody), rate
-
-    async def generate_audio(self, text: str, prosody=None) -> Tuple[np.ndarray, int]:
-        if not text or not self.base_url:
-            return np.zeros(0, dtype=np.float32), 24000
-        try:
-            return await asyncio.to_thread(self._whole_sync, text, prosody)
-        except Exception as e:
-            logger.error(f"synthesis failed: {e}")
-            return np.zeros(0, dtype=np.float32), 24000
-
-
-def _louder(samples: np.ndarray, prosody) -> np.ndarray:
-    """The mood's volume, applied here because the protocol has no field for it."""
-    if prosody is None or prosody.volume == 1.0:
-        return samples
-    return np.clip(samples * prosody.volume, -1.0, 1.0).astype(np.float32)
+        return louder(data.mean(axis=1), prosody), rate

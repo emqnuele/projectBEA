@@ -32,7 +32,7 @@ from typing import Callable, List, Optional, Tuple
 from src.core import config as config_module
 from src.core import language, paths
 from src.core.agent.registry import BACKGROUND, MIND, looks_like_missing_tool_support
-from src.core.config import BrainConfig
+from src.core.config import SECRET_ENV_VARS, BrainConfig
 from src.core.expression import outlets
 from src.core.expression.tags import DIRECTIONS
 from src.core.mind.operating import missing_tools
@@ -901,6 +901,14 @@ def _voice_fix(config: BrainConfig) -> str:
     if config.tts_provider == "openai_compat":
         return ("Check `tts_compat_base_url` (it ends in /v1), `tts_compat_model`, "
                 "`tts_compat_voice` and TTS_COMPAT_API_KEY if the server wants one.")
+    if config.tts_provider in ("supertonic", "piper"):
+        return ("Check internet access to huggingface.co: the voice is downloaded into data/models "
+                "the first time. If a file there is broken, delete its folder.")
+    from src.modules.tts.providers import for_config
+
+    provider = for_config(config)
+    if provider.needs_key:
+        return f"Check {SECRET_ENV_VARS[provider.key_field]}, the voice and the credit left on it."
     return "EdgeTTS needs internet and no key. If you are online, the service may be down."
 
 

@@ -211,7 +211,7 @@ Updates one or more config fields and hot-reloads the engine.
 }
 ```
 
-`restart_required` is `true` when `tts_provider` or `stt_provider` changes.
+`restart_required` is `true` when `stt_provider` changes. A new `tts_provider` is loaded while she goes on with the old one.
 `warnings` names voice, language and provider combinations that cannot work
 together; the save is applied anyway, and `suggested` holds the values that
 would bring them into step.
@@ -235,8 +235,17 @@ string clears it. A secret must be one line of printable characters without
 #### `GET /voices`
 The language list and the voice engines, from the table the engine and the setup
 wizard use: `{ languages: [{code, label}], providers: [{id, label, blurb,
-voice_field, languages, open_catalogue, any_language, voices: [{id, label,
-language}]}] }`.
+voice_field, languages, open_catalogue, any_language, multilingual, blends,
+has_catalogue, local, needs_key, key_field, url_field, quality, megabytes,
+licence, voices: [{id, label, language}], knobs: [{field, label, kind, help, min,
+max, step, options}]}], presets: {name: {dial: value}} }`. The dashboard draws the
+whole Voice page from it.
+
+#### `GET /voices/{provider}/account`
+The voices your own account holds, for `elevenlabs` and `cartesia`, asked of the
+service with the stored key: `{ voices: [{id, label, language, about}], error }`.
+A refused key is an `error` in words, not an HTTP one. 404 for an engine that has no
+such list.
 
 ---
 

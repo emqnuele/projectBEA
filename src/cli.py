@@ -13,6 +13,7 @@ from src.core.agent.registry import ModelPoolError, ModelRegistry
 from src.core.brain import AIVtuberBrain
 from src.core.config import BrainConfig
 from src.modules.obs.obs_websocket import OBSController
+from src.modules.tts.providers import PROVIDERS as VOICE_PROVIDERS
 from src.utils import aio
 from src.utils.logger import get_logger
 
@@ -146,7 +147,8 @@ def parse_args(argv=None):
     parser.add_argument("--obs-text-source", default=None, help="OBS Source Name for Text Bubble")
 
     # tts
-    parser.add_argument("--tts-provider", choices=["edge", "orpheus", "kokoro", "openai_compat"], default=None, help="TTS Provider")
+    parser.add_argument("--tts-provider", choices=list(VOICE_PROVIDERS), default=None,
+                        help="TTS Provider")
     parser.add_argument("--tts-voice", default=None, help="EdgeTTS Voice")
     # orpheus
     parser.add_argument("--orpheus-key", default=None, help="Orpheus API Key")

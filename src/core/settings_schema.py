@@ -563,8 +563,51 @@ CONSCIOUSNESS = Section(
     ],
 )
 
+VOICE = Section(
+    key="voice", label="Voice style", scope="root",
+    blurb="What makes the voice hers, whichever engine is speaking.",
+    settings=[
+        Setting("speed", "Speed", "float", "On top of the engine's own pace.",
+                1.0, minimum=0.5, maximum=2.0, ui="slider", step=0.01),
+        Setting("pitch", "Pitch", "float",
+                "In semitones. She keeps her pace: only the voice goes up or down.",
+                0.0, minimum=-12.0, maximum=12.0, ui="slider", step=0.5),
+        Setting("bass", "Bass", "float", "In dB.",
+                0.0, minimum=-12.0, maximum=12.0, ui="slider", step=0.5),
+        Setting("treble", "Treble", "float", "In dB.",
+                0.0, minimum=-12.0, maximum=12.0, ui="slider", step=0.5),
+        Setting("warmth", "Warmth", "float", "A little valve distortion, and softer highs.",
+                0.0, minimum=0.0, maximum=1.0, ui="slider", step=0.05),
+        Setting("evenness", "Evenness", "float",
+                "Brings quiet words up to the loud ones. What radio voices have.",
+                0.0, minimum=0.0, maximum=1.0, ui="slider", step=0.05),
+        Setting("room", "Room", "float", "How big the place she speaks from is.",
+                0.0, minimum=0.0, maximum=1.0, ui="slider", step=0.05),
+        Setting("echo", "Echo", "float", "Her words come back.",
+                0.0, minimum=0.0, maximum=1.0, ui="slider", step=0.05),
+        Setting("chorus", "Chorus", "float", "As if more than one of her were speaking.",
+                0.0, minimum=0.0, maximum=1.0, ui="slider", step=0.05),
+        Setting("robot", "Robot", "float", "Metallic, all the way to a machine.",
+                0.0, minimum=0.0, maximum=1.0, ui="slider", step=0.05),
+        Setting("radio", "Radio", "float", "Through a small speaker.",
+                0.0, minimum=0.0, maximum=1.0, ui="slider", step=0.05),
+        Setting("gain", "Level", "float", "Louder or quieter, in dB, without crackling.",
+                0.0, minimum=-12.0, maximum=12.0, ui="slider", step=0.5),
+        Setting("mood_pitch", "Mood moves her pitch", "bool",
+                "Raises and lowers the voice with her mood, on the engines that cannot do it "
+                "themselves.", False),
+        Setting("pronunciations", "How to say it", "list",
+                "Words an engine gets wrong, as written=said: GG=gi gi. She still writes them "
+                "the normal way.", []),
+        Setting("backup", "If her voice fails", "select",
+                "The engine that speaks when hers cannot: no internet, no credit. A local one "
+                "is loaded ahead, so it costs its memory all the time.",
+                "off", options=("off", "supertonic", "kokoro", "piper", "edge")),
+    ],
+)
+
 SECTIONS: List[Section] = [
-    SPEAK, TELEGRAM, DISCORD, TWITCH, MINECRAFT, DONATIONS, WEB,
+    SPEAK, VOICE, TELEGRAM, DISCORD, TWITCH, MINECRAFT, DONATIONS, WEB,
     ATTENTION, RHYTHM, AFFECT, MODELS, CONSCIOUSNESS, MEMORY, DREAM,
 ]
 

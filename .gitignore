@@ -56,6 +56,8 @@ data/discord_whitelist.json
 src/core/skills/voice/bot/whitelist.json
 data/vtube_studio_token.json
 data/embeddings_cache/
+# voice styles somebody exported for themselves
+data/voices/
 data/turns/
 # the dashboard account, its sessions and the stage key
 data/auth/

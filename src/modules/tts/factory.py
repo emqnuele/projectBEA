@@ -15,7 +15,7 @@ onnxruntime.
 from typing import Callable, Dict
 
 from src.interfaces.base_interfaces import TTSInterface
-from src.modules.tts import providers
+from src.modules.tts import blend, providers
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.tts.factory")
@@ -52,11 +52,35 @@ def _openai_compat(config, voice: providers.Voice) -> TTSInterface:
                                   voice=voice.id, speed=config.tts_compat_speed)
 
 
+def _supertonic(config, voice: providers.Voice) -> TTSInterface:
+    from src.modules.tts.supertonic_tts import SupertonicTTSWrapper
+    return SupertonicTTSWrapper(voice=voice.id, steps=config.supertonic_steps,
+                                language=config.language)
+
+
+def _piper(config, voice: providers.Voice) -> TTSInterface:
+    from src.modules.tts.piper_tts import PiperTTSWrapper
+    return PiperTTSWrapper(voice=voice.id)
+
+
+def _hosted(service: str) -> Callable[..., TTSInterface]:
+    def build(config, _voice: providers.Voice) -> TTSInterface:
+        from src.modules.tts.hosted_tts import SERVICES, HostedTTSWrapper
+        return HostedTTSWrapper(SERVICES[service], config)
+    return build
+
+
 BUILDERS: Dict[str, Callable[..., TTSInterface]] = {
     "edge": _edge,
     "kokoro": _kokoro,
     "orpheus": _orpheus,
     "openai_compat": _openai_compat,
+    "supertonic": _supertonic,
+    "piper": _piper,
+    "elevenlabs": _hosted("elevenlabs"),
+    "cartesia": _hosted("cartesia"),
+    "deepgram": _hosted("deepgram"),
+    "gemini": _hosted("gemini"),
 }
 
 
@@ -69,11 +93,11 @@ def kokoro_language(config) -> str:
     engine ended up reading Italian with an English phonemiser.
     """
     kokoro = providers.PROVIDERS["kokoro"]
-    voice = providers.voice_for(config)
+    voice = providers.voice_for_provider(config, kokoro)
     spoken = providers.language_of(kokoro, voice.id)
     if spoken == providers.AUTO:
         spoken = getattr(config, "language", "")
-    if spoken == "en" and voice.id.startswith("b"):
+    if spoken == "en" and blend.main_voice(voice.id).startswith("b"):
         # a british voice read with american phonemes loses its accent
         return "en-gb"
     return providers.engine_language(kokoro, spoken) \
@@ -93,11 +117,21 @@ def backend_name(config) -> str:
     return DEFAULT_BACKEND
 
 
-def build_tts(config) -> TTSInterface:
-    name = backend_name(config)
-    voice = providers.voice_for(config)
-    tts = BUILDERS[name](config, voice)
+def build_engine(config, name: str) -> TTSInterface:
+    """The engine of that name, as this config sets it up. Loads its weights."""
+    provider = providers.PROVIDERS[name]
+    voice = providers.voice_for_provider(config, provider)
+    engine = BUILDERS[name](config, voice)
     logger.info(f"TTS backend: {name}, voice {voice.id!r}.")
+    return engine
+
+
+def build_tts(config) -> TTSInterface:
+    """Her voice: the configured engine, inside everything that makes it hers."""
+    from src.modules.tts.styled import StyledVoice
+
+    name = backend_name(config)
+    voice = StyledVoice(config, name, build_engine(config, name), build_engine)
     for warning in providers.warnings(config):
         logger.warning(warning)
-    return tts
+    return voice

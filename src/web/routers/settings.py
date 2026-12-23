@@ -22,6 +22,8 @@ from src.core.settings_schema import ValidationError, describe, plan_section, wr
 from src.core.settings_schema import restart_needed as _restart_needed
 from src.core.settings_schema import section as _section
 from src.modules.tts import providers as tts_providers
+from src.modules.tts.effects import PRESETS
+from src.modules.tts.styles import own_styles
 from src.setup.env_file import UnwritableValue
 from src.utils.logger import get_logger
 from src.web.deps import get_brain
@@ -100,19 +102,47 @@ def get_voices():
     return {
         "languages": [{"code": code, "label": label}
                       for code, label in language.options()],
-        "providers": [
-            {
-                "id": p.id, "label": p.label, "blurb": p.blurb,
-                "voice_field": p.voice_field,
-                "languages": list(tts_providers.languages(p)),
-                "open_catalogue": p.open_catalogue,
-                "any_language": p.any_language,
-                "voices": [{"id": v.id, "label": v.label, "language": v.language}
-                           for v in p.voices],
-            }
-            for p in tts_providers.PROVIDERS.values()
-        ],
+        "providers": [_voice_provider(p) for p in tts_providers.PROVIDERS.values()],
+        "presets": PRESETS,
     }
+
+
+def _voice_provider(p: tts_providers.VoiceProvider) -> Dict[str, Any]:
+    voices = [{"id": v.id, "label": v.label, "language": v.language} for v in p.voices]
+    if p.id == "supertonic":
+        # the styles somebody dropped in data/voices are voices like the others
+        voices += [{"id": name, "label": name, "language": language.AUTO} for name in own_styles()]
+    return {
+        "id": p.id, "label": p.label, "blurb": p.blurb,
+        "voice_field": p.voice_field, "voices": voices,
+        "languages": list(tts_providers.languages(p)),
+        "open_catalogue": p.open_catalogue, "any_language": p.any_language,
+        "multilingual": bool(p.multilingual), "blends": p.blends,
+        "has_catalogue": p.has_catalogue,
+        "local": p.local, "needs_key": p.needs_key,
+        "key_field": p.key_field, "url_field": p.url_field,
+        "quality": p.quality, "megabytes": p.megabytes, "licence": p.licence,
+        "knobs": [{"field": k.field, "label": k.label, "kind": k.kind, "help": k.help,
+                   "min": k.minimum, "max": k.maximum, "step": k.step,
+                   "options": list(k.options)} for k in p.knobs],
+    }
+
+
+@router.get("/voices/{provider}/account")
+def account_voices(provider: str, brain: AIVtuberBrain = Depends(get_brain)):
+    """The voices this account holds, asked of the service itself with the stored key."""
+    row = tts_providers.PROVIDERS.get(provider)
+    if row is None or not row.has_catalogue:
+        raise HTTPException(status_code=404, detail=f"{provider} has no list of voices")
+    from src.modules.tts.hosted_tts import SERVICES, HostedTTSWrapper
+
+    if not getattr(brain.config, row.key_field, None):
+        return {"voices": [], "error": "Save the API key first."}
+    try:
+        return {"voices": HostedTTSWrapper(SERVICES[provider], brain.config).catalogue(), "error": ""}
+    except Exception as e:
+        logger.warning(f"could not list the {provider} voices: {e}")
+        return {"voices": [], "error": str(e)[:300]}
 
 
 @router.get("/settings")

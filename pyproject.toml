@@ -1,6 +1,6 @@
 [project]
 name = "projectbea"
-version = "2.25.0"
+version = "2.26.0"
 description = "ProjectBEA - AI Vtuber Engine"
 readme = "README.md"
 license = "AGPL-3.0-only"
@@ -22,6 +22,11 @@ dependencies = [
     "python-dotenv",
     "websocket-client",
     "kokoro-onnx>=0.6.1",
+    # imported by the local voices themselves, and not only by the packages that bring them
+    "onnxruntime>=1.22",
+    "phonemizer>=3.3",
+    "espeakng-loader>=0.2.4",
+    "huggingface-hub>=0.34",
     "faster-whisper>=1.2.1",
     # whisper on the gpu of an apple silicon mac; faster-whisper has no metal backend
     "mlx-whisper>=0.4.3; sys_platform == 'darwin' and platform_machine == 'arm64'",
@@ -36,6 +41,8 @@ dependencies = [
     "argon2-cffi>=23.1",
     # the console screen `bea` opens in a terminal (src/tui)
     "textual>=8.0",
+    # what shapes her voice after the engine: equaliser, room, compressor
+    "pedalboard>=0.9.26",
 ]
 
 [project.scripts]

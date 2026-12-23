@@ -21,6 +21,7 @@ from src.web.app import app
 # a concrete value for every path parameter the api declares
 SAMPLES = {
     "key": "discord",
+    "provider": "elevenlabs",
     "dream_id": "1",
     "session_id": "abc",
     "objective_id": "7",
@@ -33,7 +34,7 @@ SAMPLES = {
 # purpose rather than by accident.
 EXPECTED_PATHS = {
     "/config", "/settings", "/settings/{key}", "/secrets", "/audio/devices",
-    "/voices",
+    "/voices", "/voices/{provider}/account",
     "/presets", "/presets/{key}",
     "/persona", "/persona/refine", "/onboarding", "/onboarding/draft", "/onboarding/skip",
     "/history", "/sessions", "/sessions/{session_id}",

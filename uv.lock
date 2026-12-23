@@ -1427,6 +1427,35 @@ wheels = [
 ]
 
 [[package]]
+name = "pedalboard"
+version = "0.9.26"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b6/55/998909e77b0c2f9c73cb1816e4e2030cc7c0660eb67f8ee689a1ff14879f/pedalboard-0.9.26-cp311-cp311-macosx_10_14_x86_64.whl", hash = "sha256:029e354a9782cc9619715fc695975fbff4e9d0fa9dbd8fc5213f2993ba034778", size = 2664839, upload-time = "2026-10-07T21:21:01.629Z" },
+    { url = "https://files.pythonhosted.org/packages/3e/d8/449d8494ab08102b3fc7860533a14e106d786e064571cb0e18480c56372b/pedalboard-0.9.26-cp311-cp311-macosx_11_0_arm64.whl", hash = "sha256:9519386d714657afd6f9f69cfd9c197efa8021e7cf690e8656238adb07a8e4e5", size = 2465846, upload-time = "2026-10-07T21:21:03.127Z" },
+    { url = "https://files.pythonhosted.org/packages/49/28/b1d556347c47926a611dfb87bedad6e3083c1bb2ff757b5e88503af96712/pedalboard-0.9.26-cp311-cp311-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:60d785b869ccb6f8e4b149a7c1364e4caa3901396702d047e649a8fd54ec3692", size = 4911236, upload-time = "2026-10-07T21:21:04.718Z" },
+    { url = "https://files.pythonhosted.org/packages/dc/9d/47c886667311fbcdf03f26ef6befe623f43c15d6cdd4ce9f39a45cd82fdd/pedalboard-0.9.26-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:16a970a32be619f4066f21ae45f8f23f06480beb4115a57164cbc435c99f64af", size = 5051087, upload-time = "2026-10-07T21:21:07.268Z" },
+    { url = "https://files.pythonhosted.org/packages/bf/bc/88b9d6a256af0c2b83d7cbe6bcc17e5e6b43e61cd4ff1901a72898281108/pedalboard-0.9.26-cp311-cp311-win_amd64.whl", hash = "sha256:f5b7d4f72b45d01c39d7d5c5024d5fd091709e72d4e9bc97acd9225fc0d9ce83", size = 3690078, upload-time = "2026-10-07T21:21:08.724Z" },
+    { url = "https://files.pythonhosted.org/packages/a0/35/58ca25220e3c9756e74e28ce376a4dc9a145adb16f018857be05264a7ff0/pedalboard-0.9.26-cp312-cp312-macosx_10_14_universal2.whl", hash = "sha256:d26b98f527fa1ebc30ffd15d58a356a3e04128376928543969056b29a4b0f2d1", size = 4795871, upload-time = "2026-10-07T21:21:10.125Z" },
+    { url = "https://files.pythonhosted.org/packages/d7/a0/79dbf16b4082d06429e4663b6694bd432797108689bba4619e5b73653bdc/pedalboard-0.9.26-cp312-cp312-macosx_10_14_x86_64.whl", hash = "sha256:4aa0a60de75f38d00701625470f649d77e0e39700d841ce9ea2507a7d14f68c9", size = 2669166, upload-time = "2026-10-07T21:21:11.558Z" },
+    { url = "https://files.pythonhosted.org/packages/4e/59/182a5cc87f8203a33dfbf820c602bbcb3cb84c8cef2cac3ffca8852f2459/pedalboard-0.9.26-cp312-cp312-macosx_11_0_arm64.whl", hash = "sha256:63092f900a0836d4816031701caaeaed882ff9aa528147fc143b6f9c48e90284", size = 2469379, upload-time = "2026-10-07T21:21:12.739Z" },
+    { url = "https://files.pythonhosted.org/packages/8f/7a/cbb59071db016956dcd73c9f96545d24a3bbe08bd04b9a897db9116dcb72/pedalboard-0.9.26-cp312-cp312-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:fe646d2e343b7c3e48935d031c3feb56e3f1b85b329259fbe903acf60f0676a3", size = 4908660, upload-time = "2026-10-07T21:21:14.207Z" },
+    { url = "https://files.pythonhosted.org/packages/a8/1b/d3518151f820549a3e92ba53edf45c6ccaf002e008c54183a7ed19e66cdb/pedalboard-0.9.26-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:38a7e65670d9fccd3179dea5f5c3c97085bb7d6aec041d8524bc6077db553e20", size = 5047586, upload-time = "2026-10-07T21:21:16.085Z" },
+    { url = "https://files.pythonhosted.org/packages/b8/62/e82b26a6abdabb95fbcd6583f7285e61b93080339fb21de307887b7dbf4f/pedalboard-0.9.26-cp312-cp312-musllinux_1_2_aarch64.whl", hash = "sha256:90679f25cbc40c642c56bf80129e97be009924e9ee9a92ea33d6c2f540145e47", size = 5942944, upload-time = "2026-10-07T21:21:17.781Z" },
+    { url = "https://files.pythonhosted.org/packages/22/44/1bf69a80bfa96f2b3e268668c57a6702792d288d41ff5f19d7edb577b57f/pedalboard-0.9.26-cp312-cp312-musllinux_1_2_x86_64.whl", hash = "sha256:a34e1e45bce67552b4692f4f18b3f35560293e9feeb89a3b819588df5b307700", size = 6049181, upload-time = "2026-10-07T21:21:19.467Z" },
+    { url = "https://files.pythonhosted.org/packages/dd/55/eb95ca568bec01ae73a16fe47c56369f3b84a0d94778981bb7efd1c5e440/pedalboard-0.9.26-cp312-cp312-win_amd64.whl", hash = "sha256:816b7063d3befb00263bfee7656932ee5f51788c586d5184d4d61f7a85f61aea", size = 3691266, upload-time = "2026-10-07T21:21:21.283Z" },
+    { url = "https://files.pythonhosted.org/packages/64/8d/182a2b16e54e3e064e9a215691227a24cb96ef0f4a6a69dcc657eaf4ef78/pedalboard-0.9.26-cp313-cp313-macosx_10_14_x86_64.whl", hash = "sha256:2df416c5a5e3c8a8adb1d7b062fee86b556ae8d6d0afe76b260db2dfd3fbb39b", size = 2669197, upload-time = "2026-10-07T21:21:22.904Z" },
+    { url = "https://files.pythonhosted.org/packages/ee/48/62870b99d07442a7a859578136d37d8792978dc1fb4aba740eb29f4af4a1/pedalboard-0.9.26-cp313-cp313-macosx_11_0_arm64.whl", hash = "sha256:0459fb09960016fa01415622be70108d5d2c7b85c3ee84743897b58f4dd37802", size = 2469504, upload-time = "2026-10-07T21:21:24.24Z" },
+    { url = "https://files.pythonhosted.org/packages/c9/87/f3cec44a6ed611826b71f4b208db2187d546d04e3e812d552da202055f80/pedalboard-0.9.26-cp313-cp313-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:34c565a601445374d13b3268a81619543383b0491aa0194410586e556554e6bc", size = 4908812, upload-time = "2026-10-07T21:21:25.625Z" },
+    { url = "https://files.pythonhosted.org/packages/0c/70/2035222c4ecf40f4e39bb6355d4b423bca41f4699776fac6b3e7b1f72b90/pedalboard-0.9.26-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:0f138351370b7d146f97937c1cdd156616385c1d79c679afa80cd3074b83893c", size = 5047044, upload-time = "2026-10-07T21:21:27.304Z" },
+    { url = "https://files.pythonhosted.org/packages/22/9c/b5b58c6ef9c90f547bec9e228f4ec3fc0440a1eded3f4d091cd08c27895c/pedalboard-0.9.26-cp313-cp313-win_amd64.whl", hash = "sha256:c77e917715ef4d5babc8452bc6ecc601d1bf113284ef82d0b962f7989b2f0d84", size = 3691487, upload-time = "2026-10-07T21:21:28.602Z" },
+]
+
+[[package]]
 name = "phonemizer"
 version = "3.6.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1532,22 +1561,27 @@ wheels = [
 
 [[package]]
 name = "projectbea"
-version = "2.25.0"
+version = "2.26.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },
     { name = "argon2-cffi" },
     { name = "ddgs" },
     { name = "edge-tts" },
+    { name = "espeakng-loader" },
     { name = "fastapi" },
     { name = "fastembed" },
     { name = "faster-whisper" },
     { name = "groq" },
+    { name = "huggingface-hub" },
     { name = "kokoro-onnx" },
     { name = "mlx-whisper", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "obsws-python" },
+    { name = "onnxruntime" },
+    { name = "pedalboard" },
+    { name = "phonemizer" },
     { name = "psutil" },
     { name = "python-dotenv" },
     { name = "python-multipart" },
@@ -1578,14 +1612,19 @@ requires-dist = [
     { name = "argon2-cffi", specifier = ">=23.1" },
     { name = "ddgs", specifier = ">=9.0" },
     { name = "edge-tts", specifier = ">=7.4" },
+    { name = "espeakng-loader", specifier = ">=0.2.4" },
     { name = "fastapi", specifier = ">=0.141" },
     { name = "fastembed", specifier = ">=0.10" },
     { name = "faster-whisper", specifier = ">=1.2.1" },
     { name = "groq" },
+    { name = "huggingface-hub", specifier = ">=0.34" },
     { name = "kokoro-onnx", specifier = ">=0.6.1" },
     { name = "mlx-whisper", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'", specifier = ">=0.4.3" },
     { name = "numpy", specifier = ">=2.2" },
     { name = "obsws-python" },
+    { name = "onnxruntime", specifier = ">=1.22" },
+    { name = "pedalboard", specifier = ">=0.9.26" },
+    { name = "phonemizer", specifier = ">=3.3" },
     { name = "psutil", specifier = ">=7.2.2" },
     { name = "python-dotenv" },
     { name = "python-multipart" },
