@@ -173,8 +173,8 @@ class BrainConfig:
     tts_compat_speed: float = 1.0
 
     # kokoro tts (onnx)
-    kokoro_model: str = "kokoro-v0_19.onnx"
-    kokoro_voices_file: str = "voices.json"
+    kokoro_model: str = "kokoro-v1.0.fp16.onnx"
+    kokoro_voices_file: str = "voices-v1.0.bin"
     kokoro_voice: str = "af_bella"
     kokoro_speed: float = 1.0
     kokoro_lang: str = "en-us"

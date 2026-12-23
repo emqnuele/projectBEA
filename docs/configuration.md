@@ -112,8 +112,8 @@ Every writable field with its default, secrets left out.
     "tts_compat_model": "tts-1",
     "tts_compat_voice": "alloy",
     "tts_compat_speed": 1.0,
-    "kokoro_model": "kokoro-v0_19.onnx",
-    "kokoro_voices_file": "voices.json",
+    "kokoro_model": "kokoro-v1.0.fp16.onnx",
+    "kokoro_voices_file": "voices-v1.0.bin",
     "kokoro_voice": "af_bella",
     "kokoro_speed": 1.0,
     "kokoro_lang": "en-us",
@@ -517,7 +517,7 @@ continues. [OBS module →](modules/obs.md)
 | `orpheus_voice` | `"zoe"` | Orpheus. Key and endpoint come from the environment |
 | `tts_compat_base_url` | `""` | Any server speaking OpenAI's `/audio/speech`, up to and including `/v1`. Its key is `TTS_COMPAT_API_KEY`, its own and not the mind's |
 | `tts_compat_model` / `tts_compat_voice` / `tts_compat_speed` | `tts-1`, `alloy`, `1.0` | Whatever that server calls them. Every language is allowed: the voices are the server's |
-| `kokoro_model` / `kokoro_voices_file` | `kokoro-v0_19.onnx`, `voices.json` | Downloaded on first run if missing, each from the release asset of the same basename. A bare name is kept in `data/models/`, unless the file is already in the working directory. The voice pack must be the `.json` form; a path ending in `voices.bin` is read as `voices.json` |
+| `kokoro_model` / `kokoro_voices_file` | `kokoro-v1.0.fp16.onnx`, `voices-v1.0.bin` | Downloaded on first run if missing, each from the release asset of the same basename. A bare name is kept in `data/models/`, unless the file is already in the working directory. The `v0.19` names of an older config (`kokoro-v0_19.onnx`, `voices.json`) are read as these |
 | `kokoro_voice` / `kokoro_speed` | `af_bella`, `1.0` | Kokoro |
 | `kokoro_lang` | `en-us` | Derived from the chosen voice, then from `language`. Only read as a last fallback — see [Languages](languages.md) |
 

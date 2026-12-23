@@ -466,10 +466,28 @@ async def test_lines_typed_while_she_works_are_all_answered_in_the_same_turn():
 
 async def test_what_arrives_while_she_decides_she_is_done_is_still_read():
     """She was about to stop: the line is read in the same turn, not dropped."""
-    mind, platform = await _typed_into([0.0, TYPING + MODEL * 1.5])
+    channel, platform = bus(), Written()
+    mind = _mind(channel, platform, llm=ReadsEverything())
+    mind.alive = True
+    loop = asyncio.create_task(mind.run())
+
+    async def until(met):
+        # on what happened, not on the clock: a loaded runner is late by more than a step
+        async with asyncio.timeout(20):
+            while not met():
+                await asyncio.sleep(0.005)
+
+    channel.put(dm("line 1", 1))
+    await until(lambda: len(mind.llm.calls) == 2)   # she answered, and is deciding whether to go on
+    channel.put(dm("line 2", 2))
+    await until(lambda: len(mind.llm.calls) == 4)
+    await asyncio.sleep(MODEL * 2)
+    mind.alive = False
+    loop.cancel()
+    await asyncio.gather(loop, return_exceptions=True)
 
     assert platform.sent == ["reply to 1", "reply to 2"]
-    assert len(mind.llm.calls) == 4
+    assert len(mind.llm.calls) == 4, "it was read in the turn in flight, not in one of its own"
 
 
 async def test_something_from_elsewhere_still_steers_the_turn_in_flight():

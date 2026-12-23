@@ -73,6 +73,9 @@ def kokoro_language(config) -> str:
     spoken = providers.language_of(kokoro, voice.id)
     if spoken == providers.AUTO:
         spoken = getattr(config, "language", "")
+    if spoken == "en" and voice.id.startswith("b"):
+        # a british voice read with american phonemes loses its accent
+        return "en-gb"
     return providers.engine_language(kokoro, spoken) \
         or str(getattr(config, "kokoro_lang", "") or "en-us")
 

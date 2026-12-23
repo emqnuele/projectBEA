@@ -269,12 +269,10 @@ and voice 500 ms (`SLOW_MS` in `src/core/skills/voice/speed.py`).
 `deepseek-v4-flash` by their last-30-minute latency (708 ms p50) did not beat
 `sort=latency` (676 ms), and a named host that slows down is not left.
 
-**Kokoro or Piper in place of Edge.** Kokoro here is english only (its
-multilingual frontend needs numpy 2, pinned below that); through sherpa-onnx,
-int8, its first audio was 641 ms at a real-time factor of 0.86, slower than
-Edge with its socket ready. Piper made its first audio in 35 ms, but
-`piper-tts` is GPL-3.0 and the italian voice's data licence is unclear: a
-licensing decision, not a speed one.
+**Kokoro v0.19 in place of Edge.** Through sherpa-onnx, int8, its first audio
+was 641 ms at a real-time factor of 0.86, slower than Edge with its socket
+ready. Measured before v1.0, which is faster and speaks five languages: see
+[its table](modules/tts.md#kokoro-onnx-kokoro_tts_wrapperpy).
 
 **Retracting an early turn.** Sending the turn so far, taking it back when the
 person goes on and transcribing the whole of it again at the end makes the
