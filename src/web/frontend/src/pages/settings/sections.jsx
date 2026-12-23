@@ -3,24 +3,16 @@ import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import { Field, Select, Slider, StoredSecret, TextInput, CheckRow } from '../../components/ui/fields';
 import { Button } from '../../components/ui/controls';
-import { AudioTuning, Group, OutputDevice, ProviderChoice, SecretState, TestButton } from './parts';
+import { Group, ProviderChoice, SecretState, TestButton } from './parts';
 import { StagePreview } from './StagePreview';
 import { ModelLibrary } from './ModelLibrary';
 import { PromptEditor } from './PromptEditor';
 import { createSchemaSection } from './SchemaSection';
 import GamePanel from '../../components/console/GamePanel';
 import { PersonalitySection } from './PersonalitySection';
+import { VoiceSection } from './VoiceSection';
+import { useVoiceCatalogue } from './useVoiceCatalogue';
 import { StageLink } from './StageLink';
-
-// What the engine can speak, asked of the engine. The copy that used to live
-// here offered `jp`, which no transcriber has ever accepted.
-function useVoiceCatalogue() {
-    const [catalogue, setCatalogue] = useState({ languages: [], providers: [] });
-    useEffect(() => {
-        api.voices().then(setCatalogue).catch(() => { });
-    }, []);
-    return catalogue;
-}
 
 // --- who she is -------------------------------------------------------------
 
@@ -202,135 +194,6 @@ function EngineSection({ config, update, secrets }) {
                 </Field>
 
                 <TestButton label="Ask the model something" run={api.testLlm} />
-            </Group>
-        </>
-    );
-}
-
-// --- how she sounds ---------------------------------------------------------
-
-// A voice set by hand, or left behind by an engine that no longer lists it,
-// has to stay visible: a select that silently drops it shows the wrong voice.
-function VoiceOptions({ voices, current }) {
-    return (
-        <>
-            {!voices.some((v) => v.id === current) && (
-                // nothing set shows as nothing set, rather than as the first voice
-                <option value={current || ''}>{current || '—'}</option>
-            )}
-            {voices.map((v) => (
-                <option key={v.id} value={v.id}>{v.label}</option>
-            ))}
-        </>
-    );
-}
-
-
-function VoiceSection({ config, update, secrets, devices }) {
-    const provider = config.tts_provider;
-    const { providers } = useVoiceCatalogue();
-    const language = config.language || 'auto';
-    const chosen = providers.find((p) => p.id === provider);
-    // an engine with no voice in the language she is set to will be silent
-    // every time she answers in it, and the log is the only place that said so
-    const mute = chosen && !chosen.any_language && language !== 'auto' && !chosen.languages.includes(language);
-    const forLanguage = (chosen?.voices || [])
-        .filter((v) => language === 'auto' || v.language === language);
-
-    return (
-        <>
-            <Group title="Engine" description="Changing this needs the engine restarted.">
-                <ProviderChoice
-                    value={provider}
-                    onChange={(id) => update('tts_provider', id)}
-                    columns={3}
-                    options={providers.map((p) => ({ id: p.id, label: p.label, blurb: p.blurb }))}
-                />
-                {mute && (
-                    <p className="mt-2 text-sm text-amber-600 dark:text-amber-400">
-                        {chosen.label} has no voice in the language she is set to, so she
-                        will be silent whenever she answers in it. Edge speaks all of them.
-                    </p>
-                )}
-            </Group>
-
-            {provider === 'edge' && (
-                <Group title="Edge voice">
-                    <Field label="Voice" help="Any EdgeTTS id works; these are the ones worth starting from.">
-                        <Select value={config.tts_voice || ''} onChange={(e) => update('tts_voice', e.target.value)}>
-                            <VoiceOptions voices={forLanguage} current={config.tts_voice} />
-                        </Select>
-                    </Field>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                        <Field label="Pitch"><TextInput value={config.tts_pitch || ''} onChange={(e) => update('tts_pitch', e.target.value)} placeholder="+0Hz" /></Field>
-                        <Field label="Rate"><TextInput value={config.tts_rate || ''} onChange={(e) => update('tts_rate', e.target.value)} placeholder="+0%" /></Field>
-                        <Field label="Volume"><TextInput value={config.tts_volume || ''} onChange={(e) => update('tts_volume', e.target.value)} placeholder="+0%" /></Field>
-                    </div>
-                </Group>
-            )}
-
-            {provider === 'kokoro' && (
-                <Group title="Kokoro voice" description="The voice pack ships English only.">
-                    <Field label="Voice">
-                        <Select value={config.kokoro_voice || ''} onChange={(e) => update('kokoro_voice', e.target.value)}>
-                            <VoiceOptions voices={chosen?.voices || []} current={config.kokoro_voice} />
-                        </Select>
-                    </Field>
-                    <Field label="Speed">
-                        <TextInput
-                            type="number" step="0.1"
-                            value={config.kokoro_speed ?? 1}
-                            onChange={(e) => update('kokoro_speed', parseFloat(e.target.value))}
-                        />
-                    </Field>
-                </Group>
-            )}
-
-            {provider === 'orpheus' && (
-                <Group title="Orpheus voice">
-                    <Field label="API key" action={<SecretState configured={secrets.orpheus_key} />}>
-                        <StoredSecret value={config.orpheus_key} stored={secrets.orpheus_key} onChange={(next) => update('orpheus_key', next)} />
-                    </Field>
-                    <Field label="Endpoint" action={<SecretState configured={secrets.orpheus_endpoint} />}>
-                        <StoredSecret value={config.orpheus_endpoint} stored={secrets.orpheus_endpoint} onChange={(next) => update('orpheus_endpoint', next)} placeholder="https://model-…" />
-                    </Field>
-                    <Field label="Voice">
-                        <Select value={config.orpheus_voice || ''} onChange={(e) => update('orpheus_voice', e.target.value)}>
-                            <VoiceOptions voices={chosen?.voices || []} current={config.orpheus_voice} />
-                        </Select>
-                    </Field>
-                </Group>
-            )}
-
-            {provider === 'openai_compat' && (
-                <Group title="Custom endpoint" description="Any server speaking OpenAI's /audio/speech: Kokoro-FastAPI, speaches, LocalAI, OpenAI itself.">
-                    <Field label="Base URL" help="Up to and including /v1.">
-                        <TextInput value={config.tts_compat_base_url || ''} onChange={(e) => update('tts_compat_base_url', e.target.value)} placeholder="http://localhost:8880/v1" className="font-mono" />
-                    </Field>
-                    <Field label="API key" action={<SecretState configured={secrets.tts_compat_key} />}>
-                        <StoredSecret value={config.tts_compat_key} stored={secrets.tts_compat_key} onChange={(next) => update('tts_compat_key', next)} placeholder="if the endpoint wants one" />
-                    </Field>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                        <Field label="Model"><TextInput value={config.tts_compat_model || ''} onChange={(e) => update('tts_compat_model', e.target.value)} placeholder="tts-1" className="font-mono" /></Field>
-                        <Field label="Voice"><TextInput value={config.tts_compat_voice || ''} onChange={(e) => update('tts_compat_voice', e.target.value)} placeholder="alloy" className="font-mono" /></Field>
-                        <Field label="Speed">
-                            <TextInput
-                                type="number" step="0.1"
-                                value={config.tts_compat_speed ?? 1}
-                                onChange={(e) => update('tts_compat_speed', parseFloat(e.target.value))}
-                            />
-                        </Field>
-                    </div>
-                </Group>
-            )}
-
-            <Group
-                title="Where the audio goes"
-                description="Point this at the virtual cable OBS is listening to, not at your speakers."
-            >
-                <OutputDevice config={config} update={update} devices={devices} />
-                <AudioTuning config={config} update={update} />
-                <TestButton label="Render a test line" run={api.testTts} />
             </Group>
         </>
     );
