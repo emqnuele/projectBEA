@@ -16,6 +16,7 @@ const PURPOSES = {
     youtube: 'YouTube chat',
     minecraft: 'Minecraft',
     screen: 'Watching your screen',
+    director: 'Running the stream',
     donation: 'Donations',
     initiative: 'Speaking up on her own',
     web: 'Reading the web',

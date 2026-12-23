@@ -52,7 +52,7 @@ PRESETS: List[Preset] = [
         "You keep one person company. There is no audience and no stream: you are "
         "talking with somebody you know, so talk with them instead of performing.",
         voices=("aloud", "none"),
-        off=("discord", "twitch", "youtube", "donations", "minecraft"),
+        off=("discord", "twitch", "youtube", "director", "donations", "minecraft"),
     ),
     Preset(
         "discord", "Friend on Discord",
@@ -60,7 +60,7 @@ PRESETS: List[Preset] = [
         "You hang out on Discord as one of the group. There is no stream and nobody "
         "to entertain: join in when you have something to say, like everybody else.",
         voices=("none", "calls"),
-        on=("discord",), off=("twitch", "youtube", "donations", "minecraft", "monologue"),
+        on=("discord",), off=("twitch", "youtube", "director", "donations", "minecraft", "monologue"),
     ),
     Preset(
         "player", "Minecraft player",
@@ -68,7 +68,7 @@ PRESETS: List[Preset] = [
         "You are a player on a Minecraft server with other people. Nobody is watching "
         "you play: you play, and you talk to the others in the game chat.",
         voices=("none", "aloud"),
-        on=("minecraft",), off=("discord", "twitch", "youtube", "donations", "monologue"),
+        on=("minecraft",), off=("discord", "twitch", "youtube", "director", "donations", "monologue"),
     ),
     Preset(
         "discord_minecraft", "Discord and Minecraft",
@@ -76,7 +76,7 @@ PRESETS: List[Preset] = [
         "You play Minecraft with people you also talk to on Discord. There is no "
         "stream: answer each of them where they write to you.",
         voices=("none", "calls"),
-        on=("discord", "minecraft"), off=("twitch", "youtube", "donations", "monologue"),
+        on=("discord", "minecraft"), off=("twitch", "youtube", "director", "donations", "monologue"),
     ),
     Preset(
         "streamer", "Streamer",
@@ -90,9 +90,9 @@ PRESETS: List[Preset] = [
 
 _BY_KEY = {p.key: p for p in PRESETS}
 
-DISCORD, TELEGRAM, TWITCH, YOUTUBE, MINECRAFT, SCREEN, DONATIONS, MONOLOGUE = (
-    "discord", "telegram", "twitch", "youtube", "minecraft", "screen", "donations",
-    "monologue")
+DISCORD, TELEGRAM, TWITCH, YOUTUBE, MINECRAFT, SCREEN, DIRECTOR, DONATIONS, MONOLOGUE = (
+    "discord", "telegram", "twitch", "youtube", "minecraft", "screen", "director",
+    "donations", "monologue")
 
 # the chats of a stream, and what each is called
 STREAM_CHATS = ((TWITCH, "Twitch"), (YOUTUBE, "YouTube"))
@@ -206,6 +206,11 @@ def whereabouts(config: Any) -> List[Dict[str, str]]:
         comments = _comments_on_the_screen(config) and (aloud or (calls and discord))
         out.append({"key": SCREEN, "where": "Your screen",
                     "what": "Watches it, and comments" if comments else "Sees it when you talk to her"})
+    if _on(config, DIRECTOR):
+        full = _secret(config, DIRECTOR, "broadcaster_token", "TWITCH_BROADCASTER_TOKEN")
+        out.append({"key": DIRECTOR, "where": "Your stream",
+                    "what": "Runs scenes, polls, predictions and clips" if full
+                    else "Runs the OBS scenes"})
     if _on(config, MONOLOGUE) and (aloud or (calls and discord)):
         out.append({"key": MONOLOGUE, "where": "When it is quiet", "what": "Thinks out loud"})
     return out
@@ -243,6 +248,10 @@ def warnings(config: Any) -> List[Dict[str, str]]:
     if _on(config, SCREEN) and _comments_on_the_screen(config) and not heard:
         warn(SCREEN, "She watches your screen but cannot comment on it: that is said out loud, "
                      "and there is no voice.")
+    if (_on(config, DIRECTOR) and not getattr(config, "obs_enabled", True)
+            and not _secret(config, DIRECTOR, "broadcaster_token", "TWITCH_BROADCASTER_TOKEN")):
+        warn(DIRECTOR, "Director is on, but there is nothing to direct: OBS is off, and there is "
+                       "no Twitch broadcaster token.")
     if _on(config, MONOLOGUE) and not heard:
         warn(MONOLOGUE, "Idle thoughts are on, but they are said out loud and there is no voice.")
     return out

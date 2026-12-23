@@ -55,6 +55,8 @@ class PerceptionBus:
         # call has started talking again, and their words are seconds from
         # being a perception. Asked with the batch; `max_window` still caps it.
         self.holds: List[Callable[[List[Perception]], bool]] = []
+        # told of everything as it lands. They only look, and must be quick
+        self.onlookers: List[Callable[[Perception], None]] = []
         # who wants to know the moment something lands, without taking it
         self._arrivals: List[Tuple[Callable[[Perception], bool], "asyncio.Future"]] = []
 
@@ -71,9 +73,14 @@ class PerceptionBus:
     def _enqueue(self, entry: Tuple[float, Perception]) -> None:
         """Queues one perception and tells whoever was waiting for one like it."""
         self._queue.put_nowait(entry)
+        perception = entry[1]
+        for look in list(self.onlookers):
+            try:
+                look(perception)
+            except Exception as e:
+                logger.error(f"An onlooker of the bus failed: {e}", exc_info=True)
         if not self._arrivals:
             return
-        perception = entry[1]
         keep = []
         for wanted, future in self._arrivals:
             if future.done():

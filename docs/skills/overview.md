@@ -93,6 +93,7 @@ each one, and `Consciousness.start()` calls `start()` on them.
 | `DreamSkill` | `dream` | `dream` | [sleep, self-lore, consolidation](dream.md) |
 | `WebSkill` | `web` | `web` | [searching, and reading pages](web.md) |
 | `ScreenSkill` | `screen` | `screen` | [watching your screen](screen.md) while you play or work |
+| `DirectorSkill` | `director` | `director` | [running the stream](director.md): scenes, polls, predictions, clips |
 
 ---
 
@@ -116,12 +117,14 @@ else is armed by whichever skill is active:
 | `social` | `remember_person`, `recall_person`, `find_people`, `link_person` |
 | `dream` | `go_to_sleep` |
 | `web` | `web_search`, `web_fetch` |
+| `director` | `switch_scene`, `make_clip`, `start_poll` or `end_poll`, `start_prediction` or `settle_prediction` and `cancel_prediction` |
 | `memory` | `keep_note`, `drop_note`, `search_memory`; what is relevant is injected every turn via `context_for` |
 
 Some of those are armed by the skill's own state rather than by its toggle:
 `discord_join_voice` and `discord_summon` only while she may talk in calls,
 `discord_leave_voice` only while she is in one, the `objective_*` tools (all but
-`objective_add`) only while there is a plan, `twitch_say` only with a token, the game tools only while
+`objective_add`) only while there is a plan, `twitch_say` only with a token, the `director` ones only with OBS or a Twitch
+token that allows them, the game tools only while
 the mod is connected. So the registry is assembled from the
 live skills on **every** read rather than cached — the whole set costs
 microseconds, and a prompt naming a tool the schema does not carry is a call

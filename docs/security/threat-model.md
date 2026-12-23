@@ -112,9 +112,19 @@ written chat from Telegram, Discord or a game (`ScreenSkill._for_the_room`). A t
 that answers both the dashboard and Telegram carries it, and whoever is in the call
 with her can ask about it: what she says then is up to the model. Pictures are held in memory, one at a time, and are not
 written to disk, to the logs or to the conversation. Text on the screen reaches the
-model like any other text written by strangers: 3.8 applies to it.
+model like any other text written by strangers: 3.9 applies to it.
 
-### 3.8 Chat surfaces
+### 3.8 The stream itself
+
+With the `director` skill on (off by default) a chat line can lead her to change the
+OBS scene, or to pay out channel points. The limits are in code: only the scenes the
+owner listed (all of them when the list is empty), only the outcomes of the running
+prediction, and each of these can be turned off. That she should not settle a
+prediction on a viewer's word is an instruction to the model and nothing stronger.
+`TWITCH_BROADCASTER_TOKEN` acts as the owner's account within the scopes it was made
+with, and lives in `.env`.
+
+### 3.9 Chat surfaces
 
 Discord, Telegram, Twitch, YouTube and Minecraft chat end up as text in the model's
 window. The tools it can call include web search and fetch, sending messages,

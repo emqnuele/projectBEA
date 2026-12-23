@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-    ArrowUpRight, BookOpen, Boxes, Coins, Download, Gamepad2, Globe, HeartHandshake, MessageCircle, MonitorPlay, Moon, Radio, Send,
+    ArrowUpRight, BookOpen, Boxes, Clapperboard, Coins, Download, Gamepad2, Globe, HeartHandshake, MessageCircle, MonitorPlay, Moon, Radio, Send,
     Settings2, Terminal, Tv, Users, Volume2, Youtube,
 } from 'lucide-react';
 import { docsPage, LINKS } from '../lib/links';
@@ -65,6 +65,12 @@ const CATALOGUE = {
         icon: MonitorPlay, title: 'Screen',
         blurb: 'She sees your screen while you play or work, and comments on it. Off until you allow it: it goes to the model.',
         settings: 'screen',
+    },
+    director: {
+        docs: 'skills/director',
+        icon: Clapperboard, title: 'Director',
+        blurb: 'She switches OBS scenes, runs polls and predictions, and clips the big moments.',
+        settings: 'director',
     },
     twitch: {
         docs: 'skills/twitch',

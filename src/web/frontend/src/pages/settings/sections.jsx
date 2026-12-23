@@ -636,7 +636,7 @@ function WorldSection({ config, updateSkill }) {
 // Everything the engine declares renders itself; the rest is hand-built because
 // it does more than set a value (file pickers, provider trade-offs, live tests).
 const SCHEMA_DRIVEN = [
-    'speak', 'models', 'attention', 'rhythm', 'discord', 'telegram', 'twitch', 'youtube', 'screen', 'donations', 'web',
+    'speak', 'models', 'attention', 'rhythm', 'discord', 'telegram', 'twitch', 'youtube', 'screen', 'director', 'donations', 'web',
     'consciousness', 'memory', 'social_memory', 'dream', 'affect', 'monologue',
 ];
 

@@ -42,6 +42,7 @@ SECRET_ENV_VARS: Dict[str, str] = {
     "discord.token": "DISCORD_TOKEN",
     "telegram.token": "TELEGRAM_TOKEN",
     "twitch.oauth_token": "TWITCH_OAUTH_TOKEN",
+    "director.broadcaster_token": "TWITCH_BROADCASTER_TOKEN",
     "youtube.client_secret": "YOUTUBE_CLIENT_SECRET",
     "youtube.refresh_token": "YOUTUBE_REFRESH_TOKEN",
     "web.brave_api_key": "BRAVE_API_KEY",
@@ -372,6 +373,18 @@ class BrainConfig:
             "obs_source": "",       # empty = the scene that is on air
             "look_seconds": 5,      # between two looks, kept here and sent nowhere
             "comment_seconds": 60   # 0 = she never speaks up about it herself
+        },
+        # the token is read from TWITCH_BROADCASTER_TOKEN: without one she has
+        # only what OBS can do
+        "director": {
+            "enabled": False,
+            "switch_scenes": True,
+            "scenes": [],           # the ones she may put on air; empty = all of them
+            "polls": True,
+            "predictions": True,
+            "clips": True,
+            "auto_clips": True,     # raids, big gifts, dying, chat going off
+            "clip_cooldown": 180    # seconds between two of those
         },
         # the shared secret is read from DONATION_SECRET
         "donations": {

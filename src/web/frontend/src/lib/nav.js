@@ -1,5 +1,5 @@
 import {
-    Activity, AudioLines, Blocks, BookUser, BrainCircuit, Brain, Coins, Cpu, Ear, Eye, Gamepad2, Gauge, Globe, HeartHandshake,
+    Activity, AudioLines, Blocks, BookUser, BrainCircuit, Brain, Clapperboard, Coins, Cpu, Ear, Eye, Gamepad2, Gauge, Globe, HeartHandshake,
     KeyRound, ListChecks, Lock, MessageCircle, MessageSquare, MonitorPlay, Moon, Palette, Radio, ScrollText, Send, Smile, Sparkles,
     Timer, Tv, Users, Video, Volume2, Wrench, Youtube,
 } from 'lucide-react';
@@ -207,6 +207,11 @@ export const SETTINGS_GROUPS = [
             {
                 id: 'screen', label: 'Screen', icon: MonitorPlay, hint: 'Watching while you play or work',
                 docs: 'skills/screen', keywords: 'watch see vision eyes monitor desktop capture obs comment',
+                related: [ABILITIES],
+            },
+            {
+                id: 'director', label: 'Director', icon: Clapperboard, hint: 'Scenes, polls, predictions and clips',
+                docs: 'skills/director', keywords: 'obs scene poll prediction clip twitch stream replay buffer highlight',
                 related: [ABILITIES],
             },
             {

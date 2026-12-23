@@ -384,6 +384,34 @@ SCREEN = Section(
     ],
 )
 
+DIRECTOR = Section(
+    key="director", label="Director", scope="skills", toggleable=True,
+    blurb="She runs the stream while she is on it: scenes, polls, predictions and clips.",
+    settings=[
+        Setting("enabled", "On", "bool", "Whether she may touch the stream at all.", False),
+        Setting("switch_scenes", "Switch scenes", "bool",
+                "She may put another OBS scene on air.", True),
+        Setting("scenes", "Scenes she may use", "list",
+                "Names as OBS has them, comma separated. Empty means all of them, private "
+                "ones included.", []),
+        Setting("broadcaster_token", "Twitch broadcaster token", "secret",
+                "A token of the account that streams, for polls, predictions and clips. The "
+                "chat token is another one. Saved to `.env`.", restart=True),
+        Setting("polls", "Polls", "bool", "Affiliates and partners only.", True),
+        Setting("predictions", "Predictions", "bool",
+                "The viewers bet channel points, and she says who won. A payout cannot be "
+                "undone. Affiliates and partners only.", True),
+        Setting("clips", "Clips", "bool",
+                "On Twitch, or as a file when OBS has its replay buffer running.", True),
+        Setting("auto_clips", "Clip the big moments", "bool",
+                "Raids, big gifts, dying in the game and chat going off are kept without "
+                "asking her.", True),
+        Setting("clip_cooldown", "Gap between those clips", "int",
+                "Seconds. Clips she makes herself do not wait.",
+                180, minimum=0, maximum=3600),
+    ],
+)
+
 DONATIONS = Section(
     key="donations", label="Donations", scope="skills", toggleable=True,
     blurb="Money always earns a reaction.",
@@ -756,8 +784,8 @@ HEARING = Section(
 
 
 SECTIONS: List[Section] = [
-    SPEAK, VOICE, HEARING, TELEGRAM, DISCORD, TWITCH, YOUTUBE, MINECRAFT, SCREEN, DONATIONS, WEB,
-    MONOLOGUE, ATTENTION, RHYTHM, AFFECT, MODELS, CONSCIOUSNESS, MEMORY, SOCIAL_MEMORY, DREAM,
+    SPEAK, VOICE, HEARING, TELEGRAM, DISCORD, TWITCH, YOUTUBE, MINECRAFT, SCREEN, DIRECTOR, DONATIONS,
+    WEB, MONOLOGUE, ATTENTION, RHYTHM, AFFECT, MODELS, CONSCIOUSNESS, MEMORY, SOCIAL_MEMORY, DREAM,
 ]
 
 _BY_KEY = {s.key: s for s in SECTIONS}
