@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    dialsOf, earsState, earTraits, engineTraits, presetOf, readBlend, readCast, readPairs, shiftShare, voicesFor, writeBlend, writeCast,
+    barOf, dialsOf, earsState, earTraits, engineTraits, presetOf, readBlend, readCast, readPairs, shiftShare, verdictOf, voicesFor, writeBlend, writeCast,
     writePairs,
 } from '../src/lib/voice.js';
 
@@ -83,4 +83,17 @@ test('a language is offered the voices that speak it', () => {
     assert.deepEqual(voicesFor(one, 'it').map((v) => v.id), ['b']);
     assert.deepEqual(voicesFor({ ...one, multilingual: true }, 'it').map((v) => v.id), ['b', 'a']);
     assert.deepEqual(voicesFor(undefined, 'it'), []);
+});
+
+test('the slowest engine fills its bar, against its own kind only', () => {
+    const results = [{ kind: 'voice', ms: 400 }, { kind: 'voice', ms: 100 }, { kind: 'ears', ms: 4000 }, { kind: 'voice', ms: 0, error: 'gone' }];
+    assert.deepEqual(results.map((r) => barOf(r, results)), [1, 0.25, 1, 0]);
+});
+
+test('a tried engine is told in what matters about it', () => {
+    assert.equal(verdictOf({ kind: 'voice', pace: 4.2 }), '4.2× faster than she talks');
+    assert.equal(verdictOf({ kind: 'voice', pace: 0.8 }), 'slower than she talks');
+    assert.equal(verdictOf({ kind: 'ears', right: 1 }), 'every word right');
+    assert.equal(verdictOf({ kind: 'ears', right: 0.934 }), '93% right');
+    assert.equal(verdictOf({ kind: 'ears', error: 'no disk' }), 'no disk');
 });

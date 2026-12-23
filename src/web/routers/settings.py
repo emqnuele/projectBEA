@@ -25,7 +25,7 @@ from src.core.settings_schema import section as _section
 from src.modules.STT import vocabulary
 from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
 from src.modules.tts import providers as tts_providers
-from src.modules.tts.audition import Audition, tried
+from src.modules.tts.audition import STUDIO_LINES, Audition, tried
 from src.modules.tts.effects import PRESETS
 from src.modules.tts.styles import own_styles
 from src.setup.env_file import UnwritableValue
@@ -35,19 +35,6 @@ from src.web.deps import get_brain
 logger = get_logger("bea.web.settings")
 
 router = APIRouter(tags=["settings"])
-
-# long enough to tell two voices apart: a question, a name, something to feel
-STUDIO_LINES = {
-    "en": "Hey, you came back! I was starting to think you had forgotten about me.",
-    "it": "Ehi, sei tornato! Cominciavo a pensare che ti fossi dimenticato di me.",
-    "ja": "おかえり！わたしのこと、忘れちゃったのかと思ったよ。",
-    "es": "¡Eh, has vuelto! Empezaba a pensar que te habías olvidado de mí.",
-    "fr": "Hé, te revoilà ! Je commençais à croire que tu m'avais oubliée.",
-    "de": "Hey, du bist wieder da! Ich dachte schon, du hättest mich vergessen.",
-    "pt": "Ei, você voltou! Eu já estava achando que você tinha me esquecido.",
-    "zh": "嘿，你回来啦！我还以为你把我忘了呢。",
-    "ko": "어, 돌아왔네! 나를 잊어버린 줄 알았잖아.",
-}
 
 
 class ConfigUpdateRequest(BaseModel):

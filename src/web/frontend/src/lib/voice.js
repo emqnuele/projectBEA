@@ -113,3 +113,18 @@ export const voicesFor = (engine, language) => (engine ? [
     ...engine.voices.filter((v) => v.language === language),
     ...engine.voices.filter((v) => v.language === 'auto' || (engine.multilingual && v.language !== language)),
 ] : []);
+
+/** How long a tried engine took, out of the slowest of its kind: what its bar shows. */
+export const barOf = (result, results) => {
+    const slowest = Math.max(...results.filter((r) => r.kind === result.kind && !r.error).map((r) => r.ms), 1);
+    return result.error ? 0 : Math.max(0.02, result.ms / slowest);
+};
+
+/** What there is to say about a tried engine, next to its time. */
+export function verdictOf(result) {
+    if (result.error) return result.error;
+    if (result.kind === 'voice') {
+        return result.pace >= 1 ? `${result.pace}× faster than she talks` : 'slower than she talks';
+    }
+    return result.right >= 0.995 ? 'every word right' : `${Math.round(result.right * 100)}% right`;
+}

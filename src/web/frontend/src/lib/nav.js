@@ -150,6 +150,10 @@ export const SETTINGS_GROUPS = [
                 related: [{ label: 'Try the microphone', to: '/dashboard/companion' }],
             },
             {
+                id: 'tune', label: 'Fit to this PC', icon: Gauge, hint: 'Which voice and ears this machine runs best',
+                docs: 'modules/tts#fit-to-this-pc', keywords: 'benchmark speed test fast slow performance cpu latency recommend best tune',
+            },
+            {
                 id: 'stream', label: 'Stream', icon: Video, hint: 'OBS, the avatar and the text bubble',
                 docs: 'modules/avatar', keywords: 'obs avatar vrm pngtuber vtube studio body caption bubble overlay',
                 related: [

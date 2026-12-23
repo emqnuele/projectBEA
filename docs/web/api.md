@@ -251,6 +251,15 @@ a `422`, and a stored key is not used with a new address.
 Returns `{ ok, audio, seconds, ms, loaded_ms }`, `audio` being a WAV in base64, or
 `{ ok: false, error }`.
 
+#### `GET /tuning` · `POST /tuning` · `DELETE /tuning`
+Trying the engines that run on this machine. `GET` takes `?language=it` and returns
+`{ running, now, done, total, language, results, picks, cores, tried_in, candidates }`.
+A candidate is `{ kind: "voice"|"ears", id, label, here, megabytes, languages }`, a
+result `{ kind, id, label, ms, pace, right, heard, error }`, and `picks` has, for each
+kind, `{ id, comfortable }` once the run is over.
+`POST` starts one: `{ "voices": [ids], "ears": [ids], "language": "it" }`, `409` while
+another is going. `DELETE` stops it after the engine being tried.
+
 #### `GET /ears`
 The transcribers and how hers is doing. `{ providers: [{id, label, blurb, local,
 languages, any_language, needs_key, key_field, url_field, models, open_models,
