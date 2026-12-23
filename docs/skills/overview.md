@@ -80,7 +80,7 @@ each one, and `Consciousness.start()` calls `start()` on them.
 | `ChatSurface` | `chat:ui` | — (core) | text from the dashboard; the author is the owner |
 | `PresenceSkill` | `social:presence` | — (core) | writing to a person wherever they are, and deciding to do something later |
 | `ClockSkill` | `clock` | — (core) | the day, the time and how long she has been up |
-| `StreamPlanSkill` | `plan` | — (core) | [today's objectives](plan.md); contributes nothing while the plan is empty |
+| `StreamPlanSkill` | `plan` | — (core) | [today's objectives](plan.md); while the plan is empty, only the tool to add to it |
 | `VoiceSurface` | `voice:discord` | `discord` | [Discord](discord.md) voice + text; owns the node subprocess |
 | `TelegramSkill` | `chat:telegram` | `telegram` | [Telegram](telegram.md), in-process |
 | `TwitchSkill` | `chat:twitch` | `twitch` | [Twitch](twitch.md) chat, read anonymously |
@@ -103,23 +103,23 @@ else is armed by whichever skill is active:
 | Owner | Tools |
 |---|---|
 | the mind | `stay_silent`, `send_message`, `react`, `say_nothing`; `speak` only while she has a voice, `dashboard_reply` only while the dashboard is answered in writing |
-| `plan` | `objective_started`, `objective_done`, `objective_dropped` |
-| `social:presence` | `remember_to`; `where_can_i_reach` and `message_person` while `rhythm.cross_platform` is on |
+| `plan` | `objective_add`; `objective_started`, `objective_progress`, `objective_done`, `objective_dropped` while there is a plan |
+| `social:presence` | `remember_to`; `reminder_move` and `reminder_drop` while something is open; `where_can_i_reach` and `message_person` while `rhythm.cross_platform` is on |
 | `clock` | none; it contributes to every turn's state |
 | `voice:discord` | `discord_send_message`, `discord_reply`, `discord_react`, `discord_send_dm`, `discord_list_voice_channels`, `discord_join_voice`, `discord_leave_voice`, `discord_summon` |
 | `chat:telegram` | `telegram_send_message` |
 | `chat:twitch` | `twitch_say` |
 | `donation` | `recall_donors` |
 | `game:mc` | every game tool: `find_block`, `craft_item`, `move_to`, `attack_entity`, `build_template`, `mc_chat`, `stop_moving`, … (full list in [minecraft](minecraft.md#tools)) |
-| `social` | `remember_person`, `recall_person`, `link_person` |
+| `social` | `remember_person`, `recall_person`, `find_people`, `link_person` |
 | `dream` | `go_to_sleep` |
 | `web` | `web_search`, `web_fetch` |
-| `memory` | `search_memory`; what is relevant is injected every turn via `context_for` |
+| `memory` | `keep_note`, `drop_note`, `search_memory`; what is relevant is injected every turn via `context_for` |
 
 Some of those are armed by the skill's own state rather than by its toggle:
 `discord_join_voice` and `discord_summon` only while she may talk in calls,
-`discord_leave_voice` only while she is in one, the `objective_*` tools only
-while there is a plan, `twitch_say` only with a token, the game tools only while
+`discord_leave_voice` only while she is in one, the `objective_*` tools (all but
+`objective_add`) only while there is a plan, `twitch_say` only with a token, the game tools only while
 the mod is connected. So the registry is assembled from the
 live skills on **every** read rather than cached — the whole set costs
 microseconds, and a prompt naming a tool the schema does not carry is a call
@@ -133,6 +133,47 @@ actually deliver to: minecraft is typed into with `mc_chat` and a donation has
 no channel to answer in, so neither is a destination. There is no `speak` on a
 written channel: answering out loud is impossible by construction, not by a
 rule in the prompt.
+
+---
+
+## Your own instructions
+
+Every skill with a switch takes `instructions`: what you want from her there, in
+your own words ("on Twitch greet the mods by name", "in calls never talk about
+politics"). Each has a **Your instructions** box in its settings.
+
+```json
+"twitch": { "enabled": true, "instructions": "greet the mods by name" }
+```
+
+They are mounted after the skills' own rules, in one block that says they win
+where the two differ, and only while that skill is on. Those of `monologue` are
+read only on an idle turn, like the rest of its rules. Up to 2000 characters each
+(`OWNER_RULES_CHARS` in `base.py`), and a change applies from her next turn. Core
+skills, which have no switch, take none: use her soul or the operating manual.
+
+---
+
+## Reminders
+
+`remember_to` is how she keeps a promise. It takes `in_minutes`, or `at` (`21:30`
+for the next one there is, `2026-12-24 21:30` for a day, in her configured
+timezone), and `repeat` (`daily`, `weekdays`, `weekly`) when it should keep coming
+back.
+
+| It was made | It comes back |
+|---|---|
+| with `who` | in private to them, wherever she can reach them |
+| in one written conversation | in that conversation |
+| anywhere else: a call, the dashboard, the game | to her, on stage |
+
+What is due is checked every 20 seconds, apart from the slower
+[initiative](../configuration.md#rhythm) tick, and not while she sleeps. When the
+person or the platform is out of reach it is tried again until it has been due for
+a week, then dropped; one that repeats waits for its next time instead.
+Open ones are in every prompt under `[YOU MEANT TO]`, each with the number that
+`reminder_move` and `reminder_drop` take. You can add, move and close them on the
+Memory page.
 
 ---
 

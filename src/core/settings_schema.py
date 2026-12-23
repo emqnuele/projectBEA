@@ -150,6 +150,13 @@ def _bounded(setting: Setting, value):
 _REASONING = ("off", "low", "medium", "high", "auto")
 _OPENROUTER_SORT = ("latency", "throughput", "price", "default")
 
+# the same one everywhere: the owner's own words, added to that skill's rules
+INSTRUCTIONS = Setting(
+    "instructions", "Your instructions", "string",
+    "Anything you want from her here, in your own words: how to behave, what to avoid, who "
+    "to look out for. She reads it on every turn while this is on.",
+    "", ui="textarea")
+
 TELEGRAM = Section(
     key="telegram", label="Telegram", scope="skills", toggleable=True,
     blurb="Groups and DMs. She reads everything and answers where she is wanted.",
@@ -171,6 +178,7 @@ TELEGRAM = Section(
         Setting("group_salience", "Group pull", "float",
                 "How strongly an ordinary group message pulls at her attention.",
                 0.8, minimum=0.0, maximum=1.0),
+        INSTRUCTIONS,
     ],
 )
 
@@ -188,6 +196,7 @@ SPEAK = Section(
                 "Whether the dashboard chat is answered out loud or only in writing. "
                 "With the voice off it is always in writing.",
                 "voice", options=("voice", "written")),
+        INSTRUCTIONS,
     ],
 )
 
@@ -260,6 +269,7 @@ DISCORD = Section(
         Setting("auto_leave_seconds", "Leave an empty call after", "int",
                 "Seconds alone in a voice channel before she leaves. 0 to stay.",
                 120, minimum=0, maximum=3600),
+        INSTRUCTIONS,
     ],
 )
 
@@ -284,6 +294,7 @@ TWITCH = Section(
         Setting("chatter_salience", "Chat pull", "float",
                 "How hard an ordinary chat line pulls. Low keeps a busy chat cheap.",
                 0.4, minimum=0.0, maximum=1.0),
+        INSTRUCTIONS,
     ],
 )
 
@@ -315,6 +326,7 @@ MINECRAFT = Section(
         Setting("vision_seconds", "Look every", "int",
                 "Seconds between two looks at the screen. Only the newest one is ever used.",
                 10, minimum=2, maximum=120),
+        INSTRUCTIONS,
     ],
 )
 
@@ -323,6 +335,22 @@ DONATIONS = Section(
     blurb="Money always earns a reaction.",
     settings=[
         Setting("enabled", "On", "bool", "Whether the donation webhook is live.", False),
+        Setting("react_from", "Always reacts from", "int",
+                "Below this she still sees it and remembers who gave it, but does not have to "
+                "drop everything. 0 makes her react to every one.",
+                0, minimum=0, maximum=100000),
+        Setting("big_from", "A big one is", "int",
+                "From here up she is told to make a moment of it. 0 for no difference.",
+                0, minimum=0, maximum=100000),
+        Setting("goal", "Goal", "string",
+                "What the money is for. A new name starts counting from zero.", ""),
+        Setting("goal_amount", "Goal amount", "int",
+                "How much it takes. She always knows how far it has come, and hears when it "
+                "gets there. 0 for no goal.",
+                0, minimum=0, maximum=10000000),
+        Setting("goal_currency", "Goal currency", "string",
+                "Only donations in this currency count towards it.", "EUR"),
+        INSTRUCTIONS,
     ],
 )
 
@@ -360,6 +388,40 @@ WEB = Section(
                 "How long a lookup holds her turn. Faster ones answer in the same turn; "
                 "slower ones finish in the background and reach her by themselves.",
                 3.0, minimum=0.0, maximum=15.0, advanced=True),
+        INSTRUCTIONS,
+    ],
+)
+
+MONOLOGUE = Section(
+    key="monologue", label="Idle thoughts", scope="skills", toggleable=True,
+    blurb="What she says out loud when nobody has said anything for a while.",
+    settings=[
+        Setting("enabled", "On", "bool", "Whether she may break a silence at all.", False),
+        Setting("interval_seconds", "Speaks up after", "int",
+                "Seconds of quiet before she says something. 0 follows 'Idle after' in the "
+                "Window settings.",
+                0, minimum=0, maximum=86400),
+        Setting("in_a_row", "Thoughts in a row", "int",
+                "How many she says to an empty room before she waits for something to happen. "
+                "Each one is a call to the model. 0 for no limit.",
+                0, minimum=0, maximum=1000),
+        Setting("topics", "Things to go on about", "list",
+                "Subjects she can start from, comma separated. She never gets the same one "
+                "twice in a short while.", []),
+        Setting("sparks", "Starts from what she knows", "bool",
+                "Hands her something about herself, or a note she kept, to start from. Never "
+                "her diary, a secret note or what she knows about people.", True),
+        INSTRUCTIONS,
+    ],
+)
+
+SOCIAL_MEMORY = Section(
+    key="social_memory", label="People", scope="skills", toggleable=True,
+    blurb="Knowing who is who, wherever they write from.",
+    settings=[
+        Setting("enabled", "On", "bool",
+                "Off, everybody she talks to is a stranger every time.", True),
+        INSTRUCTIONS,
     ],
 )
 
@@ -371,6 +433,17 @@ MEMORY = Section(
         Setting("min_similarity", "Recall threshold", "float",
                 "How close a memory must be to count. Higher recalls less, but truer.",
                 0.35, minimum=0.0, maximum=1.0),
+        Setting("recall_limit", "Memories at a time", "int",
+                "How many of each kind come back to her on a turn. More is a better memory "
+                "and a longer prompt every time.",
+                3, minimum=1, maximum=15),
+        Setting("notes_shown", "Notes at a time", "int",
+                "How many of the notes she kept on purpose come back with them.",
+                3, minimum=0, maximum=15),
+        Setting("diary_pages", "Diary pages at a time", "int",
+                "How many pages of her own diary may come back with them.",
+                2, minimum=0, maximum=10),
+        INSTRUCTIONS,
         Setting("embedding_model", "Embedding model", "string",
                 "Must be multilingual if her people do not write in English.",
                 "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", restart=True),
@@ -383,6 +456,7 @@ DREAM = Section(
     settings=[
         Setting("enabled", "On", "bool", "Whether she consolidates at night.", True),
         Setting("hour", "Hour", "int", "Local hour she does it.", 4, minimum=0, maximum=23),
+        INSTRUCTIONS,
     ],
 )
 
@@ -564,8 +638,8 @@ CONSCIOUSNESS = Section(
 )
 
 SECTIONS: List[Section] = [
-    SPEAK, TELEGRAM, DISCORD, TWITCH, MINECRAFT, DONATIONS, WEB,
-    ATTENTION, RHYTHM, AFFECT, MODELS, CONSCIOUSNESS, MEMORY, DREAM,
+    SPEAK, TELEGRAM, DISCORD, TWITCH, MINECRAFT, DONATIONS, WEB, MONOLOGUE,
+    ATTENTION, RHYTHM, AFFECT, MODELS, CONSCIOUSNESS, MEMORY, SOCIAL_MEMORY, DREAM,
 ]
 
 _BY_KEY = {s.key: s for s in SECTIONS}

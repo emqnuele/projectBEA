@@ -163,3 +163,58 @@ def test_donors_come_back_biggest_first(donation):
     give(skill, name="luca", amount=50.0, donor_id="d2")
     result = skill._tool_recall_donors()
     assert result.index("luca") < result.index("marco")
+
+
+# --- what the owner decides about it -----------------------------------------
+
+
+def test_a_small_one_is_remembered_without_stopping_everything(donation):
+    skill, store, _ = donation
+    skill.config.skills["donations"]["react_from"] = 5
+    small = give(skill, amount=1.0)
+    assert is_addressed(small, trigger_words=[]) is None
+    assert store.roster.find_by_name("marco").donation_total == 1.0
+    assert is_addressed(give(skill, amount=5.0), trigger_words=[]) == "addressed:donation"
+
+
+def test_a_big_one_is_told_apart(donation):
+    skill, _, _ = donation
+    skill.config.skills["donations"]["big_from"] = 50
+    assert "a lot of money" in give(skill, amount=50.0).content
+    assert "a lot of money" not in give(skill, amount=49.0).content
+
+
+def test_she_knows_how_far_the_goal_is_and_hears_when_it_gets_there(donation):
+    skill, _, _ = donation
+    skill.config.skills["donations"].update(goal="microfono", goal_amount=30, react_from=20)
+    assert "0 of 30 EUR" in skill.live_state()
+    assert "reaches the goal" not in give(skill, amount=25.0).content
+    assert "25 of 30 EUR" in skill.live_state()
+
+    last = give(skill, amount=5.0)
+    assert "reaches the goal" in last.content
+    assert is_addressed(last, trigger_words=[]) == "addressed:donation"
+    assert "reached" in skill.live_state()
+    assert "reaches the goal" not in give(skill, amount=5.0).content
+
+
+def test_another_currency_does_not_count_towards_the_goal(donation):
+    skill, _, _ = donation
+    skill.config.skills["donations"].update(goal="microfono", goal_amount=30)
+    give(skill, amount=1000.0, currency="JPY")
+    assert "0 of 30 EUR" in skill.live_state()
+
+
+def test_a_new_goal_starts_from_nothing_and_a_retry_counts_once(donation):
+    skill, _, _ = donation
+    skill.config.skills["donations"].update(goal="microfono", goal_amount=30)
+    give(skill, amount=10.0, event_id="a")
+    give(skill, amount=10.0, event_id="a")
+    assert "10 of 30 EUR" in skill.live_state()
+    skill.config.skills["donations"]["goal"] = "sedia"
+    assert "0 of 30 EUR" in skill.live_state()
+
+
+def test_with_no_goal_there_is_nothing_to_say_about_one(donation):
+    skill, _, _ = donation
+    assert skill.live_state() is None

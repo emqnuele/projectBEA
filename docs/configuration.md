@@ -202,14 +202,21 @@ Every writable field with its default, secrets left out.
         },
         "monologue": {
             "enabled": false,
-            "prompt_path": "data/prompts/monologue.md"
+            "prompt_path": "data/prompts/monologue.md",
+            "interval_seconds": 0,
+            "in_a_row": 0,
+            "topics": [],
+            "sparks": true
         },
         "memory": {
             "enabled": true,
             "db_path": "data/bea.db",
             "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
             "embedding_cache_dir": "data/embeddings_cache",
-            "min_similarity": 0.35
+            "min_similarity": 0.35,
+            "recall_limit": 3,
+            "notes_shown": 3,
+            "diary_pages": 2
         },
         "social_memory": {
             "enabled": true
@@ -235,7 +242,12 @@ Every writable field with its default, secrets left out.
             "nick": ""
         },
         "donations": {
-            "enabled": false
+            "enabled": false,
+            "react_from": 0,
+            "big_from": 0,
+            "goal": "",
+            "goal_amount": 0,
+            "goal_currency": "EUR"
         },
         "web": {
             "enabled": false,
@@ -410,7 +422,7 @@ The one loop. It has no off switch.
 
 | Key | Default | Description |
 |---|---|---|
-| `idle_after` | `240.0` | Seconds of silence before an idle perception. Used by the `monologue` skill |
+| `idle_after` | `240.0` | Seconds of silence before an idle perception. Used by the `monologue` skill, unless `skills.monologue.interval_seconds` says otherwise |
 | `window` | `0.3` | The quiet gap a live sense waits for one more event before the batch closes |
 | `call_window` | `0.0` | The same for a line heard in a voice call, where the call itself reports who is still talking |
 | `text_window` | `1.2` | The same for written messages |
@@ -462,7 +474,7 @@ The slow clock that lets her start something.
 
 | Key | Default | Description |
 |---|---|---|
-| `enabled` | `true` | Runs the clock |
+| `enabled` | `true` | Runs the clock. Off, reminders do not come back either |
 | `tick_seconds` | `900` | How often it checks |
 | `spontaneous_enabled` | `true` | Whether she may open a conversation herself |
 | `spontaneous_probability` | `0.15` | Chance she does when a conversation qualifies |
@@ -638,18 +650,21 @@ is the image.
 Every block lives under `skills.<key>`. Skills are switched from the dashboard,
 `bea skills` or this file; she has no tool that turns one on.
 
+Each of them also takes `instructions`, empty by default: what you want from her
+there, [in your own words](skills/overview.md#your-own-instructions).
+
 | Skill | Keys and defaults | Page |
 |---|---|---|
 | `speak` | `enabled` true, `aloud` true, `calls` true, `dashboard` `"voice"` (or `written`), `prompt_path` | [her voice](skills/speak.md) |
-| `memory` | `enabled` true, `db_path`, `embedding_model`, `embedding_cache_dir`, `min_similarity` 0.35 | [memory](skills/memory.md) |
+| `memory` | `enabled` true, `db_path`, `embedding_model`, `embedding_cache_dir`, `min_similarity` 0.35, `recall_limit` 3, `notes_shown` 3, `diary_pages` 2 | [memory](skills/memory.md) |
 | `social_memory` | `enabled` true | [social](skills/social.md) |
 | `dream` | `enabled` true, `hour` 4 | [dream](skills/dream.md) |
-| `monologue` | `enabled` false, `prompt_path`; the timer is `consciousness.idle_after` | [monologue](skills/monologue.md) |
+| `monologue` | `enabled` false, `prompt_path`, `interval_seconds` 0 (follows `consciousness.idle_after`), `in_a_row` 0, `topics` `[]`, `sparks` true | [monologue](skills/monologue.md) |
 | `minecraft` | `enabled` false, `server_url`, `idle_nudge_seconds` 30, `commentary_seconds` 20, `build_scripts` true, `chat_commands` false, `vision` false, `vision_seconds` 10, `system_prompt_path` | [minecraft](skills/minecraft.md) |
 | `discord` | `enabled` false, `api_port` 3030, `brain_api_url`, `admin_id`, `access_mode`, `talk_over` `"natural"`, `duck_threshold_ms` 400, `interrupt_threshold_ms` 4000, `early_stt_ms` -1, `fill_silences` true, `silence_seconds` 6, `silence_jitter_seconds` 2, `silence_min_gap_seconds` 25, `unprompted_per_minute` 1, `invite_max_age_seconds` 3600, `invite_max_uses` 1, `auto_leave_seconds` 120 | [discord](skills/discord.md) |
 | `telegram` | `enabled` false, `owner_id`, `allowed_chats` `[]` (every chat), `read_media` true, `reactions` true, `transcribe_voice` true, `group_salience` 0.8 | [telegram](skills/telegram.md) |
 | `twitch` | `enabled` false, `channel`, `nick`, `say_rate_limit` 19, `announce_raids` true, `announce_subs` true, `chatter_salience` 0.4 | [twitch](skills/twitch.md) |
-| `donations` | `enabled` false | [donations](skills/donations.md) |
+| `donations` | `enabled` false, `react_from` 0, `big_from` 0, `goal`, `goal_amount` 0, `goal_currency` `"EUR"` | [donations](skills/donations.md) |
 | `web` | `enabled` false, `search_provider` `"auto"`, `searxng_url`, `safesearch` `"moderate"`, `max_results` 5, `max_chars` 6000, `long_pages` `"passages"`, `wait_seconds` 3 | [web](skills/web.md) |
 
 `discord.access_mode` is `strict`, `boost` or `open`. A config without the key

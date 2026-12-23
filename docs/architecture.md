@@ -471,14 +471,14 @@ not been given invents the call.
 | `VoiceSurface` | `voice:discord` | `discord` | owns the **node subprocess** (needed for voice); input arrives via the HTTP endpoints the bot calls |
 | `TelegramSkill` | `chat:telegram` | `telegram` | in-process polling, no subprocess; written conversations answered via `send_message` |
 | `TwitchSkill` | `chat:twitch` | `twitch` | anonymous IRC read; every message is tallied, all of them reach the one frame with a priority |
-| `DonationSkill` | `donation` | `donations` | `POST /webhook/donation`; always reacts, promotes the donor immediately |
-| `IdleSurface` | `idle` | `monologue` | produces no input: supplies the monologue rules on a pure-idle frame |
+| `DonationSkill` | `donation` | `donations` | `POST /webhook/donation`; always reacts (or from `react_from` up), promotes the donor immediately, tracks a goal |
+| `IdleSurface` | `idle` | `monologue` | produces no input: supplies the monologue rules and something to start from on a pure-idle frame, and decides how long and how often a silence is worth breaking |
 | `MinecraftSurface` | `game:mc` | `minecraft` | WebSocket client to the mod; every game tool is hers, actions that take time run in the background and answer as `ACTION` perceptions |
-| `MemorySkill` | `memory` | `memory` | RAG over `bea.db`, injected via `context_for` in labelled blocks; `search_memory` |
+| `MemorySkill` | `memory` | `memory` | RAG over `bea.db`, injected via `context_for` in labelled blocks; `search_memory`, `keep_note`, `drop_note` |
 | `SocialMemory` | `social` | `social_memory` | roster tally + person cards; injects `[WHO YOU'RE TALKING TO]` |
 | `DreamSkill` | `dream` | `dream` | self-lore + hot facts always in context; morning pass; `go_to_sleep`; offline dreamer, which also merges what has piled up |
-| `StreamPlanSkill` | `plan` | — (core) | the owner's plan for the stream in `live_state`; `objective_started/done/dropped`. Contributes nothing while the plan is empty |
-| `PresenceSkill` | `social:presence` | — (core) | `remember_to`, and with `rhythm.cross_platform` also `where_can_i_reach` and `message_person` |
+| `StreamPlanSkill` | `plan` | — (core) | the owner's plan for the stream in `live_state`; `objective_started/progress/done/dropped`, and `objective_add` for when the owner asks out loud. Only the last one while the plan is empty |
+| `PresenceSkill` | `social:presence` | — (core) | `remember_to`, `reminder_move`, `reminder_drop`, and with `rhythm.cross_platform` also `where_can_i_reach` and `message_person` |
 | `ClockSkill` | `clock` | — (core) | the date, time and configured timezone in `live_state` |
 | `WebSkill` | `web` | `web` | `web_search` down a provider chain with the keyless search last, `web_fetch` as markdown; off by default, every URL and DNS answer SSRF-checked |
 
@@ -487,12 +487,14 @@ not been given invents the call.
 ## Initiative
 
 Every `rhythm.tick_seconds` (900 by default), unless she is asleep or `rhythm`
-is off, `RhythmTick` makes two passes:
+is off, `RhythmTick` makes two passes. The first also runs on its own every 20
+seconds (`AGENDA_SECONDS`), so a reminder is on time:
 
 - **Intentions.** What she noted with `remember_to` and is now due arrives as a
   `SYSTEM` perception addressed to the conversation it belongs to, or to a
-  channel where that person can be reached. One with nowhere to go is dropped,
-  and one more than a week overdue expires.
+  channel where that person can be reached; about nobody, it goes to the stage. One
+  whose place is out of reach is tried again, and one more than a week overdue
+  expires. [How reminders work →](skills/overview.md#reminders)
 - **Spontaneous presence** (`src/core/mind/spontaneous.py`). For each
   conversation alive in the window (a line in the last six hours): outside quiet
   hours, with at least `spontaneous_min_activity` lines in the last half hour
