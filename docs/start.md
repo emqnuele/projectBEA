@@ -63,7 +63,7 @@ browser does not: she is still there when you come back.
 - **Come to your Discord.** Open **Abilities → Discord** and paste one token; the
   page shows where it is, and invites her to your server for you.
   [More about Discord →](skills/discord.md)
-- **Get better.** When there is a new version, the page shows *New version*. Press
+- **Get better.** When there is a new version, the page shows *Update*. Press
   it, then **Install update**. What she remembers and what you changed stay.
 
 ## If something goes wrong
