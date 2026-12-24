@@ -208,7 +208,7 @@ class Brain:
 
     async def generate_response(self, message, client_id=None):
         self.said.append(message)
-        return "happy", f"you said {message}"
+        return "happy", f"you said {message}", {}
 
 
 @pytest.fixture

@@ -1,8 +1,9 @@
 /**
- * The conversation on screen, folded from two sources that overlap.
+ * The conversation on screen, folded from sources that overlap.
  *
  * History says what was said once it has been. The live `talk` messages say it
- * while it happens. Every line appears once whichever arrived first: hers are
+ * while it happens, and the answer to a request says it once more, in no fixed
+ * order with the other two. Every line appears once whichever arrived first: hers are
  * matched by the line id while live and by the history row afterwards, the
  * owner's by the id the page gave its own bubble. Pure: events in, state out.
  */
@@ -40,7 +41,7 @@ function history(state, rows) {
         const item = rowToItem(row);
         const live = known.get(item.rowId);
         // what was only heard live (a cut, a mute line) is not in history and is kept
-        return live ? { ...item, key: live.key, phase: live.phase, heard: live.heard, voiced: live.voiced, mood: live.mood } : item;
+        return live ? { ...item, key: live.key, lineId: live.lineId, phase: live.phase, heard: live.heard, voiced: live.voiced, mood: live.mood } : item;
     });
     const pending = state.items.filter((i) => i.local && !inHistory(i, items));
     return { ...state, items: [...items, ...pending] };
@@ -133,7 +134,7 @@ function live(state, event) {
 }
 
 /** The answer to a request, which only matters for what the stream cannot say. */
-function answered(state, { clientId, content, transcript, mood, asleep }) {
+function answered(state, { clientId, content, lineId, rowId, transcript, mood, asleep }) {
     let next = state;
     const at = bubbleIndex(state, clientId);
     if (at >= 0) {
@@ -148,10 +149,11 @@ function answered(state, { clientId, content, transcript, mood, asleep }) {
     const since = at < 0 ? 0 : at + 1;
     const after = next.items.slice(since);
     if (content?.trim()) {
-        // the stream was down: show what the request brought back
-        if (after.some((i) => i.who === 'her' && i.text === content)) return next;
+        // told apart by which line it is, never by its words: she may say the same thing twice
+        if (next.items.some((i) => (lineId && i.lineId === lineId) || (rowId !== undefined && i.rowId === rowId))) return next;
+        // the stream is late or down: show what the request brought back, as the line it is
         return append(next, {
-            key: `reply:${next.counter}`, who: 'her', text: content, mood, phase: 'said', ts: new Date().toISOString(),
+            key: lineId ? `line:${lineId}` : `reply:${next.counter}`, who: 'her', lineId, rowId, text: content, mood, phase: 'said', ts: new Date().toISOString(),
         });
     }
     // a turn that failed already says why, and silence was not her choice

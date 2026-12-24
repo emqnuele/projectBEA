@@ -9,6 +9,7 @@ const writing = (text, line_id = 'l1') => live({ phase: 'writing', line_id, text
 const said = (text, id, line_id = 'l1') => live({ phase: 'said', line_id, id, text, mood: 'happy', ts: 100, route: 'local' });
 const send = (text, clientId = 'c1') => ({ type: 'send', clientId, text, ts: '2026-01-01T00:00:00Z' });
 const heard = (text, client_id = 'c1', id = 'p1') => live({ phase: 'heard', id, client_id, text, ts: 100, spoken: false });
+const answered = (content, line = {}, clientId = 'c1') => ({ type: 'answered', clientId, content, mood: 'happy', ...line });
 const row = (id, role, content) => ({ id, role, content, timestamp: '2026-01-01T00:00:00Z', session_id: 's' });
 const shown = (state) => state.items.map((i) => [i.who, i.text, i.phase]);
 
@@ -124,8 +125,46 @@ describe('the conversation on screen', () => {
         const missed = run(send('ciao'), { type: 'answered', clientId: 'c1', content: 'ei' });
         assert.deepEqual(shown(missed)[1], ['her', 'ei', 'said']);
 
-        const carried = run(send('ciao'), said('ei', 2), { type: 'answered', clientId: 'c1', content: 'ei' });
+        const carried = run(send('ciao'), said('ei', 2), answered('ei', { lineId: 'l1', rowId: 2 }));
         assert.equal(carried.items.length, 2);
+    });
+
+    it('one spoken line is one bubble, wherever its answer lands among the live messages', () => {
+        const stream = [heard('ei'), writing('ei'), writing('ei.'), said('ei.', 2)];
+
+        for (let at = 0; at <= stream.length; at += 1) {
+            const order = [...stream.slice(0, at), answered('ei.', { lineId: 'l1', rowId: 2 }), ...stream.slice(at)];
+            const state = run(send('ei'), ...order);
+            assert.deepEqual(shown(state), [['you', 'ei', 'sent'], ['her', 'ei.', 'said']], `answer after ${at} messages`);
+        }
+    });
+
+    it('a reply the stream missed is not doubled when the stream comes back and history is read', () => {
+        const state = run(send('ei'), answered('ei.', { lineId: 'l1', rowId: 2 }),
+            { type: 'history', rows: [row(1, 'user', '[ema] ei'), row(2, 'assistant', 'ei.')] });
+
+        assert.deepEqual(shown(state), [['you', 'ei', 'said'], ['her', 'ei.', 'said']]);
+    });
+
+    it('a reply history already has is not added by the answer', () => {
+        const state = run(send('ei'), heard('ei'),
+            { type: 'history', rows: [row(1, 'user', '[ema] ei'), row(2, 'assistant', 'ei.')] },
+            answered('ei.', { lineId: 'l1', rowId: 2 }));
+
+        assert.deepEqual(shown(state), [['you', 'ei', 'said'], ['her', 'ei.', 'said']]);
+    });
+
+    it('the same words really said twice stay two lines', () => {
+        const state = run(send('ei'), answered('ei.', { lineId: 'l1', rowId: 2 }), said('ei.', 2), said('ei.', 3, 'l2'));
+
+        assert.deepEqual(shown(state).slice(1), [['her', 'ei.', 'said'], ['her', 'ei.', 'said']]);
+    });
+
+    it('a line cut after history was read is still that line', () => {
+        const state = run(said('a b', 3), { type: 'history', rows: [row(3, 'assistant', 'a b')] },
+            live({ phase: 'cut', line_id: 'l1', heard: 'a' }));
+
+        assert.deepEqual(shown(state), [['her', 'a b', 'cut']]);
     });
 
     it('a failed message keeps its text and says why', () => {

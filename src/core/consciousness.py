@@ -2066,6 +2066,7 @@ class Consciousness:
         # what is read or remembered carries no direction; the window keeps it, so she goes on writing it
         shown = tags.strip(message)
         line_id = line.line_id if line is not None else uuid.uuid4().hex
+        row: Optional[int] = None
         if shown:
             self.history.add_message("assistant", shown, mood=mood, source="consciousness")
             row = self._remember_spoken(shown)
@@ -2102,7 +2103,8 @@ class Consciousness:
             self._in_background(self._speak_local_safe(mood, message, feeling, line_id))
 
         # whoever is blocked on a written answer gets one either way
-        self.correlations.resolve(lambda r: True, {"mood": mood, "message": shown})
+        self.correlations.resolve(lambda r: True, {"mood": mood, "message": shown,
+                                                "line": {"line_id": line_id, "id": row}})
 
         # after the voice, not before: this line is already coloured by its own
         # mood, and counting it twice would make the first sharp remark shout
@@ -2120,14 +2122,16 @@ class Consciousness:
             self.attention.mark_spoke()
         self.history.add_message("assistant", text, source="consciousness")
         row = self._remember_spoken(text, kind="chat", surface=DASHBOARD_SURFACE)
-        talk.publish_talk(self.events, "said", line_id=uuid.uuid4().hex, id=row, text=text,
+        line_id = uuid.uuid4().hex
+        talk.publish_talk(self.events, "said", line_id=line_id, id=row, text=text,
                           mood=DEFAULT_MOOD, route="written", ts=time.time())
         self.events.publish(EventCategory.OUTPUT, "consciousness", text,
                             metadata={"written": True})
         self._typed.append({"tool": "dashboard_reply", "text": text, "room": STAGE})
         self._note("typed", self._typed[-1])
         self._answered_in(STAGE)
-        self.correlations.resolve(lambda r: True, {"mood": DEFAULT_MOOD, "message": text})
+        self.correlations.resolve(lambda r: True, {"mood": DEFAULT_MOOD, "message": text,
+                                                "line": {"line_id": line_id, "id": row}})
         return f"Sent. {GO_ON}"
 
     def _typed_in_game(self, tool: Any, text: str, to: str = "") -> None:
