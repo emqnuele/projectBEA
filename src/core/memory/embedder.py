@@ -1,17 +1,22 @@
-"""Local, in-process embeddings (fastembed / ONNX on CPU).
+"""Local, in-process embeddings (ONNX on CPU).
 
 Lazy: the model (~220MB) is fetched on the first `embed`, so startup does not
 wait for it — `bea --setup` offers to get it out of the way beforehand. Two
 methods only, so a test can inject a deterministic fake.
 
 The default is multilingual: with an English-only model, non-English sentences
-collapse into the same region and retrieval becomes close to random.
+collapse into the same region and retrieval becomes close to random. That one is run
+from here, on a tokenizer read off the disk (`pieces.py`); any other model somebody
+configures goes through fastembed, which knows how to run them all and costs more.
 """
 
+import threading
 import warnings
 from importlib import metadata
 from pathlib import Path
-from typing import Any, List, Optional, Sequence
+from typing import Any, Iterable, List, Optional, Sequence
+
+import numpy as np
 
 from src.core.perf import onnx_providers, perf_enabled, physical_cores
 from src.utils import ready_model
@@ -22,6 +27,14 @@ logger = get_logger("bea.memory.embedder")
 
 DEFAULT_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 DEFAULT_CACHE_DIR = "data/embeddings_cache"
+
+# where fastembed keeps the default model, and how wide its vectors are
+_DEFAULT_FOLDER = "models--Qdrant--paraphrase-multilingual-MiniLM-L12-v2-onnx-Q"
+_DEFAULT_FILES = ("model_optimized.onnx", "tokenizer.json")
+_DEFAULT_DIM = 384
+
+# numbers read at once, padding included: past this a batch only costs memory
+_TOGETHER = 4096
 
 # old config values meaning "the default": fastembed rejects them
 _LEGACY_NAMES = frozenset({"local", "default", "", "none"})
@@ -57,12 +70,69 @@ def _threads() -> Optional[int]:
     return physical_cores() if perf_enabled() else None
 
 
+def _on_a_gpu() -> bool:
+    return "CUDAExecutionProvider" in onnx_providers()
+
+
 def _options() -> Any:
     import onnxruntime as ort
 
     options = ort.SessionOptions()
     options.log_severity_level = 3
     return options
+
+
+class _Multilingual:
+    """The default model, run directly. Same vectors as fastembed's, a twentieth of the memory."""
+
+    def __init__(self, folder: Path) -> None:
+        from src.core.memory.pieces import Pieces
+        from src.utils.onnx_model import session
+
+        graph, tokenizer = (str(folder / name) for name in _DEFAULT_FILES)
+        self._pieces = Pieces.of(tokenizer)
+        self._session = session(graph, _threads() or 1, brief=True)
+
+    @staticmethod
+    def folder(cache_dir: Optional[str]) -> Optional[Path]:
+        """Where the model is on this machine, or None when it was never downloaded."""
+        home = Path(cache_dir or DEFAULT_CACHE_DIR) / _DEFAULT_FOLDER
+        try:
+            named = home / "snapshots" / (home / "refs" / "main").read_text(encoding="utf-8").strip()
+        except OSError:
+            return None
+        return named if all((named / name).is_file() for name in _DEFAULT_FILES) else None
+
+    def embed(self, texts: Sequence[str]) -> Iterable[np.ndarray]:
+        read = [self._pieces.encode(text) for text in texts]
+        out: List[Optional[np.ndarray]] = [None] * len(read)
+        for batch in _batches([len(ids) for ids in read]):
+            wide = max(len(read[i]) for i in batch)
+            ids = np.full((len(batch), wide), self._pieces.pad, dtype=np.int64)
+            real = np.zeros((len(batch), wide), dtype=np.int64)
+            for row, i in enumerate(batch):
+                ids[row, :len(read[i])] = read[i]
+                real[row, :len(read[i])] = 1
+            states = self._session.run(None, {
+                "input_ids": ids, "attention_mask": real, "token_type_ids": np.zeros_like(ids)})[0]
+            total = np.sum(states, axis=1, where=real[:, :, None].astype(bool), dtype=np.float64)
+            for i, vector in zip(batch, (total / real.sum(axis=1, keepdims=True)).astype(states.dtype),
+                                 strict=True):
+                out[i] = vector
+        return [vector for vector in out if vector is not None]
+
+
+def _batches(lengths: List[int]) -> Iterable[List[int]]:
+    """Which texts to read together: the ones about as long, so little of it is padding."""
+    batch: List[int] = []
+    for i in sorted(range(len(lengths)), key=lengths.__getitem__, reverse=True):
+        # the first of a batch is its longest, and what every other is padded to
+        if batch and (len(batch) + 1) * lengths[batch[0]] > _TOGETHER:
+            yield batch
+            batch = []
+        batch.append(i)
+    if batch:
+        yield batch
 
 
 class FastEmbedEmbedder:
@@ -73,15 +143,43 @@ class FastEmbedEmbedder:
         self._model: Optional[Any] = None
         self._dim: Optional[int] = None
         self._explained = False
+        # the pickers, the memory and a page can all ask first
+        self._loading = threading.Lock()
 
     def _ensure(self) -> Any:
         """The loaded model, loading it the first time. Returned, not just set,
         so a caller has the thing itself rather than a promise that it is there."""
         if self._model is not None:
             return self._model
+        logger.info(f"Loading embedding model '{self.model_name}'…")
+        with self._loading:
+            if self._model is None:
+                self._model = self._direct() or self._library()
+        return self._model
+
+    def _direct(self) -> Optional[_Multilingual]:
+        """The default model run from here, or None when fastembed has to do it."""
+        if not perf_enabled() or self.model_name != DEFAULT_MODEL or _on_a_gpu():
+            return None
+        try:
+            if _Multilingual.folder(self.cache_dir) is None:
+                self._download()
+            folder = _Multilingual.folder(self.cache_dir)
+            return _Multilingual(folder) if folder is not None else None
+        except Exception as e:
+            # fastembed comes next, and says what is wrong if something is
+            logger.debug(f"the embedding model goes through fastembed: {e}")
+            return None
+
+    def _download(self) -> None:
+        from fastembed import TextEmbedding
+
+        # downloads the model and reads none of it
+        TextEmbedding(model_name=self.model_name, cache_dir=self.cache_dir, lazy_load=True)
+
+    def _library(self) -> Any:
         from fastembed import TextEmbedding  # lazy: heavy import
 
-        logger.info(f"Loading embedding model '{self.model_name}'…")
         try:
             with warnings.catch_warnings():
                 # fastembed warns that it pools this model differently than it
@@ -95,8 +193,8 @@ class FastEmbedEmbedder:
                     kwargs["threads"] = threads
                 if perf_enabled():
                     kwargs.update(self._prepared(TextEmbedding))
-                self._model = TextEmbedding(model_name=self.model_name,
-                                           cache_dir=self.cache_dir, **kwargs)
+                return TextEmbedding(model_name=self.model_name,
+                                     cache_dir=self.cache_dir, **kwargs)
         except Exception as error:
             # the caller writes the memory anyway, without a vector, and comes
             # back for another try — so the explanation is said once, not once
@@ -106,7 +204,6 @@ class FastEmbedEmbedder:
                 self._explained = True
                 logger.error(hint)
             raise
-        return self._model
 
     def _prepared(self, library: Any) -> dict:
         """Where fastembed finds the copy made for this processor, if there is one."""
@@ -117,7 +214,7 @@ class FastEmbedEmbedder:
         except AttributeError as e:
             logger.debug(f"this fastembed keeps its models somewhere else: {e}")
             return {}
-        if "CUDAExecutionProvider" in onnx_providers() or Path(name).name != name:
+        if _on_a_gpu() or Path(name).name != name:
             return {}
         copy = ready_model.ready(str(folder / name), _options, [
             str(file) for file in folder.iterdir() if file.suffix != ".onnx" and file.is_file()])
@@ -159,6 +256,8 @@ class FastEmbedEmbedder:
         return self._dim
 
     def _declared_dim(self) -> Optional[int]:
+        if self.model_name == DEFAULT_MODEL:
+            return _DEFAULT_DIM
         try:
             from fastembed import TextEmbedding
 

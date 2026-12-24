@@ -98,3 +98,19 @@ def test_the_files_read_beside_a_model_are_beside_its_copy(model, tmp_path):
     words.write_text("{}")
     copy = ready_model.ready(model, onnxruntime.SessionOptions, [str(words)])
     assert copy and (Path(copy).parent / "tokenizer.json").read_text() == "{}"
+
+
+def test_a_big_model_hands_the_memory_of_a_run_back_and_a_small_one_keeps_it(model, monkeypatch):
+    asked = []
+
+    def run(self, names, feed, run_options=None):
+        asked.append(run_options)
+    monkeypatch.setattr(Session, "run", run, raising=False)
+    mine = onnxruntime.RunOptions()
+    big = onnx_model.session(model, 2)
+    big.run(None, {})
+    big.run(None, {}, mine)
+    monkeypatch.setattr(ready_model, "WORTH_IT", os.path.getsize(model) + 1)
+    onnx_model.session(model, 2).run(None, {})
+    shrinks = asked[0].get_run_config_entry("memory.enable_memory_arena_shrinkage")
+    assert shrinks == "cpu:0" and asked[1] is mine and asked[2] is None

@@ -24,7 +24,9 @@ import threading
 import time
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Callable, Dict, Iterable, Optional
+
+import numpy as np
 
 from src.utils.logger import get_logger
 
@@ -84,6 +86,47 @@ def ready(path: str, options: Callable[[], Any], beside: Iterable[str] = ()) -> 
     except Exception as e:
         logger.warning(f"{path} is used as it is, it could not be prepared: {e}")
         return None
+
+
+def arrays(path: str, name: str, make: Callable[[], Dict[str, np.ndarray]]) -> Dict[str, np.ndarray]:
+    """Arrays worked out of `path` once and mapped off the disk after.
+
+    `name` says what they are and changes when their layout does. A disk that will not
+    take them costs memory, never the answer.
+    """
+    source = os.path.realpath(path)
+    facts = os.stat(source)
+    home = Path(READY_DIR) / f"{name}-{_short(os.path.abspath(path))}"
+    place = home / _short(f"{facts.st_size} {facts.st_mtime_ns}")
+    if place.is_dir():
+        try:
+            return {file.stem: np.load(file, mmap_mode="r") for file in place.glob("*.npy")}
+        except (OSError, ValueError) as e:
+            logger.debug(f"{place} could not be read, making it again: {e}")
+    made = make()
+    try:
+        with _preparing:
+            _keep(made, home, place)
+        return {file.stem: np.load(file, mmap_mode="r") for file in place.glob("*.npy")}
+    except (OSError, ValueError) as e:
+        logger.debug(f"{name} stays in memory, it could not be written: {e}")
+        return made
+    finally:
+        _give_back()
+
+
+def _keep(made: Dict[str, np.ndarray], home: Path, place: Path) -> None:
+    home.mkdir(parents=True, exist_ok=True)
+    for old in home.iterdir():
+        shutil.rmtree(old, ignore_errors=True)
+    making = Path(tempfile.mkdtemp(prefix="making-", dir=home))
+    try:
+        for name, array in made.items():
+            np.save(making / f"{name}.npy", array)
+        os.replace(making, place)
+    except BaseException:
+        shutil.rmtree(making, ignore_errors=True)
+        raise
 
 
 def forget(copy: str) -> None:
