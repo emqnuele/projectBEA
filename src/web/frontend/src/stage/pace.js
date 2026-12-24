@@ -21,17 +21,21 @@ const ENOUGH = 24;
 // the first frames compile her shaders, and are slow anywhere
 const SETTLE_S = 1.5;
 const LOOK_S = 1.5;
+// far enough below it that one step down is not going to be the last
+const HOPELESS = ENOUGH / 3;
 // a tab in the background is not a slow computer
 const AWAY_S = 1;
 
-export function createPace(levels = LEVELS) {
-    let level = 0;
+export function createPace(levels = LEVELS, start = 0) {
+    let level = Math.min(Math.max(start | 0, 0), levels.length - 1);
     let settling = SETTLE_S;
     let time = 0;
     let frames = 0;
 
     return {
         get level() { return levels[level]; },
+        /** Where it settled, for the next time she is drawn in this tab. */
+        get index() { return level; },
         /** One tick of the display, `delta` seconds after the last. True when the level changed. */
         tick(delta) {
             if (delta > AWAY_S) return false;
@@ -46,9 +50,21 @@ export function createPace(levels = LEVELS) {
             time = 0;
             frames = 0;
             if (rate >= ENOUGH || level === levels.length - 1) return false;
-            level += 1;
+            level = Math.min(level + (rate < HOPELESS ? 2 : 1), levels.length - 1);
             settling = SETTLE_S / 2;
             return true;
         },
     };
+}
+
+const KEPT = 'bea.stage.pace';
+
+/** Reads where this tab settled, or writes it: every page with her on it draws her anew. */
+export function settledAt(level) {
+    try {
+        if (level !== undefined) sessionStorage.setItem(KEPT, String(level));
+        return Number(sessionStorage.getItem(KEPT)) || 0;
+    } catch {
+        return 0; // a browser that keeps nothing starts over
+    }
 }
