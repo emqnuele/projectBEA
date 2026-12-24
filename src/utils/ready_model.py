@@ -8,8 +8,9 @@ Here the rewritten model is saved, weights and all, and later loads map that fil
 instead. The pages belong to the disk cache, so the system can take them back
 when a game needs the memory, and there is nothing left to compute at start.
 
-It costs disk: about twice the model, and none when the disk is nearly full. A copy is good for one model file,
-one onnxruntime and one processor, and is made again when any of them changes.
+It costs disk: about twice the model, and none when the disk is nearly full. A copy is
+good for one model file, one onnxruntime and one processor, and is made again when any
+of them changes.
 """
 
 from __future__ import annotations
@@ -67,11 +68,13 @@ def processor() -> str:
     return platform.processor()
 
 
-def ready(path: str, options: Callable[[], Any], beside: Iterable[str] = ()) -> Optional[str]:
+def ready(path: str, options: Callable[[], Any], beside: Iterable[str] = (),
+          rewrite: Optional[Callable[[bytes], bytes]] = None) -> Optional[str]:
     """The copy of `path` made for this machine, making it if there is none.
 
-    `beside` are the files somebody will look for next to the model. None means
-    the original has to do: it is small, the disk is full, or it cannot be saved.
+    `beside` are the files somebody will look for next to the model, and `rewrite` is
+    what is done to it first: another name for it is another copy. None means
+    that the original has to do: it is small, the disk is full, or it cannot be saved.
     """
     try:
         source = os.path.realpath(path)
@@ -79,7 +82,7 @@ def ready(path: str, options: Callable[[], Any], beside: Iterable[str] = ()) -> 
         if size < WORTH_IT:
             return None
         home = Path(READY_DIR) / f"{Path(path).stem}-{_short(_place_of(path))}"
-        place = home / _key(source)
+        place = home / _key(source, rewrite.__name__ if rewrite else "")
         copy = place / Path(path).name
         with _preparing:
             # copies were once named after the whole path
@@ -91,7 +94,7 @@ def ready(path: str, options: Callable[[], Any], beside: Iterable[str] = ()) -> 
                     logger.info(f"no room on disk for a copy of {Path(path).name} that would "
                                 f"save memory")
                     return None
-                _prepare(source, copy, options(), beside)
+                _prepare(source, copy, options(), beside, rewrite)
         return str(copy)
     except Exception as e:
         logger.warning(f"{path} is used as it is, it could not be prepared: {e}")
@@ -158,11 +161,11 @@ def _short(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:12]
 
 
-def _key(source: str) -> str:
+def _key(source: str, rewritten: str = "") -> str:
     import onnxruntime as ort
 
     facts = os.stat(source)
-    return _short(f"{facts.st_size} {facts.st_mtime_ns} {ort.__version__} {processor()}")
+    return _short(f"{facts.st_size} {facts.st_mtime_ns} {ort.__version__} {processor()}{rewritten}")
 
 
 def _first_existing(folder: Path) -> Path:
@@ -179,7 +182,8 @@ def _give_back() -> None:
             pass
 
 
-def _prepare(source: str, copy: Path, options: Any, beside: Iterable[str]) -> None:
+def _prepare(source: str, copy: Path, options: Any, beside: Iterable[str],
+             rewrite: Optional[Callable[[bytes], bytes]] = None) -> None:
     import onnxruntime as ort
 
     started = time.monotonic()
@@ -196,7 +200,7 @@ def _prepare(source: str, copy: Path, options: Any, beside: Iterable[str]) -> No
                            ("optimized_model_external_initializers_min_size_in_bytes", "1024"),
                            ("save_external_prepacked_constant_initializers", "1")):
             options.add_session_config_entry(f"session.{key}", value)
-        ort.InferenceSession(source, options, providers=["CPUExecutionProvider"])
+        ort.InferenceSession(rewrite(Path(source).read_bytes()) if rewrite else source, options, providers=["CPUExecutionProvider"])
         for file in beside:
             shutil.copyfile(file, making / Path(file).name)
         os.replace(making, copy.parent)

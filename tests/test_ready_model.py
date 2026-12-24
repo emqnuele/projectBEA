@@ -138,3 +138,38 @@ def test_a_copy_named_after_the_whole_path_is_taken_over(model):
     Session.read.clear()
     onnx_model.session(model, 2)
     assert model not in Session.read and not old.exists() and home.is_dir()
+
+
+def test_a_rewritten_model_is_the_one_that_is_kept(model, monkeypatch):
+    given = []
+
+    class Rewritten(Session):
+        def __init__(self, path, options, providers):
+            if isinstance(path, bytes):
+                given.append(path)
+                path = model
+            super().__init__(path, options, providers)
+
+    monkeypatch.setattr(onnxruntime, "InferenceSession", Rewritten)
+
+    def louder(data: bytes) -> bytes:
+        return data.upper()
+
+    onnx_model.session(model, 2)
+    plain = copies()
+    kept = onnx_model.session(model, 2, rewrite=louder)
+    assert given == [b"A MODEL"] and kept.path != model and copies() != plain
+    onnx_model.session(model, 2, rewrite=louder)
+    assert given == [b"A MODEL"]
+
+
+def test_a_model_that_cannot_be_rewritten_runs_as_it_came(model):
+    def refuses(data: bytes) -> bytes:
+        raise ValueError("something new in it")
+
+    assert onnx_model.session(model, 2, rewrite=refuses).path == model
+
+
+def test_with_the_old_paths_nothing_is_rewritten(model, monkeypatch):
+    monkeypatch.setenv("BEA_PERF", "off")
+    assert onnx_model.session(model, 2, rewrite=lambda data: 1 / 0).path == model
