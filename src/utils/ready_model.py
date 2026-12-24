@@ -15,7 +15,6 @@ of them changes.
 
 from __future__ import annotations
 
-import ctypes
 import hashlib
 import os
 import platform
@@ -31,6 +30,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, Optional, Seque
 
 from src.utils.late import late
 from src.utils.logger import get_logger
+from src.utils.memory import give_back
 
 if TYPE_CHECKING:
     import numpy as np
@@ -127,7 +127,7 @@ def arrays(path: str, name: str, make: Callable[[], Dict[str, np.ndarray]]) -> D
         logger.debug(f"{name} stays in memory, it could not be written: {e}")
         return made
     finally:
-        _give_back()
+        give_back()
 
 
 def _keep(made: Dict[str, np.ndarray], home: Path, place: Path) -> None:
@@ -174,16 +174,6 @@ def _first_existing(folder: Path) -> Path:
     return next(place for place in (folder, *folder.absolute().parents) if place.exists())
 
 
-def _give_back() -> None:
-    """The memory it took, to the system: glibc keeps it for a process that is done with it."""
-    if sys.platform.startswith("linux"):
-        try:
-            ctypes.CDLL(None).malloc_trim(0)
-        except (OSError, AttributeError):
-            # musl has none, and needs none
-            pass
-
-
 def _prepare(source: str, copy: Path, options: Any, beside: Iterable[str],
              rewrite: Optional[Callable[[bytes], bytes]] = None, without: Sequence[str] = ()) -> None:
     import onnxruntime as ort
@@ -211,5 +201,5 @@ def _prepare(source: str, copy: Path, options: Any, beside: Iterable[str],
     except BaseException:
         shutil.rmtree(making, ignore_errors=True)
         raise
-    _give_back()
+    give_back()
     logger.info(f"{copy.name} prepared for this processor in {time.monotonic() - started:.1f}s")
