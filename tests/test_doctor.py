@@ -7,7 +7,9 @@ difference between a project people use and one they abandon at the first red
 line.
 """
 
+from types import SimpleNamespace
 
+import pytest
 
 from src.core.config import BrainConfig
 from src.setup import doctor
@@ -130,6 +132,14 @@ async def test_the_python_it_is_running_on_is_the_one_it_reports():
 
     found = await check_python(config())
     assert f"{sys.version_info.major}.{sys.version_info.minor}" in found.detail
+
+
+@pytest.mark.parametrize("minor, fine", [(10, False), (11, True), (13, True), (14, False)])
+async def test_every_python_the_project_supports_gets_past_the_first_check(monkeypatch, minor, fine):
+    version = SimpleNamespace(major=3, minor=minor, micro=0)
+    monkeypatch.setattr(doctor, "sys", SimpleNamespace(version_info=version))
+    monkeypatch.setattr(doctor.shutil, "which", lambda name: "/usr/bin/uv")
+    assert (await check_python(config())).stops is not fine
 
 
 async def test_a_missing_config_file_says_which_command_writes_one(monkeypatch, tmp_path):
