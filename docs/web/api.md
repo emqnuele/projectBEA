@@ -1233,11 +1233,11 @@ as an asyncio task; `GET` returns findings as they land, then a verdict.
 
 ```json
 {
-  "state": "done", "total": 16,
+  "state": "done", "total": 20,
   "findings": [ { "title": "The mind", "ok": false, "detail": "…",
                   "fix": "…", "blocking": true, "stops": true } ],
   "verdict": { "level": "blocked", "headline": "The mind is in the way",
-               "detail": "12 check(s) below it never ran.",
+               "detail": "16 check(s) below it never ran.",
                "blocking": ["The mind"], "warnings": [] }
 }
 ```

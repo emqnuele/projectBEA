@@ -132,3 +132,5 @@ are the same names everywhere.
 3. For groups, disable BotFather's privacy mode if you want her to read
    everything rather than only messages that mention her.
 4. Toggle the skill on in the dashboard.
+5. If she does not answer, run `uv run bea --doctor`: it says whether the token is
+   there and whether Telegram takes it.

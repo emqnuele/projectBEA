@@ -584,13 +584,26 @@ The fastest way to figure out what is wrong is to run the built-in diagnostic:
 uv run bea --doctor    # or: make doctor
 ```
 
-Sixteen checks, run in the order the pieces depend on each other and stopped at
+Twenty checks, run in the order the pieces depend on each other and stopped at
 the first blocking failure. A failed check says how to fix it. The exit code is
 non-zero when something blocks, so it works in a script.
 
 The same checks run from **Maintenance** in the dashboard. They build the voice,
 transcribe a line and call the mind, so they cost a few provider requests and
 run only when you ask.
+
+Telegram, Twitch, YouTube and the stream director are checked only when their
+skill is on, and none of them blocks: she runs without them. The doctor asks
+each service whose token it holds and what it allows. It never writes in a chat,
+opens a poll or makes a clip.
+
+| What the doctor says | What it means |
+|---|---|
+| a service *did not answer* | The network, a firewall or a proxy. The token was never judged |
+| a service *refused* a token | It expired, was revoked or was copied wrong. Make a new one with the steps on the skill's page: [Twitch](skills/twitch.md#setup), [YouTube](skills/youtube.md#setup), [director](skills/director.md#the-twitch-token), [Telegram](skills/telegram.md#setup) |
+| a voice or a transcriber *refused the key* | The `*_API_KEY` it names is wrong or lacks the permission |
+| it is *out of credit or over its limit* | The key works; the account behind it does not |
+| *the backup … instead* | Her own engine failed and the backup covered for it |
 
 | Problem | Solution |
 |---|---|

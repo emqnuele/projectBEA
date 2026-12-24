@@ -118,3 +118,8 @@ she writes in chat with, usually another account, and does not work here.
 Leave a scope out and she is never offered that tool. The log says what the token
 allows when she signs in, and warns if it has less than a week left: these last
 about two months.
+
+`uv run bea --doctor` says the same before you go live: whether Twitch takes the
+token, which scope is missing for what you have switched on, how long it has left,
+and whether the channel is an affiliate or partner. With no token it says what is
+left to do through OBS.
