@@ -22,7 +22,7 @@ class PayoutAnswer(BaseModel):
 
 def _skill(brain: AIVtuberBrain) -> Any:
     registry = getattr(brain, "skill_registry", None)
-    return registry.get_by_key("director") if registry is not None else None
+    return registry.get("director") if registry is not None else None
 
 
 def waiting(brain: AIVtuberBrain) -> Optional[Dict[str, Any]]:

@@ -555,8 +555,11 @@ class DirectorSkill(Skill):
         """The owner's yes. Raises PayoutRefused when nobody was paid by it."""
         payout = self._answered(prediction_id, outcome_id)
         helix = self.helix
-        if not self.active or helix is None:
+        if not self.active:
             raise PayoutRefused("The director is off, so nobody was paid. Turn it on, or settle "
+                                "the prediction on Twitch.")
+        if helix is None:
+            raise PayoutRefused("There is no Twitch broadcaster token, so nobody was paid. Settle "
                                 "the prediction on Twitch.")
         if helix.account is None or self.prediction is None \
                 or self.prediction.id != payout.prediction_id:

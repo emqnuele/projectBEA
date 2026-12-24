@@ -214,7 +214,7 @@ async def the_dashboard(brain):
 
 def brain_of(skill):
     return SimpleNamespace(skill_registry=SimpleNamespace(
-        get=lambda name: None, get_by_key=lambda key: skill if key == "director" else None))
+        get=lambda name: skill if name == "director" else None))
 
 
 async def named(skill, outcome="No"):
@@ -493,7 +493,7 @@ async def test_nobody_but_a_signed_in_owner_can_confirm(twitch, tmp_path):
     async with director() as skill:
         brain = brain_of(skill)
         voice = SimpleNamespace(transport=SimpleNamespace(api_token="bot"))
-        brain.skill_registry.get = lambda name: voice if name == "voice:discord" else None
+        brain.skill_registry.get = {"voice:discord": voice, "director": skill}.get
         async with the_dashboard(brain) as page:
             answer = await named(skill)
             for headers, status in (({}, 401), ({"Authorization": "Bearer bot"}, 403)):
