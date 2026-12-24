@@ -489,6 +489,22 @@ def list_agenda(memory, *, done_limit: int = 30) -> Dict[str, Any]:
     }
 
 
+def list_matters(memory) -> List[Dict[str, Any]]:
+    """What is still open between her and people, the one that moved last first."""
+    found = sorted(memory.matters.open(), key=lambda m: m.updated_at, reverse=True)
+    return [{
+        "id": m.id, "person_id": m.person_id, "person": m.name, "what": m.what, "why": m.why,
+        "settles": m.settles, "quote": m.quote, "conversation_key": m.conversation_key,
+        "private": m.private, "opened_at": m.opened_at, "updated_at": m.updated_at,
+    } for m in found]
+
+
+def close_matter(memory, matter_id: int) -> None:
+    """Closed by hand: she stops thinking about it, and nothing is remembered as its ending."""
+    if not memory.matters.drop(matter_id):
+        raise NotFound(f"No open matter {matter_id}")
+
+
 def add_agenda(memory, note: str, due_ts: float, person_id: str = "",
                conversation_key: str = "", repeat: str = "") -> Optional[int]:
     if person_id:

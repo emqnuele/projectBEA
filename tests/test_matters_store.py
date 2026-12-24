@@ -123,3 +123,23 @@ def test_a_database_from_before_the_matters_gains_the_table(tmp_path):
         assert store.matters.keep("p1", what="a promise").name == "Nina"
     finally:
         store.close()
+
+
+def test_the_owner_reads_the_list_and_closes_one_from_the_dashboard(memory):
+    from types import SimpleNamespace
+
+    from src.web import app as web
+    from src.web import deps
+    from tests.web import local_client
+
+    opened = memory.matters.keep(card(memory), what="she owes you a song", private=True)
+    previous, deps.brain_instance = deps.brain_instance, SimpleNamespace(memory=memory)
+    try:
+        client = local_client(web.app)
+        [row] = client.get("/memory/matters").json()
+        assert (row["person"], row["what"], row["private"]) == ("Nina", "she owes you a song", True)
+        assert client.post(f"/memory/matters/{opened.id}/close").json() == []
+        assert client.post(f"/memory/matters/{opened.id}/close").status_code == 404
+    finally:
+        deps.brain_instance = previous
+    assert memory.rag.count(OUTCOME_SCOPE) == 0

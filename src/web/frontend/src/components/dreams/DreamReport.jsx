@@ -12,7 +12,7 @@ export function DreamReport({ dream }) {
     const running = dream.status === 'running';
     const found = conclusions(dream.steps);
     const herself = found.herself.length + found.profile.length + found.knew.length > 0;
-    const aside = herself || found.soon.length > 0 || found.morning.length > 0;
+    const aside = herself || found.matters.length > 0 || found.soon.length > 0 || found.morning.length > 0;
 
     return (
         <article className="grid gap-2.5 pb-2 xl:grid-cols-12">
@@ -56,6 +56,18 @@ export function DreamReport({ dream }) {
                                     She already knew: {found.knew.join('; ')}
                                 </p>
                             )}
+                        </Panel>
+                    )}
+                    {found.matters.length > 0 && (
+                        <Panel title="What is open with people">
+                            <ul className="space-y-2">
+                                {found.matters.map((matter) => (
+                                    <li key={`${matter.change}:${matter.what}`} className="text-[13px] leading-snug text-dim">
+                                        {matter.what}
+                                        <span className="block text-[11px] text-faint">with {matter.name}, {matter.said}</span>
+                                    </li>
+                                ))}
+                            </ul>
                         </Panel>
                     )}
                     {found.soon.length > 0 && (

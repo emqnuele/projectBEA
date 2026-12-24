@@ -12,7 +12,8 @@ const listed = (parts) => (parts.length < 2
 
 /** How many things a dream left her with. */
 export function kept({ counts }) {
-    return counts.facts + counts.self_facts + counts.hot_facts + counts.recaps + counts.pages;
+    return counts.facts + counts.self_facts + counts.hot_facts + counts.recaps + counts.pages
+        + (counts.matters || 0);
 }
 
 /** How full its moon is, from 0 to 1: the more she kept, the fuller. */
@@ -28,6 +29,9 @@ export function fullness(dream) {
 export function trouble(error = '') {
     return modelError(error)?.title || error;
 }
+
+/** What a dream did with something open between her and somebody. */
+const MATTER_WORDS = { opened: 'left open', moved: 'still open', closed: 'settled', lapsed: 'let go' };
 
 /** The name a dream goes by in a list. */
 export function titleOf(dream) {
@@ -50,6 +54,7 @@ export function summaryOf(dream) {
         counts.facts && plural(counts.facts, 'thing about people', 'things about people'),
         counts.self_facts && plural(counts.self_facts, 'thing about herself', 'things about herself'),
         counts.hot_facts && plural(counts.hot_facts, 'thing for the next few days', 'things for the next few days'),
+        counts.matters && plural(counts.matters, 'change to what is open with people', 'changes to what is open with people'),
         counts.recaps && `where ${plural(counts.recaps, 'chat')} left off`,
         counts.pages && plural(counts.pages, 'diary page'),
     ].filter(Boolean);
@@ -142,6 +147,8 @@ export function conclusions(steps) {
         knew: of('self_fact').filter((d) => !d.new).map((d) => d.text),
         profile: of('profile'),
         soon: of('hot_fact'),
+        matters: of('matter').filter((d) => MATTER_WORDS[d.change])
+            .map((d) => ({ ...d, said: MATTER_WORDS[d.change] })),
         morning: last('morning')?.facts || [],
         sittings,
     };

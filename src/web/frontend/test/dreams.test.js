@@ -106,3 +106,14 @@ test('places read as places, and a reason only where she gave one', () => {
     assert.equal(whyOf({ trigger: 'herself', reason: 'bored' }), 'She went to sleep on her own: bored');
     assert.equal(whyOf({ trigger: 'night', reason: 'x' }), 'It was her usual hour');
 });
+
+test('what is open with people counts as something she kept, and says how it stands', () => {
+    assert.match(summaryOf(dream({ sittings: 1, matters: 1 })), /kept 1 change to what is open with people/);
+    assert.equal(kept(dream({ matters: 2 })), 2);
+    const { matters } = conclusions([
+        step('matter', { change: 'opened', name: 'Nina', what: 'she owes her a song' }),
+        step('matter', { change: 'refused', why: 'nobody said that' }),
+        step('matter', { change: 'closed', name: 'Teo', what: 'the lost bet' }),
+    ]);
+    assert.deepEqual(matters.map((m) => [m.name, m.said]), [['Nina', 'left open'], ['Teo', 'settled']]);
+});

@@ -417,6 +417,21 @@ def delete_agenda(item_id: int, brain: AIVtuberBrain = Depends(get_brain)):
     return curation.list_agenda(brain.memory)
 
 
+# --- what is still open with people ------------------------------------------------
+
+
+@router.get("/memory/matters")
+def memory_matters(brain: AIVtuberBrain = Depends(get_brain)):
+    return curation.list_matters(brain.memory)
+
+
+@router.post("/memory/matters/{matter_id}/close")
+def close_matter(matter_id: int, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.close_matter(brain.memory, matter_id)
+    return curation.list_matters(brain.memory)
+
+
 # --- what is in her head right now -------------------------------------------------
 
 
