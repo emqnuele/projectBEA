@@ -165,13 +165,13 @@ def _filled(config: Any, key: str, field: str) -> bool:
     return bool(str((config.skills.get(key) or {}).get(field) or "").strip())
 
 
-def _may_switch(config: Any) -> bool:
+def may_switch_scenes(config: Any) -> bool:
     return bool((config.skills.get(DIRECTOR) or {}).get("switch_scenes", True))
 
 
-def _switches_scenes(config: Any) -> bool:
+def switches_scenes(config: Any) -> bool:
     """Whether there is any scene she may put on air."""
-    return _may_switch(config) and bool((config.skills.get(DIRECTOR) or {}).get("scenes"))
+    return may_switch_scenes(config) and bool((config.skills.get(DIRECTOR) or {}).get("scenes"))
 
 
 def _comments_on_the_screen(config: Any) -> bool:
@@ -217,7 +217,7 @@ def whereabouts(config: Any) -> List[Dict[str, str]]:
                     "what": "Watches it, and comments" if comments else "Sees it when you talk to her"})
     if _on(config, DIRECTOR):
         full = _secret(config, DIRECTOR, "broadcaster_token", "TWITCH_BROADCASTER_TOKEN")
-        scenes = _switches_scenes(config)
+        scenes = switches_scenes(config)
         out.append({"key": DIRECTOR, "where": "Your stream",
                     "what": "Runs scenes, polls, predictions and clips" if full and scenes
                     else "Runs polls, predictions and clips" if full
@@ -265,7 +265,7 @@ def warnings(config: Any) -> List[Dict[str, str]]:
         warn(DIRECTOR, "Director is on, but there is nothing to direct: OBS is off, and there is "
                        "no Twitch broadcaster token.")
     if (_on(config, DIRECTOR) and getattr(config, "obs_enabled", True)
-            and _may_switch(config) and not _switches_scenes(config)):
+            and may_switch_scenes(config) and not switches_scenes(config)):
         warn(DIRECTOR, "She cannot change scene: none is chosen. Choose the ones she may use in "
                        "Settings, Director.")
     if _on(config, MONOLOGUE) and not heard:

@@ -37,6 +37,7 @@ from src.core.config import SECRET_ENV_VARS, BrainConfig
 from src.core.expression import outlets
 from src.core.expression.tags import DIRECTIONS
 from src.core.mind.operating import missing_tools
+from src.core.presets import may_switch_scenes, switches_scenes
 from src.core.redact import redact
 from src.core.skills.speak import speaking_rules
 from src.core.stage import clip_path, installed_clips
@@ -858,13 +859,13 @@ async def check_director(config: BrainConfig) -> Finding:
     affiliates_only = [name for scope, name in wanted.items() if scope != CLIPS]
     token = _skill_secret(config, "director.broadcaster_token")
     if not token:
-        left = [what for name, what in (("switch_scenes", "changes scene"),
-                                        ("clips", "saves clips with its replay buffer"))
-                if director.get(name, True)]
+        left = [what for on, what in ((switches_scenes(config), "changes scene"),
+                                      (director.get("clips", True),
+                                       "saves clips with its replay buffer")) if on]
         obs = (f"With OBS connected she still {' and '.join(left)}." if left
                else "Nothing that works with OBS alone is switched on.")
         if not affiliates_only:
-            return passed(f"no Twitch token. {obs}")
+            return _no_scene(config) or passed(f"no Twitch token. {obs}")
         return warned(f"no TWITCH_BROADCASTER_TOKEN, so no {' and no '.join(affiliates_only)}",
                       f"{obs} For the rest put TWITCH_BROADCASTER_TOKEN=… in .env "
                       f"(docs/skills/director.md says how to make it), or switch "
@@ -891,8 +892,18 @@ async def check_director(config: BrainConfig) -> Finding:
         return warned(f"{account.login} is not an affiliate or a partner, and Twitch gives "
                       f"{' and '.join(affiliates_only)} to nobody else",
                       f"Switch {' and '.join(affiliates_only)} off until it is. The rest works.")
-    return passed(f"signed in as {account.login}, for "
-                  f"{', '.join(wanted.values()) or 'nothing that is switched on'}")
+    return _no_scene(config) or passed(
+        f"signed in as {account.login}, for "
+        f"{', '.join(wanted.values()) or 'nothing that is switched on'}")
+
+
+def _no_scene(config: BrainConfig) -> Optional[Finding]:
+    if (not getattr(config, "obs_enabled", True) or not may_switch_scenes(config)
+            or switches_scenes(config)):
+        return None
+    return warned("no scene is chosen, so she cannot change scene",
+                  "Choose the ones she may put on air in Settings, Director, or switch "
+                  "`switch_scenes` off.")
 
 
 async def check_telegram(config: BrainConfig) -> Finding:

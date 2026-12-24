@@ -73,7 +73,7 @@ ProjectBEA/
 │   ├── models/             # .vrm models
 │   ├── clips/              # .vrma and Mixamo .fbx clips
 │   ├── pngs/               # avatar pictures per mood
-│   └── prompts/            # soul · operating · speak · chat · monologue · minecraft · diary · dreamer
+│   └── prompts/            # soul · operating · speak · chat · monologue · minecraft · diary · dreamer · matters
 ├── docs/                   # this documentation, rendered by the docs site
 ├── tests/                  # the pytest suite, no network
 ├── tools/                  # benchmarks, migration, model download, release checks, the docker updater's launcher

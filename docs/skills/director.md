@@ -171,5 +171,5 @@ about two months.
 
 `uv run bea --doctor` says the same before you go live: whether Twitch takes the
 token, which scope is missing for what you have switched on, how long it has left,
-and whether the channel is an affiliate or partner. With no token it says what is
-left to do through OBS.
+whether the channel is an affiliate or partner, and whether you have chosen any
+scene for her. With no token it says what is left to do through OBS.

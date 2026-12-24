@@ -146,7 +146,7 @@ SET_UP = {
     "twitch": {"channel": "bea", "nick": "bea_bot", "oauth_token": SECRET},
     "youtube": {"channel": "@bea", "client_id": "id", "client_secret": SECRET,
                 "refresh_token": SECRET},
-    "director": {"broadcaster_token": SECRET},
+    "director": {"broadcaster_token": SECRET, "scenes": ["Game"]},
     "telegram": {"token": SECRET},
 }
 
@@ -296,12 +296,27 @@ async def test_an_account_google_refuses_says_which_part_to_replace(services, an
 
 
 async def test_without_a_token_it_says_what_obs_still_does(services):
-    found = await check_director(with_skill("director"))
+    found = await check_director(with_skill("director", scenes=["Game"]))
     trouble(found, "TWITCH_BROADCASTER_TOKEN", "OBS", "changes scene", "replay buffer")
 
 
+async def test_with_no_scene_chosen_it_does_not_say_she_changes_scene(services):
+    found = await check_director(with_skill("director", scenes=[]))
+    trouble(found, "TWITCH_BROADCASTER_TOKEN", "replay buffer")
+    assert "changes scene" not in found.fix
+
+
+@pytest.mark.parametrize("token", [{}, {"broadcaster_token": SECRET}])
+async def test_no_scene_chosen_is_said_once_the_rest_is_fine(services, token):
+    block = {"polls": False, "predictions": False, **token}
+    trouble(await check_director(with_skill("director", scenes=[], **block)),
+            "no scene is chosen", "Settings, Director")
+    assert (await check_director(with_skill("director", scenes=["Game"], **block))).ok
+    assert (await check_director(with_skill("director", switch_scenes=False, **block))).ok
+
+
 async def test_no_token_is_fine_when_nothing_on_needs_one(services):
-    found = await check_director(with_skill("director", polls=False, predictions=False))
+    found = await check_director(with_skill("director", polls=False, predictions=False, scenes=["Game"]))
     assert found.ok and "OBS" in found.detail
 
 
