@@ -8,6 +8,7 @@ that takes too long, or the engine freezing while the device opens.
 """
 
 import asyncio
+import sys
 import time
 
 import numpy as np
@@ -471,6 +472,7 @@ def test_a_library_that_is_not_there_is_not_looked_for_at_every_piece(monkeypatc
             raise OSError("PortAudio library not found")
         return real(name, *args, **kwargs)
 
+    monkeypatch.delitem(sys.modules, "sounddevice")
     monkeypatch.setattr(module, "_missing", None)
     monkeypatch.setattr(builtins, "__import__", importing)
     for _ in range(3):

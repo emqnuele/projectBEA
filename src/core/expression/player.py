@@ -31,6 +31,7 @@ starts, so it is restarted whenever the stream is about to be opened again.
 from __future__ import annotations
 
 import asyncio
+import sys
 import threading
 import time
 import weakref
@@ -81,17 +82,17 @@ MME_NAME_LENGTH = 31
 
 # a machine with no portaudio looks for it by running a compiler: not at every piece of a line
 LOOK_AGAIN_S = 60.0
-_missing: Optional[Tuple[float, OSError]] = None
+_missing: Optional[Tuple[float, str]] = None
 
 
 def _backend():
     global _missing
-    if _missing is not None and time.monotonic() - _missing[0] < LOOK_AGAIN_S:
-        raise _missing[1]
+    if "sounddevice" not in sys.modules and _missing and time.monotonic() - _missing[0] < LOOK_AGAIN_S:
+        raise OSError(_missing[1])
     try:
         import sounddevice as sd
     except OSError as e:
-        _missing = (time.monotonic(), e)
+        _missing = (time.monotonic(), str(e))
         raise
     return sd
 
