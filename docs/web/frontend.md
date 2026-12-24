@@ -121,7 +121,8 @@ src/web/frontend/
     │   ├── usage.js            token rows folded into bars, totals and rankings
     │   ├── activity.js         the event filters and their counts
     │   ├── feed.js · poll.js   batching the live feed, timers that rest when hidden
-    │   ├── draft.js            settings edited and not saved yet
+    │   ├── draft.js            settings edited and not saved yet, and the shortcut that saves them
+    │   ├── updates.js          which new version to offer, and which was put off
     │   ├── voice.js · takes.js voices, blends and ears as the pages show them; the studio's takes
     │   ├── days.js · title.js  day headings, the tab's title
     │   ├── memory.js           finding people by any name, sorting the roster, warmth, dates
@@ -322,7 +323,7 @@ npm ci
 npm run dev      # vite on :5173, talking to the brain on :8000
 npm test         # no dependencies needed: only plain modules are under test
 npm run build    # emits dist/, which the FastAPI app serves
-npm run lint
+npm run lint     # eslint, after a fresh npm ci; CI fails on errors, not on warnings
 ```
 
 `VITE_API_BASE` overrides the API origin. In production the dashboard is served
