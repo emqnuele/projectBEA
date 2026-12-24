@@ -11,6 +11,7 @@ from src.core.persona import persona_of
 from src.core.skills.base import Skill
 from src.core.skills.dream.dreamer import DAY_SECONDS, Dreamer
 from src.core.skills.dream.journal import Journal
+from src.core.skills.dream.matters import MattersPass
 from src.core.skills.dream.tidy import Tidier
 from src.core.skills.memory.memory import MemorySkill
 from src.core.timeline import now_in_timezone
@@ -37,6 +38,12 @@ QUIET_SECONDS = 600
 # sittings a dream cut short had consolidated and not yet written a page for
 PAGES_OWED_KEY = "dream.pages_owed"
 
+# a dream that stopped halfway, until another one gets to the end
+CUT_SHORT_KEY = "dream.cut_short"
+
+# which dreams end when somebody speaks to her
+WOKEN_NEVER, WOKEN_BY_DAY, WOKEN_ALWAYS = "never", "daytime", "always"
+
 
 class DreamSkill(Skill):
     """Sleep and dream: self-knowledge, hot facts, offline consolidation.
@@ -52,8 +59,9 @@ class DreamSkill(Skill):
     # the part of a dream that can be cut short, while one is going
     _work: Optional[asyncio.Task] = None
     _woken = False
-    # a night made up by day: the first person who speaks to her ends it
+    # the first person who speaks to her ends the dream she is in
     light = False
+    _woken_at = 0.0
 
     def initialize(self) -> None:
         memory = self.brain.memory
@@ -149,23 +157,35 @@ class DreamSkill(Skill):
             logger.error(f"DreamSkill: could not make up for a missed night: {e}")
 
     def _missed_night(self, now: datetime.datetime, hour: int) -> Optional[datetime.date]:
-        """The last night that went by without a dream, when it left something undreamt."""
+        """The last night that went by without a dream, or with half of one."""
         last = now.replace(hour=hour, minute=0, second=0, microsecond=0)
         if last > now:
             last -= datetime.timedelta(days=1)
-        if self._last_night() >= last.date().isoformat():
+        cut_short = self._cut_short_before()
+        if not cut_short and self._last_night() >= last.date().isoformat():
             return None
         # with no key yet a dream would only use up the attempts these sittings have
         mind = getattr(getattr(self.context, "consciousness", None), "llm", None)
         if self.dreamer is None or getattr(mind, "missing", False):
             return None
+        # what it still owes may be pages alone, with every sitting already read
+        if cut_short:
+            return last.date()
         oldest = self.brain.memory.conversations.oldest_undreamt()
         return last.date() if oldest is not None and oldest < last.timestamp() else None
 
     def _quiet_since(self, started: float) -> bool:
         """Nobody has spoken, and she has done nothing, for a while."""
         last = self.brain.memory.conversations.last_at() or 0.0
-        return time.time() - max(started, last) >= QUIET_SECONDS
+        return time.time() - max(started, last, self._woken_at) >= QUIET_SECONDS
+
+    def _is_light(self, trigger: str) -> bool:
+        """Whether a word is enough to end a dream that began this way."""
+        woken_by = self.config.skills.get("dream", {}).get("interrupt", WOKEN_BY_DAY)
+        return woken_by == WOKEN_ALWAYS or (woken_by != WOKEN_NEVER and trigger == "late")
+
+    def _cut_short_before(self) -> bool:
+        return self.brain.memory.db.get_setting(CUT_SHORT_KEY) == "1"
 
     def _social(self):
         reg = getattr(self.context, "skill_registry", None)
@@ -314,7 +334,7 @@ class DreamSkill(Skill):
         if self._dreaming:
             return {"ok": False, "error": "already dreaming"}
         before = self.sessions.dreamed()
-        self._dreaming, self._woken, self.light = True, False, trigger == "late"
+        self._dreaming, self._woken, self.light = True, False, self._is_light(trigger)
         consc = getattr(self.context, "consciousness", None)
         if consc:
             consc.sleep(reason)
@@ -351,6 +371,7 @@ class DreamSkill(Skill):
         # false once the work is over: that dream ended by itself
         if self._work is not None and self._work.cancel():
             self._woken = True
+            self._woken_at = time.time()
 
     async def _consolidate(self, journal: Journal) -> Tuple[dict, str]:
         """The dream itself: what it came to, and what went wrong with it."""
@@ -358,7 +379,9 @@ class DreamSkill(Skill):
         trouble = ""
         if self.dreamer:
             self.dreamer.note = journal.note
+            matters = self._matters_pass(journal)
             summary = await self.dreamer.run()
+            summary["matters"] = await self._go_over(matters)
             summary["tidied"] = await self._tidy(journal)
             summary["pages"] = await self._write_pages(summary.get("sittings") or [], journal)
             if summary.get("ok"):
@@ -370,11 +393,43 @@ class DreamSkill(Skill):
         # something below may have swallowed the cancel: she is awake all the same
         if self._woken:
             raise asyncio.CancelledError
-        self._start_over(str(summary.get("carry_over") or ""))
+        carry_over = str(summary.get("carry_over") or "")
+        # the rest of a dream cut short has nothing new to hand over: emptying the
+        # window would only lose what was said since she was woken
+        if self._cut_short_before() and not carry_over:
+            self._rotate()
+        else:
+            self._start_over(carry_over)
+        self.brain.memory.db.put_setting(CUT_SHORT_KEY, "")
         journal.note("fresh", "Closed the day and started a new conversation.")
         self.morning_pass()
         self._note_morning(journal)
         return summary, trouble
+
+    def _matters_pass(self, journal: Journal) -> Optional[MattersPass]:
+        """Owes itself tonight's sittings before the consolidation marks them read."""
+        if self.dreamer is None:
+            return None
+        try:
+            if self.dreamer.llm is None:
+                return None
+            going = MattersPass(self.dreamer.llm, self.brain.memory, self.config,
+                                note=journal.note)
+            going.owe(self.dreamer.pending())
+            return going
+        except Exception as e:
+            logger.error(f"DreamSkill: could not get to what is open with people: {e}")
+            return None
+
+    async def _go_over(self, matters: Optional[MattersPass]) -> int:
+        """What is still open with people. Never the reason a dream fails."""
+        if matters is None:
+            return 0
+        try:
+            return await matters.run()
+        except Exception as e:
+            logger.error(f"DreamSkill: could not go over what is open with people: {e}")
+            return 0
 
     async def _tidy(self, journal: Journal) -> int:
         """Merges what has piled up. Never the reason a dream fails."""
@@ -391,6 +446,7 @@ class DreamSkill(Skill):
     def _cut_short(self, consolidated: set, journal: Journal) -> None:
         """What a dream that will not finish still owes the sittings it did consolidate."""
         try:
+            self.brain.memory.db.put_setting(CUT_SHORT_KEY, "1")
             self._owe_pages(self._pages_owed() | consolidated)
             current = getattr(getattr(self.context, "history_manager", None), "session_id", None)
             # a dreamed sitting is never read again: going on in it, whatever is

@@ -7,6 +7,8 @@ assembly, and each transport only maps its own wire format onto normalized
 events.
 """
 
+from __future__ import annotations
+
 import asyncio
 import contextlib
 import contextvars
@@ -14,18 +16,22 @@ import ipaddress
 import json
 import socket
 import time
-from typing import Any, AsyncIterator, Dict, Iterator, List, Optional, Set, Tuple, Union
+from typing import TYPE_CHECKING, Any, AsyncIterator, Dict, Iterator, List, Optional, Set, Tuple, Union
 from urllib.parse import urlsplit
-
-import aiohttp
 
 from src.core import usage as spending
 from src.core.agent.llm_client import LLMClient
 from src.core.agent.types import AssistantMessage, ToolCall, Usage
 from src.modules.llm.reasoning import NO_STYLE, ReasoningStyle
 from src.utils import aio
+from src.utils.late import late
 from src.utils.logger import get_logger
 from src.utils.sanitize import clean_model_output
+
+if TYPE_CHECKING:
+    import aiohttp
+else:
+    aiohttp = late("aiohttp")
 
 logger = get_logger("bea.llm.base")
 

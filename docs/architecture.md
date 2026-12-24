@@ -65,7 +65,7 @@ ProjectBEA/
 ├── install.sh / .ps1       # one-command bootstrap for a fresh machine
 ├── Dockerfile              # engine + dashboard + discord bot in one image
 ├── docker-compose.yml      # `setup` runs the wizard, `bea` runs the engine
-├── Makefile                # setup · docker · run · web · test · lint · migrate
+├── Makefile                # setup · docker · docker-update · run · web · test · lint · migrate
 ├── assets/                 # the images the README renders
 ├── data/                   # everything local; only prompts/ is shipped
 │   ├── bea.db              # everything she remembers
@@ -73,10 +73,10 @@ ProjectBEA/
 │   ├── models/             # .vrm models
 │   ├── clips/              # .vrma and Mixamo .fbx clips
 │   ├── pngs/               # avatar pictures per mood
-│   └── prompts/            # soul · operating · speak · chat · monologue · minecraft · diary · dreamer
+│   └── prompts/            # soul · operating · speak · chat · monologue · minecraft · diary · dreamer · matters
 ├── docs/                   # this documentation, rendered by the docs site
 ├── tests/                  # the pytest suite, no network
-├── tools/                  # benchmarks, migration, model download, release checks
+├── tools/                  # benchmarks, migration, model download, release checks, the docker updater's launcher
 └── src/
     ├── cli.py              # argument parsing and composition
     ├── commands/           # the `bea` subcommands
@@ -93,10 +93,10 @@ ProjectBEA/
     │   ├── floor/          # who holds the floor, and when she yields it
     │   ├── mind/           # routing, handoff, window, token budget, tools
     │   ├── memory/         # sqlite, recall, embedder, profiler, plan, dreams, usage
-    │   ├── social/         # reach, agenda, the initiative clock
+    │   ├── social/         # reach, agenda, open matters, the initiative clock
     │   ├── expression/     # the output sink, players, humanizer, the face
     │   ├── agent/          # LLMClient, role pools, tools
-    │   ├── update/         # the in-place updater: git or a library in its place, three-way merge, backups
+    │   ├── update/         # the updater: git or a library in its place, three-way merge, backups, docker
     │   └── skills/         # one module or package per capability
     ├── interfaces/         # the TTS · STT · OBS · avatar · caption contracts
     ├── modules/            # llm · tts · stt · obs · avatar · caption implementations
@@ -233,8 +233,8 @@ answering on it.
 4. **Build the context.** The static system message (soul, what she is for, the
     language directive, operating manual, the active skills' sections, and a note
     on where she can be heard) is deliberately split from the briefing
-    (`_briefing`: live states such as the clock and the game, how she feels, and
-    the retrieved context), which travels as its own system message *below* the
+    (`_briefing`: live states such as the clock and the game, how she feels, the
+    retrieved context, and the [notes that close it](#the-sliding-window)), which travels as its own system message *below* the
     sliding window, so a provider caches the static prompt **and the window
     behind it**. Every transport preserves that order:
     `_to_items` and `_to_messages` hoist only the *leading* system messages
@@ -385,12 +385,42 @@ The window also carries **time**. When 20 minutes or more pass between two
 entries, `replay()` puts a line like `[9 hours go by]` between them. It is worked
 out from the entries, so it never changes and the prefix cache holds.
 
-Two notes close the briefing, because what is near the answer weighs most:
+Three notes close the briefing, because what is near the answer weighs most:
 
 - `[YOU ARE REPEATING YOURSELF]` names the openings and phrases she keeps using
   (`mind/habits.py`), only when there are some.
 - `[STILL YOU …]` is a few lines of who she is (`persona.anchor`): the section
   of the soul called `Always`, or its first lines.
+- `[THE PACE HERE]` says how many words their last messages have and how many hers
+  do (`mind/pace.py`), and is the very last thing above the messages.
+
+The pace is counted in **one conversation**, the one she is about to answer: the
+median of the last 6 messages on each side, where one line is one message and
+only what somebody typed counts, not the names and ids around it. The note
+appears when hers is more than 1.6 times theirs. It stays out:
+
+- with fewer than 4 messages on either side;
+- when nobody wrote to her in that turn;
+- when they ask for a story or an explanation, where a long answer is right. That is
+  a list of common ways of asking, widest in Italian and English;
+- in calls, in Minecraft and on the dashboard, which share the one `stage` key: a median
+  over a transcript, a game chat and a typed line is the pace of none of them;
+- in the chat of a stream, which many strangers write and she mostly answers out loud.
+
+When one turn answers more than one conversation, each note names its own.
+
+`tools/pace_replay.py` replays a file of conversations against a real model, with the
+note and without it, and prints words and messages per answer, how many messages have three
+words or less, and how many answers reuse the other person's words. `--dry-run`
+needs no API key and shows where the note appears:
+
+```bash
+uv run python tools/pace_replay.py --dry-run
+uv run python tools/pace_replay.py my_chats.json --provider openrouter --model deepseek/deepseek-v4.1-flash
+```
+
+A real replay sends the file to the provider. The examples in the repository
+(`tools/pace_examples.json`) are invented.
 
 A perception is written into the window, and into the stream, as it arrived —
 unless it says otherwise. A sense that delivers something bulky, like a web
@@ -478,7 +508,7 @@ not been given invents the call.
 | `IdleSurface` | `idle` | `monologue` | produces no input: supplies the monologue rules and something to start from on a pure-idle frame, and decides how long and how often a silence is worth breaking |
 | `MinecraftSurface` | `game:mc` | `minecraft` | WebSocket client to the mod; every game tool is hers, actions that take time run in the background and answer as `ACTION` perceptions |
 | `MemorySkill` | `memory` | `memory` | RAG over `bea.db`, injected via `context_for` in labelled blocks; `search_memory`, `keep_note`, `drop_note` |
-| `SocialMemory` | `social` | `social_memory` | roster tally + person cards; injects `[WHO YOU'RE TALKING TO]` |
+| `SocialMemory` | `social` | `social_memory` | roster tally + person cards; injects `[WHO YOU'RE TALKING TO]` and `[STILL OPEN BETWEEN YOU]`; `open_matter`, `close_matter` |
 | `DreamSkill` | `dream` | `dream` | self-lore + hot facts always in context; morning pass; `go_to_sleep`; offline dreamer, which also merges what has piled up |
 | `StreamPlanSkill` | `plan` | — (core) | the owner's plan for the stream in `live_state`; `objective_started/progress/done/dropped`, and `objective_add` for when the owner asks out loud. Only the last one while the plan is empty |
 | `PresenceSkill` | `social:presence` | — (core) | `remember_to`, `reminder_move`, `reminder_drop`, and with `rhythm.cross_platform` also `where_can_i_reach` and `message_person` |
@@ -492,9 +522,12 @@ not been given invents the call.
 ## Initiative
 
 Every `rhythm.tick_seconds` (900 by default), unless she is asleep or `rhythm`
-is off, `RhythmTick` makes two passes. The first also runs on its own every 20
+is off, `RhythmTick` makes three passes. The second also runs on its own every 20
 seconds (`AGENDA_SECONDS`), so a reminder is on time:
 
+- **What is still open** (`src/core/social/nudge.py`). At most once a day, outside
+  quiet hours, one [open matter](skills/social.md#what-is-still-open) is put on the
+  agenda, for a private chat with that person.
 - **Intentions.** What she noted with `remember_to` and is now due arrives as a
   `SYSTEM` perception addressed to the conversation it belongs to, or to a
   channel where that person can be reached; about nobody, it goes to the stage. One
@@ -506,7 +539,7 @@ seconds (`AGENDA_SECONDS`), so a reminder is on time:
   and `spontaneous_min_silence` seconds since she spoke there, a draw against
   `spontaneous_probability` offers her the chance to open it.
 
-Both only put a perception on the bus. What to say, or nothing, is decided by the
+All of it only puts a perception on the bus. What to say, or nothing, is decided by the
 same loop as everything else.
 
 ---
@@ -639,9 +672,10 @@ single transaction, and "who have I seen most" is a query rather than a scan.
 | Person cards | `people` + `facts` | only those present, max 5 | auto-promotion + `remember_person` + dreamer + profiler |
 | The stream | `messages` | append-only log for dream/recall/dashboard, never built into live context | the consciousness |
 | Self-lore | `self_facts` + `self_profile` | yes (last 15 facts) | the dreamer + the owner |
-| Hot facts | `hot_facts` (TTL) | yes (max 6) | dreamer + morning pass + a strong reaction |
+| Hot facts | `hot_facts` (TTL) | yes (max 6) | dreamer + morning pass |
+| Open matters | `matters` | with the card of whoever is there, max 5 open | the dream + `open_matter`, `close_matter` |
 | Standing mood | `settings` (`affect.state`) | only past a threshold | every line she speaks |
-| Standing with a person | `people.warmth` | with their card | a strong reaction |
+| Standing with a person | `people.warmth` + `warmth_why` | with their card | a strong reaction |
 | Sessions | `sessions` | never | the brain + the dreamer |
 | Dreams | `dreams` + `dream_steps` | never, the dashboard only | the dream skill |
 | Token counts | `token_usage`, `token_jobs` | never | every call to a model |
@@ -724,18 +758,21 @@ written and is aged when someone asks for it — the same reason `hot_facts` has
 no sweeper. No background task, and a restart comes back correctly aged for
 free: crash while furious and she reboots furious, sleep on it and she does not.
 
-One strong line lands on three clocks:
+One strong line lands on two clocks:
 
 | | Where | Half-life |
 |---|---|---|
 | the mood itself | `settings` | ~25 min |
 | how she stands with whoever caused it | `people.warmth` | ~2.5 days |
-| what it was about | `hot_facts` (`source='live'`) | 6h TTL |
+
+The line that did it is kept next to that person (`people.warmth_why`) and shows for
+as long as the feeling does. One said in private shows only in private with them.
 
 **Attribution is one clear author or nothing.** In a busy room the mood is the
 room's, and picking a face out of it would be inventing a grudge. Someone who
 did get a real reaction out of her earns a card, through the promotion rule that
-already exists — `marked_by_bea` — rather than a new one.
+already exists — `marked_by_bea` — rather than a new one. The owner counts like
+anyone else, and is one person on the dashboard and on their accounts.
 
 Two rules keep it honest:
 
@@ -873,6 +910,7 @@ make node           # uv run bea --install-node (dashboard + discord bot)
 make run            # CLI
 make web            # build the javascript + dashboard on :8000
 make update         # fast-forward, preserving edited prompts (see updating.md)
+make docker-update  # the same for an install in Docker, run on the host
 uv run bea --doctor # or: make doctor (diagnose and fix issues)
 make test           # pytest
 make lint           # ruff

@@ -5,15 +5,15 @@ as `attention/`. There is no new sense and no new tool: the mood she already
 picks for every line she speaks is the signal, and until now it only reached a
 PNG.
 
-Three things come out of one strong line, on three different clocks: the mood
-itself (minutes), how she stands with whoever caused it (days), and a hot fact
-so she can say what it was about.
+Two things come out of one strong line, on two different clocks: the mood itself
+(minutes), and how she stands with whoever caused it (days), with the line that
+did it kept next to it for as long as it shows.
 """
 
 import json
 import re
 import time
-from typing import Callable, List, Optional
+from typing import Callable, List, Optional, Tuple
 
 from src.core.affect.rules import (
     HALF_LIFE_SECONDS,
@@ -26,7 +26,14 @@ from src.core.affect.rules import (
 )
 from src.core.events import EventCategory
 from src.core.mind.moods import vector_for
-from src.core.skills.social.people import promote_entry, should_promote
+from src.core.social.rooms import (
+    card_of,
+    is_owner_account,
+    is_private,
+    own_words,
+    owner_card,
+    vouched_for,
+)
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.affect")
@@ -39,10 +46,8 @@ WARMTH_WEIGHT = 0.40
 # under this a line is a noise somebody made, not a thing that happened
 MIN_WORDS = 4
 _WORDS = re.compile(r"\w{2,}")
-# "(voice): ", "(discord text, channel_id=1, message_id=2): "
-_ROUTE = re.compile(r"^\([^)]*\):?\s*")
 
-# how much of the line goes into the hot fact: enough to know what it was about
+# how much of the line is kept: enough to know what it was about
 QUOTED_CHARS = 100
 
 
@@ -77,10 +82,6 @@ class AffectState:
         return float(
             self._cfg.get("person_half_life_hours", PERSON_HALF_LIFE_SECONDS / 3600.0)
         ) * 3600.0
-
-    @property
-    def memory_ttl(self) -> float:
-        return float(self._cfg.get("memory_ttl_hours", 6.0)) * 3600.0
 
     # --- reading ------------------------------------------------------------
 
@@ -118,7 +119,7 @@ class AffectState:
         One clear author or nothing: in a busy room the mood is the room's, and
         picking a face out of it would be inventing a grudge.
         """
-        author = _lone_author(batch)
+        author = _lone_author(batch, self.config)
         if author is None:
             return
         card = self._card_for(author)
@@ -126,15 +127,11 @@ class AffectState:
             return
 
         delta = vector[0] * WARMTH_WEIGHT
+        why, private = _what_they_said(batch)
         try:
             self.memory.people.nudge_warmth(
-                card.person_id, delta, half_life=self.person_half_life, now=now
-            )
-            told = _what_happened(author.display_name or card.primary_name, batch, delta)
-            if told:
-                # the last one stands for the mood; a pile of them is a transcript
-                self.memory.hot.clear_source("live")
-                self.memory.hot.add(told, self.memory_ttl, source="live")
+                card.person_id, delta, half_life=self.person_half_life, now=now,
+                why=why, private=private)
         except Exception as e:
             logger.warning(f"Could not record how {author.display_name} left her: {e}")
             return
@@ -147,15 +144,11 @@ class AffectState:
         which is already what earns a card — so this marks them and lets the
         existing thresholds agree.
         """
-        people, roster = self.memory.people, self.memory.roster
-        card = people.get_by_identity(author.identity)
-        if card is not None:
-            return card
-
-        entry = roster.mark(author.identity)
-        if entry is None or entry.promoted or not should_promote(entry):
-            return None
-        return promote_entry(roster, people, entry)
+        if author.is_owner:
+            return owner_card(self.config, self.memory, mint=True,
+                              account=author.identity, name=author.display_name)
+        return card_of(self.config, self.memory, author.identity, mint=True,
+                       name=author.display_name)
 
     # --- persistence --------------------------------------------------------
 
@@ -205,37 +198,37 @@ class AffectState:
         )
 
 
-def _lone_author(batch: List):
-    """The one person this batch is from, or None if it is a room."""
+def _lone_author(batch: List, config):
+    """The one person this batch is from, or None if it is a room.
+
+    The owner is one person whichever door they came through, dashboard included.
+    """
     authors = {}
     for p in batch:
         author = getattr(p, "author", None)
-        if author is None or author.is_owner:
+        if author is None:
             continue
-        authors[author.identity] = author
+        owner = author.is_owner or is_owner_account(config, author.identity)
+        if owner and not author.is_owner and not vouched_for(p, author):
+            # a donation that says it is the owner: whoever it is, it is not known
+            return None
+        authors["owner" if owner else author.identity] = author
     return next(iter(authors.values())) if len(authors) == 1 else None
 
 
-def _what_happened(name: str, batch: List, delta: float) -> str:
-    """The hot fact, as a plain statement of what was said and by whom."""
-    line = _last_line(batch)
-    if len(_WORDS.findall(line)) < MIN_WORDS:
-        return ""
-    verb = "made your day" if delta > 0 else "got to you"
-    return f'something {name} said {verb} — "{line}"'
-
-
-def _last_line(batch: List) -> str:
+def _what_they_said(batch: List) -> Tuple[str, bool]:
+    """Their last line, and whether it was said to her alone. Empty when it says too little."""
     for p in reversed(batch):
-        text = " ".join(str(getattr(p, "content", "") or "").split())
-        if not text:
+        author = getattr(p, "author", None)
+        if author is None:
             continue
-        # perceptions arrive already rendered as "[marco] ..."; the name is
-        # already in the sentence around this quote
-        if text.startswith("["):
-            _, sep, rest = text.partition("] ")
-            text = _ROUTE.sub("", rest) if sep else text
-        if len(text) > QUOTED_CHARS:
-            text = text[: QUOTED_CHARS - 1] + "…"
-        return text
-    return ""
+        line = " ".join(own_words({"role": "user", "display_name": author.display_name,
+                                   "content": str(p.content or "")}).split())
+        if not line:
+            continue
+        if len(_WORDS.findall(line)) < MIN_WORDS:
+            return "", False
+        if len(line) > QUOTED_CHARS:
+            line = line[: QUOTED_CHARS - 1] + "…"
+        return line, is_private(p)
+    return "", False

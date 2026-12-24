@@ -18,6 +18,7 @@ src/core/skills/dream/
 ├── surface.py   DreamSkill — context, the morning pass, the nightly job
 ├── dreamer.py   Dreamer — the consolidation itself
 ├── tidy.py      Tidier — merges the lists that have grown
+├── matters.py   MattersPass — what is still open with people
 └── journal.py   Journal — tells the dashboard what she is doing, as she does it
 ```
 
@@ -69,9 +70,23 @@ neither skips a night nor doubles one.
 at four in the morning, and she would never dream at all. When the last night
 went by without a dream and left something undreamt, she dreams as soon as
 nobody has spoken, and she has said and done nothing, for ten minutes. It is the
-same pass, except that the first person who speaks to her ends it and gets an
-answer: what was left waits for the next quiet moment. `skills.dream.catch_up`
-turns this off.
+same pass. `skills.dream.catch_up` turns this off.
+
+**Talking to her while she dreams** follows `skills.dream.interrupt`:
+
+| Value | A person who speaks to her |
+|---|---|
+| `daytime` (default) | ends a night she is making up by day, and gets an answer. At her own hour, or when she went to sleep by herself, she dreams on |
+| `always` | ends any dream |
+| `never` | is not answered until she has finished |
+
+The button on the dashboard and `bea dream wake` wake her in every case.
+
+**A dream cut short** loses nothing. The sittings it had not read stay undreamt,
+and the diary pages and open matters it owed are written down
+(`dream.pages_owed`, `dream.matters_owed`). `dream.cut_short` stays set until a
+dream gets to the end, and the rest is taken up after the next ten quiet minutes,
+or at the next night when `catch_up` is off.
 
 Two dates are kept in `settings`. `dream.last_night` is the nightly guard and is
 only written by the nightly job, so a nap after midnight does not stand in for
@@ -92,7 +107,9 @@ cost a call every night.
 
 **Self-facts** are what is now true about her own life — something that
 happened to her, a decision, something she learned about her own world — and
-never her character, which is the soul's. The pass is shown the self-facts she
+never her character, which is the soul's. The measure is whether she would still
+tell it in a month: coordinates, crafting, inventory, deaths and single steps of a
+game are left out, and so is anything still open with one person. The pass is shown the self-facts she
 already has (the newest `MAX_KNOWN_SELF_FACTS`) above the transcript, so a night
 does not write the same thing again in new words.
 
@@ -121,6 +138,25 @@ handed back shorter: self-facts from 10 notes, a person's from 5, hot facts from
 - a list never grows and never comes back empty; an unusable answer changes nothing
 - what the owner wrote and what she chose to remember herself are never touched
 - the list before and after is kept in the dream's record
+
+**What is still open with people** is a step of its own, with its own prompt
+(`data/prompts/matters.md`): it reads the sittings of the night again after the
+consolidation, opens at most two [matters](social.md#what-is-still-open) a sitting,
+brings the known ones up to date and closes the settled ones. An error here leaves
+the rest of the dream as it is.
+
+- The model proposes and the code decides. Every change carries the exact line that
+  proves it, and the line is looked up in the sitting. An opening needs a line that
+  exists in a room that person was in; a closing needs a line of that person or of
+  hers, in a room they share, said after the matter was last touched; an update that
+  only says nobody brought it up is refused.
+- An unusable answer changes nothing.
+- Public rooms are read together. What was said in private is read apart, in one
+  extra model call for each person who has something in a private room, so nobody's
+  secret is in front of the model while it writes about a public one.
+- The sittings to go over are written in `dream.matters_owed` before the dream reads
+  anything, so one that is cut short is taken up by the next dream. After three
+  unusable answers a sitting is left alone.
 
 It runs on the **`background`** pool, never the mind's: a dream pass is dozens
 of calls in a row and must not take the mind's model — or its rate limit —
@@ -151,6 +187,7 @@ Each step carries a `line` for people and `data` for the page:
 | `title`, `recap`, `carry_over`, `hot_fact`, `profile` | what she concluded from it |
 | `self_fact` | something about herself; `new` is false when she already knew it |
 | `person` | what a card gained (`learned`), lost to make room (`forgot`) and how her attitude changed; `card` is null for someone who has not earned one |
+| `matter` | something open with a person; `change` is `opened`, `moved`, `closed`, `refused` (with `why`), `lapsed` or `unusable` |
 | `tidied` | a list that was merged: `was` and `now` |
 | `unusable` | the model's reply could not be used: why, and whether she gave up |
 | `diary`, `page` | the diary phase, and each page written |

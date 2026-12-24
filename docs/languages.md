@@ -257,6 +257,7 @@ stores is in the same language as the conversation it came from.
 |---|---|
 | Diary | `data/prompts/diary.md` |
 | Dreamer | `data/prompts/dreamer.md` |
+| What is open with people | `data/prompts/matters.md` |
 | Person profiler | `PERSON_PROMPT` in `src/core/memory/profiler.py` |
 | Context handoff | `HANDOFF_SYSTEM` in `src/core/mind/handoff.py` |
 

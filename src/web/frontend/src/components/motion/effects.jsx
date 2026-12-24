@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { animate, motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { cn } from '../../lib/cn';
 
@@ -10,13 +10,11 @@ export function CountUp({ value = 0, format = (n) => Math.round(n), duration = 0
     const node = useRef(null);
     // where the last run ended, so the next one starts from what is on screen
     const shown = useRef(value);
-    const formatRef = useRef(format);
     // react never rewrites this text: only the effect does, so a new value cannot flash before it counts
-    const first = useRef(format(value));
-    formatRef.current = format;
+    const [first] = useState(() => format(value));
+    const write = useEffectEvent((n) => { if (node.current) node.current.textContent = String(format(n)); });
 
     useEffect(() => {
-        const write = (n) => { if (node.current) node.current.textContent = String(formatRef.current(n)); };
         if (reduced()) {
             shown.current = value;
             write(value);
@@ -31,7 +29,7 @@ export function CountUp({ value = 0, format = (n) => Math.round(n), duration = 0
         return () => controls.stop();
     }, [value, duration]);
 
-    return <span ref={node} className={cn('tnum', className)}>{first.current}</span>;
+    return <span ref={node} className={cn('tnum', className)}>{first}</span>;
 }
 
 /** Characters arriving one after another. Used once, on the way in. */

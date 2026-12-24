@@ -13,12 +13,7 @@ closes DNS rebinding.
 
 import ipaddress
 import re
-import socket
-from typing import List
 from urllib.parse import urlsplit, urlunsplit
-
-from aiohttp.abc import AbstractResolver, ResolveResult
-from aiohttp.resolver import ThreadedResolver
 
 
 class BlockedURL(ValueError):
@@ -77,25 +72,3 @@ def normalize(url: str) -> str:
             raise BlockedURL("that address is on a private network")
     # the fragment is for the browser, never sent to the server
     return urlunsplit((parts.scheme, parts.netloc, parts.path or "/", parts.query, ""))
-
-
-class PublicOnlyResolver(AbstractResolver):
-    """Resolves like the default resolver, and refuses anything private.
-
-    Every address a name returns has to be public, not just one: a record set
-    mixing a public and a private address is the shape of a rebinding attempt.
-    """
-
-    def __init__(self) -> None:
-        self._inner = ThreadedResolver()
-
-    async def resolve(self, host: str, port: int = 0,
-                      family: socket.AddressFamily = socket.AF_INET) -> List[ResolveResult]:
-        results = await self._inner.resolve(host, port, family)
-        private = [r["host"] for r in results if not is_public(r["host"])]
-        if private:
-            raise BlockedAddress(f"{host} points to a private address")
-        return results
-
-    async def close(self) -> None:
-        await self._inner.close()

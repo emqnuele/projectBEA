@@ -242,7 +242,7 @@ async def test_what_is_due_is_looked_at_long_before_the_next_tick(monkeypatch):
 
     class Brain:
         config = type("C", (), {"rhythm": {"tick_seconds": 50}})()
-        is_sleeping = False
+        is_sleeping = is_speaking = False
         rhythm = Rhythm()
 
     async def sleep(seconds):

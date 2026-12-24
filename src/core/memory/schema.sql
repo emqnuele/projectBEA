@@ -18,6 +18,9 @@ CREATE TABLE IF NOT EXISTS people (
     -- toward neutral on read, so a grudge fades without anyone sweeping it.
     warmth          REAL NOT NULL DEFAULT 0,
     warmth_at       REAL NOT NULL DEFAULT 0,
+    -- the line that did it, and whether it was said to her alone
+    warmth_why         TEXT NOT NULL DEFAULT '',
+    warmth_why_private INTEGER NOT NULL DEFAULT 0,
     created_at      REAL NOT NULL,
     updated_at      REAL NOT NULL
 );
@@ -131,7 +134,7 @@ CREATE TABLE IF NOT EXISTS context_window (
 -- and her own output never comes back as fact.
 CREATE TABLE IF NOT EXISTS memories (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    scope        TEXT NOT NULL,                   -- 'diary' | 'conversation' | 'person'
+    scope        TEXT NOT NULL,                   -- 'diary' | 'conversation' | 'person' | 'matter'
     scope_key    TEXT NOT NULL DEFAULT '',
     who_identity TEXT,
     who_name     TEXT NOT NULL DEFAULT '',
@@ -269,9 +272,35 @@ CREATE TABLE IF NOT EXISTS agenda (
     created_at       REAL NOT NULL,
     done             INTEGER NOT NULL DEFAULT 0,
     -- '' (once) | 'daily' | 'weekdays' | 'weekly'
-    repeat           TEXT NOT NULL DEFAULT ''
+    repeat           TEXT NOT NULL DEFAULT '',
+    -- the open matter she is writing first about: never shown with the rest
+    matter_id        INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_agenda_due ON agenda(done, due_ts);
+
+-- What is still open between her and one person: a promise, a debt, a question
+-- left hanging. One open per person, and the row stays once it is over.
+CREATE TABLE IF NOT EXISTS matters (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    person_id        TEXT NOT NULL REFERENCES people(person_id) ON DELETE CASCADE,
+    what             TEXT NOT NULL,
+    why              TEXT NOT NULL DEFAULT '',
+    settles          TEXT NOT NULL DEFAULT '',    -- what would close it
+    quote            TEXT NOT NULL DEFAULT '',    -- the line that proves it
+    conversation_key TEXT NOT NULL DEFAULT '',    -- where it was born
+    -- 1 when only the two of them could hear it: it never shows anywhere else
+    private          INTEGER NOT NULL DEFAULT 1,
+    -- 'open' | 'settled' | 'lapsed' (nothing new for too long) | 'dropped' (by hand)
+    status           TEXT NOT NULL DEFAULT 'open',
+    opened_at        REAL NOT NULL,
+    updated_at       REAL NOT NULL,
+    asked_at         REAL NOT NULL DEFAULT 0,
+    aired_at         REAL NOT NULL DEFAULT 0,
+    closed_at        REAL NOT NULL DEFAULT 0,
+    outcome          TEXT NOT NULL DEFAULT ''
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_matters_one_open ON matters(person_id)
+    WHERE status = 'open';
 
 -- What she did in her sleep, kept so whoever runs her can read it in the morning.
 CREATE TABLE IF NOT EXISTS dreams (

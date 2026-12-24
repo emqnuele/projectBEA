@@ -41,7 +41,11 @@ export const SCOPES = {
     conversation: { label: 'Recaps', one: 'recap', hint: 'One recap per conversation' },
     person: { label: 'Notes on people', one: 'note', hint: 'What she learned about someone, card or not' },
     note: { label: 'Her own notes', one: 'note of hers', hint: 'What she wrote down on purpose, or you did for her' },
+    matter: { label: 'How it ended', one: 'ending', hint: 'What was open with somebody, and how it was settled' },
 };
+
+/** The kinds you can write by hand: an ending is only ever hers. */
+export const WRITABLE_SCOPES = Object.fromEntries(Object.entries(SCOPES).filter(([value]) => value !== 'matter'));
 
 /** How often something she means to do comes round again, in the engine's own words. */
 export const REPEATS = [

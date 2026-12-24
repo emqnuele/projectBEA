@@ -15,12 +15,14 @@ is worse than either end state. The next run reads it and restores.
 """
 
 import json
+import os
 import shutil
 import sqlite3
 import time
+from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from src.core.paths import CONFIG_FILE, ENV_FILE
 from src.utils.files import atomic_write_text
@@ -42,6 +44,19 @@ EXTRAS = (CONFIG_FILE, ENV_FILE)
 DATABASE = "data/bea.db"
 
 
+class Incomplete(Exception):
+    """A backup that is missing something it was asked to hold."""
+
+
+@dataclass(frozen=True)
+class Plan:
+    """What a snapshot holds besides the prompts. `strict` refuses a partial one."""
+
+    extras: Tuple[str, ...] = ()
+    database: str = DATABASE
+    strict: bool = False
+
+
 @dataclass(frozen=True)
 class Snapshot:
     directory: Path
@@ -52,28 +67,21 @@ class Snapshot:
         return self.directory.name
 
 
-def take(root: Path, files: Sequence[str], base_sha: str) -> Snapshot:
+def take(root: Path, files: Sequence[str], base_sha: str, plan: Plan = Plan()) -> Snapshot:
     """Copies `files` (repo-relative) plus config, env and the memory database."""
     root = Path(root)
     stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime())
     directory = root / BACKUP_ROOT / stamp
-    directory.mkdir(parents=True, exist_ok=True)
+    # two in the same second must not share a folder: the second would overwrite the first
+    again = 2
+    while directory.exists():
+        directory = root / BACKUP_ROOT / f"{stamp}-{again}"
+        again += 1
+    directory.mkdir(parents=True)
 
-    saved: List[str] = []
-    for relative in list(files) + list(EXTRAS):
-        source = root / relative
-        if not source.is_file():
-            continue
-        target = _inside(directory, relative)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            shutil.copy2(source, target)
-            saved.append(relative)
-        except OSError as e:
-            logger.warning(f"Could not back up {relative}: {e}")
-
-    if _copy_database(root / DATABASE, directory / DATABASE):
-        saved.append(DATABASE)
+    saved = _copy_files(root, directory, dict.fromkeys([*files, *EXTRAS, *plan.extras]), plan)
+    if _save_database(root, directory, plan):
+        saved.append(plan.database)
 
     manifest = {
         "created_at": time.time(),
@@ -85,7 +93,70 @@ def take(root: Path, files: Sequence[str], base_sha: str) -> Snapshot:
     return Snapshot(directory=directory, files=saved)
 
 
-def _inside(directory: Path, relative: str) -> Path:
+def refresh(root: Path, directory: Path, plan: Plan) -> None:
+    """Brings the extras and the database of a snapshot up to this moment."""
+    _copy_files(Path(root), Path(directory), plan.extras, plan)
+    _save_database(Path(root), Path(directory), plan)
+
+
+def _copy_files(root: Path, directory: Path, files: Iterable[str], plan: Plan) -> List[str]:
+    saved: List[str] = []
+    for relative in files:
+        source = root / relative
+        if not source.is_file():
+            continue
+        target = inside(directory, relative)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            shutil.copy2(source, target)
+            saved.append(relative)
+        except OSError as e:
+            if plan.strict:
+                raise Incomplete(f"{relative} could not be copied: {e}") from e
+            logger.warning(f"Could not back up {relative}: {e}")
+    return saved
+
+
+def _save_database(root: Path, directory: Path, plan: Plan) -> bool:
+    source, target = root / plan.database, inside(directory, plan.database)
+    if not plan.strict:
+        return _copy_database(source, target)
+    if not source.exists():
+        return False
+
+    # beside the last good copy until it has proved itself, so a refresh never costs one
+    fresh = target.with_name(target.name + ".part")
+    fresh.unlink(missing_ok=True)
+    if not _copy_database(source, fresh) or not _sound(fresh):
+        fresh.unlink(missing_ok=True)
+        raise Incomplete(f"{plan.database} could not be copied into a database that passes sqlite's own check")
+    os.replace(fresh, target)
+    return True
+
+
+def _sound(database: Path) -> bool:
+    try:
+        with closing(sqlite3.connect(str(database))) as copy:
+            # one file that stands alone, with no log beside it to forget
+            copy.execute("PRAGMA journal_mode=DELETE")
+            return copy.execute("PRAGMA quick_check").fetchone() == ("ok",)
+    except sqlite3.Error:
+        return False
+
+
+def schema(database: Path) -> Optional[List[Tuple]]:
+    """What the tables look like, to compare two copies. None when it cannot be read."""
+    if not database.is_file():
+        return None
+    try:
+        with closing(sqlite3.connect(f"{database.resolve().as_uri()}?mode=ro", uri=True)) as live:
+            return sorted(live.execute(
+                "SELECT type, name, COALESCE(sql, '') FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'"))
+    except sqlite3.Error:
+        return None
+
+
+def inside(directory: Path, relative: str) -> Path:
     # joining an absolute path onto the snapshot would name the live file itself
     return directory / (Path(relative).name if Path(relative).is_absolute() else relative)
 
@@ -125,7 +196,7 @@ def restore(root: Path, snapshot_dir: Path, files: Sequence[str]) -> List[str]:
     root, snapshot_dir = Path(root), Path(snapshot_dir)
     restored = []
     for relative in files:
-        source = _inside(snapshot_dir, relative)
+        source = inside(snapshot_dir, relative)
         if not source.is_file():
             continue
         try:
@@ -141,7 +212,8 @@ def restore(root: Path, snapshot_dir: Path, files: Sequence[str]) -> List[str]:
 # --- the journal -------------------------------------------------------------
 
 
-def open_journal(root: Path, phase: str, snapshot: Snapshot, base_sha: str, files: Sequence[str]) -> None:
+def open_journal(root: Path, phase: str, snapshot: Snapshot, base_sha: str, files: Sequence[str],
+                 built_on: Optional[Mapping[str, Optional[str]]] = None) -> None:
     atomic_write_text(
         Path(root) / JOURNAL_FILE,
         json.dumps({
@@ -149,6 +221,7 @@ def open_journal(root: Path, phase: str, snapshot: Snapshot, base_sha: str, file
             "snapshot": snapshot.name,
             "base": base_sha,
             "files": list(files),
+            "built_on": dict(built_on or {}),
             "at": time.time(),
         }, indent=2) + "\n",
     )

@@ -162,6 +162,76 @@ async def test_a_dream_at_her_own_hour_is_not_ended_by_a_word(memory):
     await going
 
 
+@pytest.mark.parametrize("interrupt, trigger, ends", [
+    ("never", "late", False), ("never", "night", False),
+    ("daytime", "late", True), ("daytime", "night", False), ("daytime", "herself", False),
+    ("always", "late", True), ("always", "night", True), ("always", "herself", True),
+])
+async def test_which_dreams_a_word_ends_is_the_owners_choice(memory, interrupt, trigger, ends):
+    dreamer = Dreamer(hold=True)
+    mind = Mind()
+    dream = skill(memory, dreamer, mind, interrupt=interrupt)
+    going = asyncio.create_task(dream.run_dream(trigger=trigger))
+    await dreamer.started.wait()
+
+    mind.surfaces = SimpleNamespace(get=lambda name: dream)
+    Consciousness._end_light_sleep(mind)
+
+    assert mind.sleeping is not ends
+    dream.wake_up()
+    assert (await going)["woken"] is True
+
+
+async def cut_short(dream, dreamer, memory, trigger="night"):
+    going = asyncio.create_task(dream.run_dream(trigger=trigger))
+    await dreamer.started.wait()
+    # everything was read: what is left is what comes after the reading
+    memory.sessions.mark_dreamed("s1")
+    dream._mark_dreamed_tonight(NOW.date())
+    dream.wake_up()
+    await going
+    dreamer.hold = False
+
+
+async def test_what_a_dream_left_is_finished_even_with_nothing_left_to_read(memory):
+    said(memory, hours_ago=22)
+    dreamer = Dreamer(hold=True)
+    dream = skill(memory, dreamer)
+    await cut_short(dream, dreamer, memory)
+    dream._woken_at -= HOUR
+
+    await make_up(dream)
+    await make_up(dream)
+
+    assert dreamer.runs == 2
+
+
+async def test_woken_from_the_dashboard_she_does_not_fall_back_asleep_at_once(memory):
+    said(memory, hours_ago=22)
+    dreamer = Dreamer(hold=True)
+    dream = skill(memory, dreamer)
+    await cut_short(dream, dreamer, memory)
+
+    await make_up(dream)
+
+    assert dreamer.runs == 1
+
+
+async def test_finishing_a_dream_keeps_what_was_said_since_she_was_woken(memory):
+    said(memory, hours_ago=22)
+    dreamer = Dreamer(hold=True)
+    mind = Mind()
+    forgotten = []
+    mind.forget_window = forgotten.append
+    dream = skill(memory, dreamer, mind)
+    await cut_short(dream, dreamer, memory)
+
+    await dream.run_dream(trigger="late")
+    assert forgotten == []
+    await dream.run_dream(trigger="night")
+    assert forgotten == [""]
+
+
 def test_only_a_person_counts_as_speaking():
     someone = Perception(kind=PerceptionKind.CHAT, surface="chat:ui", content="ciao",
                          author=Author(platform="web", native_id="1", display_name="maria"))

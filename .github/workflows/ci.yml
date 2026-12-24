@@ -149,6 +149,25 @@ jobs:
         working-directory: src/web/frontend
         run: npm test
 
+  frontend-lint:
+    name: browser source lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        working-directory: src/web/frontend
+        run: npm ci
+
+      - name: Lint
+        working-directory: src/web/frontend
+        run: npm run lint
+
   stage-probes:
     # the body on a real model, headless: a t-pose or offsets piling up show here
     # and nowhere else. The model is fetched by the catalog, pinned and checked,

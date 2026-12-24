@@ -153,7 +153,8 @@
         "dream": {
             "enabled": true,
             "hour": 4,
-            "catch_up": true
+            "catch_up": true,
+            "interrupt": "daytime"
         },
         "minecraft": {
             "enabled": false,
@@ -209,6 +210,7 @@
             "scenes": [],
             "polls": true,
             "predictions": true,
+            "confirm_payouts": true,
             "clips": true,
             "auto_clips": true,
             "clip_cooldown": 180
@@ -298,7 +300,6 @@
     "affect": {
         "enabled": true,
         "half_life_minutes": 25,
-        "person_half_life_hours": 60,
-        "memory_ttl_hours": 6
+        "person_half_life_hours": 60
     }
 }

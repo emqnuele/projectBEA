@@ -62,3 +62,10 @@ export const draft = {
         return () => listeners.delete(listener);
     },
 };
+
+/** The save shortcut. The browser's own "save page" never opens, even with nothing to save. */
+export function onSaveKey(event, save) {
+    if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 's') return;
+    event.preventDefault();
+    save?.();
+}

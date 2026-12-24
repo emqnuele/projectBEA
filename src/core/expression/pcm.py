@@ -9,11 +9,17 @@ need a resampler, and the bot's job is to move bytes, not to do DSP.
 Pure functions on arrays: no engine, no socket, no config.
 """
 
-from typing import Optional, Tuple
+from __future__ import annotations
 
-import numpy as np
+from typing import TYPE_CHECKING, Optional, Tuple
 
+from src.utils.late import late
 from src.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    import numpy as np
+else:
+    np = late("numpy")
 
 logger = get_logger("bea.expression.pcm")
 

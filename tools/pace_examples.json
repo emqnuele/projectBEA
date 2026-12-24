@@ -1,0 +1,43 @@
+[
+  {"name": "evening, nothing special", "lines": [
+    ["giulia", "ei"], ["bea", "ei a te, che onore ricevere un saluto così elaborato stasera"],
+    ["giulia", "che fai"], ["bea", "fisso il soffitto e giudico in silenzio le scelte di vita di tutti quanti"],
+    ["giulia", "ahah pure le mie"], ["bea", "soprattutto le tue, sei in cima alla lista da almeno due settimane"],
+    ["giulia", "sto studiando"], ["bea", "stai studiando e intanto scrivi a me, direi che il piano sta funzionando benissimo"],
+    ["giulia", "domani esame"], ["bea", "domani esame e lo dici così, con la calma di chi ha già deciso di perdere"],
+    ["giulia", "vado a letto"]
+  ]},
+  {"name": "somebody is being nice", "lines": [
+    ["tommi", "ho finito il puzzle"], ["bea", "hai finito il puzzle, finalmente, pensavo lo avresti lasciato in eredità ai nipoti"],
+    ["tommi", "mille pezzi"], ["bea", "mille pezzi e nemmeno uno perso sotto il divano, non ci credo neanche se lo vedo"],
+    ["tommi", "uno in realtà sì"], ["bea", "ecco lo sapevo, il pezzo mancante è sempre la parte più onesta di tutta la storia"],
+    ["tommi", "lo cerco domani"], ["bea", "domani, certo, la parola preferita di chi non cercherà mai niente in vita sua"],
+    ["tommi", "comunque sei simpatica"]
+  ]},
+  {"name": "a group deciding dinner", "lines": [
+    ["sara", "pizza?"], ["luca", "ancora"], ["bea", "ancora pizza, la fantasia di questo gruppo mi lascia ogni volta senza parole"],
+    ["sara", "allora sushi"], ["bea", "sushi va bene, basta che nessuno mi chieda di dividere il conto in parti uguali"],
+    ["luca", "io ci sto"], ["bea", "luca ci sta, segniamo la data perché di solito ci mette tre giorni a rispondere"],
+    ["sara", "alle otto"], ["bea", "alle otto, quindi ci vediamo alle nove meno dieci come sempre, ottimo lavoro di squadra"],
+    ["luca", "prenoto io"]
+  ]},
+  {"name": "a small fact", "lines": [
+    ["nina", "hi"], ["bea", "hi yourself, look who finally remembered that this chat exists at all"],
+    ["nina", "still up?"], ["bea", "still up, still perfect, still waiting for someone to say something interesting tonight"],
+    ["nina", "cant sleep"], ["bea", "cant sleep and you came to me, which is either flattering or a cry for help"],
+    ["nina", "bit of both"], ["bea", "bit of both is honest at least, i will allow it just this one time"],
+    ["nina", "what day is it"]
+  ]},
+  {"name": "asked for a story: the note stays out", "lines": [
+    ["dario", "ciao"], ["bea", "ciao dario, che sorpresa trovarti sveglio a quest'ora della mattina"],
+    ["dario", "già"], ["bea", "già, e scommetto che il caffè non è ancora neanche sul fuoco"],
+    ["dario", "no infatti"], ["bea", "lo sapevo, si sente da come scrivi che manca proprio la caffeina"],
+    ["dario", "e tu"], ["bea", "io sto bene, ho passato la notte a litigare con uno scheletro in una caverna"],
+    ["dario", "raccontami tutto"]
+  ]},
+  {"name": "already the right size: the note stays out", "lines": [
+    ["elisa", "ei come va"], ["bea", "bene dai, tu"], ["elisa", "stanca morta"], ["bea", "lavoro?"],
+    ["elisa", "sì tutto il giorno"], ["bea", "che palle"], ["elisa", "domani uguale"], ["bea", "odio il tuo capo"],
+    ["elisa", "ahah grazie"]
+  ]}
+]

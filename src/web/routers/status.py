@@ -14,6 +14,7 @@ from src.core.update.version import current_version
 from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
 from src.utils import aio
 from src.web.deps import current_brain, get_brain
+from src.web.routers.director import waiting as payout_waiting
 from src.web.routers.memory import counts as memory_counts
 from src.web.routers.plan import summary as plan_summary
 from src.web.security.middleware import still_authorized
@@ -227,6 +228,7 @@ def overview(brain: AIVtuberBrain = Depends(get_brain)):
         "engine": _engine_summary(brain),
         "call_speed": _call_speed(brain),
         "dream": {"last_night": last_night},
+        "payout": payout_waiting(brain),
         "context": (brain.consciousness.window_status()
                     if brain.consciousness is not None else {"enabled": False}),
     }

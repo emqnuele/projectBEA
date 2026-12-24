@@ -27,15 +27,19 @@ def audio(tmp_path):
 
 
 def test_groq_keeps_its_connection_longer_than_a_pause_in_a_call(monkeypatch):
+    import groq
+
     from src.modules.STT import groq_stt
 
     asked = {}
-    real = groq_stt._KeptClient
-    monkeypatch.setattr(groq_stt, "_KeptClient",
+    real = groq.DefaultHttpxClient
+    monkeypatch.setattr(groq_stt.groq, "DefaultHttpxClient",
                         lambda **kwargs: asked.update(kwargs) or real(**kwargs))
     config = BrainConfig()
     config.groq_key = "gsk-test"
-    groq_stt.GroqSTT(config)
+    engine = groq_stt.GroqSTT(config)
+    assert not asked, "nobody has spoken yet"
+    assert engine.client.models
 
     assert asked["limits"].keepalive_expiry == groq_stt.KEEPALIVE_SECONDS
     assert groq_stt.KEEPALIVE_SECONDS > 30, "a conversation pauses for longer than that"
@@ -44,27 +48,30 @@ def test_groq_keeps_its_connection_longer_than_a_pause_in_a_call(monkeypatch):
 def test_groq_closes_the_old_connections_when_the_key_changes(monkeypatch):
     import gc
 
+    import groq
+
     from src.modules.STT import groq_stt
 
     closed = []
-    close = groq_stt._KeptClient.close
+    close = groq.DefaultHttpxClient.close
 
     def recording(self):
         closed.append(id(self))
         close(self)
 
-    monkeypatch.setattr(groq_stt._KeptClient, "close", recording)
+    monkeypatch.setattr(groq.DefaultHttpxClient, "close", recording)
     config = BrainConfig()
     config.groq_key = "gsk-old"
     engine = groq_stt.GroqSTT(config)
-    old = id(engine.client._client)
+    assert engine.client.models
+    old = id(engine.client._sdk._client)
 
     config.groq_key = "gsk-new"
     engine.reload_config(config)
     assert engine.client.api_key == "gsk-new"
     gc.collect()
     assert old in closed, "the old key's connections were left open"
-    assert id(engine.client._client) not in closed
+    assert engine.client.models and not engine.client._sdk._client.is_closed
 
 
 class Reply:

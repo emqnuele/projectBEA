@@ -108,6 +108,18 @@ def test_applying_from_the_dashboard_can_be_revoked(client):
     assert "bea --update" in response.json()["detail"]
 
 
+def test_in_docker_the_page_gets_a_command_and_no_button(client, monkeypatch):
+    monkeypatch.setattr(runner, "in_docker", lambda: True)
+    monkeypatch.setattr(runner, "_published_version", lambda: "999.0.0")
+
+    body = client.get("/update?force=true").json()
+
+    assert body["available"] is True and body["can_apply"] is False
+    assert body["latest_version"] == "999.0.0" and body["command"] == "make docker-update"
+    refused = client.post("/update/apply")
+    assert refused.status_code == 403 and "make docker-update" in refused.json()["detail"]
+
+
 def test_a_config_without_the_block_still_works(client):
     """A config.json written before this feature existed must not 500 the screen."""
     delattr(client.brain.config, "updates")

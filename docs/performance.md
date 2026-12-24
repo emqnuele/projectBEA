@@ -4,7 +4,7 @@
 
 How the engine is measured, what it costs, and which of the obvious
 optimisations turned out not to be worth doing. Every number on this page came
-out of `tools/bench.py` on a real machine, and nothing here is an estimate.
+out of a script in `tools/` on a real machine, and nothing here is an estimate.
 
 ---
 
@@ -94,6 +94,83 @@ download on a fresh install, so nothing at startup may ask for it.
 
 **Writing is cheap.** A turn costs 29 µs and embedding one sentence 2–3 ms;
 neither is worth optimising.
+
+---
+
+## The whole app
+
+`tools/app_bench.py` starts the real `bea --web` in a throwaway folder, with a
+scripted model on localhost, and measures it from outside. It takes any checkout
+(`--bea`), so two versions are compared on the same machine with the same script.
+
+```bash
+uv run python tools/app_bench.py                              # every profile, 5 starts each
+uv run python tools/app_bench.py --profile local --models data
+uv run python tools/app_bench.py --bea ../other/.venv/bin/bea
+```
+
+`light` is a fresh install, `hosted` speaks through a server, `local` runs Kokoro,
+Parakeet and the memory's model here. 4 virtual cores of a 2.1 GHz Xeon, python 3.13:
+
+| | `light` | `hosted` | `local` |
+|---|---|---|---|
+| the dashboard answers | 0.81 s | 0.80 s | 1.57 s |
+| cpu spent starting | 1.8 s | 1.8 s | 2.8 s |
+| memory of her own | 79 MB | 82 MB | 200 MB |
+| after six turns | | 85 MB | 258 MB |
+| model pages in the disk cache | 310 MB | 313 MB | 1270 MB |
+| cpu of a typed turn | | 117 ms | 2767 ms |
+| cpu while nothing happens | 0.2% | 0.2% | 0.2% |
+| stopping | 0.37 s | 0.37 s | 0.47 s |
+
+A command (`bea help`, `bea version`, `bea status`) takes 110 to 130 ms.
+
+A typed turn takes 1.35 s in every profile, and 1.2 s of it is `text_window`, the
+wait for whoever is typing to finish: it is a choice about manners, not a cost. The
+cpu of a `local` turn is the voice being made.
+
+**Memory of her own** is what the system cannot take back (`RssAnon`). The models'
+pages are the disk cache's, and go when something else needs the room.
+
+**What she does not use is not loaded.** A library is imported by the first thing
+that needs it (`src/utils/late.py`), so a skill that is off costs neither memory nor
+time at startup. A module that imports a heavy library at its top puts it back in
+every start.
+
+**Memory goes back when it is quiet.** The C library keeps what a turn freed; on
+Linux it is handed back every twenty seconds in which she is not speaking
+(`src/utils/memory.py`), which takes 0.3 to 15 ms: 347 MB to 313 MB after four
+`local` turns.
+
+### Beside a game
+
+`tools/game_bench.py` runs a stand-in for a game on every core, sixty frames a
+second, while she says a line of six sentences, and counts the frames that come late.
+
+```bash
+uv run python tools/game_bench.py --tts kokoro --game 0.4
+```
+
+| the game takes, of every core | | first word | her cpu, a line | late frames |
+|---|---|---|---|---|
+| 25% | Kokoro | 823 ms | 12.1 s | 0.00% |
+| | Supertonic | 211 ms | 2.5 s | 0.00% |
+| 40% | Kokoro | 977 ms | 12.9 s | 0.34% |
+| | Supertonic | 263 ms | 2.4 s | 0.00% |
+| 55% | Kokoro | 1024 ms | 13.9 s | 10.4% |
+| | Supertonic | 245 ms | 2.2 s | 0.17% |
+
+Neither leaves a silence inside the line. With every piece of Kokoro on all the cores
+the late frames are 1.50% at 40% and 18.5% at 55%. On a machine where the game leaves
+little, Supertonic is the voice to choose.
+
+The first piece of a line is waited for, so it takes every core. The next ones have
+until the ones before are over, and Kokoro makes them on half the cores as long as
+there is time (`src/core/ahead.py`, `_engine_for`). When a piece on half the cores
+turns out slow, the next goes back to all of them. The second session costs about
+45 MB, and is loaded the first time a line is long enough to want it. On three
+cores or fewer half of them could not keep up, and nothing changes. Supertonic and
+Piper use two threads at most and need none of this.
 
 ---
 
@@ -236,13 +313,52 @@ the time to its first answer, on 4 cores at 2.3 GHz:
 | **the whole app** (Kokoro, Parakeet, SenseVoice as backup, memory) | **3.0 GB** | **0.7 GB** | |
 
 What they compute is the same: identical vectors, audio and transcripts, and no
-measurable change in the time of a sentence. Supertonic is left out: its weights
-are not packed, so a copy would only add to them.
+measurable change in the time of a sentence.
 
 The price is disk, about twice each model (2.3 GB for the row in bold). No
 copy is made for a model that would leave less than 5 GB free. A copy belongs to one
 model file, one onnxruntime and one processor, and is made again when any changes;
 the folder can be deleted at any time. `BEA_PERF=off` reads the originals.
+
+**Models rewritten on the way.** Two voices are saved with some of their operations
+replaced by equal ones the runtime is quick at (`src/utils/onnx_graph.py`). The files
+that were downloaded are not touched. Short, medium and long sentence, 4 cores:
+
+| | as published | as she runs it |
+|---|---|---|
+| Supertonic, ms | 396 / 825 / 1690 | 151 / 331 / 730 |
+| Supertonic, cpu ms | 607 / 1444 / 3105 | 238 / 570 / 1300 |
+| Supertonic, memory of its own | 294 MB | 93 MB |
+| Kokoro, ms (short, medium) | 795 / 1477 | 735 / 1367 |
+
+Supertonic's 1x1 convolutions on whole numbers become the matrix products they are,
+which processors have instructions for. The products are rounded in another place, so
+the audio is not bit for bit the same: over 64 lines in five languages, whisper's
+error rate on it is 4.6% against 4.9%, and its DNSMOS 3.373 against 3.392 (difference
+-0.019 ± 0.009, on a scale of 5). The rewritten copy takes 207 MB of disk.
+In Kokoro the short Fourier transform of 20 samples becomes a convolution, 98 ms a
+line down to 0.4: DNSMOS differs by -0.001 ± 0.014.
+
+**Whisper without the empty half minute.** Whisper reads a window of 30 seconds
+whatever it is given. On the processor the window ends 10 seconds of silence after the
+last word. `small`, a short, medium and long line:
+
+| | whole window | shortened |
+|---|---|---|
+| ms | 1257 / 1800 / 3025 | 634 / 1277 / 2587 |
+| cpu ms | 3550 / 4615 / 7060 | 1450 / 2860 / 5700 |
+
+Over 160 recordings of real speech (Italian and English, whole and cut mid-sentence)
+the word error rate is the same: 20.7% against 21.5%, 9.6% against 9.3%, 8.2% against
+8.9%, 4.9% against 4.9%. Less silence than that is not enough: with 0.5 to 6 seconds
+whisper starts inventing sentences. Working out which language a line is in does need
+the whole window (31 of 40 two-second clips right against 29), so that is what a line
+gets until the language is known or pinned. The GPU always reads the whole window.
+
+**The dashboard rests when nobody looks.** Behind another window, or untouched for 30
+seconds, its animations stop
+([how](web/frontend.md#what-it-costs-while-nobody-looks)). Chromium drawing it without
+a GPU goes from 972 ms of cpu a second to about 30.
 
 **Whisper on the GPU of a Mac.** faster-whisper has no Metal backend; MLX runs
 the same weights on the GPU ([numbers](modules/stt.md#local-whisper-faster_whisper_sttpy)).
@@ -402,6 +518,21 @@ matrix. The payoff would be on a model that costs 2 ms a call.
 
 **Not adopted.** The GPU win worth having is in whisper, and it needs no extra
 package at all — see below.
+
+### Other ways of running the local models
+
+| Tried | Result |
+|---|---|
+| Kokoro's operators side by side (`ORT_PARALLEL`) | 40% slower, 65% more cpu |
+| Kokoro's sine as a polynomial | more cpu than the runtime's own, which is already vectorised |
+| Kokoro on fewer cores for every piece | the same cpu, a later first word |
+| Threads that spin between operators | cpu burned, no time gained |
+| 1D convolutions as 2D ones, to have them blocked | twice as quick on the depthwise ones, slower on the rest |
+| Supertonic's vocoder on whole numbers | no gain, and further from the original (correlation 0.97) |
+| Lower priority for the voice beside a game | fewer late frames (85% to 43% under a heavy one), and the first word twice as late, with seconds of silence inside a line |
+
+Kokoro's convolutions run at about 290 billion operations a second here, close to what
+the processor can do: what is left in it is arithmetic.
 
 ### Dropping the `commit()` on read paths
 

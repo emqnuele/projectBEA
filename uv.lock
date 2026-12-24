@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11, <3.14"
 resolution-markers = [
     "python_full_version >= '3.13'",
@@ -1615,7 +1615,7 @@ wheels = [
 
 [[package]]
 name = "projectbea"
-version = "2.26.0"
+version = "2.27.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },
@@ -1644,6 +1644,7 @@ dependencies = [
     { name = "python-dotenv" },
     { name = "python-multipart" },
     { name = "python-telegram-bot", extra = ["job-queue"] },
+    { name = "regex" },
     { name = "requests" },
     { name = "rich" },
     { name = "sounddevice" },
@@ -1691,6 +1692,7 @@ requires-dist = [
     { name = "python-dotenv" },
     { name = "python-multipart" },
     { name = "python-telegram-bot", extras = ["job-queue"], specifier = ">=21" },
+    { name = "regex" },
     { name = "requests" },
     { name = "rich" },
     { name = "sounddevice" },

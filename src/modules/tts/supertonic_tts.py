@@ -25,11 +25,14 @@ from src.interfaces.base_interfaces import TTSInterface
 from src.modules.tts import blend
 from src.modules.tts.styles import STYLES_DIR
 from src.utils.logger import get_logger
+from src.utils.onnx_graph import in_whole_numbers
 from src.utils.onnx_model import MODELS_DIR, ModelFiles, session
 
 logger = get_logger("bea.tts.supertonic")
 
 GRAPHS = ("duration_predictor", "text_encoder", "vector_estimator", "vocoder")
+# the two that spend their time in convolutions with whole-number weights
+REWRITTEN = ("vector_estimator", "vocoder")
 
 MODEL = ModelFiles(
     repo="csukuangfj2/sherpa-onnx-supertonic-3-tts-int8-2026-05-11",
@@ -83,8 +86,7 @@ class Supertonic:
         self.styles = read_styles(files.path("voice.bin"))
         self._duration, self._text, self._estimator, self._vocoder = (
             session(files.path(f"{name}.int8.onnx"), threads,
-                    # its weights are not packed, so a copy only adds to them
-                    prepared=False) for name in GRAPHS)
+                    rewrite=in_whole_numbers if name in REWRITTEN else None) for name in GRAPHS)
 
     def tokens(self, text: str, language: str) -> np.ndarray:
         """The model's id for every character it knows, wrapped in the language."""

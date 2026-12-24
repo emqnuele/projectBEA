@@ -9,6 +9,7 @@ import re
 import time
 from typing import Iterable, List, Optional
 
+from src.core.memory.matters import follow_card
 from src.core.memory.store import (
     MAX_FACTS_SHOWN,
     MAX_FACTS_STORED,
@@ -292,12 +293,17 @@ def _fold(people, survivor: PersonCard, loser: PersonCard) -> None:
         # to move with it: left where it was, inherited warmth would keep
         # decaying from a reading taken weeks ago and fade far too fast
         cur.execute(
-            "UPDATE people SET warmth = MAX(warmth, ?), warmth_at = ?, "
+            "UPDATE people SET "
+            "warmth_why = CASE WHEN ? > warmth THEN ? ELSE warmth_why END, "
+            "warmth_why_private = CASE WHEN ? > warmth THEN ? ELSE warmth_why_private END, "
+            "warmth = MAX(warmth, ?), warmth_at = ?, "
             "profiled_count = MAX(profiled_count, ?), updated_at = ? "
             "WHERE person_id = ?",
-            (loser.warmth, now, _profiled_count(people, loser.person_id), now,
+            (loser.warmth, loser.warmth_why, loser.warmth, int(loser.warmth_why_private),
+             loser.warmth, now, _profiled_count(people, loser.person_id), now,
              survivor.person_id),
         )
+        follow_card(cur, survivor.person_id, loser.person_id)
         cur.execute("DELETE FROM facts WHERE person_id = ?", (loser.person_id,))
         cur.execute("DELETE FROM people WHERE person_id = ?", (loser.person_id,))
     _prune_facts(people, survivor.person_id)

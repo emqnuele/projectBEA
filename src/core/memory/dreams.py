@@ -90,6 +90,8 @@ def tally(steps: List[Dict[str, Any]]) -> Dict[str, Any]:
             "hot_facts": len(of("hot_fact")),
             "recaps": sum(1 for d in of("recap") if d.get("kept")),
             "pages": len(of("page")),
+            "matters": sum(1 for d in of("matter")
+                           if d.get("change") in ("opened", "moved", "closed")),
         },
     }
 

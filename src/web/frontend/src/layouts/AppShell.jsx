@@ -7,6 +7,7 @@ import { usePresence } from '../components/TopBar';
 import { pageTitle } from '../lib/title';
 import { whereAmI } from '../lib/wayfinding';
 import { TopBar } from '../components/TopBar';
+import { PayoutBanner } from '../components/director/PayoutBanner';
 import { DreamWatcher } from '../components/dreams/DreamWatcher';
 import { CommandPalette } from '../components/CommandPalette';
 import { useBrain } from '../state/BrainProvider';
@@ -81,6 +82,8 @@ export default function AppShell() {
                         </motion.div>
                     )}
                 </AnimatePresence>
+
+                <PayoutBanner />
 
                 <main className="relative min-h-0 flex-1">
                     <AnimatePresence mode="wait">

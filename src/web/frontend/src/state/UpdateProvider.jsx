@@ -1,5 +1,6 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
+import { offered, putOff } from '../lib/update';
 
 const UpdateContext = createContext(null);
 
@@ -29,8 +30,7 @@ export function UpdateProvider({ children }) {
     const [checking, setChecking] = useState(false);
     // survives a page change, not a reload: the point is to stop the pill
     // reappearing on every navigation, not to hide an update forever
-    const dismissed = useRef(new Set());
-    const [, forceRender] = useState(0);
+    const [dismissed, setDismissed] = useState(() => new Set());
 
     const refresh = useCallback(async (force = false) => {
         setChecking(true);
@@ -79,9 +79,8 @@ export function UpdateProvider({ children }) {
         return result;
     }, []);
 
-    const dismiss = useCallback((sha) => {
-        dismissed.current.add(sha);
-        forceRender((n) => n + 1);
+    const dismiss = useCallback((id) => {
+        setDismissed((prev) => putOff(prev, id));
     }, []);
 
     const value = useMemo(() => {
@@ -91,7 +90,7 @@ export function UpdateProvider({ children }) {
             run,
             report,
             checking,
-            available: Boolean(status?.available) && !dismissed.current.has(status?.latest),
+            available: offered(status, dismissed),
             running: run?.state === 'running',
             // she is on the new code on disk, not in memory, until she restarts
             restartRequired: Boolean(report?.restart_required && report.status === 'updated'),
@@ -101,7 +100,7 @@ export function UpdateProvider({ children }) {
             resolve,
             dismiss,
         };
-    }, [status, run, checking, refresh, start, resolve, dismiss]);
+    }, [status, run, checking, dismissed, refresh, start, resolve, dismiss]);
 
     return <UpdateContext.Provider value={value}>{children}</UpdateContext.Provider>;
 }

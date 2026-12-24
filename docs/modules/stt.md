@@ -212,10 +212,11 @@ The weights are downloaded on first use, not at install time:
 | `small` | ~480 MB | The balance most CPU-only machines want |
 | `large-v3-turbo` | ~1.6 GB | Best, and it wants a GPU |
 
-The same model costs very different amounts on different machines. Every
-turn pays for a full 30-second encoder window however short it is, so the
-floor is set by the CPU, not by the turn: on an Apple M5, `base` takes ~0.5s a
-turn and `small` ~1.1s, and an older x86 laptop is several times that. Turns
+The same model costs very different amounts on different machines. Whisper reads
+30 seconds whatever it is given: with a full window `base` takes ~0.5s a turn and
+`small` ~1.1s on an Apple M5, and an older x86 laptop is several times that. On the
+CPU the window ends 10 seconds after the last word once the language is known, which
+halves a short turn ([numbers](../performance.md#the-settings-that-move-it)). Turns
 that arrive together queue behind each other on the one model.
 
 On an Apple Silicon Mac the GPU runs the same weights through

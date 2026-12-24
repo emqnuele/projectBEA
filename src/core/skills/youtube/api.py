@@ -7,7 +7,7 @@ trying for a while instead of failing at every line.
 """
 
 import time
-from typing import Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, FrozenSet, Optional, Tuple
 
 import aiohttp
 
@@ -17,6 +17,10 @@ logger = get_logger("bea.skills.youtube.api")
 
 TOKEN_URL = "https://oauth2.googleapis.com/token"
 API_URL = "https://www.googleapis.com/youtube/v3"
+
+# either of these lets a token write in a chat
+SCOPES = frozenset({"https://www.googleapis.com/auth/youtube",
+                    "https://www.googleapis.com/auth/youtube.force-ssl"})
 
 TIMEOUT = 15.0
 # how long she leaves it alone once the day's quota is gone, or the token is refused
@@ -54,6 +58,7 @@ class ChatWriter:
         self._token_url, self._api_url = token_url, api_url.rstrip("/")
         self._clock = clock
         self._access: Tuple[str, float] = ("", 0.0)
+        self._scopes: FrozenSet[str] = frozenset()
         # the chat id of the stream last written in: one more call the first time only
         self._chat: Tuple[str, str] = ("", "")
         self._resting_until = 0.0
@@ -91,6 +96,12 @@ class ChatWriter:
             logger.error(f"YouTube send failed: {type(e).__name__}: {e}")
         return False
 
+    async def sign_in(self) -> None:
+        """Tries the refresh token, and nothing else: no quota is spent. Raises `Refused`."""
+        await self._token(renew=True)
+        if self._scopes and not self._scopes & SCOPES:
+            raise Refused("insufficientPermissions")
+
     async def _chat_id(self, video: str) -> str:
         if self._chat[0] != video:
             found = await self._call("GET", "/videos", params={
@@ -115,6 +126,7 @@ class ChatWriter:
         if not data.get("access_token"):
             raise Refused(str(data.get("error") or f"HTTP {response.status}"),
                           str(data.get("error_description") or ""))
+        self._scopes = frozenset(str(data.get("scope") or "").split())
         # a minute early: one that dies on the way is a message lost
         lasts = float(data.get("expires_in") or 3600) - 60
         self._access = (str(data["access_token"]), self._clock() + lasts)

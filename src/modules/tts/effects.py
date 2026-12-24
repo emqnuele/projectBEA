@@ -11,11 +11,19 @@ played back faster: the pace comes out where it was, with nothing guessed. The
 real shifter is only for what an engine's own pace cannot cover.
 """
 
+from __future__ import annotations
+
 import math
 from dataclasses import dataclass, fields
-from typing import Any, Dict, List, Mapping, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Dict, List, Mapping, Optional, Tuple
 
-import numpy as np
+from src.utils.late import late
+
+if TYPE_CHECKING:
+    import numpy as np
+else:
+    np = late("numpy")
+
 
 SEMITONES = 12.0
 # the pitch a mood's offset in Hz is measured against: an ordinary speaking voice

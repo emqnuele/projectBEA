@@ -14,6 +14,8 @@ import { SecretInput } from '../ui/fields';
 import { Badge, Spinner } from '../ui/feedback';
 import { PromptReview, ReviewList } from './PromptReview';
 import { SETTLE } from '../../lib/springs';
+import { dockerUpdate } from '../../lib/update';
+import { CopyField } from '../../pages/settings/parts';
 
 const STEP_ICON = {
     pending: { icon: Minus, colour: 'var(--text-faint)' },
@@ -52,7 +54,8 @@ export function UpdatePanel() {
     const needsPassword = Boolean(status?.needs_password);
     // exposed to the network without the machine allowing it, nothing here may change code
     const locked = exposed && !needsPassword;
-    const offering = available && !running && !finished;
+    const docker = dockerUpdate(status);
+    const offering = available && !docker && !running && !finished;
 
     const install = async (event) => {
         event?.preventDefault();
@@ -73,7 +76,7 @@ export function UpdatePanel() {
                         {status?.version || '—'}
                     </h2>
                     <p className="mt-1 font-mono text-[11px] text-faint">
-                        {status?.current ? `commit ${status.current}` : 'not a git checkout'}
+                        {docker ? 'running in docker' : status?.current ? `commit ${status.current}` : 'not a git checkout'}
                     </p>
                 </div>
 
@@ -95,6 +98,8 @@ export function UpdatePanel() {
                 <AnimatePresence mode="wait">
                     {running || finished ? (
                         <Fade key="run"><RunBody run={run} report={report} /></Fade>
+                    ) : docker ? (
+                        <Fade key="docker"><InDocker {...docker} offer={status.available && !status.busy} /></Fade>
                     ) : !status?.supported ? (
                         <Fade key="unsupported"><Unsupported reason={status?.reason} /></Fade>
                     ) : available ? (
@@ -204,6 +209,17 @@ function Unsupported({ reason }) {
                     {reason || 'Updating from here is not available.'}
                 </p>
             </div>
+        </div>
+    );
+}
+
+/** Nothing in the container can update her: the page says what is out and what to type on the host. */
+function InDocker({ title, detail, command, offer }) {
+    return (
+        <div>
+            <p className="text-[13px] font-semibold text-text">{title}</p>
+            {detail && <p className="mt-1 text-[12px] leading-relaxed text-dim">{detail}</p>}
+            {offer && <div className="mt-3"><CopyField value={command} /></div>}
         </div>
     );
 }
