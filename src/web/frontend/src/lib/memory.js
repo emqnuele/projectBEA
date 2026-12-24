@@ -173,7 +173,7 @@ export function fromNow(seconds, now = Date.now() / 1000) {
     const delta = seconds - now;
     const size = Math.abs(delta);
     if (size < 45) return 'now';
-    const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+    const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
     for (const [limit, unit, divisor] of RELATIVE) {
         if (size < limit) return rtf.format(Math.round(delta / divisor), unit);
     }

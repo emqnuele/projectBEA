@@ -7,7 +7,7 @@ const UNITS = [
     [31557600, 'month', 2629800],
 ];
 
-const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
 
 /** Seconds-since-epoch (or an ISO string) as "2 hours ago". */
 export function relativeTime(value) {
