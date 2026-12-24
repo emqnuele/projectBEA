@@ -769,6 +769,10 @@ class BrainConfig:
         skills = copy.deepcopy(self.skills)
         for skill_key, field_name in SECRET_SKILL_FIELDS:
             block = skills.get(skill_key)
-            if isinstance(block, dict) and field_name in block:
-                block[field_name] = MASK if block[field_name] else ""
+            if not isinstance(block, dict):
+                continue
+            # from the next start on it is in the environment and no longer in the block
+            kept = block.get(field_name) or os.environ.get(SECRET_ENV_VARS[f"{skill_key}.{field_name}"])
+            if kept or field_name in block:
+                block[field_name] = MASK if kept else ""
         return skills

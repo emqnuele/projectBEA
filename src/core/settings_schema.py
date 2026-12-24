@@ -8,10 +8,11 @@ A section either lives inside `config.skills[key]` (`scope="skills"`) or is a
 top-level dict on the config (`scope="root"`).
 """
 
+import os
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence
 
-from src.core.config import MASK
+from src.core.config import MASK, SECRET_ENV_VARS
 from src.core.config_policy import as_current, check_values
 from src.core.mind.token_budget import (
     HOT_RATIO,
@@ -821,7 +822,9 @@ def describe(config) -> Dict[str, Any]:
         for setting in sec.settings:
             raw = block.get(setting.key, setting.default)
             if setting.secret:
-                values[setting.key] = MASK if raw else ""
+                # what .env holds is not in the block, and an empty box would ask for it again
+                env = SECRET_ENV_VARS.get(f"{sec.key}.{setting.key}")
+                values[setting.key] = MASK if raw or (env and os.environ.get(env)) else ""
             else:
                 values[setting.key] = raw
         out.append({

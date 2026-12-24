@@ -86,7 +86,9 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
 
     // the open one is talked in on the companion screen, the others are only read
     const needle = search.trim().toLowerCase();
-    const found = (sessions || []).filter((session) => !needle
+    // every start opens one, and one nobody spoke in is not a conversation
+    const spoken = (sessions || []).filter((session) => session.message_count > 0 || session.id === activeSession);
+    const found = spoken.filter((session) => !needle
         || `${sessionLabel(session)} ${session.preview || ''}`.toLowerCase().includes(needle));
     const days = groupByDay(found, (session) => session.timestamp);
 

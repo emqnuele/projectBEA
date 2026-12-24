@@ -88,6 +88,17 @@ def test_a_secret_is_never_sent_back():
     assert "realtoken" not in str(data)
 
 
+def test_a_token_kept_in_the_environment_is_shown_as_stored(monkeypatch):
+    """From the second start on it lives only there: it must not look lost."""
+    monkeypatch.setenv("DISCORD_TOKEN", "from.the.env")
+    cfg = config()
+    cfg.skills["discord"].pop("token", None)
+    section = next(s for s in describe(cfg)["sections"] if s["key"] == "discord")
+    assert section["values"]["token"] == MASK
+    assert cfg.public_skills()["discord"]["token"] == MASK
+    assert "token" not in cfg.skills["discord"], "showing it stored it"
+
+
 def test_an_empty_secret_reads_as_empty_not_as_a_mask():
     data = describe(config())
     telegram = next(s for s in data["sections"] if s["key"] == "telegram")
