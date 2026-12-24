@@ -158,6 +158,7 @@ Returns the current brain state.
 {
   "is_speaking": false,
   "is_sleeping": false,
+  "is_dozing": false,
   "active_skills": ["memory", "discord"],
   "session_id": "session_1750000000",
   "uptime": 1832.4,
@@ -169,6 +170,9 @@ Returns the current brain state.
 `voice.output` is where her **next** line would be heard: `call` (a live voice
 call, which always wins), `browser` (a dashboard page claimed her voice) or
 `device` (the sound card of the machine the engine runs on).
+
+`is_dozing` is true while she makes up for a missed night: she is asleep, and
+the first person who speaks to her wakes her.
 
 `uptime` is seconds since the web process started, not since she was created.
 `version` comes from `src/core/update/version.py` — the installed package

@@ -81,6 +81,8 @@ def _status(brain: AIVtuberBrain) -> Dict[str, Any]:
     return {
         "is_speaking": brain.is_speaking,
         "is_sleeping": brain.is_sleeping,
+        # a word is enough to wake her
+        "is_dozing": brain.is_sleeping and getattr(getattr(brain, "dream_skill", None), "light", False) is True,
         "active_skills": active_skills,
         "session_id": brain.history_manager.session_id,
         "uptime": time.time() - STARTED_AT,

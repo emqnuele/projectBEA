@@ -37,7 +37,7 @@ function useNoSpeakers() {
 
 export default function CompanionPage() {
     const {
-        name, status, connection, events, isSpeaking, isSleeping, interrupt, toggleSleep, overview, refreshOverview,
+        name, status, connection, events, isSpeaking, isSleeping, isDozing, interrupt, toggleSleep, overview, refreshOverview,
     } = useBrain();
     const voice = useVoice();
     const toast = useToast();
@@ -182,7 +182,7 @@ export default function CompanionPage() {
 
                 {isSleeping && (
                     <Notice>
-                        <span className="flex-1">{name} is asleep and will not answer.</span>
+                        <span className="flex-1">{isDozing ? `${name} is dozing. Write to her and she wakes up.` : `${name} is asleep and will not answer.`}</span>
                         <Button size="sm" variant="outline" onClick={() => toggleSleep().catch((e) => toast.error(`Could not wake ${name}`, e.message))}>
                             Wake {name}
                         </Button>
