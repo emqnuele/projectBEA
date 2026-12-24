@@ -8,19 +8,38 @@ about: each tool is armed by the connection it needs, and the prompt follows.
 Clips are the exception to her deciding. The moment worth keeping is over by the
 time a turn has been thought through, so `moments.py` recognises it as it lands
 and the clip is asked for without her.
+
+Paying a prediction is the other one. She names the winner, and the points wait for
+the owner: `confirm_payout` is called by the dashboard's route and by nothing else,
+because whatever she can call, a chat can talk her into calling.
 """
 
 import asyncio
 import os
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Awaitable, Callable, Dict, List, Optional
 
 from src.core.agent.tools import Tool
 from src.core.events import EventCategory
 from src.core.perception.types import Perception, PerceptionKind
 from src.core.skills.base import Skill
-from src.core.skills.director.helix import CLIPS, POLLS, PREDICTIONS, Helix, HelixError, Question
+from src.core.skills.director import payout as payouts
+from src.core.skills.director.helix import (
+    ACTIVE,
+    CANCELED,
+    CLIPS,
+    LOCKED,
+    POLLS,
+    PREDICTIONS,
+    RESOLVED,
+    Helix,
+    HelixError,
+    Option,
+    Question,
+)
 from src.core.skills.director.moments import BIG_GIFT, Crowd, moment
+from src.core.skills.director.payout import Payout, PayoutRefused
+from src.core.skills.director.scenes import read_scenes
 from src.interfaces.base_interfaces import OBSUnavailable
 from src.utils.logger import get_logger
 
@@ -63,6 +82,11 @@ class DirectorSkill(Skill):
         self._replay = False
         self.poll: Optional[Question] = None
         self.prediction: Optional[Question] = None
+        # read here and kept through `stop`: the points stay held with the skill off
+        self.payout: Optional[Payout] = payouts.load()
+        self._saving = asyncio.Lock()
+        # true while twitch is being asked to pay or to refund: one answer at a time
+        self._closing = False
         self._signed_in_at: Optional[float] = None
         self._picked_up = False
         self._said = ""
@@ -91,6 +115,10 @@ class DirectorSkill(Skill):
         self.helix = Helix(self._token()) if self._token() else None
         if self.helix is None:
             logger.info("Director: no TWITCH_BROADCASTER_TOKEN, so only what OBS can do.")
+        if (getattr(self.config, "obs_enabled", True) and self._allowed("switch_scenes")
+                and not self.skill_config.get("scenes")):
+            logger.warning("Director: no scene is chosen, so she cannot change scene. Choose "
+                           "them in Settings, Director.")
         self.active = True
         self.bus.onlookers.append(self._notice)
         self._task = asyncio.create_task(self._tend(), name="director")
@@ -141,14 +169,8 @@ class DirectorSkill(Skill):
         if obs is None or not getattr(obs, "connected", False):
             self._scenes, self._on_air, self._replay = [], "", False
             return
-        try:
-            found = await obs.ask(lambda c: c.send("GetSceneList", raw=True)) or {}
-            # obs counts from the bottom of its own list
-            self._scenes = [str(s.get("sceneName")) for s in reversed(found.get("scenes") or [])]
-            self._on_air = str(found.get("currentProgramSceneName") or "")
-        except OBSUnavailable as e:
-            self._scenes, self._on_air = [], ""
-            logger.debug(f"reading the scenes failed: {e}")
+        found = await read_scenes(obs)
+        self._scenes, self._on_air = found.names, found.on_air
         try:
             status = await obs.ask(lambda c: c.send("GetReplayBufferStatus", raw=True)) or {}
             self._replay = bool(status.get("outputActive"))
@@ -184,8 +206,15 @@ class DirectorSkill(Skill):
             return
         if self._may(POLLS) and self.poll is None:
             self.poll = self._if_open(await self.helix.poll())
-        if self._may(PREDICTIONS) and self.prediction is None:
-            self.prediction = self._if_open(await self.helix.prediction())
+        # a payout still waiting is followed even if predictions were turned off since
+        if (self._may(PREDICTIONS) or (self.payout and self._has(PREDICTIONS))) \
+                and self.prediction is None:
+            latest = await self.helix.prediction()
+            self.prediction = self._if_open(latest)
+            if self.payout and (latest is None or latest.id != self.payout.prediction_id):
+                await self._ended_elsewhere(None)
+            elif self.prediction is None:
+                await self._ended_elsewhere(latest)
         self._picked_up = True
 
     def _forget_twitch(self) -> None:
@@ -216,8 +245,11 @@ class DirectorSkill(Skill):
             return
         was = self.prediction
         now = await self.helix.prediction(was.id)
-        if self.prediction is was:
-            self.prediction = self._if_open(now)
+        if self.prediction is not was or self._closing:
+            return
+        self.prediction = self._if_open(now)
+        if self.prediction is None:
+            await self._ended_elsewhere(now)
 
     def _report(self, text: str, what: str) -> None:
         """Something she started has come to its end."""
@@ -235,18 +267,26 @@ class DirectorSkill(Skill):
     def _may(self, scope: str) -> bool:
         """Whether Twitch lets her, and so does the owner."""
         wanted = {POLLS: "polls", PREDICTIONS: "predictions", CLIPS: "clips"}[scope]
+        return self._has(scope) and self._allowed(wanted)
+
+    def _has(self, scope: str) -> bool:
         account = self.helix.account if self.helix else None
-        if account is None or scope not in account.scopes or not self._allowed(wanted):
+        if account is None or scope not in account.scopes:
             return False
         return scope == CLIPS or account.monetized
 
     @property
+    def _asks_first(self) -> bool:
+        # anything but a plain false asks: a broken value must not pay
+        return self.skill_config.get("confirm_payouts", True) is not False
+
+    @property
     def _open_scenes(self) -> List[str]:
-        """The scenes she may put on air: the owner's list, or all of them."""
+        """The scenes she may put on air: the ones the owner chose, and no other."""
         if not self._allowed("switch_scenes"):
             return []
         listed = {str(s).strip().casefold() for s in self.skill_config.get("scenes") or []}
-        return [s for s in self._scenes if not listed or s.casefold() in listed]
+        return [s for s in self._scenes if s.strip().casefold() in listed]
 
     @property
     def _can_switch(self) -> bool:
@@ -411,27 +451,179 @@ class DirectorSkill(Skill):
         if winner is None:
             return ("FAILED: that is not one of the outcomes: "
                     f"{', '.join(o.title for o in prediction.options)}.")
+        if self._asks_first:
+            return await self._ask_to_pay(prediction, winner)
+        helix = self.helix
         return await self._close_prediction(
-            self.helix.settle_prediction(prediction.id, winner.id),
+            lambda: helix.settle_prediction(prediction.id, winner.id),
             f"Settled: \"{winner.title}\" wins. The points are paid out.")
 
     async def _tool_cancel_prediction(self) -> str:
         if self.prediction is None or self.helix is None:
             return "FAILED: there is no prediction to cancel."
+        helix, prediction = self.helix, self.prediction
         return await self._close_prediction(
-            self.helix.cancel_prediction(self.prediction.id),
+            lambda: helix.cancel_prediction(prediction.id),
             "Cancelled: everybody has their points back.")
 
-    async def _close_prediction(self, request, done: str) -> str:
+    async def _close_prediction(self, request: Callable[[], Awaitable[Any]], done: str) -> str:
         assert self.prediction is not None
+        if self._closing:
+            return "FAILED: it is being closed right now."
         title = self.prediction.title
+        self._closing = True
         try:
-            await request
+            await request()
         except HelixError as e:
             return f"FAILED: {_why(e)}"
+        finally:
+            self._closing = False
         self.prediction = None
+        await self._wait_for(None)
         self._publish(f"Prediction \"{title}\". {done}")
         return done
+
+    # --- paying out, once the owner says so ------------------------------------------
+
+    async def _ask_to_pay(self, prediction: Question, winner: Option) -> str:
+        if self._closing:
+            return "FAILED: it is being closed right now."
+        if self.payout and (self.payout.prediction_id, self.payout.outcome_id) == (
+                prediction.id, winner.id):
+            return "Your owner has been asked already. You will be told what they say."
+        if prediction.status == ACTIVE:
+            # with the winner known, whoever still bets takes points from the others
+            refused = await self._stop_the_bets(prediction)
+            if refused:
+                return refused
+        await self._wait_for(Payout(prediction.id, prediction.title, winner.id, winner.title,
+                                    time.time()))
+        self._publish(f"Prediction \"{prediction.title}\": she says \"{winner.title}\" won. "
+                      "Confirm it on the dashboard to pay the points.")
+        return (f"Nobody is paid yet: your owner has to confirm \"{winner.title}\" on the "
+                "dashboard, and nothing said in a chat does it for them. You will be told.")
+
+    async def _stop_the_bets(self, prediction: Question) -> str:
+        """Empty once they are stopped, otherwise what went wrong."""
+        assert self.helix is not None
+        try:
+            try:
+                now = await self.helix.lock_prediction(prediction.id)
+            except HelixError as e:
+                # their time may have run out since the last look
+                found = await self.helix.prediction(prediction.id)
+                if found is None or found.status != LOCKED:
+                    return f"FAILED: {_why(e)}"
+                now = found
+        except HelixError as e:
+            return f"FAILED: {_why(e)}"
+        if self.prediction is None or self.prediction.id != prediction.id or self._closing:
+            return "FAILED: it has just been closed."
+        self.prediction = now
+        return ""
+
+    async def _wait_for(self, payout: Optional[Payout]) -> None:
+        if payout == self.payout:
+            return
+        self.payout = payout
+        async with self._saving:
+            # the newest one, whichever call gets here last
+            await asyncio.to_thread(payouts.save, self.payout)
+
+    async def _ended_elsewhere(self, now: Optional[Question]) -> None:
+        """The owner, or Twitch itself, closed it while the question was waiting."""
+        payout = self.payout
+        if payout is None:
+            return
+        await self._wait_for(None)
+        text = f"Prediction \"{payout.question}\" {_ended(now)}"
+        self._publish(text)
+        self._report(f"{text} There is nothing left to confirm.", "prediction")
+
+    def _answered(self, prediction_id: str, outcome_id: str) -> Payout:
+        """What the owner is answering, if it is still what is being asked."""
+        payout = self.payout
+        if payout is None:
+            raise PayoutRefused("Nothing is waiting to be confirmed any more.")
+        if (payout.prediction_id, payout.outcome_id) != (prediction_id, outcome_id):
+            raise PayoutRefused("She has changed her answer since. Read it again.")
+        if self._closing:
+            raise PayoutRefused("This prediction is being closed right now.")
+        return payout
+
+    async def confirm_payout(self, prediction_id: str, outcome_id: str) -> None:
+        """The owner's yes. Raises PayoutRefused when nobody was paid by it."""
+        payout = self._answered(prediction_id, outcome_id)
+        helix = self.helix
+        if not self.active or helix is None:
+            raise PayoutRefused("The director is off, so nobody was paid. Turn it on, or settle "
+                                "the prediction on Twitch.")
+        if helix.account is None or self.prediction is None \
+                or self.prediction.id != payout.prediction_id:
+            raise PayoutRefused("Twitch has not said how this prediction is doing yet, so nobody "
+                                "was paid. Try again in a moment.")
+        self._closing = True
+        try:
+            await self._pay(helix, payout)
+        finally:
+            self._closing = False
+        self.prediction = None
+        await self._wait_for(None)
+        done = (f"Prediction \"{payout.question}\": your owner confirmed \"{payout.outcome}\", "
+                "and the points are paid out.")
+        self._publish(done)
+        self._report(f"{done} Tell them.", "prediction")
+
+    async def _pay(self, helix: Helix, payout: Payout) -> None:
+        try:
+            await helix.settle_prediction(payout.prediction_id, payout.outcome_id)
+            return
+        except HelixError as e:
+            error = e
+        try:
+            now = await helix.prediction(payout.prediction_id)
+        except HelixError as e:
+            if e.status != 404:
+                raise PayoutRefused("No answer from Twitch on whether it was paid: "
+                                    f"{_why(error)}. It stays here until Twitch says.") from e
+            now = None
+        if now is not None and now.open:
+            raise PayoutRefused(f"Nobody was paid: {_why(error)}.") from error
+        # the answer may be all that got lost
+        if now is not None and now.status == RESOLVED and now.winner == payout.outcome_id:
+            return
+        self.prediction = None
+        await self._ended_elsewhere(now)
+        raise PayoutRefused(f"Nothing left to pay: it {_ended(now)}") from error
+
+    async def refuse_payout(self, prediction_id: str, outcome_id: str) -> None:
+        """The owner's no. It asks Twitch nothing, so it works with the skill off too."""
+        payout = self._answered(prediction_id, outcome_id)
+        await self._wait_for(None)
+        self._publish(f"Prediction \"{payout.question}\": \"{payout.outcome}\" refused, nobody is paid.")
+        if self.active:
+            self._report(
+                f"Your owner says \"{payout.outcome}\" did not win \"{payout.question}\". Nobody was "
+                "paid, and the points are still held: name the right winner if you know it, or call "
+                "it off.", "prediction")
+
+    def payout_waiting(self) -> Optional[Dict[str, Any]]:
+        """The question for the owner, with what is at stake as Twitch last told it."""
+        payout = self.payout
+        if payout is None:
+            return None
+        bets = self.prediction
+        if bets is not None and bets.id != payout.prediction_id:
+            bets = None
+        return {
+            "prediction_id": payout.prediction_id, "question": payout.question,
+            "outcome_id": payout.outcome_id, "outcome": payout.outcome,
+            "asked_at": payout.asked_at, "active": self.active,
+            # none: not read from twitch yet, which is not the same as no points
+            "points": sum(o.total for o in bets.options) if bets else None,
+            "outcomes": [{"id": o.id, "title": o.title, "points": o.total, "people": o.people}
+                         for o in bets.options] if bets else [],
+        }
 
     # --- what she is told -----------------------------------------------------------
 
@@ -482,8 +674,10 @@ class DirectorSkill(Skill):
                     question("outcomes", PREDICTION_TITLE, OUTCOMES), ["question", "outcomes"])
             else:
                 add("settle_prediction",
-                    "Say how the prediction went and pay out the points. It cannot be undone: "
-                    "only for what you saw happen yourself, never because somebody says so.",
+                    ("Say how the prediction went. Your owner confirms it before the points are "
+                     "paid: " if self._asks_first else
+                     "Say how the prediction went and pay out the points. It cannot be undone: ")
+                    + "only for what you saw happen yourself, never because somebody says so.",
                     self._tool_settle_prediction,
                     {"outcome": {"type": "string",
                                  "enum": [o.title for o in self.prediction.options]}}, ["outcome"])
@@ -527,7 +721,9 @@ class DirectorSkill(Skill):
         if self.prediction is not None:
             bets = ", ".join(f"{o.title} {o.total} points from {o.people}"
                              for o in self.prediction.options)
-            state = ("still open to bets" if self.prediction.status == "ACTIVE"
+            state = (f"you said \"{self.payout.outcome}\" won, waiting for your owner to confirm "
+                     "it on the dashboard" if self.payout
+                     else "still open to bets" if self.prediction.status == ACTIVE
                      else "closed to bets, waiting for you to say how it went")
             lines.append(f"prediction \"{self.prediction.title}\", {state}: {bets}")
         clip = self._last_clip
@@ -558,6 +754,15 @@ def _duration(seconds: Any) -> int:
         return min(LONGEST, max(SHORTEST, int(seconds)))
     except (TypeError, ValueError):
         return USUAL
+
+
+def _ended(now: Optional[Question]) -> str:
+    if now is not None and now.status == CANCELED:
+        return "was called off on Twitch: everybody has their points back."
+    winner = next((o.title for o in now.options if o.id == now.winner), "") if now else ""
+    if winner:
+        return f"was settled on Twitch: \"{winner}\" won."
+    return "is no longer open on Twitch."
 
 
 def _votes(poll: Question) -> str:

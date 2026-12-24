@@ -379,9 +379,10 @@ class BrainConfig:
         "director": {
             "enabled": False,
             "switch_scenes": True,
-            "scenes": [],           # the ones she may put on air; empty = all of them
+            "scenes": [],           # the ones she may put on air; empty = none
             "polls": True,
             "predictions": True,
+            "confirm_payouts": True,    # she names the winner, the owner pays
             "clips": True,
             "auto_clips": True,     # raids, big gifts, dying, chat going off
             "clip_cooldown": 180    # seconds between two of those

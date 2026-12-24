@@ -18,6 +18,7 @@ CLIPS, POLLS, PREDICTIONS = (
     "clips:edit", "channel:manage:polls", "channel:manage:predictions")
 
 ACTIVE, LOCKED = "ACTIVE", "LOCKED"
+RESOLVED, CANCELED = "RESOLVED", "CANCELED"
 # a poll or a prediction in one of these is still going on
 OPEN = (ACTIVE, LOCKED)
 
@@ -130,6 +131,12 @@ class Helix:
         return self._made(await self._call("POST", "/predictions", json={
             "broadcaster_id": self._me, "title": title, "prediction_window": seconds,
             "outcomes": [{"title": o} for o in outcomes]}), "outcomes", "channel_points")
+
+    async def lock_prediction(self, prediction_id: str) -> Question:
+        """Stops the bets. Nobody is paid."""
+        return self._made(await self._call("PATCH", "/predictions", json={
+            "broadcaster_id": self._me, "id": prediction_id, "status": "LOCKED"}),
+            "outcomes", "channel_points")
 
     async def settle_prediction(self, prediction_id: str, winner: str) -> Question:
         """Pays out the points. There is no way back from this one."""
