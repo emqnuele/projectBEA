@@ -167,7 +167,7 @@ async def upload_audio(
     brain: AIVtuberBrain = Depends(get_brain),
 ):
     with _saved(file, "temp") as path:
-        mood, message, transcript = await brain.generate_audio_response(str(path), client_id=client_id)
+        mood, message, transcript, line = await brain.generate_audio_response(str(path), client_id=client_id)
 
     return {
         "status": "success",
@@ -175,7 +175,8 @@ async def upload_audio(
             "role": "assistant",
             "content": message,
             "mood": mood,
-            "user_transcript": transcript
+            "user_transcript": transcript,
+            **line,
         }
     }
 

@@ -115,13 +115,15 @@ def delete_session(session_id: str, brain: AIVtuberBrain = Depends(get_brain)):
 @router.post("/chat")
 async def chat(request: ChatRequest, brain: AIVtuberBrain = Depends(get_brain)):
     # she speaks it herself; this only waits to hand the words back
-    mood, message = await brain.generate_response(request.message, client_id=request.client_id)
+    mood, message, line = await brain.generate_response(request.message, client_id=request.client_id)
     return {
         "status": "success",
         "response": {
             "role": "assistant",
             "content": message,
-            "mood": mood
+            "mood": mood,
+            # which line of the stream and of history this is
+            **line,
         }
     }
 

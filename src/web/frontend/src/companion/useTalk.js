@@ -51,6 +51,7 @@ export function useTalk() {
             const { response } = await request();
             dispatch({
                 type: 'answered', clientId, content: response?.content, mood: response?.mood,
+                lineId: response?.line_id, rowId: response?.id ?? undefined,
                 transcript: response?.user_transcript, asleep: asleep.current,
             });
         } catch (e) {

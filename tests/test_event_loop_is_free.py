@@ -88,12 +88,12 @@ async def test_transcribing_happens_off_the_main_thread():
 
 async def test_the_transcript_still_comes_back():
     """Moving the work must not lose its result."""
-    mood, message, transcript = await Brain(SlowSTT()).generate_audio_response("some.wav")
+    mood, message, transcript, _ = await Brain(SlowSTT()).generate_audio_response("some.wav")
     assert transcript == "ciao"
     assert (mood, message) == (DEFAULT_MOOD, "")
 
 
 async def test_no_transcriber_is_not_an_error():
     brain = Brain(None)
-    _, _, transcript = await brain.generate_audio_response("some.wav")
+    _, _, transcript, _ = await brain.generate_audio_response("some.wav")
     assert transcript == ""
