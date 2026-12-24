@@ -69,12 +69,13 @@ reach them.
 - **`react_from`**: below it a donation is still tallied, still makes a card and is
   still in front of her, but goes through the attention gate like an ordinary
   message instead of always getting a reaction.
-- **`big_from`**: from here up she is told not to rush past it.
+- **`big_from`**: from here up she is told not to rush past it, and the
+  [director](director.md) clips it.
 - **`goal`, `goal_amount`, `goal_currency`**: she sees how far it has come on every
   turn, and the donation that reaches it always gets a reaction and says so. Only
   donations in that currency count, and only from when the goal is set. A new name
   or currency starts from zero; changing the amount does not. Cheers and subs from
-  Twitch do not count.
+  Twitch, and super chats and members from YouTube, do not count.
 
 The amounts are compared as numbers, whatever the currency.
 

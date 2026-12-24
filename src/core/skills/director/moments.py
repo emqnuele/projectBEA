@@ -10,7 +10,8 @@ from typing import Deque, Optional
 
 from src.core.perception.types import Perception
 
-# a gift this big is a moment, on the donation scale: ordinary subs are not
+# a gift this big is a moment, on the donation scale: ordinary subs are not.
+# `donations.big_from` has the last word when the owner set it
 BIG_GIFT = 20.0
 
 # chat has gone off when this many lines land in `BURST_SECONDS`...
@@ -25,7 +26,7 @@ WARM_UP_SECONDS = 60.0
 TITLE_LIMIT = 100
 
 
-def moment(p: Perception) -> Optional[str]:
+def moment(p: Perception, big: float = BIG_GIFT) -> Optional[str]:
     """The title of the clip this perception deserves, or None."""
     meta = p.meta or {}
     event = str(meta.get("event") or "")
@@ -35,7 +36,7 @@ def moment(p: Perception) -> Optional[str]:
     if event == "death":
         return _short(f"Death by {meta.get('cause') or 'unknown'}")
     amount = float((p.author.extra.get("amount") if p.author else 0) or 0)
-    if amount >= BIG_GIFT:
+    if amount >= big:
         return _short(f"{name}'s gift")
     return None
 

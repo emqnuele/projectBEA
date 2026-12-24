@@ -52,7 +52,8 @@ in chat.
 **The ones that make themselves** (`auto_clips`):
 
 - a raid;
-- a gift worth 20 or more on the donation scale;
+- a gift worth 20 or more on the donation scale, or what
+  [`donations.big_from`](donations.md) says is a big one;
 - her dying in Minecraft;
 - chat going off: at least 10 lines in 8 seconds, and three times faster than the
   last three minutes. A chat that is always fast is not going off.

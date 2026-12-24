@@ -20,7 +20,7 @@ from src.core.events import EventCategory
 from src.core.perception.types import Perception, PerceptionKind
 from src.core.skills.base import Skill
 from src.core.skills.director.helix import CLIPS, POLLS, PREDICTIONS, Helix, HelixError, Question
-from src.core.skills.director.moments import Crowd, moment
+from src.core.skills.director.moments import BIG_GIFT, Crowd, moment
 from src.interfaces.base_interfaces import OBSUnavailable
 from src.utils.logger import get_logger
 
@@ -262,7 +262,7 @@ class DirectorSkill(Skill):
         """Every perception, as it lands: is this one to keep?"""
         if not self.active or not self._allowed("auto_clips"):
             return
-        title = moment(p)
+        title = moment(p, self._big_gift)
         if self._from_a_stream_chat(p) and self._crowd.heard(time.monotonic()):
             title = title or "Chat goes off"
         if title is None or not self._can_clip or self._asleep():
@@ -273,6 +273,14 @@ class DirectorSkill(Skill):
             return
         self._last_clip_at = now
         self._in_background(self._clip_soon(title))
+
+    @property
+    def _big_gift(self) -> float:
+        """What the owner calls a big donation is big here too."""
+        try:
+            return float(self.config.skills.get("donations", {}).get("big_from") or 0) or BIG_GIFT
+        except (TypeError, ValueError):
+            return BIG_GIFT
 
     def _from_a_stream_chat(self, p: Perception) -> bool:
         skills = getattr(self.context, "skill_registry", None)

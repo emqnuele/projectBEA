@@ -21,7 +21,7 @@ password. The rules per route are in the [web API](../web/api.md#who-may-call).
 | Asset | Where it lives | Notes |
 | --- | --- | --- |
 | Provider API keys | `.env`, process environment, `BrainConfig` fields | the map is `SECRET_ENV_VARS` in `src/core/config.py`; written by `src/core/secrets.py` |
-| Discord, Telegram, Twitch tokens | same | `discord.token`, `telegram.token`, `twitch.oauth_token` |
+| Discord, Telegram, Twitch tokens | same | `discord.token`, `telegram.token`, `twitch.oauth_token`, `director.broadcaster_token` |
 | Google client secret and refresh token | same | `youtube.client_secret`, `youtube.refresh_token`; the token can write as that account on YouTube |
 | Web search keys | same | `web.brave_api_key`, `web.tavily_api_key` |
 | OBS password, donation secret | same | `OBS_PASSWORD`, `DONATION_SECRET` |

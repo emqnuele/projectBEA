@@ -1,7 +1,7 @@
 import {
     Activity, AudioLines, Blocks, BookUser, BrainCircuit, Brain, Clapperboard, Coins, Cpu, Ear, Eye, Gamepad2, Gauge, Globe, HeartHandshake,
     KeyRound, ListChecks, Lock, MessageCircle, MessageSquare, MonitorPlay, Moon, Palette, Radio, ScrollText, Send, Smile, Sparkles,
-    Timer, Tv, Users, Video, Volume2, Wrench, Youtube,
+    Timer, Tv, Users, Video, Volume2, Wrench, CirclePlay,
 } from 'lucide-react';
 import { LINKS, docsPage } from './links.js';
 
@@ -192,7 +192,7 @@ export const SETTINGS_GROUPS = [
                 related: [ABILITIES],
             },
             {
-                id: 'youtube', label: 'YouTube', icon: Youtube, hint: 'Live chat, super chats and members',
+                id: 'youtube', label: 'YouTube', icon: CirclePlay, hint: 'Live chat, super chats and members',
                 docs: 'skills/youtube', keywords: 'stream chat super chat member raid google live',
                 related: [ABILITIES],
             },

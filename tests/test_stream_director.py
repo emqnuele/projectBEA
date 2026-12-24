@@ -472,6 +472,16 @@ def test_what_makes_a_moment():
     assert moment(line()) is None
 
 
+def test_a_big_gift_is_the_one_the_owner_calls_big():
+    config = BrainConfig()
+    skill = DirectorSkill(config, PerceptionBus(), None, SimpleNamespace())
+    gift = Perception(PerceptionKind.CHAT, "donation", "x",
+                      author=Author("donation", "1", "Pia", extra={"amount": 30.0}))
+    assert moment(gift, skill._big_gift) == "Pia's gift"
+    config.skills["donations"]["big_from"] = 50
+    assert moment(gift, skill._big_gift) is None
+
+
 def test_chat_goes_off_only_against_what_is_usual_for_it():
     def burst(usual_every, burst_every, warm=120.0):
         crowd, now = Crowd(), 0.0
@@ -523,7 +533,8 @@ async def test_an_app_token_is_refused_in_words(twitch):
 
 def test_the_defaults_match_the_dashboard():
     defaults = BrainConfig().skills["director"]
-    assert {s.key: s.default for s in DIRECTOR.settings if s.key != "broadcaster_token"} == defaults
+    assert {s.key: s.default for s in DIRECTOR.settings
+            if s.key not in ("broadcaster_token", "instructions")} == defaults
 
 
 def test_a_director_with_nothing_to_direct_is_pointed_out(monkeypatch):

@@ -324,6 +324,7 @@ YOUTUBE = Section(
         Setting("chatter_salience", "Chat pull", "float",
                 "How hard an ordinary chat line pulls. Low keeps a busy chat cheap.",
                 0.4, minimum=0.0, maximum=1.0),
+        INSTRUCTIONS,
     ],
 )
 
@@ -381,6 +382,7 @@ SCREEN = Section(
                 "At most this often, and only when the screen has changed. 0 never: she still "
                 "sees it when you talk to her.",
                 60, minimum=0, maximum=3600),
+        INSTRUCTIONS,
     ],
 )
 
@@ -409,6 +411,7 @@ DIRECTOR = Section(
         Setting("clip_cooldown", "Gap between those clips", "int",
                 "Seconds. Clips she makes herself do not wait.",
                 180, minimum=0, maximum=3600),
+        INSTRUCTIONS,
     ],
 )
 

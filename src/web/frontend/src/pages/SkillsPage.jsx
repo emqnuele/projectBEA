@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
     ArrowUpRight, BookOpen, Boxes, Clapperboard, Coins, Download, Gamepad2, Globe, HeartHandshake, MessageCircle, MonitorPlay, Moon, Radio, Send,
-    Settings2, Terminal, Tv, Users, Volume2, Youtube,
+    Settings2, Terminal, Tv, Users, Volume2, CirclePlay,
 } from 'lucide-react';
 import { docsPage, LINKS } from '../lib/links';
 import { useMinecraftConsole } from '../state/ConsoleProvider';
@@ -80,7 +80,7 @@ const CATALOGUE = {
     },
     youtube: {
         docs: 'skills/youtube',
-        icon: Youtube, title: 'YouTube',
+        icon: CirclePlay, title: 'YouTube',
         blurb: 'Reads the live chat of your stream, and notices super chats and new members.',
         settings: 'youtube',
     },
