@@ -89,6 +89,7 @@ if (preview) {
     try {
         avatar = await loadAvatar({
             ...config, model_url: modelUrl(config.model_id), fit_width: view === 'companion',
+            spare_the_page: view === 'companion',
         });
     } catch (error) {
         console.error('[stage] the 3D renderer did not start', error);

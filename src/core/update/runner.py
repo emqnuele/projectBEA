@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Mapping, Optional
 
 from src.core.update import backup, lock, state
-from src.core.update.gitrepo import GitError, Repo
+from src.core.update.gitrepo import GitError, Repo, open_repo
 from src.core.update.reconcile import (
     CONFLICT,
     PROMPTS,
@@ -42,8 +42,8 @@ from src.core.update.reconcile import (
     reconcile,
 )
 from src.core.update.version import UNKNOWN, current_version, declared, numbers
+from src.setup import node, toolchain
 from src.setup.node import PROJECTS as NODE_PROJECTS
-from src.setup.node import executable
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.update")
@@ -223,7 +223,7 @@ def _unsupported(repo: Repo) -> str:
     if in_docker():
         return f"She is running in Docker: update her with `{DOCKER_COMMAND}` in her folder on the host."
     if not repo.available():
-        return "git is not installed, so there is nothing to pull with."
+        return "The part of her that downloads updates is missing. Run the installer again to put it back."
     if not repo.is_repo():
         return "This is not a git checkout — it was most likely downloaded as a zip."
     if not repo.has_remote():
@@ -239,7 +239,7 @@ def supported(root: Path = ROOT) -> str:
     Public because the diagnostic asks the same question, and reaching into a
     private helper to answer it is how the two end up disagreeing.
     """
-    return _unsupported(Repo(root))
+    return _unsupported(open_repo(root))
 
 
 def _target_ref(repo: Repo) -> str:
@@ -263,7 +263,7 @@ def check(root: Path = ROOT, force: bool = False, fetch: bool = True) -> Availab
         _cached = _check_published(root, fetch)
         return _cached
 
-    repo = Repo(root)
+    repo = open_repo(root)
     reason = _unsupported(repo)
     if reason:
         _cached = Availability(supported=False, reason=reason, version=current_version(),
@@ -337,7 +337,7 @@ def apply(root: Path = ROOT, source: str = "cli", progress: Progress = _noop,
     `locked` is for a caller that already holds the lock around more than this.
     """
     root = Path(root)
-    repo = Repo(root)
+    repo = open_repo(root)
     steps: List[Step] = []
 
     def step(step_id: str, status: str, detail: str = "") -> Step:
@@ -643,7 +643,7 @@ def _sync_dependencies(root: Path, changed: List[str], step, defer: bool = False
         # `uv run` syncs before it starts her, while nothing is in use yet
         step("dependencies", SKIPPED, "installed when you restart her with `uv run bea --web`")
         return True
-    if not shutil.which("uv"):
+    if not toolchain.uv():
         step("dependencies", FAILED, "uv is not on PATH — run `uv sync` yourself before starting her")
         return False
 
@@ -712,37 +712,28 @@ def _rebuild_node(root: Path, changed: List[str], step) -> None:
     The discord bot was left out of this for as long as it existed: an update
     that changed its packages left the skill switched on in the UI and the bot
     unable to start, saying so nowhere but its own stderr.
-
-    `npm ci` — not `install` — on purpose: it installs exactly what the
-    lockfile says and never rewrites it, so a rebuild leaves no local changes
-    behind for the next update to trip over.
     """
     for project in NODE_PROJECTS:
         if not any(p.startswith(project.path + "/") for p in changed):
             step(project.name, SKIPPED, f"the {project.name} did not change in this update")
             continue
-        if not shutil.which("npm"):
-            # what npm builds is gitignored, so without this the user updates
-            # and gets the old screens — or no voice — with no clue why
-            step(project.name, FAILED,
-                 f"npm is not on PATH — run `uv run bea --install-node` yourself, "
-                 f"or the {project.name} stays as it was")
+        if not project.builds and not project.installed(root):
+            step(project.name, SKIPPED, f"the {project.name} is installed the day it is turned on")
             continue
 
         step(project.name, RUNNING, "installing")
-        ok, detail = _command(project.directory(root), ["npm", "ci", "--no-audit", "--no-fund"])
-        if ok and project.builds:
-            step(project.name, RUNNING, "building")
-            ok, detail = _command(project.directory(root), ["npm", "run", "build"])
+        ok, detail = node.install(project, root)
+        # what npm builds is gitignored, so without the command the user updates
+        # and gets the old screens — or no voice — with no clue why
         step(project.name, DONE if ok else FAILED,
-             detail if not ok else f"the {project.name} is current")
+             f"the {project.name} is current" if ok else
+             f"{detail} — `uv run bea --install-node` tries again; until then the "
+             f"{project.name} stays as it was")
 
 
 def _command(cwd: Path, args: List[str]) -> tuple:
     """Runs one build command. Returns (ok, the last thing it said when it failed)."""
-    # under the name this machine gave it: npm is `npm.cmd` on windows, which
-    # subprocess cannot find by its bare name
-    program = executable(args[0])
+    program = toolchain.uv() if args[0] == "uv" else shutil.which(args[0])
     if program is None:
         return False, f"{args[0]} is not installed"
     try:

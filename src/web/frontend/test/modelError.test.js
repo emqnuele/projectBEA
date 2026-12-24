@@ -8,7 +8,7 @@ describe('model errors', () => {
     it('reads a spent quota out of a 429', () => {
         const found = modelError(failed('some-model: HTTP 429: {"error":{"message":"Account token allocation exhausted."}}'));
         assert.equal(found.title, 'some-model has no quota left');
-        assert.equal(found.link.to, '/dashboard/settings/engine');
+        assert.equal(found.link.to, '/welcome');
         assert.match(found.raw, /allocation exhausted/);
     });
 

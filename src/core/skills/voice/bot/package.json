@@ -9,7 +9,6 @@
         "test": "node --test test/*.test.js"
     },
     "dependencies": {
-        "@discordjs/opus": "^0.10.0",
         "@discordjs/voice": "^0.19.2",
         "@snazzah/davey": "^0.1.12",
         "axios": "^1.23.0",
@@ -21,6 +20,9 @@
         "opusscript": "^0.0.8",
         "prism-media": "^1.3.5",
         "ws": "^8.23.4"
+    },
+    "optionalDependencies": {
+        "@discordjs/opus": "^0.10.0"
     },
     "overrides": {
         "qs": "^6.16.0",

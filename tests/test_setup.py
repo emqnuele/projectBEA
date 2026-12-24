@@ -455,54 +455,59 @@ def test_the_wizard_reads_the_provider_from_the_config_when_it_did_not_ask(tmp_p
     assert jobs[0].label == "whisper tiny"
 
 
-# --- the hugging face token ------------------------------------------------
+# --- a key, tried before it is kept -------------------------------------------
 
 
-def ask_token(monkeypatch, tmp_path, typed: str, already: str = ""):
-    """Runs the token question with the answer already decided."""
+def ask_key(monkeypatch, typed, verdicts, again=True):
+    """Runs the key question: what is typed each time, and what the service answers."""
+    from src.modules.llm import keycheck
     from src.setup import wizard
 
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv("HF_TOKEN", raising=False)
-    if already:
-        monkeypatch.setenv("HF_TOKEN", already)
-    monkeypatch.setattr(wizard.Prompt, "ask", lambda *a, **k: typed)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    typed, verdicts, tried, printed = iter(typed), iter(verdicts), [], []
+    monkeypatch.setattr(wizard.Prompt, "ask", lambda *a, **k: next(typed))
+    monkeypatch.setattr(wizard, "_confirm", lambda console, question, default=True: again)
 
-    printed: list = []
+    async def check(config, provider, key="", model="", base_url=""):
+        tried.append(key)
+        return next(verdicts)
+
+    monkeypatch.setattr(wizard.keycheck, "check", check)
 
     class Recorder:
         def print(self, *args, **kwargs):
             printed.append(" ".join(str(a) for a in args))
 
-    wizard._ask_hf_token(Recorder())
-    return "\n".join(printed)
+        def status(self, *_):
+            import contextlib
+            return contextlib.nullcontext()
+
+    assert keycheck is wizard.keycheck
+    key = wizard._ask_working_key(Recorder(), "openrouter", "API key", "a/model")
+    return key, tried, "\n".join(printed)
 
 
-def test_the_token_is_asked_for_as_optional_and_says_what_it_buys(monkeypatch, tmp_path):
-    """Nobody should make an account for this, and nobody should skip it blind."""
-    printed = ask_token(monkeypatch, tmp_path, "")
+def test_a_wrong_key_is_asked_for_again_instead_of_being_kept(monkeypatch):
+    from src.modules.llm.keycheck import OK, WRONG_KEY, Verdict
 
-    assert "optional" in printed.lower()
-    assert "rate limit" in printed.lower()
-    assert "faster" in printed.lower()
-    assert not (tmp_path / ".env").exists(), "an empty answer writes nothing"
-
-
-def test_a_token_lands_in_the_env_file_and_in_this_process(monkeypatch, tmp_path):
-    """The downloads are about to read it, and nothing reloads .env in between."""
-    import os
-
-    ask_token(monkeypatch, tmp_path, "hf_secret")
-
-    assert parse_env((tmp_path / ".env").read_text(encoding="utf-8"))["HF_TOKEN"] == "hf_secret"
-    assert os.environ["HF_TOKEN"] == "hf_secret"
+    key, tried, printed = ask_key(monkeypatch, ["sk-or-wrong", "sk-or-right"],
+                                  [Verdict(WRONG_KEY, "does not know this key"), Verdict(OK)])
+    assert key == "sk-or-right" and tried == ["sk-or-wrong", "sk-or-right"]
+    assert "does not know this key" in printed
 
 
-def test_a_token_already_in_the_environment_is_not_asked_for_again(monkeypatch, tmp_path):
-    printed = ask_token(monkeypatch, tmp_path, "ignored", already="hf_from_env")
+def test_a_pasted_key_is_acknowledged_without_being_shown(monkeypatch):
+    from src.modules.llm.keycheck import OK, Verdict
 
-    assert "HF_TOKEN" in printed
-    assert not (tmp_path / ".env").exists()
+    _, _, printed = ask_key(monkeypatch, ["sk-or-v1-abcdefgh"], [Verdict(OK)])
+    assert "17 characters" in printed and "abcdefgh" not in printed
+
+
+def test_an_account_with_no_credit_keeps_its_key(monkeypatch):
+    from src.modules.llm.keycheck import NO_CREDIT, Verdict
+
+    key, tried, printed = ask_key(monkeypatch, ["sk-or-poor"], [Verdict(NO_CREDIT, "no credit on it")])
+    assert key == "sk-or-poor" and len(tried) == 1 and "no credit" in printed
 
 
 # --- what she is for -----------------------------------------------------------

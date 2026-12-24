@@ -11,6 +11,7 @@ from fastapi.responses import StreamingResponse
 from src.core.brain import AIVtuberBrain
 from src.core.skills.base import Skill
 from src.core.update.version import current_version
+from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
 from src.utils import aio
 from src.web.deps import current_brain, get_brain
 from src.web.routers.director import waiting as payout_waiting
@@ -81,12 +82,29 @@ def _status(brain: AIVtuberBrain) -> Dict[str, Any]:
     return {
         "is_speaking": brain.is_speaking,
         "is_sleeping": brain.is_sleeping,
+        # a word is enough to wake her
+        "is_dozing": brain.is_sleeping and getattr(getattr(brain, "dream_skill", None), "light", False) is True,
         "active_skills": active_skills,
         "session_id": brain.history_manager.session_id,
         "uptime": time.time() - STARTED_AT,
         "voice": {"output": getattr(getattr(brain, "expression", None), "output_name", "device")},
         "version": current_version(),
+        # what the companion screen offers to put right before anything is said
+        "can_think": can_think(brain),
+        "can_hear": can_hear(brain.config),
     }
+
+
+def can_think(brain: AIVtuberBrain) -> bool:
+    return not getattr(getattr(brain, "llm", None), "missing", False)
+
+
+def can_hear(config: Any) -> bool:
+    """Whether her ears are ones that could work: a hosted one with no key cannot."""
+    row = TRANSCRIBERS.get(getattr(config, "stt_provider", "") or "")
+    if row is None:
+        return False
+    return not row.key_field or row.key_optional or bool(getattr(config, row.key_field, None))
 
 
 @router.get("/status")

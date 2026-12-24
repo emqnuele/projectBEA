@@ -20,3 +20,11 @@ export function downloadState(ids, jobs) {
     if (failed) return { state: 'failed', message: failed.error || 'The download failed' };
     return { state: mine.some((job) => job.state === 'running') ? 'running' : 'done' };
 }
+
+/** The sample body while it is on its way, and how much of it is here. */
+export function arriving(library) {
+    const jobs = (library?.catalog || []).filter((a) => a.default).map((a) => a.download).filter((d) => d?.state === 'running');
+    if (!jobs.length) return null;
+    const sum = (key) => jobs.reduce((n, job) => n + (job[key] || 0), 0);
+    return { part: Math.min(1, sum('written') / Math.max(1, sum('total'))) };
+}

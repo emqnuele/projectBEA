@@ -24,7 +24,7 @@ def scripts(tmp_path, monkeypatch):
     (folder / runner.LAUNCHER).write_bytes(OLD)
     monkeypatch.setattr(runner, "WINDOWS", True)
     monkeypatch.setattr(runner, "_scripts_dir", lambda: folder)
-    monkeypatch.setattr(runner.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(runner.toolchain, "uv", lambda: "/usr/bin/uv")
     return folder
 
 

@@ -175,7 +175,7 @@ def test_no_flag_overrides_a_field_that_does_not_exist():
     # every dest that looks like a setting has to actually be one
     fields = {f.name for f in dataclasses.fields(BrainConfig)}
     dests = set(vars(parsed()))
-    process_flags = {"setup", "doctor", "update", "no_rebuild", "install_node",
+    process_flags = {"setup", "doctor", "update", "no_rebuild", "install_node", "install_launcher", "open_browser",
                      "web", "host", "port", "reset_password", "no_tui"}
 
     assert dests - process_flags <= fields

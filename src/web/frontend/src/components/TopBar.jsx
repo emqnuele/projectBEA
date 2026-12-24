@@ -16,7 +16,7 @@ import { Button, IconButton } from './ui/controls';
 import { AnimatedIcon, CountUp } from './motion/effects';
 import { UpdatePill } from './maintenance/UpdatePill';
 
-/** Sleeping · Speaking · Thinking · Listening — derived once, shown everywhere. */
+/** Sleeping · Speaking · Thinking · Awake — derived once, shown everywhere. */
 export function usePresence() {
     const { events, isSpeaking, isSleeping, now } = useBrain();
 
@@ -29,7 +29,7 @@ export function usePresence() {
         if (fresh && (latest.category === 'thought' || latest.category === 'input')) {
             return { key: 'thinking', label: 'Thinking', detail: latest.message?.slice(0, 60) || '', color: 'var(--flux-think)', icon: Zap, motion: 'pulse' };
         }
-        return { key: 'listening', label: 'Listening', detail: 'Waiting for something worth a thought', color: 'var(--flux-in)', icon: Radio, motion: 'breathe' };
+        return { key: 'listening', label: 'Awake', detail: 'Say something, or let her be', color: 'var(--flux-in)', icon: Radio, motion: 'breathe' };
     }, [events, isSpeaking, isSleeping, now]);
 }
 
@@ -39,6 +39,7 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
     const toast = useToast();
     const presence = usePresence();
     const voice = useVoice();
+    const onCompanion = useLocation().pathname.startsWith('/dashboard/companion');
 
     const sessionTokens = useMemo(() => {
         const cost = events.find((e) => e.source === 'cost');
@@ -83,7 +84,8 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                     </span>
                 </span>
 
-                {(voice.status === 'here' || voice.status === 'connecting') && (
+                {/* the companion screen has the whole control */}
+                {!onCompanion && (voice.status === 'here' || voice.status === 'connecting') && (
                     <Button
                         variant="outline"
                         size="sm"
@@ -100,7 +102,7 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                 {sessionTokens > 0 && (
                     <span
                         title="Tokens used by her model since the engine started"
-                        className="hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1 font-mono text-[10px] text-dim md:inline-flex"
+                        className="hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1 font-mono text-[10px] text-dim 2xl:inline-flex"
                     >
                         <CountUp value={sessionTokens} format={compact} />
                         <span className="text-faint">tokens this run</span>
@@ -108,7 +110,11 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                 )}
 
                 <span
-                    className="hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider sm:inline-flex"
+                    className={cn(
+                        'hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider',
+                        // while all is well it is only for whoever has the room for it
+                        connection === 'online' && streaming ? '2xl:inline-flex' : 'sm:inline-flex',
+                    )}
                     style={connection === 'online'
                         ? { color: 'var(--flux-act)', borderColor: 'color-mix(in srgb, var(--flux-act) 30%, transparent)' }
                         : { color: 'var(--flux-err)', borderColor: 'color-mix(in srgb, var(--flux-err) 34%, transparent)' }}
@@ -194,7 +200,7 @@ function Whereabouts() {
 
     const back = () => {
         if (location.key !== 'default' && window.history.length > 1) navigate(-1);
-        else navigate(here.up || '/dashboard');
+        else navigate(here.up || '/dashboard/companion');
     };
 
     return (

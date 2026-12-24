@@ -85,6 +85,7 @@ const WHY = {
     night: 'It was her usual hour',
     asked: 'You put her to sleep',
     herself: 'She went to sleep on her own',
+    late: 'She made up for a night this computer was off',
 };
 
 export function whyOf({ trigger, reason }) {

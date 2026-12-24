@@ -200,6 +200,7 @@ export function BrainProvider({ children }) {
         streamOpened,
         isSpeaking: Boolean(status?.is_speaking),
         isSleeping: Boolean(status?.is_sleeping),
+        isDozing: Boolean(status?.is_dozing),
         activeSkills: status?.active_skills || [],
         refreshStatus,
         refreshOverview,

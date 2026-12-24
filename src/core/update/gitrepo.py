@@ -1,5 +1,7 @@
 """Every call the updater makes to the git binary, and nothing else.
 
+On a machine without git `open_repo` answers with `gitless.GitlessRepo` instead.
+
 Keeping them here is not tidiness. Two of the arguments below are the
 difference between an update and a hung dashboard: `GIT_TERMINAL_PROMPT=0` and
 `ssh -oBatchMode=yes` mean a clone over SSH with a passphrase-protected key
@@ -13,7 +15,9 @@ has already backed up, and a fast-forward). The policy lives in `runner`.
 """
 
 import os
+import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
@@ -61,6 +65,34 @@ def _environment() -> Dict[str, str]:
     # non-English machine
     env["LC_ALL"] = "C"
     return env
+
+
+def git_usable() -> bool:
+    """Whether running git would run git.
+
+    A Mac without the developer tools has a `/usr/bin/git` all the same: a stub
+    that opens a dialog offering a multi-gigabyte download, then fails. Asking
+    where the tools are answers without opening anything.
+    """
+    found = shutil.which("git")
+    if found is None:
+        return False
+    if sys.platform != "darwin" or os.path.realpath(found) != "/usr/bin/git":
+        return True
+    try:
+        return subprocess.run(["/usr/bin/xcode-select", "-p"], capture_output=True,
+                              timeout=LOCAL_TIMEOUT).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def open_repo(root: Path) -> "Repo":
+    """The checkout at `root`, through git where there is one and without it where not."""
+    if git_usable():
+        return Repo(root)
+    from src.core.update.gitless import GitlessRepo
+
+    return GitlessRepo(root)
 
 
 class Repo:

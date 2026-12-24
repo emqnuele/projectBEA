@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
     ArrowUpRight, BookOpen, Boxes, Clapperboard, Coins, Download, Gamepad2, Globe, HeartHandshake, MessageCircle, MonitorPlay, Moon, Radio, Send,
@@ -113,6 +113,8 @@ const CATALOGUE = {
 // the voice call reports itself under the platform's name
 const SOURCES = new Set([...Object.keys(CATALOGUE), 'discord']);
 
+const discordReady = (skills) => Boolean(skills?.discord?.config?.token);
+
 const fromAbility = (event) => event.category === 'skill'
     || (event.category === 'error' && SOURCES.has(event.source));
 
@@ -124,6 +126,7 @@ export default function SkillsPage() {
 
     const { events, refreshOverview } = useBrain();
     const toast = useToast();
+    const navigate = useNavigate();
 
     const load = useCallback(async () => {
         try {
@@ -145,6 +148,11 @@ export default function SkillsPage() {
     }, [load]);
 
     const toggle = async (name, enable) => {
+        // on without a bot is on and nowhere: the switch leads to getting one
+        if (name === 'discord' && enable && !discordReady(skills)) {
+            navigate('/dashboard/skills/discord');
+            return;
+        }
         setBusy(name);
         // optimistic: the switch must answer the finger, not the round trip
         setSkills((prev) => ({ ...prev, [name]: { ...prev[name], enabled: enable } }));
@@ -262,6 +270,14 @@ export default function SkillsPage() {
                                         )}
 
                                         <div className="mt-auto flex items-center gap-2 pt-3.5">
+                                            {name === 'discord' && (
+                                                <Button
+                                                    size="sm" variant={discordReady(skills) ? 'outline' : 'primary'}
+                                                    onClick={() => navigate('/dashboard/skills/discord')}
+                                                >
+                                                    {discordReady(skills) ? 'How to reach her' : 'Bring her there'}
+                                                </Button>
+                                            )}
                                             {meta.settings && (
                                                 <Link
                                                     to={`/dashboard/settings/${meta.settings}`}

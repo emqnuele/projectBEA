@@ -45,6 +45,8 @@ def interactive(engine: Engine, username: Optional[str] = None,
         return True
     if state.get("authenticated"):
         return True
+    if state.get("ticket_required") and _open_with_ticket(engine):
+        return True
     if state.get("setup_required"):
         output.warn("She has no owner account yet: creating it now.")
         code = ""
@@ -60,6 +62,18 @@ def interactive(engine: Engine, username: Optional[str] = None,
     except EngineError as e:
         raise AuthProblem(str(e)) from e
     output.ok(f"Signed in to {engine.url}")
+    return True
+
+
+def _open_with_ticket(engine: Engine) -> bool:
+    """In as her icon goes in: whoever can write in her folder needs no password."""
+    from src.commands import browser
+
+    link = browser.link_to(engine.url)
+    _, marked, ticket = link.partition("#open=")
+    if not marked:
+        return False
+    engine.open_with(ticket)
     return True
 
 

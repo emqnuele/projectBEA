@@ -8,15 +8,9 @@ import { EmptyState, Spinner } from '../components/ui/feedback';
 import { modelError } from '../lib/modelError';
 import { cutParts } from './talk';
 
-const OPENERS = [
-    'What are you doing right now?',
-    'Who have you been talking to today?',
-    'What do you want to do on stream?',
-];
-
 const NEAR_BOTTOM = 120;
 
-export default function Transcript({ items, loaded, name, thinking, onOpener, onRetry, empty, below, work, dated = false }) {
+export default function Transcript({ items, loaded, name, thinking, onOpener, openers = [], onRetry, empty, below, work, dated = false }) {
     const scroller = useRef(null);
     const [pinned, setPinned] = useState(true);
 
@@ -40,11 +34,11 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, on
 
                 {loaded && items.length === 0 && (empty || (
                     <EmptyState
-                        title="Nothing said yet"
+                        title={`Say something to ${name}`}
                         className="!py-3"
                         action={(
                             <div className="flex flex-wrap justify-center gap-2">
-                                {OPENERS.map((opener) => (
+                                {openers.map((opener) => (
                                     <button
                                         key={opener}
                                         onClick={() => onOpener(opener)}
@@ -56,7 +50,7 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, on
                             </div>
                         )}
                     >
-                        This is your private line to {name}. Type, or hold the microphone.
+                        Write below, or hold the microphone button and talk. Or start with one of these:
                     </EmptyState>
                 ))}
 

@@ -1,21 +1,17 @@
-# ProjectBEA bootstrap — Windows.
+# ProjectBEA installer for Windows.
 #
 #   irm https://raw.githubusercontent.com/emqnuele/projectBEA/main/install.ps1 | iex
 #
 # or, from a clone:  .\install.ps1
 #
-# Installs uv if missing, syncs dependencies, builds the dashboard when Node is
-# available, and hands over to the interactive wizard.
+# Installs uv if it is missing and hands over to tools/bootstrap.py, which
+# downloads her, makes her icon and opens her in the browser. No git, no Node.js
+# and no administrator rights. The switches it takes are written there.
 
 $ErrorActionPreference = "Stop"
 
-function Step($text) { Write-Host "`n==> " -ForegroundColor Cyan -NoNewline; Write-Host $text -ForegroundColor White }
-function Ok($text)   { Write-Host "  " -NoNewline; Write-Host "OK " -ForegroundColor Green -NoNewline; Write-Host $text }
-function Warn($text) { Write-Host "  " -NoNewline; Write-Host "!  " -ForegroundColor Yellow -NoNewline; Write-Host $text }
-function Die($text)  { Write-Host "`n  " -NoNewline; Write-Host "x  $text`n" -ForegroundColor Red; exit 1 }
-
-# the wizard draws boxes and a wordmark; a console left on code page 437 turns
-# every one of them into a question mark. Best effort: an old host may refuse.
+# the wordmark is drawn in blocks; a console left on code page 437 turns every
+# one of them into a question mark. Best effort: an old host may refuse.
 try { [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new() } catch {}
 
 function Banner {
@@ -41,81 +37,57 @@ function Banner {
 
 Banner
 
-$RepoUrl   = "https://github.com/emqnuele/projectBEA.git"
-$TargetDir = if ($env:BEA_DIR) { $env:BEA_DIR } else { "projectBEA" }
+# inside a function, so a failure can `return`: `exit` in a script piped to iex
+# closes the window with the reason still in it
+function Install-Bea {
+    # uv and its installer talk on stderr, which "Stop" takes for a failure
+    $ErrorActionPreference = "Continue"
+    $script:BeaExit = 1
+    $branch = if ($env:BEA_BRANCH) { $env:BEA_BRANCH } else { "main" }
+    $raw = if ($env:BEA_RAW) { $env:BEA_RAW } else { "https://raw.githubusercontent.com/emqnuele/projectBEA/$branch" }
 
-# --- 1. the repository ------------------------------------------------------
-# piped from irm there is no clone yet; run from one there is. Handle both.
+    # an old windows speaks nothing newer than tls 1.0 until it is told to
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072 } catch {}
 
-if ((Test-Path "pyproject.toml") -and (Select-String -Path "pyproject.toml" -Pattern 'name = "projectbea"' -Quiet)) {
-    Ok "already inside the repository"
-} else {
-    Step "Downloading ProjectBEA"
-    # not installed for you on purpose: it needs admin, and a script people pipe
-    # from irm should not be asking for it. A single-quoted here-string, so
-    # nothing in the message is read as an escape or a variable.
-    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-        Die @'
-git is required to download ProjectBEA.
-    winget install --id Git.Git -e
-  Then run this again. You can also download the repository as a zip, but then
-  "uv run bea --update" cannot keep your prompts across a new version.
-'@
-    }
-    if (Test-Path $TargetDir) { Die "$TargetDir already exists. Remove it, or run .\install.ps1 from inside it." }
-    git clone --depth 1 $RepoUrl $TargetDir
-    Set-Location $TargetDir
-    Ok "cloned into $(Get-Location)"
-}
-
-# --- 2. uv ------------------------------------------------------------------
-
-Step "Checking uv"
-if (Get-Command uv -ErrorAction SilentlyContinue) {
-    Ok "uv $((uv --version) -split ' ' | Select-Object -Last 1)"
-} else {
-    Warn "uv not found - installing from astral.sh"
-    Invoke-RestMethod https://astral.sh/uv/install.ps1 | Invoke-Expression
-    # the installer edits the user PATH, which this process does not inherit
-    $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
     if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
-        Die "uv installed but is not on PATH. Open a new terminal and run .\install.ps1 again."
+        $env:Path = "$env:USERPROFILE\.local\bin;$env:Path"
     }
-    Ok "uv installed"
+    if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+        Write-Host "`n  ...  Installing uv, which looks after the rest"
+        # a process of its own: its script may `exit`, and that would close this window
+        $said = powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://astral.sh/uv/install.ps1 | iex" 2>&1 | Out-String
+        if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+            Write-Host "`n  x    uv could not be installed:`n$said" -ForegroundColor Red
+            return
+        }
+    }
+
+    $python = @("run", "--quiet", "--no-project", "--python", ">=3.11,<3.14", "--with", "dulwich>=0.24", "python")
+    if ((Test-Path "pyproject.toml") -and (Select-String -Path "pyproject.toml" -Pattern 'name = "projectbea"' -Quiet)) {
+        & uv @python "tools/bootstrap.py" "."
+        $script:BeaExit = $LASTEXITCODE
+        return
+    }
+    $folder = Join-Path ([IO.Path]::GetTempPath()) ("bea-" + [Guid]::NewGuid().ToString("N"))
+    New-Item -ItemType Directory -Path $folder | Out-Null
+    $bootstrap = Join-Path $folder "bootstrap.py"
+    try {
+        try {
+            Invoke-WebRequest -UseBasicParsing "$raw/tools/bootstrap.py" -OutFile $bootstrap -ErrorAction Stop
+        } catch {
+            Write-Host "`n  x    The installer could not be downloaded: $_" -ForegroundColor Red
+            Write-Host "       Check the internet connection and run this again."
+            return
+        }
+        # not piped anywhere: she draws on this console
+        & uv @python $bootstrap
+        $script:BeaExit = $LASTEXITCODE
+    } finally {
+        Remove-Item -Recurse -Force $folder -ErrorAction SilentlyContinue
+    }
 }
 
-# --- 3. python dependencies -------------------------------------------------
-
-Step "Installing Python dependencies"
-Write-Host "  this downloads a few hundred MB the first time" -ForegroundColor DarkGray
-uv sync
-Ok "dependencies ready"
-
-# --- 4. the javascript ------------------------------------------------------
-# the dashboard is not the only javascript she has: her discord voice is a node
-# program of its own, and installing only the dashboard left the skill switched
-# on in the UI and dead in the process
-
-Step "Building the dashboard and the discord bot"
-if (Get-Command npm -ErrorAction SilentlyContinue) {
-    uv run bea --install-node
-    Ok "dashboard and discord bot ready"
-} else {
-    Warn "Node.js not found - skipping the dashboard and the discord bot."
-    Warn "Install Node 22.12+ from https://nodejs.org, then run: uv run bea --install-node"
-}
-
-# --- 5. configuration -------------------------------------------------------
-
-Step "Configuration"
-uv run bea --setup
-
-Write-Host "`n  She is installed." -ForegroundColor White -NoNewline
-Write-Host "  Next:`n"
-Write-Host "    uv run bea --web" -ForegroundColor White -NoNewline
-Write-Host "       the dashboard on http://127.0.0.1:8000"
-Write-Host "    uv run bea" -ForegroundColor White -NoNewline
-Write-Host "             the same engine, in the terminal"
-Write-Host "    uv run bea --doctor" -ForegroundColor White -NoNewline
-Write-Host "    checks this machine and says what to fix`n"
-Write-Host "  Everything she can do, written down: https://projectbea.emqnuele.dev/docs`n" -ForegroundColor DarkGray
+Install-Bea
+# a script file reports how it went; piped to iex there is a window to keep open
+if ($PSCommandPath) { exit $script:BeaExit }
+# everything she can do, written down: https://projectbea.emqnuele.dev/docs

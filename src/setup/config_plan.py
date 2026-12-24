@@ -91,7 +91,7 @@ def apply_answers(config, answers: Dict[str, Any]):
         setattr(config, url_field, answers["llm_base_url"])
 
     # an empty pool falls back to llm_provider, which is what a fresh setup wants
-    config.models = {"mind": [], "background": []}
+    config.models = {**(config.models or {}), "mind": [], "background": []}
 
     if answers.get("stt_provider"):
         config.stt_provider = answers["stt_provider"]

@@ -12,6 +12,7 @@ import { eventLine } from '../lib/modelError';
 import { useBrain } from '../state/BrainProvider';
 import { useToast } from '../state/ToastProvider';
 import { usePresence } from '../components/TopBar';
+import { HowToStart } from '../components/HowToStart';
 import { AttentionFlux } from '../components/AttentionFlux';
 import { DreamBanner } from '../components/dreams/DreamBanner';
 import { DreamSteps } from '../components/dreams/DreamSteps';
@@ -40,9 +41,8 @@ export default function HomePage() {
         return connection === 'offline'
             ? (
                 <Glass quiet className="grid h-full place-items-center rounded-b3">
-                    <EmptyState icon={WifiOff} title="Nothing to show — she is not running">
-                        Start the engine with <code className="font-mono text-text">uv run bea --web</code> and
-                        this fills itself in.
+                    <EmptyState icon={WifiOff} title="She is off">
+                        <HowToStart />
                         <span className="mt-5 block">
                             <Button variant="outline" size="sm" onClick={() => refreshOverview()}>Try again</Button>
                         </span>
@@ -647,16 +647,16 @@ function MeetHerBanner() {
         <Glass quiet className="mb-2.5 flex flex-wrap items-center justify-between gap-3 rounded-b3 p-4">
             <div className="min-w-0">
                 <h2 className="font-display text-[13px] font-semibold text-text">
-                    She does not have a character yet
+                    Make her yours
                 </h2>
                 <p className="mt-1 text-[11px] leading-snug text-faint">
-                    She is running the one we ship. Six questions and she is someone of yours.
+                    She has the character she comes with. Answer six questions and she becomes someone of your own.
                 </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
                 <Button variant="ghost" size="sm" onClick={dismiss}>Not now</Button>
                 <Button variant="primary" size="sm" onClick={() => navigate('/dashboard/onboarding')}>
-                    <Sparkles size={13} /> Set her up
+                    <Sparkles size={13} /> Answer them
                 </Button>
             </div>
         </Glass>

@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-    BookOpen, Check, ChevronLeft, LogOut, MessageSquarePlus, PanelLeft, Pencil, Search, Settings, Trash2, X,
+    BookOpen, Check, ChevronDown, ChevronLeft, LogOut, MessageSquarePlus, PanelLeft, Pencil, Power, Search, Settings, Trash2, X,
 } from 'lucide-react';
 import { api } from '../api';
 import { cn } from '../lib/cn';
@@ -16,12 +16,17 @@ import { useToast } from '../state/ToastProvider';
 import { useDialog } from '../state/DialogProvider';
 import { useAuth } from '../state/AuthProvider';
 import { useBrain } from '../state/BrainProvider';
+import { usePower } from '../state/power';
 import { Glass } from './glass/Glass';
 import { IconButton } from './ui/controls';
 import { Spinner } from './ui/feedback';
 import { SNAP } from '../lib/springs';
 
 const COLLAPSE_KEY = 'bea.sidebar.collapsed';
+const BEHIND_KEY = 'bea.sidebar.behind';
+const FIRST_BEHIND = NAV.find((item) => item.behind)?.to;
+// on a small laptop the whole menu leaves no room for the conversations
+const ROOMY = '(min-height: 760px)';
 // below this the whole list is in view and a search box is only in the way
 const SEARCH_FROM = 7;
 
@@ -29,6 +34,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
     const [collapsedPreference, setCollapsedPreference] = useState(
         () => localStorage.getItem(COLLAPSE_KEY) === '1',
     );
+    const [behindPreference, setBehindPreference] = useState(() => localStorage.getItem(BEHIND_KEY));
     const [sessions, setSessions] = useState(null);
     const [renaming, setRenaming] = useState(null);
     const [draftTitle, setDraftTitle] = useState('');
@@ -38,8 +44,18 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
     const navigate = useNavigate();
     const toast = useToast();
     const dialog = useDialog();
-    const { required, signOut } = useAuth();
+    const { required, exposed, hasPassword, signOut } = useAuth();
+    const { canTurnOff, turnOff } = usePower();
     const isDesktop = useMediaQuery(DESKTOP);
+    const roomy = useMediaQuery(ROOMY);
+    const { pathname } = useLocation();
+    // the page somebody is on is never folded away
+    const behindOpen = NAV.some((item) => item.behind && (item.end ? pathname === item.to : pathname.startsWith(item.to)))
+        || (behindPreference ? behindPreference === 'open' : roomy);
+    const foldBehind = (open) => {
+        localStorage.setItem(BEHIND_KEY, open ? 'open' : 'folded');
+        setBehindPreference(open ? 'open' : 'folded');
+    };
     const { status, overview, refreshOverview, name } = useBrain();
     const activeSession = status?.session_id;
 
@@ -84,7 +100,9 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
 
     // the open one is talked in on the companion screen, the others are only read
     const needle = search.trim().toLowerCase();
-    const found = (sessions || []).filter((session) => !needle
+    // every start opens one, and one nobody spoke in is not a conversation
+    const spoken = (sessions || []).filter((session) => session.message_count > 0 || session.id === activeSession);
+    const found = spoken.filter((session) => !needle
         || `${sessionLabel(session)} ${session.preview || ''}`.toLowerCase().includes(needle));
     const days = groupByDay(found, (session) => session.timestamp);
 
@@ -177,9 +195,24 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                 </header>
 
                 <ul className="shrink-0 space-y-0.5">
-                    {NAV.map((item) => (
+                    {NAV.filter((item) => rail || behindOpen || !item.behind || item.to === FIRST_BEHIND).map((item) => (
                         <li key={item.to}>
-                            <NavLink
+                            {item.to === FIRST_BEHIND && (
+                                rail
+                                    ? <span aria-hidden="true" className="mx-3 my-2 block h-px bg-line" />
+                                    : (
+                                        <button
+                                            type="button"
+                                            aria-expanded={behindOpen}
+                                            onClick={() => foldBehind(!behindOpen)}
+                                            className="flex w-full items-center gap-1.5 px-2.5 pb-1 pt-3 text-left text-[11px] font-semibold text-faint hover:text-text"
+                                        >
+                                            Behind the scenes
+                                            <ChevronDown size={12} className={cn('transition-transform', !behindOpen && '-rotate-90')} />
+                                        </button>
+                                    )
+                            )}
+                            {(rail || behindOpen || !item.behind) && <NavLink
                                 to={item.to}
                                 end={item.end}
                                 onClick={onCloseMobile}
@@ -204,7 +237,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                         {!rail && <span className="relative truncate">{item.label}</span>}
                                     </>
                                 )}
-                            </NavLink>
+                            </NavLink>}
                         </li>
                     ))}
                 </ul>
@@ -365,7 +398,23 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                         <BookOpen size={17} className="shrink-0" />
                         {!rail && <span>Docs and guides</span>}
                     </a>
-                    {required && (
+                    {canTurnOff && !exposed && (
+                        <button
+                            type="button"
+                            onClick={turnOff}
+                            title={rail ? 'Turn her off' : undefined}
+                            aria-label="Turn her off"
+                            className={cn(
+                                'flex w-full items-center rounded-b2 py-2 text-[13px] font-medium text-dim transition-colors hover:bg-fill-2 hover:text-text',
+                                rail ? 'justify-center px-0' : 'gap-3 px-2.5',
+                            )}
+                        >
+                            <Power size={17} className="shrink-0" />
+                            {!rail && <span>Turn her off</span>}
+                        </button>
+                    )}
+                    {/* with no password, signing out would only lock her owner out */}
+                    {required && hasPassword && (
                         <button
                             type="button"
                             onClick={leave}

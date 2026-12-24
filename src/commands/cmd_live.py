@@ -71,8 +71,14 @@ def cmd_open(ctx: Context) -> int:
     if not ctx.engine.running():
         output.warn(f"She is not running at {url}: start her with `bea web` first.")
         return 3
-    webbrowser.open(url)
-    output.ok(f"Opened {url}")
+    from src.commands import browser
+
+    link = browser.link_to(url)
+    if browser.there_is_one():
+        webbrowser.open(link)
+        output.ok(f"Opened {url}")
+    else:
+        output.info(f"Open this in a browser: {link}")
     return 0
 
 

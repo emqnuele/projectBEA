@@ -8,9 +8,10 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from src.core import lifecycle
 from src.core.config import BrainConfig
 from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
-from src.setup.node import executable
+from src.setup import toolchain
 from src.utils.logger import get_logger
 from src.web.security.policy import is_loopback
 
@@ -144,6 +145,8 @@ class DiscordTransport:
         # bot reads a second signal as "now, not cleanly", so it is only sent
         # once. Reset on every fresh start.
         self._asked_to_leave = False
+        # why the last start was refused, for whoever is looking at the switch
+        self.trouble = ""
 
     def _port(self) -> int:
         return self.config.skills.get("discord", {}).get("api_port", 3030)
@@ -196,45 +199,69 @@ class DiscordTransport:
         env["INVITE_MAX_USES"] = str(dcfg.get("invite_max_uses", 1))
         return env
 
+    @property
+    def token(self) -> str:
+        return os.getenv("DISCORD_TOKEN", "") or self.config.skills.get("discord", {}).get("token", "") or ""
+
+    @property
+    def has_token(self) -> bool:
+        return bool(self.token)
+
+    @property
+    def installed(self) -> bool:
+        """Whether the bot's packages are here. They come the first time she is turned on."""
+        return (self.bot_dir / "node_modules").exists() and toolchain.node() is not None
+
+    def _refuse(self, reason: str) -> bool:
+        logger.error(reason)
+        self.trouble = reason
+        return False
+
+    def _output(self):
+        """Where the bot talks. With no console of hers to talk in, a file next to her log."""
+        if not lifecycle.current.quiet:
+            return sys.stdout, sys.stderr
+        path = Path("data/run/discord.log")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        log = open(path, "w", encoding="utf-8")
+        return log, log
+
     def start(self) -> bool:
         if self.running:
             return True
 
-        token = os.getenv("DISCORD_TOKEN", "") or self.config.skills.get("discord", {}).get("token", "")
+        token = self.token
         if not token:
-            logger.error("Discord token not configured (env DISCORD_TOKEN or config).")
-            return False
+            return self._refuse("Discord token not configured (env DISCORD_TOKEN or config).")
 
         bind = getattr(self.config, "guarded_bind", None)
         if bind is not None and not calls_back_here(str(self._brain_api_url()), bind):
-            logger.error("Sign-in is on, so the discord bot may only call back into this "
-                         "machine: set discord.brain_api_url to a loopback address such as "
-                         f"{DEFAULT_BRAIN_API_URL}.")
-            return False
+            return self._refuse("Sign-in is on, so the discord bot may only call back into this "
+                                "machine: set discord.brain_api_url to a loopback address such as "
+                                f"{DEFAULT_BRAIN_API_URL}.")
 
         if not (self.bot_dir / "node_modules").exists():
-            logger.error("The discord bot's packages are not installed. "
-                         "Run `uv run bea --install-node`.")
-            return False
+            return self._refuse("The discord bot's packages are not installed. "
+                                "Run `uv run bea --install-node`.")
 
-        node = executable("node")
+        node = toolchain.node()
         if node is None:
-            logger.error("The discord bot is a node program and node is not installed. "
-                         "Get node 20 or newer from https://nodejs.org.")
-            return False
+            return self._refuse("The discord bot is a node program and node is not installed. "
+                                "Run `uv run bea --install-node`.")
 
         if self.port_is_taken():
-            logger.error(f"Port {LOOPBACK}:{self._port()} is already in use, so the discord "
-                         "bot has nowhere to listen. Another copy of her is probably still "
-                         "running — close it, or give this one a different discord.api_port.")
-            return False
+            return self._refuse(f"Port {LOOPBACK}:{self._port()} is already in use, so the discord "
+                                "bot has nowhere to listen. Another copy of her is probably still "
+                                "running — close it, or give this one a different discord.api_port.")
 
         self.api_url = f"http://{LOOPBACK}:{self._port()}"
 
+        self.trouble = ""
         try:
+            out, err = self._output()
             self.bot_process = subprocess.Popen(
                 [node, "index.js"], cwd=str(self.bot_dir), env=self.subprocess_env(token),
-                stdout=sys.stdout, stderr=sys.stderr, shell=False,
+                stdout=out, stderr=err, shell=False,
                 # its own process group: ctrl+c on the terminal used to reach
                 # the bot as well, killing it mid-shutdown while the supervisor
                 # (still active until the skills stop) brought it back up
@@ -244,9 +271,8 @@ class DiscordTransport:
             logger.info(f"Discord bot started with PID {self.bot_process.pid}.")
             return True
         except Exception as e:
-            logger.error(f"Failed to start Discord bot: {e}")
             self.bot_process = None
-            return False
+            return self._refuse(f"Failed to start Discord bot: {e}")
 
     def terminate(self) -> None:
         """Asks the bot to leave (SIGTERM), once, without waiting for it.

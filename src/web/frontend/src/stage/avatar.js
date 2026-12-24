@@ -29,6 +29,7 @@ import { createBody } from './body.js';
 import { EMOTIONS, faceTargets, mouthScale, resolveExpression } from './face.js';
 import { latestOnly } from './latest.js';
 import { createLife } from './life.js';
+import { createPace, settledAt } from './pace.js';
 import { lightPreset } from './lights.js';
 import { clipFormat } from './motion.js';
 import { fitShot } from './framing.js';
@@ -313,14 +314,26 @@ export async function createAvatar(root, config = {}) {
 
     // a browser source has a whole stream to share a machine with, and nothing
     // here is worth more than the encoder. 0 means "as fast as the display".
-    const minFrame = config.max_fps > 0 ? 1 / config.max_fps : 0;
+    let minFrame = config.max_fps > 0 ? 1 / config.max_fps : 0;
+    const pace = config.spare_the_page ? createPace(undefined, settledAt()) : null;
     // spring bones scale with the step, so a page stalled for seconds would throw the hair in one frame
-    const maxStep = Math.max(1 / 20, minFrame);
+    let maxStep = Math.max(1 / 20, minFrame);
     const clock = new THREE.Clock();
     let owed = 0;
+    const keepPace = () => {
+        const { ratio, fps } = pace.level;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, ratio));
+        if (fps) minFrame = Math.max(minFrame, 1 / fps);
+        maxStep = Math.max(1 / 20, minFrame);
+    };
+    if (pace) keepPace();
 
     renderer.setAnimationLoop(() => {
         const delta = clock.getDelta();
+        if (pace?.tick(delta)) {
+            keepPace();
+            settledAt(pace.index);
+        }
         owed += delta;
         if (owed < minFrame) return;
         const step = owed;

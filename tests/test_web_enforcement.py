@@ -33,6 +33,7 @@ PUBLIC = {
     ("GET", "/auth/session"),
     ("POST", "/auth/login"),
     ("POST", "/auth/setup"),
+    ("POST", "/auth/open"),
     ("POST", "/stage/session"),
     ("GET", "/stage"),
     ("GET", "/assets"),

@@ -681,6 +681,18 @@ class Conversations:
         sql += "GROUP BY m.session_id ORDER BY MIN(m.id)"
         return [r["sid"] for r in self.db.query(sql)]
 
+    def oldest_undreamt(self) -> Optional[float]:
+        """When the oldest line no dream has gone over was said."""
+        ts = self.db.scalar(
+            "SELECT MIN(ts) FROM messages WHERE session_id != '' AND session_id NOT IN "
+            "(SELECT session_id FROM sessions WHERE dreamed = 1)", default=None)
+        return None if ts is None else float(ts)
+
+    def last_at(self) -> Optional[float]:
+        """When the last line of all was written down, hers included."""
+        ts = self.db.scalar("SELECT ts FROM messages ORDER BY id DESC LIMIT 1", default=None)
+        return None if ts is None else float(ts)
+
     def count(self, conversation_key: str) -> int:
         return int(self.db.scalar(
             "SELECT COUNT(*) FROM messages WHERE conversation_key = ?", (conversation_key,)

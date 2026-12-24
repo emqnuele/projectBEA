@@ -13,12 +13,10 @@ import { LINKS, docsPage } from './links.js';
  * `related` are the other screens that answer the questions this one raises:
  * a thing configured in one place and used in another must be reachable from
  * both, or only the person who wrote it can find it.
+ * `behind` marks the screens about the engine rather than about her: they come
+ * last, under their own heading.
  */
 export const NAV = [
-    {
-        to: '/dashboard', end: true, label: 'Overview', icon: Gauge, hint: 'Everything at a glance',
-        docs: '',
-    },
     {
         to: '/dashboard/companion', label: 'Companion', icon: MessageSquare, hint: 'See her, hear her, talk to her',
         docs: 'skills/speak',
@@ -29,22 +27,14 @@ export const NAV = [
         ],
     },
     {
+        to: '/dashboard/skills', label: 'Abilities', icon: Blocks, hint: 'What she is for, and what she is able to do',
+        docs: 'skills/overview',
+        related: [{ label: 'All settings', to: '/dashboard/settings' }],
+    },
+    {
         to: '/dashboard/plan', label: 'Today', icon: ListChecks, hint: "Today's objectives",
         docs: 'skills/plan',
         related: [{ label: 'Initiative', to: '/dashboard/settings/rhythm' }],
-    },
-    {
-        to: '/dashboard/activity', label: 'Activity', icon: Activity, hint: 'What she is perceiving and doing',
-        docs: 'architecture#attention',
-        related: [{ label: 'Attention settings', to: '/dashboard/settings/attention' }],
-    },
-    {
-        to: '/dashboard/usage', label: 'Usage', icon: Coins, hint: 'What she spends in tokens, and on what',
-        docs: 'performance',
-        related: [
-            { label: 'Models', to: '/dashboard/settings/models' },
-            { label: 'Provider and keys', to: '/dashboard/settings/engine' },
-        ],
     },
     {
         to: '/dashboard/memory', label: 'Memory', icon: Users, hint: 'Who she knows and what she remembers',
@@ -57,13 +47,25 @@ export const NAV = [
         related: [{ label: 'Dreaming settings', to: '/dashboard/settings/dream' }],
     },
     {
-        to: '/dashboard/skills', label: 'Abilities', icon: Blocks, hint: 'What she is for, and what she is able to do',
-        docs: 'skills/overview',
-        related: [{ label: 'All settings', to: '/dashboard/settings' }],
+        to: '/dashboard', end: true, label: 'Overview', icon: Gauge, hint: 'Everything at a glance',
+        docs: '', behind: true,
+    },
+    {
+        to: '/dashboard/activity', label: 'Activity', icon: Activity, hint: 'What she is perceiving and doing',
+        docs: 'architecture#attention', behind: true,
+        related: [{ label: 'Attention settings', to: '/dashboard/settings/attention' }],
+    },
+    {
+        to: '/dashboard/usage', label: 'Usage', icon: Coins, hint: 'What she spends in tokens, and on what',
+        docs: 'performance', behind: true,
+        related: [
+            { label: 'Models', to: '/dashboard/settings/models' },
+            { label: 'Provider and keys', to: '/dashboard/settings/engine' },
+        ],
     },
     {
         to: '/dashboard/maintenance', label: 'Maintenance', icon: Wrench, hint: 'Updates, and whether anything is broken',
-        docs: 'updating',
+        docs: 'updating', behind: true,
         related: [{ label: 'Provider and keys', to: '/dashboard/settings/engine' }],
     },
 ];

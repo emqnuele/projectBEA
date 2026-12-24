@@ -6,7 +6,7 @@ import { IconButton, Switch } from '../components/ui/controls';
 const MAX_HEIGHT = 140;
 
 export default function Composer({
-    value, onChange, onSend, name, textareaRef, mic, speaking, onStop, onFocusChange,
+    value, onChange, onSend, name, textareaRef, mic, speaking, onStop, onFocusChange, hearing = (act) => act(),
 }) {
     const local = useRef(null);
     const field = textareaRef || local;
@@ -34,7 +34,7 @@ export default function Composer({
                     size="lg"
                     aria-pressed={mic.handsFree}
                     disabled={Boolean(mic.blocked)}
-                    onClick={mic.toggleHandsFree}
+                    onClick={() => hearing(mic.toggleHandsFree)}
                 >
                     {mic.handsFree ? <Ear size={18} /> : <EarOff size={18} />}
                 </IconButton>
@@ -71,11 +71,11 @@ export default function Composer({
                         variant={holding ? 'danger' : 'primary'}
                         size="lg"
                         disabled={Boolean(mic.blocked) || mic.handsFree}
-                        onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); mic.press(); }}
+                        onPointerDown={(e) => { const { currentTarget, pointerId } = e; hearing(() => { currentTarget.setPointerCapture(pointerId); mic.press(); }); }}
                         onPointerUp={mic.release}
                         onPointerCancel={mic.cancel}
                         onContextMenu={(e) => e.preventDefault()}
-                        onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) mic.press(); } }}
+                        onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) hearing(mic.press); } }}
                         onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); mic.release(); } }}
                         onBlur={mic.release}
                         className={cn('touch-none select-none', holding && 'animate-[bea-pulse_1.2s_ease-in-out_infinite]')}

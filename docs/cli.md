@@ -59,7 +59,7 @@ At a terminal, a command that needs sign-in asks for it on the spot.
 |---|---|
 | `start`, `web` | Start her, without or with the dashboard. Every engine flag works after them: `bea web --port 9000` |
 | `setup`, `doctor`, `update`, `install-node`, `reset-password` | The same as `--setup`, `--doctor`... |
-| `status`, `open` | How she is right now; open the dashboard in the browser |
+| `status`, `open` | How she is right now; open the dashboard in the browser, signed in |
 | `config` | `show [KEY] [--flat]`, `get KEY`, `set KEY VALUE [KEY VALUE...]`, `unset KEY...`, `sections`, `describe SECTION [--all]`, `edit [--force]`, `validate`, `path`. `edit` refuses while she is running, without `--force` |
 | `secrets` | `list`, `set NAME [VALUE]`, `unset NAME`. Never printed back |
 | `skills` | `list`, `enable NAME...`, `disable NAME...` |

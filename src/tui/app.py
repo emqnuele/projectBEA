@@ -90,6 +90,13 @@ def can_open_browser() -> bool:
     return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
 
 
+def _signed_in(url: str) -> str:
+    """The address with the ticket that opens it, on a machine that has no password yet."""
+    from src.web.security import gate
+
+    return gate.current().address(url)
+
+
 class Card(Vertical):
     """A titled box on the left."""
 
@@ -648,11 +655,12 @@ class BeaConsole(App):
             self.notify("The dashboard is not ready yet: it opens as soon as she is up.",
                         severity="warning")
             return
+        link = _signed_in(url)
         if not can_open_browser():
-            self.copy_to_clipboard(url)
+            self.copy_to_clipboard(link)
             self.notify(f"No desktop to open a browser on. The link is copied: {url}", timeout=10)
             return
-        self._open_browser(url)
+        self._open_browser(link)
         self.notify(f"Opening {url} in your browser", timeout=4)
 
     @work(thread=True, group="browser")
@@ -670,7 +678,7 @@ class BeaConsole(App):
         if not (self.web and url):
             self.notify("There is no dashboard link yet.", severity="warning")
             return
-        self.copy_to_clipboard(url)
+        self.copy_to_clipboard(_signed_in(url))
         self.notify(f"Copied {url}", timeout=4)
 
     def action_show_tab(self, tab: str) -> None:
