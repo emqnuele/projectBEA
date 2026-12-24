@@ -155,7 +155,7 @@ def memory_search(q: str, k: int = 8, brain: AIVtuberBrain = Depends(get_brain))
     return {"facts": shape(facts), "hers": shape(hers)}
 
 
-BROWSABLE_SCOPES = ("diary", "conversation", "person", "note")
+BROWSABLE_SCOPES = ("diary", "conversation", "person", "note", "matter")
 
 
 @router.get("/memory/browse")
@@ -415,6 +415,21 @@ def delete_agenda(item_id: int, brain: AIVtuberBrain = Depends(get_brain)):
     with answered():
         curation.delete_agenda(brain.memory, item_id)
     return curation.list_agenda(brain.memory)
+
+
+# --- what is still open with people ------------------------------------------------
+
+
+@router.get("/memory/matters")
+def memory_matters(brain: AIVtuberBrain = Depends(get_brain)):
+    return curation.list_matters(brain.memory)
+
+
+@router.post("/memory/matters/{matter_id}/close")
+def close_matter(matter_id: int, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.close_matter(brain.memory, matter_id)
+    return curation.list_matters(brain.memory)
 
 
 # --- what is in her head right now -------------------------------------------------

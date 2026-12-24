@@ -10,10 +10,17 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Collection, Dict, List, Optional
 
-from src.core.affect.rules import PERSON_HALF_LIFE_SECONDS, clamp, faded, warmth_phrase
+from src.core.affect.rules import (
+    PERSON_HALF_LIFE_SECONDS,
+    WARMTH_SHOWN,
+    clamp,
+    faded,
+    warmth_phrase,
+)
 from src.core.expression import tags
 from src.core.memory.db import Database
 from src.core.memory.dreams import DreamLog
+from src.core.memory.matters import Matters
 from src.core.memory.plan import StreamPlan
 from src.core.memory.usage import UsageStore
 from src.core.social.agenda import Agenda
@@ -65,6 +72,9 @@ class PersonCard:
     promoted_reason: str = ""
     # how she stands with them right now, already decayed
     warmth: float = 0.0
+    # the line of theirs that did it, and whether only the two of them heard it
+    warmth_why: str = ""
+    warmth_why_private: bool = False
     created_at: float = field(default_factory=time.time)
     last_updated: float = field(default_factory=time.time)
 
@@ -72,7 +82,8 @@ class PersonCard:
     def primary_name(self) -> str:
         return self.display_names[0] if self.display_names else self.person_id
 
-    def render(self) -> str:
+    def render(self, alone: bool = False) -> str:
+        """Their card in a prompt. `alone` when nobody but them can read what comes of it."""
         line = f"- **{self.primary_name}**"
         # the other names they go by, so a name she reads in chat lands on them
         others = self.display_names[1:MAX_ALIASES_SHOWN + 1]
@@ -80,7 +91,10 @@ class PersonCard:
             line += " (also known as " + ", ".join(others) + ")"
         # the settled attitude and the recent one, in that order: what she
         # thinks of them, then how the last few days went
-        feelings = [f for f in (self.bea_attitude, warmth_phrase(self.warmth)) if f]
+        lately = warmth_phrase(self.warmth)
+        if lately and self.warmth_why and (alone or not self.warmth_why_private):
+            lately += f', over "{self.warmth_why}"'
+        feelings = [f for f in (self.bea_attitude, lately) if f]
         if feelings:
             line += " (you: " + "; ".join(feelings) + ")"
         if self.facts:
@@ -378,18 +392,26 @@ class PeopleStore:
 
     def nudge_warmth(self, person_id: str, delta: float, *,
                      half_life: float = PERSON_HALF_LIFE_SECONDS,
-                     now: Optional[float] = None) -> float:
-        """Moves how she stands with someone, on top of whatever is left of before."""
-        row = self.db.query_one(
-            "SELECT warmth, warmth_at FROM people WHERE person_id = ?", (person_id,)
-        )
+                     now: Optional[float] = None, why: str = "", private: bool = False) -> float:
+        """Moves how she stands with someone, on top of whatever is left of before.
+
+        `why` is the line that did it. It lasts as long as the feeling shows: a
+        newer one takes its place, and one on the other side of neutral ends it.
+        """
+        row = self.db.query_one("SELECT * FROM people WHERE person_id = ?", (person_id,))
         if row is None:
             return 0.0
         now = time.time() if now is None else now
-        value = clamp(self._warmth(row, half_life, now) + delta)
+        before = self._warmth(row, half_life, now)
+        value = clamp(before + delta)
+        if not why or delta * value <= 0:
+            stays = before * value > 0 and abs(before) >= WARMTH_SHOWN
+            why, private = (row["warmth_why"], bool(row["warmth_why_private"])) if stays else (
+                "", False)
         self.db.execute(
-            "UPDATE people SET warmth = ?, warmth_at = ?, updated_at = ? WHERE person_id = ?",
-            (value, now, now, person_id),
+            "UPDATE people SET warmth = ?, warmth_at = ?, warmth_why = ?, "
+            "warmth_why_private = ?, updated_at = ? WHERE person_id = ?",
+            (value, now, why, int(private), now, person_id),
         )
         return value
 
@@ -452,6 +474,8 @@ class PeopleStore:
             bea_attitude=row["attitude"] or "",
             promoted_reason=row["promoted_reason"] or "",
             warmth=self._warmth(row),
+            warmth_why=row["warmth_why"] or "",
+            warmth_why_private=bool(row["warmth_why_private"]),
             created_at=float(row["created_at"]),
             last_updated=float(row["updated_at"]),
         )
@@ -631,7 +655,7 @@ class Conversations:
         """
         rows = self.db.query(
             "SELECT conversation_key, platform, role, kind, surface, display_name, "
-            "       author_identity, content, ts FROM messages "
+            "       author_identity, addressee_identity, content, ts FROM messages "
             "WHERE session_id = ? ORDER BY id DESC LIMIT ?", (session_id, limit),
         )
         if len(rows) >= limit:
@@ -916,6 +940,7 @@ class MemoryStore:
         self.sessions = Sessions(self.db)
         self.plan = StreamPlan(self.db)
         self.agenda = Agenda(self.db)
+        self.matters = Matters(self.db)
         self.usage = UsageStore(self.db)
         self.dreams = DreamLog(self.db)
 

@@ -76,13 +76,16 @@ This skill is about saying something into a silence. Writing to people first is
 ### Something to start from
 
 Left to an empty prompt she makes the same small remark all night. So an idle turn
-may carry one thing to start from, picked at random from:
+may carry one thing to start from. Something [still open](social.md#what-is-still-open)
+with somebody comes first, if it was born in public, once a day unless there is news.
+Otherwise it is picked at random from:
 
 - your `topics`
 - what she has learned about herself
 - the [notes](memory.md#notes) she keeps in the open
 
-Never a diary page, a person or a secret note: this is said out loud to whoever is
+Never a diary page, what a card says of a person, a secret note or a matter born in
+private: this is said out loud to whoever is
 there. None of the last 12 comes back.
 
 ### An empty room
@@ -111,7 +114,7 @@ starts over. The game heartbeat does not count as something happening.
 | `interval_seconds` | `skills.monologue` | `0` | Seconds of silence before she speaks. `0` follows `idle_after` |
 | `in_a_row` | `skills.monologue` | `0` | Thoughts to an empty room before she waits. `0` for no limit |
 | `topics` | `skills.monologue` | `[]` | Things she can go on about |
-| `sparks` | `skills.monologue` | `true` | Whether she may start from her self-lore and her open notes |
+| `sparks` | `skills.monologue` | `true` | Whether she may start from what is open with people, her self-lore and her open notes |
 | `instructions` | `skills.monologue` | none | [Your own instructions](overview.md#your-own-instructions) |
 | `prompt_path` | `skills.monologue` | `data/prompts/monologue.md` | The idle rules |
 | `idle_after` | `consciousness` | `240.0` | The wait when `interval_seconds` is `0` |

@@ -516,7 +516,6 @@ class BrainConfig:
         "enabled": True,
         "half_life_minutes": 25,       # long enough to survive a few exchanges
         "person_half_life_hours": 60,  # a rancour outlives a mood
-        "memory_ttl_hours": 6,         # how long she remembers what caused it
     })
 
     # her clock. Empty follows the machine, which is fine on a laptop and wrong

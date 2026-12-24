@@ -92,7 +92,7 @@ def social(owner="marco"):
         skills={"social_memory": {"enabled": True}, "discord": {"admin_id": "42"},
                 "telegram": {"owner_id": "7"}})
     s = SocialMemory.__new__(SocialMemory)
-    s.config, s.active, s.context = config, True, None
+    s.config, s.active, s.context = config, True, SimpleNamespace(memory=memory)
     s.roster, s.people, s._last_speakers = memory.roster, memory.people, []
     return s, memory
 

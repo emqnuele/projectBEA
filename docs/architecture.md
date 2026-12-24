@@ -93,7 +93,7 @@ ProjectBEA/
     │   ├── floor/          # who holds the floor, and when she yields it
     │   ├── mind/           # routing, handoff, window, token budget, tools
     │   ├── memory/         # sqlite, recall, embedder, profiler, plan, dreams, usage
-    │   ├── social/         # reach, agenda, the initiative clock
+    │   ├── social/         # reach, agenda, open matters, the initiative clock
     │   ├── expression/     # the output sink, players, humanizer, the face
     │   ├── agent/          # LLMClient, role pools, tools
     │   ├── update/         # the updater: git, three-way merge, backups, docker
@@ -507,7 +507,7 @@ not been given invents the call.
 | `IdleSurface` | `idle` | `monologue` | produces no input: supplies the monologue rules and something to start from on a pure-idle frame, and decides how long and how often a silence is worth breaking |
 | `MinecraftSurface` | `game:mc` | `minecraft` | WebSocket client to the mod; every game tool is hers, actions that take time run in the background and answer as `ACTION` perceptions |
 | `MemorySkill` | `memory` | `memory` | RAG over `bea.db`, injected via `context_for` in labelled blocks; `search_memory`, `keep_note`, `drop_note` |
-| `SocialMemory` | `social` | `social_memory` | roster tally + person cards; injects `[WHO YOU'RE TALKING TO]` |
+| `SocialMemory` | `social` | `social_memory` | roster tally + person cards; injects `[WHO YOU'RE TALKING TO]` and `[STILL OPEN BETWEEN YOU]`; `open_matter`, `close_matter` |
 | `DreamSkill` | `dream` | `dream` | self-lore + hot facts always in context; morning pass; `go_to_sleep`; offline dreamer, which also merges what has piled up |
 | `StreamPlanSkill` | `plan` | — (core) | the owner's plan for the stream in `live_state`; `objective_started/progress/done/dropped`, and `objective_add` for when the owner asks out loud. Only the last one while the plan is empty |
 | `PresenceSkill` | `social:presence` | — (core) | `remember_to`, `reminder_move`, `reminder_drop`, and with `rhythm.cross_platform` also `where_can_i_reach` and `message_person` |
@@ -521,9 +521,12 @@ not been given invents the call.
 ## Initiative
 
 Every `rhythm.tick_seconds` (900 by default), unless she is asleep or `rhythm`
-is off, `RhythmTick` makes two passes. The first also runs on its own every 20
+is off, `RhythmTick` makes three passes. The second also runs on its own every 20
 seconds (`AGENDA_SECONDS`), so a reminder is on time:
 
+- **What is still open** (`src/core/social/nudge.py`). At most once a day, outside
+  quiet hours, one [open matter](skills/social.md#what-is-still-open) is put on the
+  agenda, for a private chat with that person.
 - **Intentions.** What she noted with `remember_to` and is now due arrives as a
   `SYSTEM` perception addressed to the conversation it belongs to, or to a
   channel where that person can be reached; about nobody, it goes to the stage. One
@@ -535,7 +538,7 @@ seconds (`AGENDA_SECONDS`), so a reminder is on time:
   and `spontaneous_min_silence` seconds since she spoke there, a draw against
   `spontaneous_probability` offers her the chance to open it.
 
-Both only put a perception on the bus. What to say, or nothing, is decided by the
+All of it only puts a perception on the bus. What to say, or nothing, is decided by the
 same loop as everything else.
 
 ---
@@ -668,9 +671,10 @@ single transaction, and "who have I seen most" is a query rather than a scan.
 | Person cards | `people` + `facts` | only those present, max 5 | auto-promotion + `remember_person` + dreamer + profiler |
 | The stream | `messages` | append-only log for dream/recall/dashboard, never built into live context | the consciousness |
 | Self-lore | `self_facts` + `self_profile` | yes (last 15 facts) | the dreamer + the owner |
-| Hot facts | `hot_facts` (TTL) | yes (max 6) | dreamer + morning pass + a strong reaction |
+| Hot facts | `hot_facts` (TTL) | yes (max 6) | dreamer + morning pass |
+| Open matters | `matters` | with the card of whoever is there, max 5 open | the dream + `open_matter`, `close_matter` |
 | Standing mood | `settings` (`affect.state`) | only past a threshold | every line she speaks |
-| Standing with a person | `people.warmth` | with their card | a strong reaction |
+| Standing with a person | `people.warmth` + `warmth_why` | with their card | a strong reaction |
 | Sessions | `sessions` | never | the brain + the dreamer |
 | Dreams | `dreams` + `dream_steps` | never, the dashboard only | the dream skill |
 | Token counts | `token_usage`, `token_jobs` | never | every call to a model |
@@ -753,18 +757,21 @@ written and is aged when someone asks for it — the same reason `hot_facts` has
 no sweeper. No background task, and a restart comes back correctly aged for
 free: crash while furious and she reboots furious, sleep on it and she does not.
 
-One strong line lands on three clocks:
+One strong line lands on two clocks:
 
 | | Where | Half-life |
 |---|---|---|
 | the mood itself | `settings` | ~25 min |
 | how she stands with whoever caused it | `people.warmth` | ~2.5 days |
-| what it was about | `hot_facts` (`source='live'`) | 6h TTL |
+
+The line that did it is kept next to that person (`people.warmth_why`) and shows for
+as long as the feeling does. One said in private shows only in private with them.
 
 **Attribution is one clear author or nothing.** In a busy room the mood is the
 room's, and picking a face out of it would be inventing a grudge. Someone who
 did get a real reaction out of her earns a card, through the promotion rule that
-already exists — `marked_by_bea` — rather than a new one.
+already exists — `marked_by_bea` — rather than a new one. The owner counts like
+anyone else, and is one person on the dashboard and on their accounts.
 
 Two rules keep it honest:
 

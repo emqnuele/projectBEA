@@ -360,8 +360,7 @@ Every writable field with its default, secrets left out.
     "affect": {
         "enabled": true,
         "half_life_minutes": 25,
-        "person_half_life_hours": 60,
-        "memory_ttl_hours": 6
+        "person_half_life_hours": 60
     },
     "timezone": "",
     "stt_provider": "openrouter",
@@ -522,8 +521,7 @@ Whether what happens to her persists, and for how long. [How it works →](archi
 |---|---|---|
 | `enabled` | `true` | Off, every line starts from neutral and nothing carries over |
 | `half_life_minutes` | `25` | Minutes until a mood is half as strong |
-| `person_half_life_hours` | `60` | Hours until how she stands with someone is half as strong |
-| `memory_ttl_hours` | `6` | How long she can still say what caused the mood |
+| `person_half_life_hours` | `60` | Hours until how she stands with someone is half as strong. She can say what it was over for as long as it shows |
 
 ---
 

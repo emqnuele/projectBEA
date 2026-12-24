@@ -60,6 +60,7 @@ EXPECTED_PATHS = {
     "/memory/self/facts", "/memory/self/facts/{fact_id}", "/memory/self/profile",
     "/memory/self/hot", "/memory/self/hot/{fact_id}",
     "/memory/agenda", "/memory/agenda/{item_id}", "/memory/window",
+    "/memory/matters", "/memory/matters/{matter_id}/close",
     "/test/llm", "/test/tts", "/test/obs", "/test/vts", "/vts/model",
     "/stage", "/stage/config", "/stage/model", "/stage/clips",
     "/stage/clips/{name}", "/stage/stream", "/stage/preview",

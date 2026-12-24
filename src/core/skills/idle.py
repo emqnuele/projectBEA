@@ -1,4 +1,5 @@
 import random
+import time
 from collections import deque
 from typing import Any, Deque, List, Optional
 
@@ -14,6 +15,8 @@ SPARKS_REMEMBERED = 12
 # how much of what she keeps is looked at for one
 SPARKS_CONSIDERED = 20
 SPARK_CHARS = 300
+# how long before she is handed the same open matter again, with nothing new in it
+MATTER_RESTS = 86400.0
 
 
 class IdleSurface(Skill):
@@ -90,7 +93,10 @@ class IdleSurface(Skill):
                 "thought of your own. Never say you were handed it.")
 
     def _spark(self) -> str:
-        """One thing to start from, from a random drawer, and not one she just had."""
+        """What is open with somebody first, else a random drawer, and not one she just had."""
+        still = self._still_open()
+        if still:
+            return still
         drawers = [self._topics(), *(self._from_memory() if self._block.get("sparks", True) else [])]
         drawers = [fresh for d in drawers if (fresh := [s for s in d if s not in self._given])]
         if not drawers:
@@ -98,6 +104,27 @@ class IdleSurface(Skill):
         spark = self._rng.choice(self._rng.choice(drawers))
         self._given.append(spark)
         return spark
+
+    def _still_open(self) -> str:
+        """Something open with somebody that everybody could hear being born.
+
+        One told to her alone is never here: this is said to whoever is listening.
+        """
+        memory = getattr(self.context, "memory", None)
+        if memory is None or not self._block.get("sparks", True):
+            return ""
+        now = time.time()
+        try:
+            for matter in memory.matters.open(now):
+                if matter.private or (matter.aired_at >= matter.updated_at
+                                      and now - matter.aired_at < MATTER_RESTS):
+                    continue
+                memory.matters.aired(matter.id, now)
+                return (f"Something still open between you and {matter.name}, who may not be "
+                        f"listening: {matter.what}")
+        except Exception as e:
+            logger.warning(f"Could not look at what is still open: {e}")
+        return ""
 
     def _topics(self) -> List[str]:
         """What the owner would like her to go on about."""

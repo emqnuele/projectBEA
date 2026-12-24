@@ -228,6 +228,8 @@ export const api = {
     addAgenda: (item) => request('/memory/agenda', { method: 'POST', body: item }),
     updateAgenda: (id, patch) => request(`/memory/agenda/${id}`, { method: 'PATCH', body: patch }),
     deleteAgenda: (id) => request(`/memory/agenda/${id}`, { method: 'DELETE' }),
+    matters: () => request('/memory/matters'),
+    closeMatter: (id) => request(`/memory/matters/${id}/close`, { method: 'POST' }),
     memoryWindow: () => request('/memory/window'),
     memoryOverview: () => request('/memory/overview'),
 

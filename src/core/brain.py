@@ -40,6 +40,7 @@ from src.core.skills.voice.surface import VoiceSurface
 from src.core.skills.web.surface import WebSkill
 from src.core.skills.youtube.surface import YouTubeSkill
 from src.core.social.agenda import AgendaRunner
+from src.core.social.nudge import MatterNudge
 from src.core.social.reach import Reach
 from src.core.social.rhythm import RhythmTick
 from src.core.stage import StageChannel, installed_clips, public_config
@@ -387,10 +388,17 @@ class AIVtuberBrain:
             config=self.config, memory=self.memory, bus=self.perception_bus,
             window=self.consciousness.sliding_window if self.consciousness else None,
         )
+        def sees_what_is_open() -> bool:
+            social = self.skill_registry.get("social") if self.skill_registry else None
+            return bool(social and social.active)
+
+        nudge = MatterNudge(config=self.config, memory=self.memory, reach=self.reach,
+                            ready=sees_what_is_open)
         self.rhythm = RhythmTick(
+            matters=nudge,
             agenda=AgendaRunner(
                 agenda=self.memory.agenda, bus=self.perception_bus,
-                reach=self.reach, config=self.config,
+                reach=self.reach, config=self.config, nudge=nudge,
             ),
             spontaneous=self.spontaneous,
         )

@@ -29,7 +29,7 @@ password. The rules per route are in the [web API](../web/api.md#who-may-call).
 
 | Credentials inside URLs | `*_base_url`, `skills.web.searxng_url` | stored and returned like any other setting |
 | `config.json` | working directory | persona, ids, hosts, paths, which providers are used |
-| Her memory | `data/bea.db` (+ `-wal`, `-shm`) | conversations, people cards, roster, self facts, plan, diary |
+| Her memory | `data/bea.db` (+ `-wal`, `-shm`) | conversations, people cards, roster, self facts, plan, diary, what is open with people |
 | Turn logs | `data/turns/` | whole turns, prompts included (`src/core/mind/turnlog.py`) |
 | Update backups | `data/.backups/<stamp>/` | **contain copies of `.env`**, `config.json` and the database (`src/core/update/backup.py`) |
 | VTube Studio token | `data/vtube_studio_token.json` | `src/modules/avatar/vtube_studio.py` |
@@ -145,7 +145,9 @@ with, and lives in `.env`.
 Discord, Telegram, Twitch, YouTube and Minecraft chat end up as text in the model's
 window. The tools it can call include web search and fetch, sending messages,
 the person-card tools and the Minecraft actions. No tool reads a file or the
-environment. `web_fetch` refuses private addresses, on every redirect and at
+environment. Something left open with a person in private, how it ended, and the
+private line behind a grudge reach the model only on a turn that person alone can
+read (`alone_with` in `src/core/social/rooms.py`). `web_fetch` refuses private addresses, on every redirect and at
 resolution (`src/core/skills/web/guard.py`). Minecraft build scripts are `exec`ed
 in a separate interpreter after an AST allowlist, with an empty environment and
 CPU and memory limits (`src/core/skills/minecraft/buildscript.py`); there is no

@@ -9,6 +9,7 @@ raise rather than skip.
 import sqlite3
 
 from src.core.memory.db import Database
+from src.core.memory.store import MemoryStore
 
 # `messages` exactly as it was before the stream grew kind/surface/session_id
 OLD_MESSAGES = """
@@ -164,3 +165,23 @@ def test_a_window_saved_before_moods_reopens_and_replays_as_calls(tmp_path):
         assert '"mood": "neutral"' in call["arguments"]
     finally:
         db.close()
+
+
+def test_a_card_from_before_grudges_had_a_reason_still_reads(tmp_path):
+    path = str(tmp_path / "bea.db")
+    conn = sqlite3.connect(path)
+    conn.execute("CREATE TABLE people (person_id TEXT PRIMARY KEY, "
+                 "primary_name TEXT NOT NULL DEFAULT '', attitude TEXT NOT NULL DEFAULT '', "
+                 "promoted_reason TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL, "
+                 "updated_at REAL NOT NULL)")
+    conn.execute("INSERT INTO people (person_id, primary_name, created_at, updated_at) "
+                 "VALUES ('p1', 'Nina', 1, 1)")
+    conn.commit()
+    conn.close()
+
+    store = MemoryStore(path)
+    try:
+        store.people.nudge_warmth("p1", -0.5, why="you sing like a goat")
+        assert "goat" in store.people.get("p1").render()
+    finally:
+        store.close()

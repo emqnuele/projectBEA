@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.core.affect.state import _what_happened
+from src.core.affect.state import _what_they_said
 from src.core.memory.store import MemoryStore
 from src.core.perception.types import Author, Perception, PerceptionKind
 from src.core.skills.dream.tidy import Pile, Tidier, grounded
@@ -98,10 +98,10 @@ def heard(text):
 
 
 def test_a_grunt_is_not_something_that_made_her_day():
-    assert _what_happened("marco", heard("[marco] (voice): ok ok"), 0.4) == ""
-    told = _what_happened("marco", heard("[marco] (discord text, channel_id=1, message_id=2): "
-                                         "ho adottato un gatto e si chiama Bea"), 0.4)
-    assert told == 'something marco said made your day — "ho adottato un gatto e si chiama Bea"'
+    assert _what_they_said(heard("[marco] (voice): ok ok")) == ("", False)
+    told = _what_they_said(heard("[marco] (discord text, channel_id=1, message_id=2): "
+                                 "ho adottato un gatto e si chiama Bea"))
+    assert told == ("ho adottato un gatto e si chiama Bea", False)
 
 
 # --- finding it again ---------------------------------------------------------------------

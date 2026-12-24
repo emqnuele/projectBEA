@@ -1,8 +1,11 @@
+import asyncio
 import re
+import time
 from typing import Dict, List, Optional, Tuple
 
 from src.core.agent.tools import Tool
 from src.core.memory.store import PersonCard, RosterEntry
+from src.core.mind.routing import STAGE, conversation_key
 from src.core.perception.types import PerceptionKind
 from src.core.persona import owner_identities, persona_of
 from src.core.skills.base import Skill
@@ -14,6 +17,15 @@ from src.core.skills.social.people import (
     should_promote,
     split_aliases,
     unite,
+)
+from src.core.social.matters import Matters, Refused, render
+from src.core.social.rooms import (
+    Room,
+    alone_with,
+    is_owner_here,
+    is_private,
+    owner_card,
+    rooms_of,
 )
 from src.core.timeline import today_in_timezone
 from src.utils.logger import get_logger
@@ -44,6 +56,7 @@ class SocialMemory(Skill):
         memory = self.brain.memory
         self.roster = memory.roster
         self.people = memory.people
+        self.matters = Matters(memory, self.config)
         # who is in front of her right now, for tools that act on the speaker
         self._last_speakers: List[Tuple[str, str]] = []
 
@@ -93,11 +106,18 @@ class SocialMemory(Skill):
             if card:
                 present_cards[card.person_id] = card
 
+        # somebody she is about to write to first is as present as somebody who wrote
+        thought_of = {str(p.meta["with_person"]) for p in batch if p.meta.get("with_person")}
+        for person_id in thought_of:
+            card = self.people.get(person_id)
+            if card:
+                present_cards[person_id] = card
+
         self._last_speakers = list(present_names.items())
 
         blocks = []
         if owner_here:
-            card = self._owner_card(owners)
+            card = self._owner_card()
             if card:
                 present_cards = {card.person_id: card, **present_cards}
             blocks.append(self._owner_note(owners, card))
@@ -105,9 +125,15 @@ class SocialMemory(Skill):
         if present_cards:
             # cap how many people we describe at once so the prompt stays lean
             cards = list(present_cards.values())[:MAX_CARDS_INJECTED]
-            blocks.append(
-                "[WHO YOU'RE TALKING TO]\n" + "\n".join(c.render() for c in cards)
-            )
+            alone = alone_with(batch, self.config, self.brain.memory)
+            blocks.append("[WHO YOU'RE TALKING TO]\n" + "\n".join(
+                c.render(alone=c.person_id == alone) for c in cards))
+            still = render([m for m in self.brain.memory.matters.open()
+                            if m.person_id in present_cards
+                            and (not m.private or m.person_id == alone)],
+                           time.time(), manners=not thought_of)
+            if still:
+                blocks.append(still)
 
         known = {i for c in present_cards.values() for i in c.identities}
         strangers = [name for identity, name in present_names.items() if identity not in known]
@@ -122,14 +148,11 @@ class SocialMemory(Skill):
 
         return "\n\n".join(blocks) or None
 
-    def _owner_card(self, owners) -> Optional[PersonCard]:
+    def _owner_card(self) -> Optional[PersonCard]:
         """What she knows about the person who runs her, whichever door they used."""
-        for identity in sorted(owners):
-            card = self.people.get_by_identity(identity)
-            if card:
-                return card
+        card = owner_card(self.config, self.brain.memory)
         name = persona_of(self.config).owner
-        return self.people.find_by_name(name) if name else None
+        return card or (self.people.find_by_name(name) if name else None)
 
     def _owner_note(self, owners, card: Optional[PersonCard]) -> str:
         name = persona_of(self.config).owner or (card.primary_name if card else "")
@@ -208,6 +231,38 @@ class SocialMemory(Skill):
                 }, "required": ["name"]},
                 self._tool_link_person,
             ),
+            Tool(
+                "open_matter",
+                "Keep in mind something left unsettled between you and one person who is "
+                "here: a promise, a debt, a bet, a question they never answered, an offence "
+                "not made up for. Not for game chores or small talk. One per person: if "
+                "there is one already, this brings it up to date.",
+                {"type": "object", "properties": {
+                    "who": {"type": "string", "description": "the name they use here"},
+                    "what": {"type": "string", "description": "who owes what to whom, plainly"},
+                    "why": {"type": "string", "description": "why it matters to you (optional)"},
+                    "settles": {"type": "string",
+                                "description": "the one line or gesture that would settle it"},
+                    "quote": {"type": "string",
+                              "description": "the exact line, theirs or yours, that proves it, "
+                                             "copied from this conversation"},
+                }, "required": ["who", "what", "settles", "quote"]},
+                self._tool_open_matter,
+            ),
+            *([Tool(
+                "close_matter",
+                "Something listed as still open between you and them is settled: the answer "
+                "came, the favour was returned, you made up, you let it go. Never because "
+                "somebody went quiet.",
+                {"type": "object", "properties": {
+                    "matter": {"type": "integer", "description": "its number"},
+                    "how": {"type": "string", "description": "how it ended, in one line"},
+                    "quote": {"type": "string",
+                              "description": "the exact line, theirs or yours, that settled it, "
+                                             "copied from this conversation"},
+                }, "required": ["matter", "how", "quote"]},
+                self._tool_close_matter,
+            )] if self.brain.memory.matters.open() else []),
         ]
 
     def _tool_remember_person(self, name: str, note: str, attitude: str = "",
@@ -251,6 +306,63 @@ class SocialMemory(Skill):
         # the sort is stable, so equals stay in the order the store gave them
         found.sort(key=lambda pair: -pair[0])
         return "\n".join(card.render() for _, card in found[:MAX_CARDS_INJECTED])
+
+    async def _tool_open_matter(self, who: str, what: str, settles: str, quote: str,
+                                why: str = "") -> str:
+        rooms, batch = self._sitting(), self._batch
+        trouble = "nobody has said anything here yet"
+        # the live room is more than one, and only one of them holds the line
+        for room in self._rooms_here(rooms, batch):
+            try:
+                matter, new = await asyncio.to_thread(
+                    self.matters.open, rooms, who=who, what=what, why=why, settles=settles,
+                    quote=quote, where=room.label, private=self._overheard(rooms, batch, who))
+            except Refused as e:
+                trouble = str(e)
+                continue
+            return f"Kept in mind as #{matter.id}." if new else f"#{matter.id} is up to date."
+        return f"FAILED: {trouble}. Nothing was kept."
+
+    async def _tool_close_matter(self, matter: int, how: str, quote: str) -> str:
+        rooms, batch = self._sitting(), self._batch
+        here = {room.label: room for room in self._rooms_here(rooms, batch)}
+        try:
+            known = self.matters.one(matter)
+            if known.private and known.person_id != alone_with(
+                    batch, self.config, self.brain.memory):
+                # the same words as for a number that does not exist
+                raise Refused(f"nothing open with number {matter}")
+            await asyncio.to_thread(
+                self.matters.close, here, known.id, how=how, quote=quote,
+                private=self._overheard(rooms, batch, known.name))
+        except Refused as e:
+            return f"FAILED: {e}. It stays as it was."
+        return f"#{known.id} is settled."
+
+    @property
+    def _batch(self) -> list:
+        return getattr(getattr(self.context, "consciousness", None), "turn_batch", None) or []
+
+    def _sitting(self) -> Dict[str, Room]:
+        """What has been said since she woke up, by the room it was said in."""
+        memory = self.brain.memory
+        session = getattr(getattr(self.context, "history_manager", None), "session_id", None)
+        return rooms_of(memory.conversations.stream(str(session or "")), memory)
+
+    @staticmethod
+    def _rooms_here(rooms: Dict[str, Room], batch) -> List[Room]:
+        """The rooms this turn is in: a tool cannot reach for a line from another one."""
+        keys = {conversation_key(p) for p in batch if not p.is_noise} or {STAGE}
+        return [room for room in rooms.values() if room.key in keys]
+
+    def _overheard(self, rooms: Dict[str, Room], batch, who: str) -> bool:
+        """Whether what she writes about them now may hold something they told her alone.
+
+        Her window is one, so a thing said in private this same day is in front
+        of her while she sums up what was said in public.
+        """
+        return any(is_private(p) for p in batch) or any(
+            room.private and self.matters.called(room, who) for room in rooms.values())
 
     def _tool_link_person(self, name: str, speaking_as: str = "") -> str:
         """Links whoever is in front of her to an existing card.
@@ -305,20 +417,6 @@ class SocialMemory(Skill):
         if len(speakers) == 1:
             return speakers[0]
         return None
-
-
-def is_owner_here(config, batch) -> bool:
-    """Whether the person who runs her wrote any of this, from whichever door."""
-    owners = set(owner_identities(config))
-    return any(
-        p.author is not None and (p.author.is_owner or (
-            p.author.identity in owners and vouched_for(p, p.author)))
-        for p in batch)
-
-
-def vouched_for(p, author) -> bool:
-    """Whether the account came from its own platform: a donation webhook can claim any."""
-    return str(p.surface).rsplit(":", 1)[-1] == author.platform
 
 
 def _names_in(text: str) -> List[str]:
