@@ -124,7 +124,7 @@ Some of those are armed by the skill's own state rather than by its toggle:
 `discord_join_voice` and `discord_summon` only while she may talk in calls,
 `discord_leave_voice` only while she is in one, the `objective_*` tools (all but
 `objective_add`) only while there is a plan, `twitch_say` only with a token, the `director` ones only with OBS or a Twitch
-token that allows them, the game tools only while
+token that allows them (`switch_scene` also needs a scene you chose for her), the game tools only while
 the mod is connected. So the registry is assembled from the
 live skills on **every** read rather than cached — the whole set costs
 microseconds, and a prompt naming a tool the schema does not carry is a call

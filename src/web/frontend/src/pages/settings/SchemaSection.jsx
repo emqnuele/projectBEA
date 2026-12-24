@@ -7,10 +7,11 @@ import { Button, Switch } from '../../components/ui/controls';
 import { CheckRow, Field, Select, Slider, StoredSecret, TextArea, TextInput } from '../../components/ui/fields';
 import { Skeleton } from '../../components/ui/feedback';
 import { shapeWarning, windowShape } from '../../lib/budget';
-import { MASK } from '../../lib/access';
+import { MASK, formPatch } from '../../lib/access';
 import { compact } from '../../lib/format';
 import { useToast } from '../../state/ToastProvider';
 import { Group } from './parts';
+import { ScenePicker } from './ScenePicker';
 import { SURFACE } from '../../lib/springs';
 
 /**
@@ -105,6 +106,9 @@ function Control({ setting, value, saved, fallback, onChange, error }) {
                 />
             );
         case 'list':
+            if (setting.ui === 'scenes') {
+                return <ScenePicker id={setting.key} value={value} onChange={onChange} />;
+            }
             return (
                 <TextInput
                     {...common}
@@ -243,14 +247,7 @@ export function createSchemaSection(sectionKey) {
             }
         };
 
-        const save = () => {
-            // masked secrets are dropped: sending them back would store asterisks
-            const patch = {};
-            Object.entries(values).forEach(([key, value]) => {
-                if (value !== MASK) patch[key] = value;
-            });
-            return persist(patch);
-        };
+        const save = () => persist(formPatch(schema.settings, values, JSON.parse(saved)));
 
         const discard = () => {
             setValues(JSON.parse(saved));

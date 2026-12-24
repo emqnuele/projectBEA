@@ -208,6 +208,7 @@
             "scenes": [],
             "polls": true,
             "predictions": true,
+            "confirm_payouts": true,
             "clips": true,
             "auto_clips": true,
             "clip_cooldown": 180

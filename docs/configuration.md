@@ -263,6 +263,7 @@ Every writable field with its default, secrets left out.
             "scenes": [],
             "polls": true,
             "predictions": true,
+            "confirm_payouts": true,
             "clips": true,
             "auto_clips": true,
             "clip_cooldown": 180
@@ -722,7 +723,7 @@ there, [in your own words](skills/overview.md#your-own-instructions).
 | `twitch` | `enabled` false, `channel`, `nick`, `say_rate_limit` 19, `announce_raids` true, `announce_subs` true, `chatter_salience` 0.4 | [twitch](skills/twitch.md) |
 | `youtube` | `enabled` false, `channel`, `client_id`, `say_rate_limit` 10, `announce_raids` true, `announce_members` true, `chatter_salience` 0.4 | [youtube](skills/youtube.md) |
 | `screen` | `enabled` false, `source` `"auto"`, `monitor` 1, `obs_source`, `look_seconds` 5, `comment_seconds` 60 | [screen](skills/screen.md) |
-| `director` | `enabled` false, `switch_scenes` true, `scenes` `[]`, `polls` true, `predictions` true, `clips` true, `auto_clips` true, `clip_cooldown` 180, `broadcaster_token` | [director](skills/director.md) |
+| `director` | `enabled` false, `switch_scenes` true, `scenes` `[]` (none: she cannot change scene), `polls` true, `predictions` true, `confirm_payouts` true (a prediction is paid only once you confirm it on the dashboard), `clips` true, `auto_clips` true, `clip_cooldown` 180, `broadcaster_token` | [director](skills/director.md) |
 | `donations` | `enabled` false, `react_from` 0, `big_from` 0, `goal`, `goal_amount` 0, `goal_currency` `"EUR"` | [donations](skills/donations.md) |
 | `web` | `enabled` false, `search_provider` `"auto"`, `searxng_url`, `safesearch` `"moderate"`, `max_results` 5, `max_chars` 6000, `long_pages` `"passages"`, `wait_seconds` 3 | [web](skills/web.md) |
 

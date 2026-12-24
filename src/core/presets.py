@@ -165,6 +165,15 @@ def _filled(config: Any, key: str, field: str) -> bool:
     return bool(str((config.skills.get(key) or {}).get(field) or "").strip())
 
 
+def _may_switch(config: Any) -> bool:
+    return bool((config.skills.get(DIRECTOR) or {}).get("switch_scenes", True))
+
+
+def _switches_scenes(config: Any) -> bool:
+    """Whether there is any scene she may put on air."""
+    return _may_switch(config) and bool((config.skills.get(DIRECTOR) or {}).get("scenes"))
+
+
 def _comments_on_the_screen(config: Any) -> bool:
     """Whether she speaks up about it herself, rather than only when spoken to."""
     return bool((config.skills.get(SCREEN) or {}).get("comment_seconds", 60))
@@ -208,9 +217,12 @@ def whereabouts(config: Any) -> List[Dict[str, str]]:
                     "what": "Watches it, and comments" if comments else "Sees it when you talk to her"})
     if _on(config, DIRECTOR):
         full = _secret(config, DIRECTOR, "broadcaster_token", "TWITCH_BROADCASTER_TOKEN")
+        scenes = _switches_scenes(config)
         out.append({"key": DIRECTOR, "where": "Your stream",
-                    "what": "Runs scenes, polls, predictions and clips" if full
-                    else "Runs the OBS scenes"})
+                    "what": "Runs scenes, polls, predictions and clips" if full and scenes
+                    else "Runs polls, predictions and clips" if full
+                    else "Runs the OBS scenes" if scenes
+                    else "Keeps clips with the OBS replay buffer"})
     if _on(config, MONOLOGUE) and (aloud or (calls and discord)):
         out.append({"key": MONOLOGUE, "where": "When it is quiet", "what": "Thinks out loud"})
     return out
@@ -252,6 +264,10 @@ def warnings(config: Any) -> List[Dict[str, str]]:
             and not _secret(config, DIRECTOR, "broadcaster_token", "TWITCH_BROADCASTER_TOKEN")):
         warn(DIRECTOR, "Director is on, but there is nothing to direct: OBS is off, and there is "
                        "no Twitch broadcaster token.")
+    if (_on(config, DIRECTOR) and getattr(config, "obs_enabled", True)
+            and _may_switch(config) and not _switches_scenes(config)):
+        warn(DIRECTOR, "She cannot change scene: none is chosen. Choose the ones she may use in "
+                       "Settings, Director.")
     if _on(config, MONOLOGUE) and not heard:
         warn(MONOLOGUE, "Idle thoughts are on, but they are said out loud and there is no voice.")
     return out
