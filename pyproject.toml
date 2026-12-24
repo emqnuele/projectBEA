@@ -46,6 +46,8 @@ dependencies = [
     "textual>=8.0",
     # what shapes her voice after the engine: equaliser, room, compressor
     "pedalboard>=0.9.26",
+    "dulwich>=0.24",
+    "merge3>=1.0.0",
 ]
 
 [project.scripts]

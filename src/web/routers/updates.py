@@ -23,7 +23,7 @@ from pydantic import BaseModel, Field
 
 from src.core.update import runner
 from src.core.update import state as base_state
-from src.core.update.gitrepo import Repo
+from src.core.update.gitrepo import open_repo
 from src.core.update.reconcile import new_file_for, pending_reviews, resolve
 from src.core.update.runner import ROOT
 from src.utils.logger import get_logger
@@ -201,7 +201,7 @@ def read_review(name: str) -> Dict[str, Any]:
 def settle_review(name: str, body: Resolution, request: Request) -> Dict[str, Any]:
     may_change_code(request, body.password)
     path = _review_path(name)
-    repo = Repo(ROOT)
+    repo = open_repo(ROOT)
 
     try:
         outcome = resolve(ROOT, repo, path, body.choice, repo.head())
@@ -223,7 +223,7 @@ def settle_review(name: str, body: Resolution, request: Request) -> Dict[str, An
 
 def _reviews() -> List[Dict[str, str]]:
     try:
-        repo = Repo(ROOT)
+        repo = open_repo(ROOT)
         if not repo.is_repo():
             return []
         return [{"name": Path(p).name, "path": p} for p in pending_reviews(ROOT, repo)]

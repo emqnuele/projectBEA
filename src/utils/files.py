@@ -39,7 +39,7 @@ def atomic_write_text(path: Path, text: str, encoding: str = "utf-8") -> None:
             f.write(text)
             f.flush()
             os.fsync(f.fileno())
-        _patiently(lambda: os.replace(tmp, path))
+        patiently(lambda: os.replace(tmp, path))
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise
@@ -47,10 +47,10 @@ def atomic_write_text(path: Path, text: str, encoding: str = "utf-8") -> None:
 
 def read_text(path: Path, encoding: str = "utf-8") -> str:
     """A file `atomic_write_text` may be swapping at this very moment, read whole."""
-    return _patiently(lambda: Path(path).read_text(encoding=encoding))
+    return patiently(lambda: Path(path).read_text(encoding=encoding))
 
 
-def _patiently(act: Callable[[], T]) -> T:
+def patiently(act: Callable[[], T]) -> T:
     deadline = time.monotonic() + REPLACE_PATIENCE_S
     wait = 0.005
     while True:

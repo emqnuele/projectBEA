@@ -363,7 +363,7 @@ async def test_an_unbuilt_dashboard_is_only_a_warning_otherwise(monkeypatch, tmp
 
 # --- can this install update itself ------------------------------------------
 #
-# Nothing in the engine shells out to git, so none of this may ever block. It is
+# She runs without being updatable, so none of this may ever block. It is
 # here because without it the failure is invisible: the update button is simply
 # absent, and an absent button explains nothing.
 
@@ -374,23 +374,13 @@ async def test_a_working_checkout_says_updates_will_work(monkeypatch):
     assert found.ok
 
 
-async def test_missing_git_is_a_warning_carrying_the_install_command(monkeypatch):
-    monkeypatch.setattr("src.core.update.supported",
-                        lambda: "git is not installed, so there is nothing to pull with.")
-    found = await check_updates(config())
-
-    assert not found.ok
-    assert not found.stops, "she runs without git; this must never stop the run"
-    assert "git" in found.fix
-
-
 async def test_a_zip_download_is_told_it_cannot_update_in_place(monkeypatch):
     monkeypatch.setattr("src.core.update.supported",
                         lambda: "This is not a git checkout — it was most likely downloaded as a zip.")
     found = await check_updates(config())
 
     assert not found.ok and not found.stops
-    assert "git clone" in found.fix
+    assert "installer" in found.fix
 
 
 async def test_docker_is_not_a_problem_to_report(monkeypatch):
@@ -450,7 +440,7 @@ async def test_the_bot_cannot_log_in_without_a_token(monkeypatch):
 
 async def test_a_machine_without_node_is_told_so_and_told_what_to_install(monkeypatch):
     monkeypatch.setenv("DISCORD_TOKEN", "x")
-    monkeypatch.setattr(doctor.shutil, "which", lambda name: None)
+    monkeypatch.setattr(doctor.toolchain, "node", lambda: None)
     found = await check_discord(config(skills={"discord": {"enabled": True}}))
 
     assert not found.ok
@@ -460,7 +450,7 @@ async def test_a_machine_without_node_is_told_so_and_told_what_to_install(monkey
 
 async def test_packages_that_were_never_installed_are_named(monkeypatch, tmp_path):
     monkeypatch.setenv("DISCORD_TOKEN", "x")
-    monkeypatch.setattr(doctor.shutil, "which", lambda name: "/usr/bin/node")
+    monkeypatch.setattr(doctor.toolchain, "node", lambda: "/usr/bin/node")
     monkeypatch.chdir(tmp_path)  # no bot/node_modules anywhere here
     found = await check_discord(config(skills={"discord": {"enabled": True}}))
 

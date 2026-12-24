@@ -12,7 +12,7 @@ import aiohttp
 
 from src.core.config import BrainConfig
 from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
-from src.setup.node import executable
+from src.setup import toolchain
 from src.utils.logger import get_logger
 from src.web.security.policy import is_loopback
 
@@ -219,10 +219,10 @@ class DiscordTransport:
                          "Run `uv run bea --install-node`.")
             return False
 
-        node = executable("node")
+        node = toolchain.node()
         if node is None:
             logger.error("The discord bot is a node program and node is not installed. "
-                         "Get node 20 or newer from https://nodejs.org.")
+                         "Run `uv run bea --install-node`.")
             return False
 
         if self.port_is_taken():

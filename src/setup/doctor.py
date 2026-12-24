@@ -22,7 +22,6 @@ or a network.
 import asyncio
 import json
 import os
-import shutil
 import socket
 import sys
 from dataclasses import dataclass
@@ -43,6 +42,7 @@ from src.core.stage import clip_path, installed_clips
 from src.modules.STT.factory import LOCAL as STT_LOCAL
 from src.modules.STT.factory import OWN_ENDPOINT as STT_OWN_ENDPOINT
 from src.modules.tts.providers import warnings as voice_warnings
+from src.setup import toolchain
 from src.utils import aio
 from src.utils.text_match import overlap, plain
 
@@ -133,7 +133,7 @@ async def check_python(config: BrainConfig) -> Finding:
             f"Python {version.major}.{version.minor} — she needs >=3.11 and <3.14",
             "uv python install 3.12 && uv sync",
         )
-    if not shutil.which("uv"):
+    if not toolchain.uv():
         return warned("uv is not on PATH",
                       "Install it from https://docs.astral.sh/uv/ — everything "
                       "else in this project assumes it.")
@@ -625,10 +625,9 @@ async def check_discord(config: BrainConfig) -> Finding:
                       "discord.com/developers, not an application id.",
                       blocking=False)
 
-    if shutil.which("node") is None:
+    if toolchain.node() is None:
         return failed("the bot is a node program and node is not installed",
-                      "Install node 20 or newer from https://nodejs.org, then "
-                      "`uv run bea --install-node`.", blocking=False)
+                      "uv run bea --install-node", blocking=False)
 
     bot = Path("src/core/skills/voice/bot")
     if not (bot / "node_modules" / "@discordjs" / "voice").is_dir():
@@ -681,8 +680,7 @@ async def check_dashboard(config: BrainConfig, serving: bool = False) -> Finding
 async def check_updates(config: BrainConfig) -> Finding:
     """Whether `bea --update` will work here, which is not whether she will.
 
-    Nothing in the engine shells out to git — she runs perfectly without it —
-    so this can never block. It exists because the failure is otherwise
+    She runs perfectly without being updatable, so this can never block. It exists because the failure is otherwise
     invisible: the update button is simply absent, and a missing button
     explains nothing.
     """
@@ -695,22 +693,9 @@ async def check_updates(config: BrainConfig) -> Finding:
     if "Docker" in reason:
         return passed("in Docker — updating means rebuilding the image")
 
-    if "git is not installed" in reason:
-        return warned(reason, "Install git, then `uv run bea --update` keeps your "
-                              "prompts, "
-                              "config and memory across a new version:\n" + _git_install_hint())
-
     return warned(reason, "She runs fine. `uv run bea --update` will not work — "
-                          "reinstall with "
-                          "`git clone` if you want in-place updates.")
-
-
-def _git_install_hint() -> str:
-    if sys.platform == "darwin":
-        return "  brew install git   (or: xcode-select --install)"
-    if sys.platform == "win32":
-        return "  winget install --id Git.Git -e"
-    return "  sudo apt install git   (or your distribution's package manager)"
+                          "install her "
+                          "again with the one-line installer if you want in-place updates.")
 
 
 CHECKS: List[Tuple[str, Callable]] = [

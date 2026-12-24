@@ -60,18 +60,34 @@ def test_a_plain_directory_reports_why_it_cannot_update(client):
     assert body["reason"]
 
 
-def test_a_machine_without_git_says_so_rather_than_failing(client, monkeypatch):
-    """Nothing in the engine needs git, so a box without it loses the updater
-    and nothing else. The screen has to explain that instead of going blank."""
-    from src.core.update.gitrepo import Repo
+def test_an_install_that_lost_its_updater_says_so_rather_than_failing(client, monkeypatch):
+    """No git, and the library that stands in for it gone too: she still runs, and
+    the screen has to explain what is missing instead of going blank."""
+    from src.core.update import gitless, gitrepo
 
-    monkeypatch.setattr(Repo, "available", lambda self: False)
+    monkeypatch.setattr(gitrepo, "git_usable", lambda: False)
+    monkeypatch.setattr(gitless.GitlessRepo, "available", lambda self: False)
     body = client.get("/update?force=true").json()
 
     assert body["supported"] is False
     assert body["can_apply"] is False
-    assert "git is not installed" in body["reason"]
+    assert "installer" in body["reason"]
     assert body["reviews"] == []
+
+
+def test_a_mac_without_developer_tools_is_a_machine_without_git(monkeypatch):
+    """Its /usr/bin/git is a stub that opens a dialog and fails."""
+    import subprocess
+
+    from src.core.update import gitrepo
+
+    monkeypatch.setattr(gitrepo.sys, "platform", "darwin")
+    monkeypatch.setattr(gitrepo.shutil, "which", lambda name: "/usr/bin/git")
+    monkeypatch.setattr(gitrepo.os.path, "realpath", lambda path: path)
+    for code, usable in ((2, False), (0, True)):
+        monkeypatch.setattr(gitrepo.subprocess, "run",
+                            lambda args, code=code, **kw: subprocess.CompletedProcess(args, code))
+        assert gitrepo.git_usable() is usable
 
 
 def test_the_check_can_be_switched_off(client):
