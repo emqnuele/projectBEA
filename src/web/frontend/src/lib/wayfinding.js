@@ -3,7 +3,7 @@ import { Settings } from 'lucide-react';
 import { docsPage } from './links.js';
 
 const SETTINGS = { label: 'Settings', to: '/dashboard/settings', icon: Settings, hint: 'Everything she can be told to do differently' };
-const HOME = NAV[0];
+const HOME = NAV.find((n) => n.to === '/dashboard');
 
 // the memory screen's sections, each its own address
 const MEMORY_SECTIONS = {

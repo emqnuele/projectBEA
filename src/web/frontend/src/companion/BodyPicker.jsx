@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { useToast } from '../state/ToastProvider';
 import { Button } from '../components/ui/controls';
-import { bodyOffer, downloadState } from './bodyOffer';
+import { arriving, bodyOffer, downloadState } from './bodyOffer';
 
 const POLL_EVERY = 500;
 const megabytes = (bytes) => `${Math.round(bytes / 1e6)} MB`;
@@ -21,6 +21,20 @@ export default function BodyPicker({ name, config, onChanged }) {
     }, []);
 
     const offer = bodyOffer(config, library);
+    const coming = !fetching && offer.kind !== 'settings' ? arriving(library) : null;
+
+    // the first run sends for one on its own: say so, and show her the moment she has it
+    const travelling = Boolean(coming);
+    useEffect(() => {
+        if (!travelling) return undefined;
+        const timer = setInterval(async () => {
+            const next = await api.library().catch(() => null);
+            if (!next) return;
+            setLibrary(next);
+            if (!arriving(next)) await onChanged();
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [travelling, onChanged]);
 
     const putOnStage = async (modelId) => {
         await api.librarySelect(modelId);
@@ -52,10 +66,12 @@ export default function BodyPicker({ name, config, onChanged }) {
             <span className="grid h-24 w-24 shrink-0 place-items-center max-lg:hidden rounded-full border border-line-strong bg-fill-2 font-display text-4xl font-extrabold text-text">
                 {name.slice(0, 1).toUpperCase()}
             </span>
-            <p className="max-w-xs text-[13px] leading-relaxed text-dim">
-                {name} has no body to show yet. You can talk either way.
+            <p role="status" className="max-w-xs text-[13px] leading-relaxed text-dim">
+                {coming
+                    ? `${name} is getting dressed: ${Math.round(coming.part * 100)}%. You can already talk.`
+                    : `${name} has no body to show yet. You can talk either way.`}
             </p>
-            {offer.kind === 'use' && (
+            {!coming && offer.kind === 'use' && (
                 <Button
                     variant="outline"
                     onClick={() => putOnStage(offer.model.id).catch((e) => toast.error(`${name} did not get the body`, e.message))}
@@ -63,7 +79,7 @@ export default function BodyPicker({ name, config, onChanged }) {
                     Use {offer.model.name}
                 </Button>
             )}
-            {offer.kind === 'download' && (
+            {!coming && offer.kind === 'download' && (
                 <>
                     <Button variant="outline" loading={fetching} onClick={fetchAndUse}>
                         {fetching ? 'Downloading' : `Download the sample body (${megabytes(offer.size)})`}
@@ -71,9 +87,9 @@ export default function BodyPicker({ name, config, onChanged }) {
                     <p className="max-w-xs text-[11px] text-faint">{offer.model.licence}</p>
                 </>
             )}
-            <Link to="/dashboard/settings/stream" className="text-[12px] text-dim underline underline-offset-2 hover:text-text">
+            {!coming && <Link to="/dashboard/settings/stream" className="text-[12px] text-dim underline underline-offset-2 hover:text-text">
                 Choose another in Stream settings
-            </Link>
+            </Link>}
         </div>
     );
 }

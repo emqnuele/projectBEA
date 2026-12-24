@@ -34,7 +34,7 @@ export default function Checklist({ name, items, blocked, companionBody, voiceOf
 
     return (
         <section aria-label={`What ${name} needs`} className={cn('min-h-0 border-line py-3', className)}>
-            <h3 className="text-[12px] font-semibold">What {name} needs to {voiceOff ? 'answer' : 'talk'}, hear and be seen</h3>
+            <h3 className="text-[12px] font-semibold">Is everything working?</h3>
             <ul className="mt-2 flex flex-col">
                 {readiness({ results, busy, items, blocked, companionBody, voiceOff }).map((row) => (
                     <li key={row.id} className="flex items-start gap-2.5 border-t border-line py-2 first:border-t-0">

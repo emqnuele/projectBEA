@@ -11,6 +11,7 @@ import { DreamWatcher } from '../components/dreams/DreamWatcher';
 import { CommandPalette } from '../components/CommandPalette';
 import { useBrain } from '../state/BrainProvider';
 import { ConsoleProvider } from '../state/ConsoleProvider';
+import { HowToStart } from '../components/HowToStart';
 import { cn } from '../lib/cn';
 import { Skeleton } from '../components/ui/feedback';
 
@@ -75,8 +76,7 @@ export default function AppShell() {
                         >
                             <WifiOff size={15} className="shrink-0" />
                             <span>
-                                The brain stopped answering. Everything on screen is the last thing it said —
-                                start it with <code className="font-mono">uv run bea --web</code> and this clears itself.
+                                {name} is off. <HowToStart />
                             </span>
                         </motion.div>
                     )}

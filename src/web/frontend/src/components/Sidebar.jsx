@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'r
 import { NavLink, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-    BookOpen, Check, ChevronLeft, LogOut, MessageSquarePlus, PanelLeft, Pencil, Search, Settings, Trash2, X,
+    BookOpen, Check, ChevronLeft, LogOut, MessageSquarePlus, PanelLeft, Pencil, Power, Search, Settings, Trash2, X,
 } from 'lucide-react';
 import { api } from '../api';
 import { cn } from '../lib/cn';
@@ -16,6 +16,7 @@ import { useToast } from '../state/ToastProvider';
 import { useDialog } from '../state/DialogProvider';
 import { useAuth } from '../state/AuthProvider';
 import { useBrain } from '../state/BrainProvider';
+import { usePower } from '../state/power';
 import { Glass } from './glass/Glass';
 import { IconButton } from './ui/controls';
 import { Spinner } from './ui/feedback';
@@ -38,7 +39,8 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
     const navigate = useNavigate();
     const toast = useToast();
     const dialog = useDialog();
-    const { required, signOut } = useAuth();
+    const { required, exposed, hasPassword, signOut } = useAuth();
+    const { canTurnOff, turnOff } = usePower();
     const isDesktop = useMediaQuery(DESKTOP);
     const { status, overview, refreshOverview, name } = useBrain();
     const activeSession = status?.session_id;
@@ -177,8 +179,13 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                 </header>
 
                 <ul className="shrink-0 space-y-0.5">
-                    {NAV.map((item) => (
+                    {NAV.map((item, index) => (
                         <li key={item.to}>
+                            {item.behind && !NAV[index - 1]?.behind && (
+                                rail
+                                    ? <span aria-hidden="true" className="mx-3 my-2 block h-px bg-line" />
+                                    : <p className="px-2.5 pb-1 pt-3 text-[11px] font-semibold text-faint">Behind the scenes</p>
+                            )}
                             <NavLink
                                 to={item.to}
                                 end={item.end}
@@ -365,7 +372,23 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                         <BookOpen size={17} className="shrink-0" />
                         {!rail && <span>Docs and guides</span>}
                     </a>
-                    {required && (
+                    {canTurnOff && !exposed && (
+                        <button
+                            type="button"
+                            onClick={turnOff}
+                            title={rail ? 'Turn her off' : undefined}
+                            aria-label="Turn her off"
+                            className={cn(
+                                'flex w-full items-center rounded-b2 py-2 text-[13px] font-medium text-dim transition-colors hover:bg-fill-2 hover:text-text',
+                                rail ? 'justify-center px-0' : 'gap-3 px-2.5',
+                            )}
+                        >
+                            <Power size={17} className="shrink-0" />
+                            {!rail && <span>Turn her off</span>}
+                        </button>
+                    )}
+                    {/* with no password, signing out would only lock her owner out */}
+                    {required && hasPassword && (
                         <button
                             type="button"
                             onClick={leave}

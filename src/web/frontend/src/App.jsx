@@ -1,7 +1,8 @@
-import React, { lazy } from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import AppShell from './layouts/AppShell';
 import BootPage from './pages/BootPage';
+const WelcomePage = lazy(() => import('./pages/WelcomePage'));
 const HomePage = lazy(() => import('./pages/HomePage'));
 const CompanionPage = lazy(() => import('./pages/CompanionPage'));
 const ConversationPage = lazy(() => import('./pages/ConversationPage'));
@@ -20,6 +21,7 @@ export default function App() {
     return (
         <Routes>
             <Route path="/" element={<BootPage />} />
+            <Route path="/welcome" element={<Suspense fallback={null}><WelcomePage /></Suspense>} />
             <Route path="/dashboard" element={<AppShell />}>
                 <Route index element={<HomePage />} />
                 <Route path="companion" element={<CompanionPage />} />

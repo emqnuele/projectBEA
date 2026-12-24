@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, whenSignedOut } from '../api';
-import { gateView, isExposed, sessionNote, signInRequired } from '../lib/access';
+import { gateView, isExposed, openTicket, sessionNote, signInRequired } from '../lib/access';
 import SignInPage from '../pages/SignInPage';
+import TicketPage from '../pages/TicketPage';
 import { Spinner } from '../components/ui/feedback';
 
 const AuthContext = createContext(null);
@@ -10,6 +11,15 @@ export function useAuth() {
     const value = useContext(AuthContext);
     if (!value) throw new Error('useAuth must be used inside <AuthProvider>');
     return value;
+}
+
+/** Spends the ticket in the address, which is good once, and takes it out of sight and history. */
+async function comeIn() {
+    const ticket = openTicket(window.location.hash);
+    if (!ticket) return;
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    // spent, expired, or she has a password: what the session says next is what counts
+    await api.openWithTicket(ticket).catch(() => {});
 }
 
 /**
@@ -24,7 +34,8 @@ export function AuthProvider({ children }) {
 
     // a dozen requests are refused at once when a session ends: ask only once
     const refresh = useCallback(() => {
-        asking.current ??= api.authSession()
+        asking.current ??= comeIn()
+            .then(() => api.authSession())
             .catch(() => ({ unreachable: true }))
             .then(setSession)
             .finally(() => { asking.current = null; });
@@ -50,11 +61,12 @@ export function AuthProvider({ children }) {
     const required = signInRequired(session);
     const exposed = isExposed(session);
     const username = session?.username || '';
+    const hasPassword = Boolean(session?.has_password);
     const managed = Boolean(session?.managed_by_environment);
     const lasts = sessionNote(session?.session);
     const value = useMemo(
-        () => ({ required, exposed, username, managed, lasts, signOut, refresh }),
-        [required, exposed, username, managed, lasts, signOut, refresh],
+        () => ({ required, exposed, username, hasPassword, managed, lasts, signOut, refresh }),
+        [required, exposed, username, hasPassword, managed, lasts, signOut, refresh],
     );
     const view = gateView(session);
 
@@ -64,6 +76,7 @@ export function AuthProvider({ children }) {
             {view === 'checking' && (
                 <div className="grid h-full place-items-center"><Spinner size={22} /></div>
             )}
+            {view === 'ticket' && <TicketPage onRetry={refresh} />}
             {(view === 'login' || view === 'setup') && (
                 <SignInPage key={view} mode={view} needsCode={Boolean(session.setup_code_required)} />
             )}

@@ -21,7 +21,7 @@ export class ApiError extends Error {
 const GUARD = { 'X-Bea-Request': '1' };
 
 // a refused sign-in answers the form; any other 401 means the session is over
-const SIGN_IN = new Set(['/auth/login', '/auth/setup']);
+const SIGN_IN = new Set(['/auth/login', '/auth/setup', '/auth/open']);
 
 let signedOut = null;
 
@@ -106,6 +106,7 @@ export const api = {
     authSession: () => request('/auth/session'),
     login: (username, password) => request('/auth/login', { method: 'POST', body: { username, password } }),
     setupOwner: (account) => request('/auth/setup', { method: 'POST', body: account }),
+    openWithTicket: (ticket) => request('/auth/open', { method: 'POST', body: { ticket } }),
     logout: () => request('/auth/logout', { method: 'POST' }),
     changePassword: (current, next) =>
         request('/auth/password', { method: 'POST', body: { current, new: next } }),
@@ -127,6 +128,19 @@ export const api = {
     // who she is: the structured bits plus the one file that holds the prose
     persona: () => request('/persona'),
     savePersona: (patch) => request('/persona', { method: 'PUT', body: patch }),
+
+    // the first run: a name, a key, and the ears that need none
+    welcome: () => request('/welcome'),
+    welcomeYou: (you) => request('/welcome/you', { method: 'POST', body: you }),
+    welcomeMind: (mind) => request('/welcome/mind', { method: 'POST', body: mind }),
+    welcomeLocal: () => request('/welcome/local'),
+    canHear: () => request('/welcome/ears'),
+    giveEars: () => request('/welcome/ears', { method: 'POST' }),
+
+    // the process she runs in
+    system: () => request('/system'),
+    restart: () => request('/system/restart', { method: 'POST' }),
+    turnOff: () => request('/system/stop', { method: 'POST' }),
 
     onboarding: () => request('/onboarding'),
     refinePersona: (body) => request('/persona/refine', { method: 'POST', body }),

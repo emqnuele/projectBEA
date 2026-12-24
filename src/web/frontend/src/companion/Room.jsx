@@ -93,7 +93,7 @@ function VoiceControls({ name, voice, onClaim }) {
             <p className="text-[11px] text-dim">
                 {voice.status === 'elsewhere' && 'Her voice left this window.'}
                 {voice.status === 'blocked' && 'The browser would not start audio. Click again.'}
-                {voice.status === 'off' && "Her voice plays in this window instead of the engine's speakers."}
+                {voice.status === 'off' && 'Her voice comes out of the computer she runs on. Press to hear it in this page instead.'}
             </p>
         </div>
     );

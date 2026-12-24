@@ -90,6 +90,11 @@ def state(brain: AIVtuberBrain = Depends(get_brain)) -> Dict[str, Any]:
     }
 
 
+@router.get("/local")
+def on_this_computer() -> Dict[str, Any]:
+    return {"models": _ollama_models()}
+
+
 @router.post("/you")
 async def about_you(you: You, brain: AIVtuberBrain = Depends(get_brain)) -> Dict[str, Any]:
     """The language and the name. Her body starts travelling here, so it is there by the end."""

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ListChecks, MessageSquarePlus, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { api } from '../api';
 import { cn } from '../lib/cn';
+import { openers } from '../lib/welcome';
 import { useBrain } from '../state/BrainProvider';
 import { useDialog } from '../state/DialogProvider';
 import { useToast } from '../state/ToastProvider';
@@ -15,6 +16,7 @@ import Room from '../companion/Room';
 import Transcript from '../companion/Transcript';
 import { isPageKey } from '../companion/keys';
 import { presenceOf } from '../companion/presence';
+import { useEars } from '../companion/useEars';
 import { useMic } from '../companion/useMic';
 import { useStageConfig } from '../companion/useStageConfig';
 import { useTalk } from '../companion/useTalk';
@@ -43,9 +45,7 @@ export default function CompanionPage() {
     const { items, loaded, waiting, send, sendTake } = useTalk();
     const noSpeakers = useNoSpeakers();
     const [stage, refreshStage] = useStageConfig();
-    // null until the owner says: a first conversation starts with the checklist open
-    const [checklist, setChecklist] = useState(null);
-    const checklistShown = checklist ?? (loaded && items.length === 0);
+    const [checklistShown, setChecklist] = useState(false);
     const work = useMemo(() => placeWork(items, workOf(events)), [items, events]);
 
     const [text, setText] = useState('');
@@ -69,11 +69,23 @@ export default function CompanionPage() {
         handsFree: mic.handsFree,
     });
 
+    const voiceOff = status?.voice?.output === 'none';
+    const inCall = status?.voice?.output === 'call';
+    const { hearing, preparing } = useEars(name);
+
+    // nobody would hear her there: this page is the only place left, and a click is what a browser waits for
+    const { claim, supported, status: voiceStatus } = voice;
+    const hearHere = noSpeakers && supported && voiceStatus === 'off' && !inCall && !voiceOff;
+    const say = useCallback((message) => {
+        if (hearHere) claim().catch(() => { /* she answers in writing all the same */ });
+        return send(message);
+    }, [hearHere, claim, send]);
+
     const submit = () => {
         const message = text.trim();
         if (!message) return;
         setText('');
-        send(message);
+        say(message);
     };
 
     const { press, release, cancel, blocked, handsFree } = mic;
@@ -82,7 +94,7 @@ export default function CompanionPage() {
             if (event.key === 'Escape' && speaking && !event.defaultPrevented) stop();
             if (event.code !== 'Space' || blocked || handsFree || !isPageKey(event.target)) return;
             event.preventDefault();
-            if (!event.repeat) press();
+            if (!event.repeat) hearing(press);
         };
         const up = (event) => {
             if (event.code === 'Space' && isPageKey(event.target)) release();
@@ -96,7 +108,7 @@ export default function CompanionPage() {
             window.removeEventListener('keyup', up);
             window.removeEventListener('blur', cancel);
         };
-    }, [press, release, cancel, blocked, handsFree, speaking, stop]);
+    }, [press, release, cancel, blocked, handsFree, speaking, stop, hearing]);
 
     const newConversation = async () => {
         const ok = await dialog.confirm({
@@ -113,8 +125,6 @@ export default function CompanionPage() {
         }
     };
 
-    const voiceOff = status?.voice?.output === 'none';
-    const inCall = status?.voice?.output === 'call';
     // under an empty conversation it scrolls with the way in; over a running one it is pinned
     const checks = (
         <Checklist
@@ -179,9 +189,11 @@ export default function CompanionPage() {
                     </Notice>
                 )}
                 {inCall && <Notice>{name} is in a Discord call, so you hear {name} there.</Notice>}
-                {noSpeakers && voice.status === 'off' && !inCall && !voiceOff && (
+                {preparing && <Notice>{name} is learning to hear you. It takes a few minutes, once. You can write meanwhile.</Notice>}
+                {status?.can_think === false && (
                     <Notice>
-                        The engine has no speakers. Press “Hear her here” to hear {name} in this window.
+                        <span className="flex-1">{name} cannot answer yet: there is no key for a model to think with.</span>
+                        <Link to="/welcome" className="shrink-0 rounded-b1 bg-text px-3 py-1.5 font-semibold text-bg">Give her one</Link>
                     </Notice>
                 )}
 
@@ -194,9 +206,10 @@ export default function CompanionPage() {
                             name={name}
                             thinking={waiting}
                             work={work}
-                            onOpener={send}
+                            onOpener={say}
+                            openers={openers(overview?.engine?.language, overview?.memory?.memories)}
                             below={checklistShown ? checks : null}
-                            onRetry={send}
+                            onRetry={say}
                         />
                         <Composer
                             value={text}
@@ -205,6 +218,7 @@ export default function CompanionPage() {
                             name={name}
                             textareaRef={field}
                             mic={mic}
+                            hearing={hearing}
                             speaking={speaking}
                             onStop={stop}
                             onFocusChange={setTyping}
