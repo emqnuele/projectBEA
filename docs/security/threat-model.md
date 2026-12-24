@@ -34,6 +34,7 @@ password. The rules per route are in the [web API](../web/api.md#who-may-call).
 | Update backups | `data/.backups/<stamp>/` | **contain copies of `.env`**, `config.json` and the database (`src/core/update/backup.py`) |
 | VTube Studio token | `data/vtube_studio_token.json` | `src/modules/avatar/vtube_studio.py` |
 | Discord whitelist | `data/discord_whitelist.json` | who the bot listens to and who passes commands |
+| A prediction to confirm | `data/director_payout.json` | the winner she named; editing it changes what the owner is asked, and pays nobody |
 | Prompts and soul | `data/prompts/` | what she is; writable from the web |
 | Models and clips | `data/models/`, `data/clips/`, or any configured folder | uploaded or downloaded files |
 | Bot API token | memory of both processes | minted per process, `src/core/skills/voice/transport.py` |
@@ -117,10 +118,25 @@ model like any other text written by strangers: 3.9 applies to it.
 ### 3.8 The stream itself
 
 With the `director` skill on (off by default) a chat line can lead her to change the
-OBS scene, or to pay out channel points. The limits are in code: only the scenes the
-owner listed (all of them when the list is empty), only the outcomes of the running
-prediction, and each of these can be turned off. That she should not settle a
-prediction on a viewer's word is an instruction to the model and nothing stronger.
+OBS scene, or to name the winner of a prediction. The limits are in code:
+
+- **Scenes.** Only the ones the owner chose. With none chosen `switch_scene` is not
+  offered to the model at all.
+- **Payouts.** Naming a winner stops the bets and pays nobody. The points are paid by
+  `POST /director/payout/confirm`, which is owner only and is not one of her tools, so no
+  text that reaches the model can call it. The request names the prediction and the
+  outcome that were on the screen: an answer she has changed since is refused, and so is a
+  second click. A setting that is not a plain `false` counts as on.
+
+What stays with the model:
+
+- A chat line can still lead her to stop the bets, to name the wrong winner for the owner
+  to refuse, or to call a prediction off, which gives the points back.
+- With `confirm_payouts` off she pays by herself. That she should not do it on a viewer's
+  word is then an instruction to the model and nothing stronger.
+- With sign-in off (`auth: off`, this machine only) there is no session to ask for: any
+  local caller is the owner, for this route as for every other.
+
 `TWITCH_BROADCASTER_TOKEN` acts as the owner's account within the scopes it was made
 with, and lives in `.env`.
 
@@ -558,6 +574,8 @@ Each test is in the suite: Python under `tests/`, the page ones under
 | 31 | Prompt injection reaching tools | chat participant; memory, reputation | residual, section 8 | existing web guard tests; `test_the_web_fetch_guard_refuses_the_brain_api` |
 | 32 | Escape from the build script check | chat participant via her; host | residual | existing build script tests |
 | 33 | A saved key adds or reads another variable in `.env` | session or page; keys, switches | 6.11 | `test_a_saved_key_cannot_write_or_read_another_variable` |
+| 34 | Chat talks her into paying channel points | chat participant; the viewers' points | 3.8 | `test_without_the_owner_no_payment_is_ever_asked_of_twitch`, `test_nobody_but_a_signed_in_owner_can_confirm`, `test_a_click_on_an_answer_she_has_since_changed_pays_nobody` |
+| 35 | Chat talks her onto a private scene | chat participant; what is on the scene | 3.8 | `test_with_no_scene_chosen_she_cannot_change_scene`, `test_a_scene_the_owner_did_not_list_is_neither_named_nor_reachable` |
 
 ## 8. Residual risks and out of scope
 

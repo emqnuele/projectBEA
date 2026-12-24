@@ -125,6 +125,7 @@ src/web/frontend/
     │   ├── voice.js · takes.js voices, blends and ears as the pages show them; the studio's takes
     │   ├── days.js · title.js  day headings, the tab's title
     │   ├── memory.js           finding people by any name, sorting the roster, warmth, dates
+    │   ├── director.js         the scenes to tick, what a payout puts at stake
     │   ├── dreams.js           reading a dream's record
     │   ├── diff.js             the prompt review's diff
     │   ├── budget.js           the context window's budget figures
@@ -146,6 +147,7 @@ src/web/frontend/
     │   ├── ui/                 controls, fields, feedback, Modal
     │   ├── abilities/          the presets panel
     │   ├── console/            the Minecraft cockpit
+    │   ├── director/           the payout waiting for a yes, shown on every page
     │   ├── dreams/             a dream's report, steps, banner and watcher
     │   ├── maintenance/        the updater and the diagnostics, plus the prompt diff
     │   └── AttentionFlux · Sidebar · TopBar · CommandPalette · StarNudge

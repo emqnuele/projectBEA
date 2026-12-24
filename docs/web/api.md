@@ -853,6 +853,44 @@ Clears the headline and every objective — a new stream from nothing.
 
 ---
 
+### Director
+
+The owner's side of the [director](../skills/director.md). All three are owner only: the
+bot's token does not open them, and nothing she can call reaches them.
+
+The prediction waiting for a yes is `payout` in [`GET /overview`](#get-overview):
+
+```json
+{
+  "prediction_id": "bc637af0-…", "question": "Will I live?",
+  "outcome_id": "73085848-…", "outcome": "No",
+  "asked_at": 1700000000.0, "active": true, "points": 1000,
+  "outcomes": [ { "id": "73085848-…", "title": "No", "points": 900, "people": 3 } ]
+}
+```
+
+`active` is whether the skill is on. `points` is `null`, and `outcomes` empty, until
+Twitch has said how the prediction is doing.
+
+#### `POST /director/payout/confirm`
+Pays the points on Twitch. **Body:** `{ "prediction_id": "…", "outcome_id": "…" }`, the
+ones that were on the screen. Answers `{ "status": "success" }` once they are paid.
+
+`409` when this call did not lead to a payment, with the reason in `detail`: nothing is waiting, she
+has named another winner since, it is being paid already, it was closed on Twitch, the
+skill is off, or Twitch refused or did not answer. Only in that last case may the points
+have been paid: the question stays until Twitch says.
+
+#### `POST /director/payout/refuse`
+Pays nobody and forgets the question. The prediction stays open on Twitch. Same body
+and the same `409`, but it works with the skill off too.
+
+#### `GET /director/scenes`
+`{ "connected": true, "scenes": ["Game", "BRB"], "on_air": "Game" }`, read from OBS now,
+whether the skill is on or not. `connected` is `false`, and the list empty, when OBS cannot be read.
+
+---
+
 ### Minecraft
 
 #### `POST /minecraft/ask`
@@ -915,6 +953,7 @@ out to six endpoints on load.
   "memory": { "people": 3, "roster": 41, "memories": 512,
               "hot_facts": 2, "self_facts": 9, "rag_ready": true },
   "dream": { "last_night": "2026-09-20" },
+  "payout": null,
   "engine": { "llm_provider": "openrouter", "model": "…", "tts_provider": "kokoro",
               "stt_provider": "groq", "stt": { "provider": "groq", "loaded": true },
               "language": "en", "obs_connected": false },
@@ -930,6 +969,8 @@ out to six endpoints on load.
                               "advice": "Local whisper is running on the CPU. …" } ] }
 }
 ```
+
+`payout` is the prediction [waiting to be confirmed](#director), or `null`.
 
 `dream.last_night` is the date of the last consolidation pass, `""` before
 the first one.

@@ -253,6 +253,7 @@ without affecting `make update`. Neither can be written over HTTP.
 | Path | Lifetime |
 |---|---|
 | `data/.prompt_base.json` | permanent; losing it costs one manual reconciliation |
+| `data/director_payout.json` | while a prediction waits to be confirmed on the dashboard |
 | `data/discord_whitelist.json` | permanent; the discord whitelist, untracked so it never blocks an update |
 | `data/prompts/*.new` | until the conflict is settled |
 | `data/.backups/<utc-stamp>/` | last 8 runs: edited prompts, `config.json`, `.env`, `data/bea.db`, and a `manifest.json` with the base sha |

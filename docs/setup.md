@@ -306,7 +306,8 @@ instance. It lands in `.env` as `BRAVE_API_KEY` / `TAVILY_API_KEY`, never in
 
 ## 6d. Running the stream (optional)
 
-With the `director` skill on she switches OBS scenes with nothing more to set up.
+With the `director` skill on, choose in Settings → Director the OBS scenes she may put on
+air: with none chosen she cannot change scene.
 Polls, predictions and Twitch clips need a token of the account that streams: see
 [Director](skills/director.md#the-twitch-token).
 
