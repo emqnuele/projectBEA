@@ -853,6 +853,44 @@ Clears the headline and every objective — a new stream from nothing.
 
 ---
 
+### Director
+
+The owner's side of the [director](../skills/director.md). All three are owner only: the
+bot's token does not open them, and nothing she can call reaches them.
+
+The prediction waiting for a yes is `payout` in [`GET /overview`](#get-overview):
+
+```json
+{
+  "prediction_id": "bc637af0-…", "question": "Will I live?",
+  "outcome_id": "73085848-…", "outcome": "No",
+  "asked_at": 1700000000.0, "active": true, "points": 1000,
+  "outcomes": [ { "id": "73085848-…", "title": "No", "points": 900, "people": 3 } ]
+}
+```
+
+`active` is whether the skill is on. `points` is `null`, and `outcomes` empty, until
+Twitch has said how the prediction is doing.
+
+#### `POST /director/payout/confirm`
+Pays the points on Twitch. **Body:** `{ "prediction_id": "…", "outcome_id": "…" }`, the
+ones that were on the screen. Answers `{ "status": "success" }` once they are paid.
+
+`409` when this call did not lead to a payment, with the reason in `detail`: nothing is waiting, she
+has named another winner since, it is being paid already, it was closed on Twitch, the
+skill is off, or Twitch refused or did not answer. Only in that last case may the points
+have been paid: the question stays until Twitch says.
+
+#### `POST /director/payout/refuse`
+Pays nobody and forgets the question. The prediction stays open on Twitch. Same body
+and the same `409`, but it works with the skill off too.
+
+#### `GET /director/scenes`
+`{ "connected": true, "scenes": ["Game", "BRB"], "on_air": "Game" }`, read from OBS now,
+whether the skill is on or not. `connected` is `false`, and the list empty, when OBS cannot be read.
+
+---
+
 ### Minecraft
 
 #### `POST /minecraft/ask`
@@ -915,6 +953,7 @@ out to six endpoints on load.
   "memory": { "people": 3, "roster": 41, "memories": 512,
               "hot_facts": 2, "self_facts": 9, "rag_ready": true },
   "dream": { "last_night": "2026-09-20" },
+  "payout": null,
   "engine": { "llm_provider": "openrouter", "model": "…", "tts_provider": "kokoro",
               "stt_provider": "groq", "stt": { "provider": "groq", "loaded": true },
               "language": "en", "obs_connected": false },
@@ -930,6 +969,8 @@ out to six endpoints on load.
                               "advice": "Local whisper is running on the CPU. …" } ] }
 }
 ```
+
+`payout` is the prediction [waiting to be confirmed](#director), or `null`.
 
 `dream.last_night` is the date of the last consolidation pass, `""` before
 the first one.
@@ -1012,7 +1053,8 @@ back. `limit` goes up to 100.
     "trigger": "night", "reason": "", "status": "done", "error": "",
     "titles": ["A patch night"],
     "counts": { "sittings": 1, "failed": 0, "people": 2, "facts": 3,
-                "self_facts": 1, "hot_facts": 1, "recaps": 2, "pages": 1 }
+                "self_facts": 1, "hot_facts": 1, "recaps": 2, "pages": 1,
+                "matters": 1 }
 } ] }
 ```
 
@@ -1032,7 +1074,8 @@ The `memory` block of `GET /overview`, on its own.
 
 #### `GET /memory/people`
 Every person card: names, identities, the facts she keeps, her attitude toward
-them, and why they were promoted.
+them, and why they were promoted. `mood` is how she stands with them lately, in
+words, and `mood_why` the line that did it.
 
 #### `GET /memory/roster?limit=60`
 Every identity she has seen, newest first, with message and session tallies.
@@ -1061,8 +1104,8 @@ it belongs to. `400` when the memory skill is off.
 #### `GET /memory/browse?scope=diary&limit=20`
 The latest entries of one scope, newest first, without a semantic query.
 `scope` is one of `diary` (one page per session), `conversation` (one recap
-per thread), `person` (one note per person met) or `note` (what she wrote down
-on purpose). Recall finds "what was
+per thread), `person` (one note per person met), `note` (what she wrote down
+on purpose) or `matter` (how something open with a person ended). Recall finds "what was
 said about x"; this is "what is written down at all" — what the diary screen
 reads. Anything else is a `400`. Each entry carries its `id`, as recall does.
 
@@ -1086,7 +1129,7 @@ logic lives in `src/core/memory/curation.py`.
 | `POST /memory/roster/noticed` | `{identity, noticed}` |
 | `POST /memory/roster/forget` | `{identity}`: the tally and every memory about or by them. Answers how many memories went |
 | `GET /memory/entries?scope=&q=&source=&limit=&offset=` | The notebook, a page at a time, filtered by plain text: `{total, items, by_scope}` |
-| `POST /memory/entries` | `{scope, text, who}`: write something down by hand. `status: "duplicate"` when it was already there |
+| `POST /memory/entries` | `{scope, text, who}`: write something down by hand, in any scope but `matter`. `status: "duplicate"` when it was already there |
 | `PATCH /memory/entries/{id}` | Rewrite one memory: stored as a new row (so it is embedded again) with the old date, scope and author; answers the new `id` |
 | `DELETE /memory/entries/{id}` | Forget one memory, vector included |
 | `POST /memory/self/facts` · `PATCH`/`DELETE /memory/self/facts/{id}` | Her self-lore |
@@ -1094,6 +1137,8 @@ logic lives in `src/core/memory/curation.py`.
 | `POST /memory/self/hot` · `DELETE /memory/self/hot/{id}` | `{text, hours}`: something true for a while |
 | `GET /memory/agenda` | Her intentions: `{pending, done}`, each with the person's name |
 | `POST /memory/agenda` · `PATCH`/`DELETE /memory/agenda/{id}` | `{note, due_ts, person_id?, conversation_key?, repeat?}`; a patch takes `note`, `due_ts`, `done`, `repeat`. `repeat` is `daily`, `weekdays`, `weekly` or empty |
+| `GET /memory/matters` | What is still open with people, the latest to move first: `id`, `person_id`, `person`, `what`, `why`, `settles`, `quote`, `conversation_key`, `private`, `opened_at`, `updated_at` |
+| `POST /memory/matters/{id}/close` | Closes one by hand and answers with the list. She keeps no memory of how it ended |
 | `GET /memory/window` | Her working memory: the live context window line by line, its token budget, and the prose carried over from the last window |
 
 Every write on a person, her self-lore or the agenda answers with the whole
@@ -1160,6 +1205,7 @@ minutes; `?force=true` refetches.
 {
   "supported": true, "available": true, "reason": "",
   "behind": 3, "current": "4523164a", "latest": "96f7125b", "version": "2.6.0",
+  "latest_version": "", "command": "",
   "commits": [ { "sha": "96f7125b", "subject": "…", "author": "…", "date": "2026-09-10" } ],
   "reviews": [ { "name": "operating.md", "path": "data/prompts/operating.md" } ],
   "can_apply": true, "needs_password": false, "busy": false, "run": null
@@ -1167,7 +1213,14 @@ minutes; `?force=true` refetches.
 ```
 
 `supported` is false with a populated `reason` for a zip download, a missing
-`origin`, a detached HEAD, a Docker container, or `updates.check` switched off.
+`origin`, a detached HEAD, or `updates.check` switched off.
+
+In a Docker container there is no git to ask. The version published on `main` is
+compared with the running one: `latest_version` holds it, `command` is what to run
+[on the host](../updating.md#in-docker), `available` says whether it is newer, and
+`can_apply` is always false. `behind`, `current`, `latest` and `commits` stay
+empty. When the check fails, `latest_version` is empty and `reason` says why.
+
 `reviews` lists prompts carrying a `.new` — an unresolved conflict from an
 earlier run.
 
@@ -1176,7 +1229,8 @@ Forces a fetch and returns the same payload.
 
 #### `POST /update/apply` → `202`
 Starts the run on a worker thread and returns the initial step list. `409` while
-one is in flight, `403` when `updates.allow_web_apply` is false.
+one is in flight, `403` when `updates.allow_web_apply` is false or she runs in
+Docker.
 
 > This endpoint runs `git`, `uv sync` and `npm ci`, which is to say it
 > executes code. On an exposed server it answers `403` unless the machine's
@@ -1233,11 +1287,11 @@ as an asyncio task; `GET` returns findings as they land, then a verdict.
 
 ```json
 {
-  "state": "done", "total": 16,
+  "state": "done", "total": 20,
   "findings": [ { "title": "The mind", "ok": false, "detail": "…",
                   "fix": "…", "blocking": true, "stops": true } ],
   "verdict": { "level": "blocked", "headline": "The mind is in the way",
-               "detail": "12 check(s) below it never ran.",
+               "detail": "16 check(s) below it never ran.",
                "blocking": ["The mind"], "warnings": [] }
 }
 ```

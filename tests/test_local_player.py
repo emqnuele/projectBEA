@@ -8,6 +8,7 @@ that takes too long, or the engine freezing while the device opens.
 """
 
 import asyncio
+import sys
 import time
 
 import numpy as np
@@ -455,3 +456,31 @@ async def test_holes_in_her_voice_are_logged_once_for_a_busy_stretch(card, monke
     assert p.starved > 0
     assert caplog.text.count("her voice skipped") == 1
     p.close()
+
+
+def test_a_library_that_is_not_there_is_not_looked_for_at_every_piece(monkeypatch):
+    import builtins
+
+    from src.core.expression import player as module
+
+    looked = []
+    real = builtins.__import__
+
+    def importing(name, *args, **kwargs):
+        if name == "sounddevice":
+            looked.append(name)
+            raise OSError("PortAudio library not found")
+        return real(name, *args, **kwargs)
+
+    monkeypatch.delitem(sys.modules, "sounddevice")
+    monkeypatch.setattr(module, "_missing", None)
+    monkeypatch.setattr(builtins, "__import__", importing)
+    for _ in range(3):
+        with pytest.raises(OSError, match="PortAudio"):
+            module._backend()
+    assert len(looked) == 1
+
+    monkeypatch.setattr(module, "LOOK_AGAIN_S", 0.0)
+    with pytest.raises(OSError, match="PortAudio"):
+        module._backend()
+    assert len(looked) == 2

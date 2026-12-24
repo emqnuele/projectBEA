@@ -11,12 +11,21 @@ through numpy, on the same machine and the same data. numpy is already a
 required dependency; there was never a trade to make.
 """
 
-from typing import Sequence
+from __future__ import annotations
 
-import numpy as np
+from typing import TYPE_CHECKING, Sequence
+
+from src.utils.late import late
+
+if TYPE_CHECKING:
+    import numpy as np
+else:
+    np = late("numpy")
+
 
 # what goes in the `embedding` blob column, and what sqlite-vec reads back
-DTYPE = np.float32
+DTYPE = "float32"
+NUMBER_BYTES = 4
 
 
 def to_blob(vec: Sequence[float]) -> bytes:
@@ -42,7 +51,7 @@ def stack(blobs: Sequence[bytes]) -> np.ndarray:
     blobs = list(blobs)
     if not blobs:
         return np.empty((0, 0), dtype=DTYPE)
-    width = len(blobs[0]) // DTYPE(0).itemsize
+    width = len(blobs[0]) // NUMBER_BYTES
     if width == 0 or any(len(b) != len(blobs[0]) for b in blobs):
         raise ValueError("stored vectors do not all have the same width")
     return np.frombuffer(b"".join(blobs), dtype=DTYPE).reshape(len(blobs), width)

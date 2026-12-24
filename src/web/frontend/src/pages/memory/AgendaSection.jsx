@@ -8,6 +8,7 @@ import { useToast } from '../../state/ToastProvider';
 import { Button } from '../../components/ui/controls';
 import { Badge } from '../../components/ui/feedback';
 import { Select, TextInput } from '../../components/ui/fields';
+import OpenMatters from './OpenMatters';
 import { EditableRow, Panel, SectionSkeleton } from './parts';
 
 /**
@@ -40,6 +41,7 @@ export default function AgendaSection({ onChanged, personId, compact = false }) 
 
     return (
         <div className={compact ? 'space-y-2.5' : 'mx-auto w-full max-w-3xl space-y-2.5'}>
+            {!personId && <OpenMatters />}
             <Panel
                 icon={CalendarClock}
                 tone="var(--vital)"

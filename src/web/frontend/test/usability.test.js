@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { savedItems, transcriptText } from '../src/companion/saved.js';
 import { countByFilter, filterEvents } from '../src/lib/activity.js';
 import { dayLabel, groupByDay } from '../src/lib/days.js';
-import { applyChanges, changes, draft } from '../src/lib/draft.js';
+import { applyChanges, changes, draft, onSaveKey } from '../src/lib/draft.js';
 import { mergeBatch } from '../src/lib/feed.js';
 import { pollWhileVisible } from '../src/lib/poll.js';
 import { pageTitle } from '../src/lib/title.js';
@@ -114,6 +114,23 @@ describe('unsaved settings', () => {
         assert.equal(draft.pending(), false);
         assert.equal(told, 2);
         stop();
+    });
+
+    it('saves on ctrl s and cmd s, and never opens the browser dialog', () => {
+        const press = (event, save) => {
+            let prevented = false;
+            onSaveKey({ preventDefault: () => { prevented = true; }, ...event }, save);
+            return prevented;
+        };
+        let saves = 0;
+        const save = () => { saves += 1; };
+        assert.equal(press({ ctrlKey: true, key: 's' }, save), true);
+        assert.equal(press({ metaKey: true, key: 'S' }, save), true);
+        assert.equal(saves, 2);
+        assert.equal(press({ ctrlKey: true, key: 's' }, null), true);
+        assert.equal(press({ key: 's' }, save), false);
+        assert.equal(press({ ctrlKey: true, key: 'a' }, save), false);
+        assert.equal(saves, 2);
     });
 });
 

@@ -30,6 +30,11 @@ def test_both_manuals_say_the_same_thing_about_speaking():
         section(BUILTIN_OPERATING, "HOW YOU EXPRESS YOURSELF")
 
 
+def test_both_manuals_say_the_same_thing_about_talking_to_people():
+    assert section(SHIPPED, "WHEN PEOPLE TALK TO YOU") == \
+        section(BUILTIN_OPERATING, "WHEN PEOPLE TALK TO YOU")
+
+
 def test_both_copies_of_the_speaking_rules_agree():
     assert section(SHIPPED_SPEAKING, "YOUR VOICE") == section(BUILTIN_SPEAKING, "YOUR VOICE")
 

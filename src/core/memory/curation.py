@@ -14,6 +14,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 from src.core.affect.rules import warmth_phrase
+from src.core.memory.matters import forget_with
 from src.core.social.agenda import REPEATS
 from src.utils.logger import get_logger
 
@@ -22,7 +23,9 @@ logger = get_logger("bea.memory.curation")
 # what an owner wrote by hand, so it can be told apart from what she worked out
 OWNER = "owner"
 
-SCOPES = ("diary", "conversation", "person", "note")
+SCOPES = ("diary", "conversation", "person", "note", "matter")
+# an ending belongs to somebody and to the room it was settled in: only she files one
+WRITABLE_SCOPES = SCOPES[:-1]
 
 MAX_TEXT = 4000
 
@@ -57,6 +60,7 @@ def person_summary(card) -> Dict[str, Any]:
         # the words, never the number: a value nobody can read is a value
         # nobody can tell is stuck
         "mood": warmth_phrase(card.warmth),
+        "mood_why": card.warmth_why if warmth_phrase(card.warmth) else "",
         "reason": card.promoted_reason,
         "created_at": card.created_at,
         "last_updated": card.last_updated,
@@ -179,7 +183,7 @@ def update_person(memory, person_id: str, *, name: Optional[str] = None,
     if warmth is not None:
         # set, not nudged: what the owner says is how she stands with them now
         now = time.time()
-        sets += ["warmth = ?", "warmth_at = ?"]
+        sets += ["warmth = ?", "warmth_at = ?", "warmth_why = ''"]
         params += [max(-1.0, min(1.0, float(warmth))), now]
     if not sets:
         return
@@ -230,6 +234,7 @@ def delete_person(memory, person_id: str) -> None:
     again gets a fresh card rather than a ghost of this one.
     """
     _require_person(memory, person_id)
+    forget_with(memory, person_id)
     with memory.db.cursor() as cur:
         cur.execute(
             "UPDATE roster SET promoted = 0 WHERE identity IN "
@@ -272,9 +277,10 @@ def forget_account(memory, identity: str) -> int:
     """Someone asked to be forgotten: their tally, and every memory attributed
     to them. Their messages in the conversation log stay, as a record of what
     happened, until the next consolidation has nothing more to do with them."""
-    if not memory.db.query_one("SELECT 1 FROM identities WHERE identity = ?", (identity,)):
+    row = memory.db.query_one("SELECT person_id FROM identities WHERE identity = ?", (identity,))
+    if row is None:
         raise NotFound(f"Nobody called {identity}")
-    forgotten = 0
+    forgotten = forget_with(memory, row["person_id"]) if row["person_id"] else 0
     if memory.rag is not None:
         forgotten += memory.rag.forget_person(identity)
         forgotten += memory.rag.forget_scope("person", identity)
@@ -369,7 +375,7 @@ def add_memory(memory, *, scope: str, text: str, who: str = "",
                scope_key: str = "") -> Optional[int]:
     if memory.rag is None:
         raise RuntimeError("Memories need the memory skill enabled")
-    if scope not in SCOPES:
+    if scope not in WRITABLE_SCOPES:
         raise ValueError(f"Unknown scope '{scope}'")
     text = _memory_text(text)
     return memory.rag.remember(scope=scope, scope_key=scope_key or OWNER, text=text,
@@ -481,6 +487,22 @@ def list_agenda(memory, *, done_limit: int = 30) -> Dict[str, Any]:
         "done": shaped(db.query("SELECT * FROM agenda WHERE done = 1 ORDER BY id DESC LIMIT ?",
                                 (max(1, min(done_limit, 200)),))),
     }
+
+
+def list_matters(memory) -> List[Dict[str, Any]]:
+    """What is still open between her and people, the one that moved last first."""
+    found = sorted(memory.matters.open(), key=lambda m: m.updated_at, reverse=True)
+    return [{
+        "id": m.id, "person_id": m.person_id, "person": m.name, "what": m.what, "why": m.why,
+        "settles": m.settles, "quote": m.quote, "conversation_key": m.conversation_key,
+        "private": m.private, "opened_at": m.opened_at, "updated_at": m.updated_at,
+    } for m in found]
+
+
+def close_matter(memory, matter_id: int) -> None:
+    """Closed by hand: she stops thinking about it, and nothing is remembered as its ending."""
+    if not memory.matters.drop(matter_id):
+        raise NotFound(f"No open matter {matter_id}")
 
 
 def add_agenda(memory, note: str, due_ts: float, person_id: str = "",

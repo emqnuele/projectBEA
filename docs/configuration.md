@@ -263,6 +263,7 @@ Every writable field with its default, secrets left out.
             "scenes": [],
             "polls": true,
             "predictions": true,
+            "confirm_payouts": true,
             "clips": true,
             "auto_clips": true,
             "clip_cooldown": 180
@@ -359,8 +360,7 @@ Every writable field with its default, secrets left out.
     "affect": {
         "enabled": true,
         "half_life_minutes": 25,
-        "person_half_life_hours": 60,
-        "memory_ttl_hours": 6
+        "person_half_life_hours": 60
     },
     "timezone": "",
     "stt_provider": "openrouter",
@@ -521,8 +521,7 @@ Whether what happens to her persists, and for how long. [How it works →](archi
 |---|---|---|
 | `enabled` | `true` | Off, every line starts from neutral and nothing carries over |
 | `half_life_minutes` | `25` | Minutes until a mood is half as strong |
-| `person_half_life_hours` | `60` | Hours until how she stands with someone is half as strong |
-| `memory_ttl_hours` | `6` | How long she can still say what caused the mood |
+| `person_half_life_hours` | `60` | Hours until how she stands with someone is half as strong. She can say what it was over for as long as it shows |
 
 ---
 
@@ -691,11 +690,11 @@ back to `neutral`. `png_dir` (`data/pngs`) is where they live.
 
 | Key | Default | Description |
 |---|---|---|
-| `check` | `true` | Ask `origin` whether there is a newer commit. The only outbound call, and only to the remote this copy was cloned from. Off means the dashboard never asks and never shows the pill |
+| `check` | `true` | Ask `origin` whether there is a newer commit. The only outbound call, and only to the remote this copy was cloned from (in Docker, to this project on GitHub). Off means the dashboard never asks and never shows the pill |
 | `allow_web_apply` | `true` | Whether `POST /update/apply` is open. Off leaves `make update` working and closes the button — the endpoint runs `git pull`, `uv sync` and `npm install`, so it is separately revocable |
 
-Neither affects the CLI. Docker installs are refused regardless: the source tree
-is the image.
+Neither affects the CLI. In Docker the button is never there: the update is
+`make docker-update` on the host.
 
 **[The updater →](updating.md)**
 
@@ -722,7 +721,7 @@ there, [in your own words](skills/overview.md#your-own-instructions).
 | `twitch` | `enabled` false, `channel`, `nick`, `say_rate_limit` 19, `announce_raids` true, `announce_subs` true, `chatter_salience` 0.4 | [twitch](skills/twitch.md) |
 | `youtube` | `enabled` false, `channel`, `client_id`, `say_rate_limit` 10, `announce_raids` true, `announce_members` true, `chatter_salience` 0.4 | [youtube](skills/youtube.md) |
 | `screen` | `enabled` false, `source` `"auto"`, `monitor` 1, `obs_source`, `look_seconds` 5, `comment_seconds` 60 | [screen](skills/screen.md) |
-| `director` | `enabled` false, `switch_scenes` true, `scenes` `[]`, `polls` true, `predictions` true, `clips` true, `auto_clips` true, `clip_cooldown` 180, `broadcaster_token` | [director](skills/director.md) |
+| `director` | `enabled` false, `switch_scenes` true, `scenes` `[]` (none: she cannot change scene), `polls` true, `predictions` true, `confirm_payouts` true (a prediction is paid only once you confirm it on the dashboard), `clips` true, `auto_clips` true, `clip_cooldown` 180, `broadcaster_token` | [director](skills/director.md) |
 | `donations` | `enabled` false, `react_from` 0, `big_from` 0, `goal`, `goal_amount` 0, `goal_currency` `"EUR"` | [donations](skills/donations.md) |
 | `web` | `enabled` false, `search_provider` `"auto"`, `searxng_url`, `safesearch` `"moderate"`, `max_results` 5, `max_chars` 6000, `long_pages` `"passages"`, `wait_seconds` 3 | [web](skills/web.md) |
 

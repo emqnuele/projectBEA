@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-    byDay, filterRoster, fromLocalInput, fromNow, initials, matchesPerson, platformsOf, sortPeople, sortRoster,
-    toLocalInput,
+    byDay, filterRoster, fromLocalInput, fromNow, initials, matchesPerson, platformsOf, scopeLabel, sortPeople, sortRoster,
+    toLocalInput, WRITABLE_SCOPES,
 } from '../src/lib/memory.js';
 
 const marco = {
@@ -74,4 +74,10 @@ test('a time ahead reads as ahead, a time behind as behind', () => {
     assert.match(fromNow(now + 7200, now), /in/);
     assert.match(fromNow(now - 3 * 86400, now), /3 days ago/);
     assert.equal(fromNow(now + 10, now), 'now');
+});
+
+test('an ending can be read and searched, never written by hand', () => {
+    assert.equal(scopeLabel('matter'), 'ending');
+    assert.equal('matter' in WRITABLE_SCOPES, false);
+    assert.equal('note' in WRITABLE_SCOPES, true);
 });

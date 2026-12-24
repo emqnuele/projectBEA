@@ -84,7 +84,9 @@ internet ── 80/443 ──> caddy ── private network ──> bea:8000 ─
   `secrets/` on the host.
 
 If your server already uses `172.31.250.0/29`, change the subnet, both fixed
-addresses and `BEA_TRUSTED_PROXIES` in `docker-compose.online.yml` together.
+addresses and `BEA_TRUSTED_PROXIES` together, in
+[a compose file of your own](../updating.md#your-own-docker-setup): editing
+`docker-compose.online.yml` stops the updater.
 
 ## Signing in
 
@@ -132,19 +134,21 @@ to a server, so it does not end up in access logs.
 - **VTube Studio**, for the same reason.
 - **The Minecraft console** in the dashboard, which dials the mod from your
   browser. It is hidden on an exposed server.
-- **Updating from the dashboard.** The image has no git checkout. Update on the
-  server:
+- **Updating from the dashboard.** Maintenance says when there is a new version. The
+  update itself runs on the server.
+
+## Updating
+
+In her folder on the server:
 
 ```bash
-git pull
+make docker-update
 ```
 
-```bash
-BEA_DOMAIN=bea.example.com BEA_UID=$(id -u) BEA_GID=$(id -g) docker compose -f docker-compose.online.yml up -d --build
-```
-
-Prompts you edited live in `data/prompts/`, which is part of the checkout: if
-`git pull` refuses because of them, commit them or set them aside first.
+It keeps the prompts you edited, backs up her memory and your keys, and goes back
+to the previous version by itself if the new one does not start. The domain, the
+user and the compose files are read from the running containers.
+[What it does →](../updating.md#in-docker)
 
 ## Donation webhooks
 

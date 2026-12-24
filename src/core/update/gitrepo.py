@@ -241,6 +241,10 @@ class Repo:
     def merge_ff_only(self, rev: str) -> None:
         self.run("merge", "--ff-only", rev)
 
+    def reset_keep(self, rev: str) -> None:
+        """Back to an earlier revision. Git refuses rather than touch a local change."""
+        self.run("reset", "--quiet", "--keep", rev)
+
     def merge_file(self, ours: Path, base: Path, theirs: Path) -> Optional[str]:
         """A three-way merge of one file. None when the two sides collide.
 

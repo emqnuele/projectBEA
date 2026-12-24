@@ -605,11 +605,14 @@ class SingleContext:
                 count += 1
         return count
 
-    def said_lately(self, role: str, limit: int) -> List[str]:
-        """The last lines of hers ("assistant") or of everybody else ("user")."""
+    def said_lately(self, role: str, limit: int, key: Optional[str] = None) -> List[str]:
+        """The last lines of hers ("assistant") or of everybody else ("user"),
+        everywhere or in one conversation."""
         out: List[str] = []
         for e in reversed(self._entries):
             payload = e.payload if isinstance(e.payload, dict) else {}
+            if key is not None and payload.get("key", "stage") != key:
+                continue
             if payload.get("role") == role and payload.get("content"):
                 out.append(str(payload["content"]))
                 if len(out) >= limit:

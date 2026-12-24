@@ -114,7 +114,7 @@ else is armed by whichever skill is active:
 | `chat:twitch` | `twitch_say` |
 | `donation` | `recall_donors` |
 | `game:mc` | every game tool: `find_block`, `craft_item`, `move_to`, `attack_entity`, `build_template`, `mc_chat`, `stop_moving`, … (full list in [minecraft](minecraft.md#tools)) |
-| `social` | `remember_person`, `recall_person`, `find_people`, `link_person` |
+| `social` | `remember_person`, `recall_person`, `find_people`, `link_person`, `open_matter`; `close_matter` while something is [open](social.md#what-is-still-open) with somebody |
 | `dream` | `go_to_sleep` |
 | `web` | `web_search`, `web_fetch` |
 | `director` | `switch_scene`, `make_clip`, `start_poll` or `end_poll`, `start_prediction` or `settle_prediction` and `cancel_prediction` |
@@ -124,7 +124,7 @@ Some of those are armed by the skill's own state rather than by its toggle:
 `discord_join_voice` and `discord_summon` only while she may talk in calls,
 `discord_leave_voice` only while she is in one, the `objective_*` tools (all but
 `objective_add`) only while there is a plan, `twitch_say` only with a token, the `director` ones only with OBS or a Twitch
-token that allows them, the game tools only while
+token that allows them (`switch_scene` also needs a scene you chose for her), the game tools only while
 the mod is connected. So the registry is assembled from the
 live skills on **every** read rather than cached — the whole set costs
 microseconds, and a prompt naming a tool the schema does not carry is a call

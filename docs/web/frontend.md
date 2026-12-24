@@ -80,6 +80,15 @@ stored key alone, typing replaces it, and forgetting one takes its own button.
 The stage page reads `#key=` from its address, trades it for a cookie at
 `POST /stage/session`, and does so again whenever its stream is refused.
 
+## What it costs while nobody looks
+
+Each pane of glass blurs what is behind it again whenever anything moves, so a
+small dot that pulses costs the graphics card the whole window. `lib/rest.js` tells
+when nobody is looking: the window is behind another one, or untouched for 30 s.
+Then the backdrop and the pulses that only say "alive" stand still, and go on from
+the same place at the first move of the mouse. Anything that carries news (a new
+event, a spinner, her thinking) keeps moving.
+
 ## What the content security policy asks of the build
 
 Scripts and fonts come from her own origin only. So there is no inline script
@@ -121,10 +130,12 @@ src/web/frontend/
     │   ├── usage.js            token rows folded into bars, totals and rankings
     │   ├── activity.js         the event filters and their counts
     │   ├── feed.js · poll.js   batching the live feed, timers that rest when hidden
-    │   ├── draft.js            settings edited and not saved yet
+    │   ├── draft.js            settings edited and not saved yet, and the shortcut that saves them
+    │   ├── update.js           which new version to offer, which was put off, the docker command
     │   ├── voice.js · takes.js voices, blends and ears as the pages show them; the studio's takes
     │   ├── days.js · title.js  day headings, the tab's title
     │   ├── memory.js           finding people by any name, sorting the roster, warmth, dates
+    │   ├── director.js         the scenes to tick, what a payout puts at stake
     │   ├── dreams.js           reading a dream's record
     │   ├── diff.js             the prompt review's diff
     │   ├── budget.js           the context window's budget figures
@@ -146,6 +157,7 @@ src/web/frontend/
     │   ├── ui/                 controls, fields, feedback, Modal
     │   ├── abilities/          the presets panel
     │   ├── console/            the Minecraft cockpit
+    │   ├── director/           the payout waiting for a yes, shown on every page
     │   ├── dreams/             a dream's report, steps, banner and watcher
     │   ├── maintenance/        the updater and the diagnostics, plus the prompt diff
     │   └── AttentionFlux · Sidebar · TopBar · CommandPalette · StarNudge
@@ -167,7 +179,7 @@ src/web/frontend/
 | `/dashboard/plan` | Today's orders and objectives |
 | `/dashboard/activity` | Attention gate and the event stream: filters with counts, a freeze that still filters, copy and save to a file |
 | `/dashboard/usage` | Tokens over 24 hours, 7 or 30 days, what they cost on OpenRouter, what they went on, what filled the prompts, and the dearest turns one by one |
-| `/dashboard/memory` | Everything she remembers, editable. Seven sections, each its own address (`/dashboard/memory/:section`): `people` (her cards), `roster` (everyone met, sortable and filterable, noticed or forgotten in one click), `notebook` (every diary page, recap and note, searchable, rewritten or deleted line by line), `recall` (semantic search, with the same corrections), `herself` (self-lore, profile, live facts), `agenda` (her intentions: add, move, close) and `mind` (the live context window) |
+| `/dashboard/memory` | Everything she remembers, editable. Seven sections, each its own address (`/dashboard/memory/:section`): `people` (her cards), `roster` (everyone met, sortable and filterable, noticed or forgotten in one click), `notebook` (every diary page, recap and note, searchable, rewritten or deleted line by line), `recall` (semantic search, with the same corrections), `herself` (self-lore, profile, live facts), `agenda` (what is still open with people, and her intentions: add, move, close) and `mind` (the live context window) |
 | `/dashboard/memory/people/:personId` | One person, all of it: the card's facts, how she feels about them, every name and account, every note and diary line that names them, what they said to her, what she means to do with them. Merge another card in, add or remove a name, take a wrong account off |
 | `/dashboard/dreams` · `/dashboard/dreams/:dreamId` | Every dream: what she went over, what she concluded, and each step of it, live while she sleeps. Without an id, the latest |
 | `/dashboard/skills` | What she is for, and her abilities on and off |
@@ -322,7 +334,7 @@ npm ci
 npm run dev      # vite on :5173, talking to the brain on :8000
 npm test         # no dependencies needed: only plain modules are under test
 npm run build    # emits dist/, which the FastAPI app serves
-npm run lint
+npm run lint     # eslint, after a fresh npm ci; CI fails on errors, not on warnings
 ```
 
 `VITE_API_BASE` overrides the API origin. In production the dashboard is served

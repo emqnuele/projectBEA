@@ -12,8 +12,13 @@ of thousands without the prompt filling up with strangers.
 
 ```
 src/core/skills/social/
-├── social.py   SocialMemory: the per-batch hook and four tools
+├── social.py   SocialMemory: the per-batch hook and its tools
 └── people.py   pure decisions: should_promote, promotion_reason
+
+src/core/social/
+├── rooms.py    which room a line was said in, who was there, who can read it
+├── matters.py  the rules on what may open, move or close a matter
+└── nudge.py    writing first about one
 ```
 
 The storage is in [`bea.db`](memory.md): `identities`, `roster`,
@@ -77,6 +82,68 @@ double them.
 
 ---
 
+### What she holds against them
+
+Next to the card is how she stands with that person lately, and the line of theirs
+that did it: `(you: they've rubbed you the wrong way lately, over "you sing like a goat")`. The
+reason belongs to the person and lasts exactly as long as the feeling shows
+([mood](../architecture.md#mood)). One said to her in private is shown only when she
+is alone with them; elsewhere the card says how she feels and not why. The owner is
+a person like the others here, whichever door they came through.
+
+---
+
+## What is still open
+
+A promise, a debt, a bet, a question nobody answered, an offence not made up for. Each
+is a row of `matters` in `bea.db`: who it is with, what it is, why it matters to her,
+what would settle it, the line that proves it, the conversation it was born in, its
+state, its dates and how it ended.
+
+- At most 5 open (`MAX_OPEN`), and one per person: a new one with the same person
+  updates the one there is.
+- The [dream](dream.md) opens, updates and closes them, and so can she while she
+  talks, with `open_matter` and `close_matter`. The same rules hold for both, in
+  `src/core/social/matters.py`: the quoted line has to exist in that conversation,
+  the person has to have been there, and a closing takes a line said by that person
+  or by her. Silence closes nothing.
+- After 14 days with nothing new (`LAPSE_AFTER`) one is let go, without a memory.
+
+### When it comes back
+
+| Where | When |
+|---|---|
+| `[STILL OPEN BETWEEN YOU]`, under the card | that person is there. It tells her it is background, to bring up only when they give her the opening |
+| a [monologue](monologue.md#something-to-start-from) | it was born in public; before any other spark, once a day |
+| a message of hers | at most one a day in all. See below |
+
+She writes first through the agenda, like a reminder. A matter can go out when it has
+been still for a day, the person has not been around for three hours and she can
+write to them in private. It follows `attention.quiet_hours` and `rhythm.enabled`;
+with `rhythm.cross_platform` off she only writes in the private chat it was born in.
+One she has written about is not asked about again until something new is said about
+it.
+
+### Who gets to see it
+
+A matter born in private exists only in private with that person: never in a
+monologue, on stream, in a call, in a group, in the game chat, or on the dashboard's
+own conversation, which goes out on the stage. Being alone with her means a direct
+message, one author, and no other room in the same turn. This is decided in code
+(`alone_with` in `src/core/social/rooms.py`), not in the prompt.
+
+The dashboard and calls count as private when something is born there and as public
+when something would be shown, so what is left open there comes back only in a
+direct message with that person. A matter that was ever private stays private.
+
+### How it ends
+
+The outcome becomes a [memory](memory.md#how-things-ended) with the same privacy. The
+Memory page lists what is open, under Intentions, and can close one by hand: that
+leaves no memory.
+
+---
+
 ## Tools
 
 | Tool | Effect |
@@ -85,6 +152,8 @@ double them.
 | `recall_person(name)` | what she knows. Falls back to the raw tally ("seen 12 times across 2 sessions") when there is no card |
 | `find_people(about)` | who, among the cards, has these words on theirs: "who plays bass?". Up to 5, best match first |
 | `link_person(name, speaking_as?)` | declares that whoever is talking right now is someone she knows under another name. Links only, never creates — only when they told her so themselves |
+| `open_matter(who, what, settles, quote, why?)` | keeps in mind something [still open](#what-is-still-open) with someone who is here, or updates it |
+| `close_matter(matter, how, quote)` | settles one. Only there while one is open |
 
 ---
 

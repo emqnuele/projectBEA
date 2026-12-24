@@ -587,3 +587,69 @@ def test_any_other_audio_is_left_to_ffmpeg(tmp_path):
     not_a_wav = tmp_path / "clip.mp3"
     not_a_wav.write_bytes(b"ID3 not really")
     assert _plain_wav(str(not_a_wav)) is None
+
+
+# --- the window ------------------------------------------------------------
+
+
+@pytest.mark.parametrize("batch", [(), (1,)])
+def test_a_short_line_is_not_read_as_half_a_minute(batch):
+    import numpy as np
+
+    from src.modules.STT.faster_whisper_stt import ROOM_AFTER, _no_empty_window
+
+    seen = []
+    guessing = []
+    encode = _no_empty_window(lambda features: seen.append(features) or "heard", lambda: bool(guessing))
+
+    def window(said):
+        features = np.zeros((*batch, 80, 3000), dtype=np.float32)
+        features[..., :said] = 0.5
+        return features
+
+    for said, kept in ((151, 152 + ROOM_AFTER), (2500, 3000), (3000, 3000), (0, ROOM_AFTER)):
+        features = window(said)
+        assert encode(features) == "heard"
+        assert np.array_equal(seen[-1], features[..., :kept])
+        assert seen[-1].shape[-1] == kept
+    guessing.append("which language is this")
+    encode(window(151))
+    assert seen[-1].shape[-1] == 3000
+
+
+def test_a_line_whose_language_is_not_known_gets_the_whole_window(tmp_path, monkeypatch, loaded):
+    ears = FasterWhisperSTT(config(tmp_path, monkeypatch))
+    known = []
+    monkeypatch.setattr(ears.model, "transcribe", lambda audio, **kw: known.append(ears.guessing.now) or (
+        [], SimpleNamespace(language="it", language_probability=0.9)))
+    path = tmp_path / "line.wav"
+    import wave
+    with wave.open(str(path), "wb") as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(16000)
+        f.writeframes(b"\0\0" * 48000)
+    ears.transcribe(str(path), "auto")
+    ears.transcribe(str(path), "it")
+    assert known == [True, False]
+
+
+def test_the_window_is_shortened_on_the_processor_only(tmp_path, monkeypatch):
+    import faster_whisper
+
+    class Model:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def encode(self, features):
+            return "as the library does"
+
+        def transcribe(self, audio, **kwargs):
+            return ([], None)
+
+    monkeypatch.setattr(faster_whisper, "WhisperModel", Model)
+    monkeypatch.setenv("BEA_PERF", "on")
+    assert "encode" in vars(FasterWhisperSTT(config(tmp_path, monkeypatch, faster_whisper_device="cpu")).model)
+    assert "encode" not in vars(FasterWhisperSTT(config(tmp_path, monkeypatch, faster_whisper_device="cuda")).model)
+    monkeypatch.setenv("BEA_PERF", "off")
+    assert "encode" not in vars(FasterWhisperSTT(config(tmp_path, monkeypatch, faster_whisper_device="cpu")).model)

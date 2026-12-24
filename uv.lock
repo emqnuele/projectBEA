@@ -1570,7 +1570,7 @@ wheels = [
 
 [[package]]
 name = "projectbea"
-version = "2.25.0"
+version = "2.26.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiohttp" },
@@ -1597,6 +1597,7 @@ dependencies = [
     { name = "python-dotenv" },
     { name = "python-multipart" },
     { name = "python-telegram-bot", extra = ["job-queue"] },
+    { name = "regex" },
     { name = "requests" },
     { name = "rich" },
     { name = "sounddevice" },
@@ -1642,6 +1643,7 @@ requires-dist = [
     { name = "python-dotenv" },
     { name = "python-multipart" },
     { name = "python-telegram-bot", extras = ["job-queue"], specifier = ">=21" },
+    { name = "regex" },
     { name = "requests" },
     { name = "rich" },
     { name = "sounddevice" },

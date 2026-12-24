@@ -68,6 +68,8 @@ class AgendaItem:
     person_id: str = ""
     conversation_key: str = ""
     repeat: str = ONCE
+    # what is open with somebody that she is writing first about, or 0
+    matter_id: int = 0
 
 
 class Agenda:
@@ -77,7 +79,8 @@ class Agenda:
         self.db = db
 
     def add(self, note: str, *, due_ts: float, person_id: str = "",
-            conversation_key: str = "", repeat: str = ONCE) -> Optional[int]:
+            conversation_key: str = "", repeat: str = ONCE,
+            matter_id: int = 0) -> Optional[int]:
         if repeat not in REPEATS:
             raise ValueError(f"unknown repeat '{repeat}'")
         note = (note or "").strip()[:MAX_NOTE_CHARS]
@@ -86,8 +89,9 @@ class Agenda:
         with self.db.cursor() as cur:
             cur.execute(
                 "INSERT INTO agenda (note, person_id, conversation_key, due_ts, "
-                "created_at, done, repeat) VALUES (?, ?, ?, ?, ?, 0, ?)",
-                (note, person_id, conversation_key, float(due_ts), time.time(), repeat),
+                "created_at, done, repeat, matter_id) VALUES (?, ?, ?, ?, ?, 0, ?, ?)",
+                (note, person_id, conversation_key, float(due_ts), time.time(), repeat,
+                 matter_id),
             )
             return cur.lastrowid
 
@@ -97,6 +101,7 @@ class Agenda:
                 id=r["id"], note=r["note"], due_ts=r["due_ts"],
                 created_at=r["created_at"], person_id=r["person_id"] or "",
                 conversation_key=r["conversation_key"] or "", repeat=r["repeat"] or ONCE,
+                matter_id=int(r["matter_id"]),
             )
             for r in rows
         ]
@@ -104,15 +109,17 @@ class Agenda:
     def get(self, item_id: int) -> Optional[AgendaItem]:
         """One intention that is still open, or None."""
         found = self._items(self.db.query(
-            "SELECT * FROM agenda WHERE id = ? AND done = 0", (item_id,)))
+            "SELECT * FROM agenda WHERE id = ? AND done = 0 AND matter_id = 0", (item_id,)))
         return found[0] if found else None
 
     def move(self, item_id: int, due_ts: float) -> None:
         self.db.execute("UPDATE agenda SET due_ts = ? WHERE id = ?", (float(due_ts), item_id))
 
     def pending(self) -> List[AgendaItem]:
+        """What she decided herself. A matter she is about to write about is not in it:
+        this is shown in every room, and that is between her and one person."""
         return self._items(self.db.query(
-            "SELECT * FROM agenda WHERE done = 0 ORDER BY due_ts ASC"
+            "SELECT * FROM agenda WHERE done = 0 AND matter_id = 0 ORDER BY due_ts ASC"
         ))
 
     def due(self, now: Optional[float] = None) -> List[AgendaItem]:
@@ -176,11 +183,12 @@ def _when(seconds: float, repeat: str = ONCE) -> str:
 class AgendaRunner:
     """Turns what is due into something she picks up by herself."""
 
-    def __init__(self, *, agenda: Agenda, bus, reach=None, config=None):
+    def __init__(self, *, agenda: Agenda, bus, reach=None, config=None, nudge=None):
         self.agenda = agenda
         self.bus = bus
         self.reach = reach
         self.config = config
+        self.nudge = nudge
 
     @property
     def _timezone(self) -> str:
@@ -202,6 +210,13 @@ class AgendaRunner:
         usable = [c for c in self.reach.channels(item.person_id) if c.reachable]
         return f"{usable[0].platform}:{usable[0].native_id}" if usable else ""
 
+    def _still_stands(self, item: AgendaItem, now: float) -> bool:
+        if self.nudge is None or not self.nudge.still_stands(item, now):
+            return False
+        platform = item.conversation_key.partition(":")[0]
+        return item.conversation_key == STAGE_KEY or (
+            self.reach is not None and self.reach.is_on(platform))
+
     async def run_once(self, now: Optional[float] = None) -> int:
         """Acts on everything due. Returns how many she picked up."""
         from src.core.perception.types import Perception, PerceptionKind
@@ -210,7 +225,10 @@ class AgendaRunner:
         self.agenda.expire(now)
         acted = 0
         for item in self.agenda.due(now):
-            key = self._key_for(item)
+            if item.matter_id and not self._still_stands(item, now):
+                self.agenda.mark_done(item.id)
+                continue
+            key = item.conversation_key if item.matter_id else self._key_for(item)
             if not key:
                 # they may be back in an hour: it stays open until it expires.
                 # One that repeats skips this round instead of piling up
@@ -222,8 +240,10 @@ class AgendaRunner:
                 self.bus.put(Perception(
                     kind=PerceptionKind.SYSTEM,
                     surface="agenda",
-                    content=_frame(item.note, on_stage=key == STAGE_KEY),
-                    meta={"conversation_key": key}
+                    content=(_matter_frame(on_stage=key == STAGE_KEY) if item.matter_id
+                             else _frame(item.note, on_stage=key == STAGE_KEY)),
+                    meta={"conversation_key": key,
+                          **({"with_person": item.person_id} if item.matter_id else {})}
                 ))
             except Exception as e:
                 logger.error(f"Acting on an intention failed (#{item.id}): {e}")
@@ -245,4 +265,17 @@ def _frame(note: str, on_stage: bool = False) -> str:
         "Nobody has written to you — you are the one picking this up. Say it the "
         "way it makes sense now, not the way you phrased it to yourself. If it has "
         "stopped making sense, `say_nothing` and let it go."
+    )
+
+
+def _matter_frame(on_stage: bool = False) -> str:
+    """Says that there is something, and never what: this line is kept and shown around."""
+    opening = ("[YOU ARE THE ONE WRITING FIRST]\nNobody has written to you. Something has been "
+               "left between you and somebody for a while: it is under [STILL OPEN BETWEEN YOU]. ")
+    how = ("Write to them in private with message_person, and say nothing about it out loud. "
+           if on_stage else "")
+    return opening + how + (
+        "One light message, the way you would text somebody you know, not a reminder. "
+        f"If nothing is listed there, or today is not the day, `{'stay_silent' if on_stage else 'say_nothing'}`: "
+        "it does not come back until something new happens."
     )

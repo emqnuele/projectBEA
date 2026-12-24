@@ -22,12 +22,13 @@ or a network.
 import asyncio
 import json
 import os
+import re
 import shutil
 import socket
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Callable, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, Union
 
 from src.core import config as config_module
 from src.core import language, paths
@@ -36,15 +37,23 @@ from src.core.config import SECRET_ENV_VARS, BrainConfig
 from src.core.expression import outlets
 from src.core.expression.tags import DIRECTIONS
 from src.core.mind.operating import missing_tools
+from src.core.presets import may_switch_scenes, switches_scenes
+from src.core.redact import redact
 from src.core.skills.speak import speaking_rules
 from src.core.stage import clip_path, installed_clips
 
 # the module itself is cheap; only the builders inside it import a backend
 from src.modules.STT.factory import LOCAL as STT_LOCAL
 from src.modules.STT.factory import OWN_ENDPOINT as STT_OWN_ENDPOINT
+from src.modules.STT.providers import get as transcriber_named
+from src.modules.tts.providers import for_config as voice_engine_of
+from src.modules.tts.providers import get as voice_engine_named
 from src.modules.tts.providers import warnings as voice_warnings
 from src.utils import aio
 from src.utils.text_match import overlap, plain
+
+if TYPE_CHECKING:
+    from src.core.skills.director.helix import Account
 
 ENV_FILE = Path(paths.ENV_FILE)
 
@@ -87,6 +96,8 @@ EARS_HEARD_ENOUGH = 0.5
 
 PROVIDER_CALL_TIMEOUT = 30.0
 EARS_ROUND_TRIP_TIMEOUT = 60.0
+# twitch, youtube and telegram are only asked who a token belongs to
+SERVICE_TIMEOUT = 10.0
 # a local transcriber's first run downloads a few hundred MB before it hears
 # anything, and calling that a failure would be a lie about a working install
 LOCAL_EARS_ROUND_TRIP_TIMEOUT = 900.0
@@ -128,7 +139,7 @@ def warned(detail: str, fix: str = "") -> Finding:
 
 async def check_python(config: BrainConfig) -> Finding:
     version = sys.version_info
-    if not (3, 11) <= (version.major, version.minor) < (3, 13):
+    if not (3, 11) <= (version.major, version.minor) < (3, 14):
         return failed(
             f"Python {version.major}.{version.minor} — she needs >=3.11 and <3.14",
             "uv python install 3.12 && uv sync",
@@ -176,24 +187,19 @@ async def check_keys(config: BrainConfig) -> Finding:
                 wanted.add(config.llm_provider)
     if not wanted:
         wanted.add(config.llm_provider)
-    # her ears run on the same key namespace as the llm, and are as keyed as it
-    # — unless they run on this machine, where there is nothing to key. An
-    # unknown transcriber is the stt factory's business, not a missing key.
-    if (config.stt_provider and config.stt_provider not in STT_LOCAL
-            and config.stt_provider not in STT_OWN_ENDPOINT
-            and config.stt_provider in PROVIDERS):
-        wanted.add(config.stt_provider)
 
     unknown = sorted(name for name in wanted if name not in PROVIDERS)
     if unknown:
         return failed(f"unknown provider(s) {', '.join(unknown)}",
                       "Check `models` in config.json: a spec is `provider:model`.")
 
-    missing = [name for name in sorted(wanted)
-               if PROVIDERS[name].needs_key and not _key_for(config, name)]
+    speech = _speech_keys(config)
+    missing = {name: _env_var(name) for name in wanted
+               if PROVIDERS[name].needs_key and not _key_for(config, name)}
+    missing.update(_keyless(config, speech))
     if missing:
-        return failed(f"no key for {', '.join(missing)}",
-                      f"Put {', '.join(_env_var(name) for name in missing)} in {ENV_FILE}, "
+        return failed(f"no key for {', '.join(sorted(missing))}",
+                      f"Put {', '.join(sorted(set(missing.values())))} in {ENV_FILE}, "
                       f"or run `uv run bea --setup`.")
 
     homeless = [name for name in sorted(wanted)
@@ -202,7 +208,46 @@ async def check_keys(config: BrainConfig) -> Finding:
         fields = ", ".join(PROVIDERS[name].url_field for name in homeless)
         return failed(f"no endpoint url for {', '.join(homeless)}",
                       f"Set {fields} in config.json, or run `uv run bea --setup`.")
-    return passed(", ".join(sorted(wanted)))
+
+    spare = _keyless(config, _backup_keys(config))
+    if spare:
+        return warned(f"no key for {', '.join(sorted(spare))}, chosen as a backup",
+                      f"Put {', '.join(sorted(set(spare.values())))} in {ENV_FILE}, or pick "
+                      "another backup: this one cannot step in.")
+    return passed(", ".join(sorted(wanted | set(speech))))
+
+
+def _speech_keys(config: BrainConfig) -> Dict[str, str]:
+    """What her voice and her ears are set to, when it wants a key: {name: config field}.
+
+    An unknown transcriber is the stt factory's business, not a missing key.
+    """
+    out = {}
+    if outlets.enabled(config):
+        engine = voice_engine_of(config)
+        if engine.needs_key:
+            out[engine.id] = engine.key_field
+    ears = transcriber_named(config.stt_provider)
+    if ears is not None and ears.key_field and not ears.key_optional:
+        out[ears.id] = ears.key_field
+    return out
+
+
+def _backup_keys(config: BrainConfig) -> Dict[str, str]:
+    out = {}
+    engine = voice_engine_named((config.voice or {}).get("backup"))
+    if outlets.enabled(config) and engine is not None and engine.needs_key:
+        out[engine.id] = engine.key_field
+    ears = transcriber_named((config.hearing or {}).get("backup"))
+    if config.stt_provider and ears is not None and ears.key_field and not ears.key_optional:
+        out[ears.id] = ears.key_field
+    return out
+
+
+def _keyless(config: BrainConfig, wanted: Dict[str, str]) -> Dict[str, str]:
+    """{name: environment variable} of those whose key is not set."""
+    return {name: SECRET_ENV_VARS[field] for name, field in wanted.items()
+            if not getattr(config, field, None)}
 
 
 async def check_mind(config: BrainConfig) -> Finding:
@@ -339,6 +384,12 @@ async def check_voice(config: BrainConfig) -> Finding:
                       _voice_fix(config))
 
     seconds = (getattr(audio, "size", 0) or 0) / max(1, rate)
+    trouble = _trouble(tts)
+    if trouble:
+        # a backup that spoke in its place would otherwise pass for it
+        return failed(f"{config.tts_provider} {trouble}"
+                      + ("; the backup voice spoke instead" if seconds > 0 else ""),
+                      _voice_fix(config), blocking=seconds <= 0)
     if seconds <= 0:
         return failed(f"{config.tts_provider} answered with silence "
                       f"for {line!r}", _voice_fix(config))
@@ -394,7 +445,7 @@ async def check_ears(config: BrainConfig) -> Finding:
     try:
         # one thread for the whole journey: build_stt can download a model and
         # the transcriber can hang, and either must be counted down, not waited on
-        heard = await aio.wait_for(asyncio.to_thread(_round_trip, config),
+        heard, trouble = await aio.wait_for(asyncio.to_thread(_round_trip, config),
                                        timeout=budget)
     except asyncio.TimeoutError:
         return failed(f"{config.stt_provider} did not answer in time",
@@ -404,6 +455,10 @@ async def check_ears(config: BrainConfig) -> Finding:
                       _ears_fix(config))
 
     line = test_line(config)
+    if trouble:
+        return failed(f"{config.stt_provider} {trouble}"
+                      + ("; the backup transcriber heard it instead" if heard else ""),
+                      _ears_fix(config), blocking=not heard)
     if not heard:
         return failed(f"{config.stt_provider} heard nothing at all",
                       _ears_fix(config))
@@ -417,8 +472,10 @@ async def check_ears(config: BrainConfig) -> Finding:
     return passed(f"{config.stt_provider} heard {heard.strip()!r}")
 
 
-def _round_trip(config: BrainConfig) -> str:
+def _round_trip(config: BrainConfig) -> Tuple[str, str]:
     """The ears check's sync body: build both sides, say a line, hear it back.
+
+    What was heard, and what went wrong with the transcriber if anything did.
 
     In the language she is configured for, which is the whole point of the
     check. Saying an english line and hearing it back proved only that the two
@@ -431,7 +488,33 @@ def _round_trip(config: BrainConfig) -> str:
 
     stt = build_stt(config)
     audio, rate = asyncio.run(build_tts(config).generate_audio(test_line(config)))
-    return _transcribe(stt, audio, rate, _heard_as(config))
+    heard = _transcribe(stt, audio, rate, _heard_as(config))
+    # a local one keeps the reason it moved to the cpu, where it hears perfectly well
+    works = bool(heard) and config.stt_provider in STT_LOCAL
+    return heard, "" if works else _trouble(stt)
+
+
+def _trouble(speech: Any) -> str:
+    """Why the engine inside her voice or her ears failed the last line, or empty.
+
+    The engines swallow their errors so that she carries on, which makes a
+    refused key and a cable that is out look like the same silence.
+    """
+    why = str(getattr(getattr(speech, "engine", None), "last_error", "") or "")
+    if not why:
+        return ""
+    status = re.match(r"(\d{3}): ", why)
+    if status is None:
+        if re.search(r"ConnectionPool|Connection aborted|timed out", why):
+            return "could not be reached: this is the network, not the key"
+        return f"failed ({redact(why)[:200]})"
+    code = status.group(1)
+    # elevenlabs says 401 for an empty account too, and google 400 for a bad key
+    if code in ("402", "429") or "quota_exceeded" in why:
+        return f"is out of credit or over its limit (HTTP {code})"
+    if code in ("401", "403") or "API key not valid" in why:
+        return f"refused the key (HTTP {code})"
+    return f"refused the request ({redact(why)[:200]})"
 
 
 def _heard_as(config: BrainConfig) -> Optional[str]:
@@ -638,6 +721,256 @@ async def check_discord(config: BrainConfig) -> Finding:
     return passed("node, the bot's packages and a token are all in place")
 
 
+async def check_twitch(config: BrainConfig) -> Finding:
+    """The chat she reads, and the account she writes in it with if there is one."""
+    twitch = config.skills.get("twitch", {}) or {}
+    if not twitch.get("enabled", False):
+        return passed("not enabled")
+
+    channel = str(twitch.get("channel", "") or "").lstrip("#").lower()
+    if not re.fullmatch(r"[a-z0-9_]+", channel):
+        return warned(f"{channel!r} is not a channel name" if channel
+                      else "the twitch skill is on and no channel is set",
+                      "Set `skills.twitch.channel` to the name at the end of the channel's "
+                      "address: `bea` for twitch.tv/bea.")
+
+    token = _skill_secret(config, "twitch.oauth_token")
+    if not token:
+        return passed(f"#{channel}, only to read: writing needs TWITCH_OAUTH_TOKEN")
+
+    again = ("Make a new one signed in as the account she writes with, and put it in .env as "
+             "TWITCH_OAUTH_TOKEN: docs/skills/twitch.md says how. Leave it empty and she still reads.")
+    account = await _twitch_account(token, "TWITCH_OAUTH_TOKEN", again)
+    if isinstance(account, Finding):
+        return account
+
+    nick = str(twitch.get("nick", "") or "").strip().lower()
+    if nick != account.login.lower():
+        return warned(f"TWITCH_OAUTH_TOKEN belongs to {account.login}, and `nick` is "
+                      f"{nick or 'empty'}",
+                      f"Set `skills.twitch.nick` to {account.login}, or make a token signed in "
+                      "as the account you meant: docs/skills/twitch.md says how.")
+    missing = sorted({"chat:read", "chat:edit"} - account.scopes)
+    if missing:
+        return warned(f"TWITCH_OAUTH_TOKEN was made without {' and '.join(missing)}", again)
+    return passed(f"#{channel}, writing as {account.login}")
+
+
+async def check_youtube(config: BrainConfig) -> Finding:
+    """The channel is there, and the account she writes with still lets her in."""
+    from src.core.skills.youtube import parse
+
+    youtube = config.skills.get("youtube", {}) or {}
+    if not youtube.get("enabled", False):
+        return passed("not enabled")
+
+    channel = str(youtube.get("channel", "") or "").strip()
+    kind = parse.locate(channel)[0]
+    if not kind:
+        return warned(f"{channel!r} is not a channel or a link to a stream" if channel
+                      else "the youtube skill is on and no channel is set",
+                      "Set `skills.youtube.channel` to a handle like @bea, or to a link to the "
+                      "channel or the stream.")
+
+    found = await _youtube_channel(channel, kind)
+    if not found.ok:
+        return found
+
+    credentials = {"skills.youtube.client_id": str(youtube.get("client_id", "") or "").strip(),
+                   "YOUTUBE_CLIENT_SECRET": _skill_secret(config, "youtube.client_secret"),
+                   "YOUTUBE_REFRESH_TOKEN": _skill_secret(config, "youtube.refresh_token")}
+    if not any(credentials.values()):
+        return passed(f"{found.detail}, only to read: writing needs a Google account")
+    missing = [name for name, value in credentials.items() if not value]
+    if missing:
+        return warned(f"writing needs {' and '.join(missing)} too",
+                      "The client id goes in config.json and the other two in .env: "
+                      "docs/skills/youtube.md says where each comes from. With none of them "
+                      "she only reads.")
+    refused = await _youtube_account(*credentials.values())
+    return refused or passed(f"{found.detail}, and she can write there")
+
+
+async def _youtube_channel(channel: str, kind: str) -> Finding:
+    import aiohttp
+
+    from src.core.skills.youtube.live import LiveChat, NoChat
+
+    async def ignore(_item) -> None:
+        return None
+
+    try:
+        video = await aio.wait_for(LiveChat(lambda: channel, ignore).look(), SERVICE_TIMEOUT)
+    except NoChat as e:
+        return warned(str(e).rstrip("."),
+                      "This link is good for one stream only: set `skills.youtube.channel` to "
+                      "the channel, or to the link of the next stream." if kind == "video" else
+                      "Copy the handle from the channel's page into `skills.youtube.channel`. "
+                      "If the stream is on, check that its chat is too.")
+    except (aiohttp.ClientError, TimeoutError):
+        return _unreachable("YouTube")
+    except ConnectionError as e:
+        return warned(f"YouTube would not show the channel ({e})",
+                      "It is busy, or it is turning this address away: try again later.")
+    return passed(f"{channel} is live" if video else f"{channel} is there, not live right now")
+
+
+async def _youtube_account(client_id: str, secret: str, refresh_token: str) -> Optional[Finding]:
+    """What is wrong with the account she writes with, or None."""
+    import aiohttp
+
+    from src.core.skills.youtube.api import ChatWriter, Refused
+
+    writer = ChatWriter(client_id, secret, refresh_token)
+    try:
+        await aio.wait_for(writer.sign_in(), SERVICE_TIMEOUT)
+    except Refused as e:
+        if e.reason == "invalid_client":
+            fix = ("Copy `skills.youtube.client_id` and YOUTUBE_CLIENT_SECRET again, from the "
+                   "same client in the Google Cloud console.")
+        elif e.reason.startswith("HTTP 5"):
+            fix = "This is Google's trouble, not the token's: try again later."
+        else:
+            fix = ("Make a new YOUTUBE_REFRESH_TOKEN and put it in .env: docs/skills/youtube.md "
+                   "says how. Without one she only reads.")
+        return warned(f"Google refused the account she writes with: {redact(str(e))}", fix)
+    except (aiohttp.ClientError, TimeoutError):
+        return _unreachable("Google")
+    except ValueError:
+        return warned("Google's answer about the account she writes with made no sense",
+                      "Try again later, and check that no proxy is answering in its place.")
+    finally:
+        await writer.close()
+    return None
+
+
+async def check_director(config: BrainConfig) -> Finding:
+    """The broadcaster's token, and what it lets her do of what is switched on."""
+    director = config.skills.get("director", {}) or {}
+    if not director.get("enabled", False):
+        return passed("not enabled")
+
+    from src.core.skills.director.helix import CLIPS, POLLS, PREDICTIONS
+    from src.core.skills.director.surface import EXPIRES_SOON
+
+    wanted = {scope: name for scope, name in
+              ((POLLS, "polls"), (PREDICTIONS, "predictions"), (CLIPS, "clips"))
+              if director.get(name, True)}
+    affiliates_only = [name for scope, name in wanted.items() if scope != CLIPS]
+    token = _skill_secret(config, "director.broadcaster_token")
+    if not token:
+        left = [what for on, what in ((switches_scenes(config), "changes scene"),
+                                      (director.get("clips", True),
+                                       "saves clips with its replay buffer")) if on]
+        obs = (f"With OBS connected she still {' and '.join(left)}." if left
+               else "Nothing that works with OBS alone is switched on.")
+        if not affiliates_only:
+            return _no_scene(config) or passed(f"no Twitch token. {obs}")
+        return warned(f"no TWITCH_BROADCASTER_TOKEN, so no {' and no '.join(affiliates_only)}",
+                      f"{obs} For the rest put TWITCH_BROADCASTER_TOKEN=… in .env "
+                      f"(docs/skills/director.md says how to make it), or switch "
+                      f"{' and '.join(affiliates_only)} off.")
+
+    again = ("Make a new one signed in as the account that streams, and put it in .env as "
+             "TWITCH_BROADCASTER_TOKEN: docs/skills/director.md says how.")
+    account = await _twitch_account(token, "TWITCH_BROADCASTER_TOKEN", again)
+    if isinstance(account, Finding):
+        return account
+
+    if 0 < account.expires_in < EXPIRES_SOON:
+        days = account.expires_in / 86400
+        return warned("TWITCH_BROADCASTER_TOKEN stops working in "
+                      + (f"{days:.0f} day(s)" if days >= 1 else "less than a day"), again)
+    # a scope for what the channel cannot have anyway is not worth a new token
+    missing = [scope for scope in wanted
+               if scope not in account.scopes and (scope == CLIPS or account.monetized)]
+    if missing:
+        return warned(f"TWITCH_BROADCASTER_TOKEN was made without {', '.join(missing)}, so "
+                      f"{', '.join(wanted[scope] for scope in missing)} will not work on Twitch",
+                      f"{again} Or switch off what you do not want.")
+    if affiliates_only and not account.monetized:
+        return warned(f"{account.login} is not an affiliate or a partner, and Twitch gives "
+                      f"{' and '.join(affiliates_only)} to nobody else",
+                      f"Switch {' and '.join(affiliates_only)} off until it is. The rest works.")
+    return _no_scene(config) or passed(
+        f"signed in as {account.login}, for "
+        f"{', '.join(wanted.values()) or 'nothing that is switched on'}")
+
+
+def _no_scene(config: BrainConfig) -> Optional[Finding]:
+    if (not getattr(config, "obs_enabled", True) or not may_switch_scenes(config)
+            or switches_scenes(config)):
+        return None
+    return warned("no scene is chosen, so she cannot change scene",
+                  "Choose the ones she may put on air in Settings, Director, or switch "
+                  "`switch_scenes` off.")
+
+
+async def check_telegram(config: BrainConfig) -> Finding:
+    """The bot's token is there, and Telegram knows the bot."""
+    telegram = config.skills.get("telegram", {}) or {}
+    if not telegram.get("enabled", False):
+        return passed("not enabled")
+
+    token = _skill_secret(config, "telegram.token")
+    if not token:
+        return warned("the telegram skill is on and TELEGRAM_TOKEN is not set",
+                      "Put TELEGRAM_TOKEN=… in .env: the token @BotFather gave you with the bot.")
+
+    from telegram import Bot
+    from telegram.error import InvalidToken, NetworkError, TelegramError
+
+    async def sign_in() -> str:
+        async with Bot(token) as bot:
+            return bot.username
+
+    # none of these errors is repeated: the library writes the token inside them
+    try:
+        name = await aio.wait_for(sign_in(), SERVICE_TIMEOUT)
+    except InvalidToken:
+        return warned("Telegram refused TELEGRAM_TOKEN",
+                      "Open @BotFather, /mybots, pick the bot, API Token, and put that one in .env.")
+    except (NetworkError, TimeoutError):
+        return _unreachable("Telegram")
+    except TelegramError as e:
+        return warned(f"Telegram would not say whose token this is ({type(e).__name__})",
+                      "Try again in a few minutes.")
+    return passed(f"signed in as @{name}")
+
+
+async def _twitch_account(token: str, variable: str, again: str) -> "Union[Account, Finding]":
+    """Whose token it is, or what is wrong with it."""
+    from src.core.skills.director.helix import Helix, HelixError
+
+    helix = Helix(token)
+    try:
+        return await aio.wait_for(helix.sign_in(), SERVICE_TIMEOUT)
+    except TimeoutError:
+        return _unreachable("Twitch")
+    except HelixError as e:
+        if e.status == 0:
+            return _unreachable("Twitch")
+        if e.status == 401:
+            return warned(f"Twitch refused {variable}: it expired, was revoked, or is not "
+                          "an account's token", again)
+        return warned(f"Twitch would not say whose {variable} is (HTTP {e.status})",
+                      "This is Twitch's trouble, not the token's: try again later.")
+    finally:
+        await helix.close()
+
+
+def _unreachable(service: str) -> Finding:
+    return warned(f"{service} did not answer: this is the network, not what you configured",
+                  "Check this machine's connection, and any firewall or proxy, then run this again.")
+
+
+def _skill_secret(config: BrainConfig, path: str) -> str:
+    """A skill's secret, from where the skill itself reads it."""
+    skill, _, name = path.partition(".")
+    return (os.getenv(SECRET_ENV_VARS[path], "")
+            or str((config.skills.get(skill) or {}).get(name, "") or ""))
+
+
 async def check_obs(config: BrainConfig) -> Finding:
     """Only asked when a backend she is actually using needs it."""
     from src.setup.wizard import needs_obs
@@ -693,7 +1026,7 @@ async def check_updates(config: BrainConfig) -> Finding:
         return passed("`uv run bea --update` will work here")
 
     if "Docker" in reason:
-        return passed("in Docker — updating means rebuilding the image")
+        return passed("in Docker: `make docker-update` on the host updates her")
 
     if "git is not installed" in reason:
         return warned(reason, "Install git, then `uv run bea --update` keeps your "
@@ -728,6 +1061,10 @@ CHECKS: List[Tuple[str, Callable]] = [
     ("Her body", check_stage),
     ("OBS", check_obs),
     ("Discord", check_discord),
+    ("Telegram", check_telegram),
+    ("Twitch chat", check_twitch),
+    ("YouTube chat", check_youtube),
+    ("Stream director", check_director),
     ("The dashboard", check_dashboard),
     ("Updates", check_updates),
 ]
@@ -754,6 +1091,8 @@ async def diagnose(config: BrainConfig, report=None,
             # a check that falls over is itself a finding, and never the end of
             # the run: the one after it may be the one that explains why
             finding = warned(f"this check could not run ({e})")
+        # a provider may quote the key back in its error
+        finding = replace(finding, detail=redact(finding.detail), fix=redact(finding.fix))
         found.append((title, finding))
         if report:
             report(title, finding)
@@ -888,8 +1227,10 @@ def _ears_fix(config: BrainConfig) -> str:
     if config.stt_provider in STT_OWN_ENDPOINT:
         return ("Check `stt_compat_base_url` (it ends in /v1), `stt_model` and "
                 "STT_COMPAT_API_KEY if the server wants one.")
-    return ("Check the STT key and model in config.json, and its network reach "
-            "from this machine.")
+    row = transcriber_named(config.stt_provider)
+    key = SECRET_ENV_VARS[row.key_field] if row is not None and row.key_field else "its key"
+    return (f"Check {key} in .env, the credit left on it, `stt_model` in config.json, and "
+            "this machine's connection.")
 
 
 def _voice_fix(config: BrainConfig) -> str:
@@ -907,9 +1248,7 @@ def _voice_fix(config: BrainConfig) -> str:
     if config.tts_provider in ("supertonic", "piper"):
         return ("Check internet access to huggingface.co: the voice is downloaded into data/models "
                 "the first time. If a file there is broken, delete its folder.")
-    from src.modules.tts.providers import for_config
-
-    provider = for_config(config)
+    provider = voice_engine_of(config)
     if provider.needs_key:
         return f"Check {SECRET_ENV_VARS[provider.key_field]}, the voice and the credit left on it."
     return "EdgeTTS needs internet and no key. If you are online, the service may be down."

@@ -165,6 +165,10 @@ export const api = {
     use: () => request('/presets'),
     applyPreset: (key, voice) => request(`/presets/${encodeURIComponent(key)}`, { method: 'POST', body: { voice } }),
 
+    confirmPayout: (answer) => request('/director/payout/confirm', { method: 'POST', body: answer }),
+    refusePayout: (answer) => request('/director/payout/refuse', { method: 'POST', body: answer }),
+    directorScenes: (signal) => request('/director/scenes', { signal }),
+
     plan: () => request('/plan'),
     setDirective: (text) => request('/plan/directive', { method: 'POST', body: { text } }),
     addObjective: (text, detail = '') => request('/plan/objectives', { method: 'POST', body: { text, detail } }),
@@ -224,6 +228,8 @@ export const api = {
     addAgenda: (item) => request('/memory/agenda', { method: 'POST', body: item }),
     updateAgenda: (id, patch) => request(`/memory/agenda/${id}`, { method: 'PATCH', body: patch }),
     deleteAgenda: (id) => request(`/memory/agenda/${id}`, { method: 'DELETE' }),
+    matters: () => request('/memory/matters'),
+    closeMatter: (id) => request(`/memory/matters/${id}/close`, { method: 'POST' }),
     memoryWindow: () => request('/memory/window'),
     memoryOverview: () => request('/memory/overview'),
 

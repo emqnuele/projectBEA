@@ -563,6 +563,12 @@ textarea.bare:focus-visible {
   animation: bea-icon-breathe 2.6s ease-in-out infinite;
 }
 
+/* nobody is looking: what moves only to look alive waits (lib/rest.js) */
+:root[data-resting] .icon-breathe,
+:root[data-resting] [class*="bea-pulse"] {
+  animation-play-state: paused;
+}
+
 /* the sweep only ever moves a layer: tell the browser so it is promoted once */
 .shimmer::after {
   will-change: transform;

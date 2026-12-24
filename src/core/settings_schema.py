@@ -394,15 +394,18 @@ DIRECTOR = Section(
         Setting("switch_scenes", "Switch scenes", "bool",
                 "She may put another OBS scene on air.", True),
         Setting("scenes", "Scenes she may use", "list",
-                "Names as OBS has them, comma separated. Empty means all of them, private "
-                "ones included.", []),
+                "Only these. With none chosen she cannot change scene at all.", [],
+                ui="scenes"),
         Setting("broadcaster_token", "Twitch broadcaster token", "secret",
                 "A token of the account that streams, for polls, predictions and clips. The "
                 "chat token is another one. Saved to `.env`.", restart=True),
         Setting("polls", "Polls", "bool", "Affiliates and partners only.", True),
         Setting("predictions", "Predictions", "bool",
-                "The viewers bet channel points, and she says who won. A payout cannot be "
-                "undone. Affiliates and partners only.", True),
+                "The viewers bet channel points, and she says who won. Affiliates and partners "
+                "only.", True),
+        Setting("confirm_payouts", "Ask me before paying", "bool",
+                "The points of a prediction are paid only when you confirm the winner on this "
+                "dashboard. Off, she pays them herself, and a payout cannot be undone.", True),
         Setting("clips", "Clips", "bool",
                 "On Twitch, or as a file when OBS has its replay buffer running.", True),
         Setting("auto_clips", "Clip the big moments", "bool",
@@ -626,11 +629,9 @@ AFFECT = Section(
                 25.0, minimum=1.0, maximum=600.0),
         Setting("person_half_life_hours", "She holds a grudge for", "float",
                 "Hours until how she stands with someone is half of what it was. "
+                "She remembers what it was over for as long as it shows. "
                 "Days, not minutes: being cold with somebody outlasts a mood.",
                 60.0, minimum=1.0, maximum=720.0),
-        Setting("memory_ttl_hours", "Remembers what caused it for", "float",
-                "How long she can still say what put her in that mood.",
-                6.0, minimum=0.5, maximum=168.0),
     ],
 )
 

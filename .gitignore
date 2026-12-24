@@ -55,6 +55,8 @@ data/bea.db-shm
 data/discord_whitelist.json
 src/core/skills/voice/bot/whitelist.json
 data/vtube_studio_token.json
+# a prediction the owner has not confirmed yet
+data/director_payout.json
 data/embeddings_cache/
 # voice styles somebody exported for themselves
 data/voices/
@@ -68,6 +70,8 @@ data/.backups/
 data/.prompt_base.json
 data/.update.lock
 data/.update.journal.json
+data/.docker-update.json
+data/.docker-update.log
 data/prompts/*.new
 data/prompts/*.bak
 
@@ -107,3 +111,5 @@ data/minecraft/goals.json.*.tmp
 # docker: settings, keys and the owner password
 /state/
 /secrets/
+# what this machine changes about the containers
+/docker-compose.override.yml

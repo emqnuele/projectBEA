@@ -54,6 +54,11 @@ in Settings; a use can be applied again from the
 If the script worked, skip to [Running the Engine](#running-the-engine). The
 rest of this page is the same steps by hand.
 
+**In Docker instead?** `make docker`, then `make docker-up`: see
+[Run it in Docker](../README.md#run-it-in-docker). The host needs Docker with the
+compose plugin, git and, for updates, Python 3.9 or newer or `uv`. Update with
+`make docker-update`: [what it does](updating.md#in-docker).
+
 ---
 
 ## Prerequisites
@@ -306,7 +311,8 @@ instance. It lands in `.env` as `BRAVE_API_KEY` / `TAVILY_API_KEY`, never in
 
 ## 6d. Running the stream (optional)
 
-With the `director` skill on she switches OBS scenes with nothing more to set up.
+With the `director` skill on, choose in Settings → Director the OBS scenes she may put on
+air: with none chosen she cannot change scene.
 Polls, predictions and Twitch clips need a token of the account that streams: see
 [Director](skills/director.md#the-twitch-token).
 
@@ -584,13 +590,26 @@ The fastest way to figure out what is wrong is to run the built-in diagnostic:
 uv run bea --doctor    # or: make doctor
 ```
 
-Sixteen checks, run in the order the pieces depend on each other and stopped at
+Twenty checks, run in the order the pieces depend on each other and stopped at
 the first blocking failure. A failed check says how to fix it. The exit code is
 non-zero when something blocks, so it works in a script.
 
 The same checks run from **Maintenance** in the dashboard. They build the voice,
 transcribe a line and call the mind, so they cost a few provider requests and
 run only when you ask.
+
+Telegram, Twitch, YouTube and the stream director are checked only when their
+skill is on, and none of them blocks: she runs without them. The doctor asks
+each service whose token it holds and what it allows. It never writes in a chat,
+opens a poll or makes a clip.
+
+| What the doctor says | What it means |
+|---|---|
+| a service *did not answer* | The network, a firewall or a proxy. The token was never judged |
+| a service *refused* a token | It expired, was revoked or was copied wrong. Make a new one with the steps on the skill's page: [Twitch](skills/twitch.md#setup), [YouTube](skills/youtube.md#setup), [director](skills/director.md#the-twitch-token), [Telegram](skills/telegram.md#setup) |
+| a voice or a transcriber *refused the key* | The `*_API_KEY` it names is wrong or lacks the permission |
+| it is *out of credit or over its limit* | The key works; the account behind it does not |
+| *the backup … instead* | Her own engine failed and the backup covered for it |
 
 | Problem | Solution |
 |---|---|

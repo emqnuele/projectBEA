@@ -11,7 +11,7 @@ from typing import List, Optional
 from src.core.agent.tools import Tool
 from src.core.memory.plan import DOING, DONE, DROPPED
 from src.core.skills.base import Skill
-from src.core.skills.social.social import is_owner_here
+from src.core.social.rooms import is_owner_here
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.skills.plan")

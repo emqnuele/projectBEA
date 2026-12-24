@@ -379,9 +379,10 @@ class BrainConfig:
         "director": {
             "enabled": False,
             "switch_scenes": True,
-            "scenes": [],           # the ones she may put on air; empty = all of them
+            "scenes": [],           # the ones she may put on air; empty = none
             "polls": True,
             "predictions": True,
+            "confirm_payouts": True,    # she names the winner, the owner pays
             "clips": True,
             "auto_clips": True,     # raids, big gifts, dying, chat going off
             "clip_cooldown": 180    # seconds between two of those
@@ -515,7 +516,6 @@ class BrainConfig:
         "enabled": True,
         "half_life_minutes": 25,       # long enough to survive a few exchanges
         "person_half_life_hours": 60,  # a rancour outlives a mood
-        "memory_ttl_hours": 6,         # how long she remembers what caused it
     })
 
     # her clock. Empty follows the machine, which is fine on a laptop and wrong

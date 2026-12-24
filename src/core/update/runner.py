@@ -19,14 +19,17 @@ The steps are a fixed sequence, named once here, because the terminal and the
 dashboard both draw their progress from it.
 """
 
+import http.client
 import os
 import shutil
 import subprocess
 import sysconfig
 import time
+import urllib.request
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Mapping, Optional
 
 from src.core.update import backup, lock, state
 from src.core.update.gitrepo import GitError, Repo
@@ -38,7 +41,7 @@ from src.core.update.reconcile import (
     pending_reviews,
     reconcile,
 )
-from src.core.update.version import current_version
+from src.core.update.version import UNKNOWN, current_version, declared, numbers
 from src.setup.node import PROJECTS as NODE_PROJECTS
 from src.setup.node import executable
 from src.utils.logger import get_logger
@@ -50,6 +53,10 @@ ROOT = Path(__file__).resolve().parents[3]
 # how long a check is trusted before the remote is asked again. The dashboard
 # polls; without this a tab left open all day is a fetch every few minutes.
 CHECK_TTL = 30 * 60
+
+# the image has no git to ask with, so what is out there is read from the published file
+PUBLISHED = "https://raw.githubusercontent.com/emqnuele/projectBEA/main/pyproject.toml"
+DOCKER_COMMAND = "make docker-update"
 
 # generated files nobody is ever asked to merge. `npm install` rewrites a
 # lockfile on its own — a newer compatible version under a `^` range, a
@@ -167,10 +174,14 @@ class Availability:
     reviews: List[str] = field(default_factory=list)
     busy: bool = False
     checked_at: float = 0.0
+    # in docker: what to type on the host, and the version it would bring
+    command: str = ""
+    latest_version: str = ""
 
     @property
     def available(self) -> bool:
-        return self.supported and self.behind > 0
+        newer = bool(self.latest_version) and numbers(self.latest_version) > numbers(self.version)
+        return self.supported and (self.behind > 0 or newer)
 
     def describe(self) -> dict:
         return {
@@ -181,6 +192,8 @@ class Availability:
             "current": self.current[:8],
             "latest": self.latest[:8],
             "version": self.version,
+            "latest_version": self.latest_version,
+            "command": self.command,
             "commits": self.commits,
             "reviews": self.reviews,
             "busy": self.busy,
@@ -189,6 +202,8 @@ class Availability:
 
 
 Progress = Callable[[Step], None]
+# the snapshot, the revision they are on, the revision they are going to
+BeforeChange = Callable[[backup.Snapshot, str, str], None]
 
 
 def _noop(step: Step) -> None:
@@ -199,14 +214,14 @@ def _noop(step: Step) -> None:
 
 
 def in_docker() -> bool:
-    """Inside a container the source tree is the image, so pulling it is theatre."""
+    """Inside a container the source tree is the image: the host updates it, not her."""
     return Path("/.dockerenv").exists() or os.getenv("BEA_IN_DOCKER") == "1"
 
 
 def _unsupported(repo: Repo) -> str:
     """The reason this checkout cannot be updated in place, or an empty string."""
     if in_docker():
-        return "She is running in Docker, where the update is a rebuild of the image."
+        return f"She is running in Docker: update her with `{DOCKER_COMMAND}` in her folder on the host."
     if not repo.available():
         return "git is not installed, so there is nothing to pull with."
     if not repo.is_repo():
@@ -242,6 +257,10 @@ def check(root: Path = ROOT, force: bool = False, fetch: bool = True) -> Availab
     global _cached
 
     if _cached and not force and time.time() - _cached.checked_at < CHECK_TTL:
+        return _cached
+
+    if in_docker():
+        _cached = _check_published(root, fetch)
         return _cached
 
     repo = Repo(root)
@@ -281,6 +300,25 @@ def check(root: Path = ROOT, force: bool = False, fetch: bool = True) -> Availab
     return result
 
 
+def _check_published(root: Path, fetch: bool) -> Availability:
+    result = Availability(supported=True, version=current_version(), command=DOCKER_COMMAND,
+                          busy=lock.holder(root) is not None, checked_at=time.time())
+    if fetch:
+        try:
+            result.latest_version = _published_version()
+        except (OSError, ValueError, http.client.HTTPException) as e:
+            result.reason = f"Could not look for a new version: {e}"
+    return result
+
+
+def _published_version() -> str:
+    with urllib.request.urlopen(PUBLISHED, timeout=10) as answer:
+        found = declared(answer.read(1 << 20).decode("utf-8"))
+    if found == UNKNOWN:
+        raise ValueError("the published file names no version")
+    return found
+
+
 def invalidate() -> None:
     """Forgets the cached check. Called whenever we ourselves moved the repo."""
     global _cached
@@ -291,8 +329,13 @@ def invalidate() -> None:
 
 
 def apply(root: Path = ROOT, source: str = "cli", progress: Progress = _noop,
-          rebuild: bool = True) -> Report:
-    """Runs the whole update. Never raises for an expected failure — it reports it."""
+          rebuild: bool = True, plan: backup.Plan = backup.Plan(),
+          on_backup: Optional[BeforeChange] = None, locked: bool = False) -> Report:
+    """Runs the whole update. Never raises for an expected failure — it reports it.
+
+    `on_backup` is called once everything is saved and nothing is changed yet.
+    `locked` is for a caller that already holds the lock around more than this.
+    """
     root = Path(root)
     repo = Repo(root)
     steps: List[Step] = []
@@ -311,13 +354,17 @@ def apply(root: Path = ROOT, source: str = "cli", progress: Progress = _noop,
         return entry
 
     try:
-        with lock.held(root, source):
+        with nullcontext() if locked else lock.held(root, source):
             # the dashboard is a running server holding its own native modules
             # open, and windows will not let uv replace a file that is in use
             return _run(root, repo, step, steps, rebuild,
-                        defer_sync=WINDOWS and source == "dashboard")
+                        defer_sync=WINDOWS and source == "dashboard",
+                        plan=plan, on_backup=on_backup)
     except lock.UpdateBusy as e:
         return Report(status=BLOCKED, headline="An update is already running", detail=str(e), steps=steps)
+    except backup.Incomplete as e:
+        return Report(status=FAILED_RUN, headline="The backup is not complete, so nothing was changed",
+                      detail=str(e), steps=steps)
     except GitError as e:
         logger.error(f"Update failed: {e}")
         return Report(status=FAILED_RUN, headline="The update could not finish", detail=str(e), steps=steps)
@@ -328,12 +375,16 @@ def apply(root: Path = ROOT, source: str = "cli", progress: Progress = _noop,
 
 
 def _run(root: Path, repo: Repo, step, steps: List[Step], rebuild: bool,
-         defer_sync: bool = False) -> Report:
+         defer_sync: bool = False, plan: backup.Plan = backup.Plan(),
+         on_backup: Optional[BeforeChange] = None) -> Report:
     # --- 1. preflight --------------------------------------------------------
     step("preflight", RUNNING)
 
+    finished = _finish_interrupted(root, repo)
     recovered = backup.recover(root)
-    if recovered:
+    if finished:
+        step("preflight", RUNNING, f"Finished merging {len(finished)} file(s) from an interrupted update")
+    elif recovered:
         step("preflight", RUNNING, f"Recovered {len(recovered)} file(s) from an interrupted update")
 
     reason = _unsupported(repo)
@@ -387,7 +438,7 @@ def _run(root: Path, repo: Repo, step, steps: List[Step], rebuild: bool,
                         *(p.name for p in NODE_PROJECTS)):
             step(pending, SKIPPED, "nothing to update")
         return Report(status=CURRENT, headline="She is already up to date",
-                      steps=steps, from_sha=base_sha, to_sha=target)
+                      steps=steps, prompts=finished, from_sha=base_sha, to_sha=target)
 
     if not repo.is_ancestor(base_sha, target):
         _restore_legacy_state(root, repo, kept_state, target=None)
@@ -402,8 +453,11 @@ def _run(root: Path, repo: Repo, step, steps: List[Step], rebuild: bool,
 
     # --- 3. backup -----------------------------------------------------------
     step("backup", RUNNING)
-    snapshot = backup.take(root, [*edited, *kept_state], base_sha)
-    backup.open_journal(root, "reset", snapshot, base_sha, [*edited, *kept_state])
+    snapshot = backup.take(root, [*edited, *kept_state], base_sha, plan)
+    if on_backup:
+        on_backup(snapshot, base_sha, target)
+    built_on = _built_on(root, ours, base_sha)
+    backup.open_journal(root, "reset", snapshot, base_sha, [*edited, *kept_state], built_on)
     step("backup", DONE, f"saved to {backup.BACKUP_ROOT}/{snapshot.name}")
 
     # --- 4. apply ------------------------------------------------------------
@@ -430,7 +484,7 @@ def _run(root: Path, repo: Repo, step, steps: List[Step], rebuild: bool,
     # --- 5. reconcile --------------------------------------------------------
     step("reconcile", RUNNING)
     backup.mark_phase(root, "reconcile")
-    outcomes = _reconcile_all(root, repo, ours, base_sha, target)
+    outcomes = _reconcile_all(root, repo, ours, built_on, target)
     backup.close_journal(root)
 
     conflicts = [o for o in outcomes if o.state == CONFLICT]
@@ -528,12 +582,41 @@ def _base_for(root: Path, path: str, bases: state.BaseMap, head: str) -> Optiona
     return None if new_file_for(root, path).exists() else head
 
 
-def _reconcile_all(root: Path, repo: Repo, ours: Dict[str, str], base_sha: str, target: str) -> List[Outcome]:
+def _built_on(root: Path, ours: Dict[str, str], head: str) -> Dict[str, Optional[str]]:
+    bases = state.load(root)
+    return {path: _base_for(root, path, bases, head) for path in ours}
+
+
+def _finish_interrupted(root: Path, repo: Repo) -> List[Outcome]:
+    """Merges the prompts of a run that died after the code had already moved.
+
+    Only putting them back would leave files built on the old revision sitting
+    on the new one with nothing recording it, and the next merge would read
+    what they never received as something they had deleted.
+    """
+    journal = backup.read_journal(root)
+    if not journal or journal.get("phase") not in ("merge", "reconcile") or not repo.is_repo():
+        return []
+    base, head = str(journal.get("base", "")), repo.head()
+    if head == base:
+        return []
+
+    snapshot = Path(root) / backup.BACKUP_ROOT / str(journal.get("snapshot", ""))
+    prompts = [f for f in journal.get("files", []) if isinstance(f, str) and f.startswith(f"{PROMPTS}/")]
+    ours = _read_all(root, backup.restore(root, snapshot, prompts))
+    built_on = journal.get("built_on") or _built_on(root, ours, base)
+    outcomes = _reconcile_all(root, repo, ours, built_on, head)
+    backup.close_journal(root)
+    return outcomes
+
+
+def _reconcile_all(root: Path, repo: Repo, ours: Dict[str, str],
+                   built_on: Mapping[str, Optional[str]], target: str) -> List[Outcome]:
     bases = state.load(root)
     outcomes: List[Outcome] = []
 
     for path, text in ours.items():
-        outcome = reconcile(root, repo, path, text, _base_for(root, path, bases, base_sha), target)
+        outcome = reconcile(root, repo, path, text, built_on.get(path), target)
         outcomes.append(outcome)
         if outcome.base:
             bases.set(path, outcome.base)

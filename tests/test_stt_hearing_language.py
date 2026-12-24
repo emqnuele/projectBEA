@@ -108,7 +108,7 @@ def groq_sent(monkeypatch):
     class FakeClient:
         audio = type("A", (), {"transcriptions": FakeTranscriptions()})()
 
-    monkeypatch.setattr("src.modules.STT.groq_stt.Groq", lambda api_key=None, **_: FakeClient())
+    monkeypatch.setattr("src.modules.STT.groq_stt.groq.Groq", lambda api_key=None, **_: FakeClient())
     return sent
 
 

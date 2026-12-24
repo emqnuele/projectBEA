@@ -98,3 +98,78 @@ def test_the_files_read_beside_a_model_are_beside_its_copy(model, tmp_path):
     words.write_text("{}")
     copy = ready_model.ready(model, onnxruntime.SessionOptions, [str(words)])
     assert copy and (Path(copy).parent / "tokenizer.json").read_text() == "{}"
+
+
+def test_a_big_model_hands_the_memory_of_a_run_back_and_a_small_one_keeps_it(model, monkeypatch):
+    asked = []
+
+    def run(self, names, feed, run_options=None):
+        asked.append(run_options)
+    monkeypatch.setattr(Session, "run", run, raising=False)
+    mine = onnxruntime.RunOptions()
+    big = onnx_model.session(model, 2)
+    big.run(None, {})
+    big.run(None, {}, mine)
+    monkeypatch.setattr(ready_model, "WORTH_IT", os.path.getsize(model) + 1)
+    onnx_model.session(model, 2).run(None, {})
+    shrinks = asked[0].get_run_config_entry("memory.enable_memory_arena_shrinkage")
+    assert shrinks == "cpu:0" and asked[1] is mine and asked[2] is None
+
+
+def test_a_folder_that_moved_keeps_its_copies(model, tmp_path, monkeypatch):
+    first = tmp_path / "bea"
+    first.mkdir()
+    (first / "ears.onnx").write_text("a model")
+    monkeypatch.chdir(first)
+    onnx_model.session("ears.onnx", 2)
+    made = copies()
+    monkeypatch.chdir(tmp_path)
+    first.rename(tmp_path / "bea-new")
+    monkeypatch.chdir(tmp_path / "bea-new")
+    onnx_model.session("ears.onnx", 2)
+    assert copies() == made
+
+
+def test_a_copy_named_after_the_whole_path_is_taken_over(model):
+    onnx_model.session(model, 2)
+    home = next(Path(ready_model.READY_DIR).iterdir())
+    old = home.with_name(f"ears-{ready_model._short(os.path.abspath(model))}")
+    home.rename(old)
+    Session.read.clear()
+    onnx_model.session(model, 2)
+    assert model not in Session.read and not old.exists() and home.is_dir()
+
+
+def test_a_rewritten_model_is_the_one_that_is_kept(model, monkeypatch):
+    given = []
+
+    class Rewritten(Session):
+        def __init__(self, path, options, providers):
+            if isinstance(path, bytes):
+                given.append(path)
+                path = model
+            super().__init__(path, options, providers)
+
+    monkeypatch.setattr(onnxruntime, "InferenceSession", Rewritten)
+
+    def louder(data: bytes) -> bytes:
+        return data.upper()
+
+    onnx_model.session(model, 2)
+    plain = copies()
+    kept = onnx_model.session(model, 2, rewrite=louder)
+    assert given == [b"A MODEL"] and kept.path != model and copies() != plain
+    onnx_model.session(model, 2, rewrite=louder)
+    assert given == [b"A MODEL"]
+
+
+def test_a_model_that_cannot_be_rewritten_runs_as_it_came(model):
+    def refuses(data: bytes) -> bytes:
+        raise ValueError("something new in it")
+
+    assert onnx_model.session(model, 2, rewrite=refuses).path == model
+
+
+def test_with_the_old_paths_nothing_is_rewritten(model, monkeypatch):
+    monkeypatch.setenv("BEA_PERF", "off")
+    assert onnx_model.session(model, 2, rewrite=lambda data: 1 / 0).path == model

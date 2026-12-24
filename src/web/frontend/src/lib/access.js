@@ -59,3 +59,11 @@ export function typedSecret(text) {
     // erasing what was just typed is a change of mind, not an order to forget the key
     return text === '' ? undefined : text;
 }
+
+/** What a settings form sends. A secret nobody touched stays home: the engine reads an
+ *  empty one as an order to forget it, and one set only in `.env` looks empty here. */
+export function formPatch(settings, values, saved) {
+    const secrets = new Set(settings.filter((s) => s.type === 'secret').map((s) => s.key));
+    return Object.fromEntries(Object.entries(values).filter(([key, value]) =>
+        value !== MASK && !(secrets.has(key) && value === saved[key])));
+}

@@ -299,6 +299,7 @@ function FeelingPanel({ person, apply }) {
             <div>
                 <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-faint">Lately</p>
                 <p className="text-[12.5px] italic text-dim">{person.mood || 'Nothing in particular: neutral.'}</p>
+                {person.mood_why && <p className="mt-0.5 text-[11.5px] text-faint">Over “{person.mood_why}”</p>}
                 <div className="mt-2.5 rounded-b2 border border-line bg-fill p-2.5">
                     <p className="mb-2 text-[11px] text-dim">Set how she stands with them now</p>
                     <Chips

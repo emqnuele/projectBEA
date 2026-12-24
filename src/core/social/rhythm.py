@@ -12,9 +12,10 @@ logger = get_logger("bea.social.rhythm")
 
 
 class RhythmTick:
-    """Runs the kept intentions, then the idle-chatter pass."""
+    """Picks what is worth writing first about, keeps the intentions, then small talk."""
 
-    def __init__(self, *, agenda=None, spontaneous=None):
+    def __init__(self, *, agenda=None, spontaneous=None, matters=None):
+        self.matters = matters
         self.agenda = agenda
         self.spontaneous = spontaneous
 
@@ -27,7 +28,8 @@ class RhythmTick:
         # intentions first: having a reason beats having a gap, and filling the
         # silence with small talk right before remembering she meant to say
         # something is exactly how a bot gives itself away
-        return await self._run((("agenda", self.agenda), ("spontaneous", self.spontaneous)))
+        return await self._run((("matters", self.matters), ("agenda", self.agenda),
+                                ("spontaneous", self.spontaneous)))
 
     async def _run(self, passes) -> int:
         started = 0

@@ -1,6 +1,6 @@
 [project]
 name = "projectbea"
-version = "2.25.0"
+version = "2.26.0"
 description = "ProjectBEA - AI Vtuber Engine"
 readme = "README.md"
 license = "AGPL-3.0-only"
@@ -33,6 +33,8 @@ dependencies = [
     "groq",
     "aiohttp>=3.10",
     "fastembed>=0.10",
+    # joined characters, for the tokenizer of the embedding model
+    "regex",
     "sqlite-vec>=0.1.1",
     "python-telegram-bot[job-queue]>=21",
     "trafilatura>=2.0",

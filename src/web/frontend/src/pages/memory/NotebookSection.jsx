@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, NotebookPen, Search } from 'lucide-react';
 import { api } from '../../api';
 import { dayAndTime } from '../../lib/format';
-import { byDay, SCOPES, scopeLabel } from '../../lib/memory';
+import { byDay, SCOPES, scopeLabel, WRITABLE_SCOPES } from '../../lib/memory';
 import { useToast } from '../../state/ToastProvider';
 import { Glass } from '../../components/glass/Glass';
 import { Button } from '../../components/ui/controls';
@@ -200,7 +200,7 @@ function WriteDown({ onDone }) {
         <div className="space-y-2 rounded-b2 border border-line bg-fill p-3">
             <div className="grid gap-2 sm:grid-cols-[10rem_1fr]">
                 <Select value={scope} onChange={(e) => setScope(e.target.value)} aria-label="Kind of memory">
-                    {Object.entries(SCOPES).map(([value, s]) => <option key={value} value={value}>{s.label}</option>)}
+                    {Object.entries(WRITABLE_SCOPES).map(([value, s]) => <option key={value} value={value}>{s.label}</option>)}
                 </Select>
                 <TextInput value={who} onChange={(e) => setWho(e.target.value)} placeholder="About whom (optional)" />
             </div>
