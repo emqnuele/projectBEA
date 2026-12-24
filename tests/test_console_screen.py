@@ -226,6 +226,16 @@ def fake_engine(brain, steps_done):
     return main
 
 
+async def until(pilot, shown, seconds=10):
+    """The screen draws on its own clock, late on a busy machine: wait for it, not for a time.
+
+    Says nothing when it never comes. The asserts that follow do, and name what is missing.
+    """
+    deadline = time.monotonic() + seconds
+    while not shown() and time.monotonic() < deadline:
+        await pilot.pause(0.05)
+
+
 @pytest.mark.asyncio
 async def test_the_screen_follows_her_start_carries_the_chat_and_stops_her():
     from src.tui.app import BeaConsole
@@ -241,7 +251,9 @@ async def test_the_screen_follows_her_start_carries_the_chat_and_stops_her():
         while not progress.online and time.monotonic() < deadline:
             await pilot.pause(0.05)
         assert progress.online
-        await pilot.pause(0.5)
+        await until(pilot, lambda: any(line.message == "she is up" for line in app.log_kept)
+                    and any("hi bea" in line.plain for line in app.feed_kept)
+                    and not app.query_one("#open").disabled)
 
         assert steps == [s for s, _ in lifecycle.STEPS]
         assert any("hi bea" in line.plain for line in app.feed_kept)
@@ -285,7 +297,7 @@ async def test_a_start_that_fails_stays_on_screen_to_be_read():
         deadline = time.monotonic() + 5
         while not progress.stopped and time.monotonic() < deadline:
             await pilot.pause(0.05)
-        await pilot.pause(0.3)
+        await until(pilot, lambda: "No usable model" in str(app.query_one("#steps").render()))
         # the engine is gone, the screen is not: the reason is still there to read
         assert app.is_running
         steps = app.query_one("#steps").render()
