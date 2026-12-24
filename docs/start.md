@@ -73,8 +73,7 @@ browser does not: she is still there when you come back.
 - **You closed her page and cannot find it.** Click her icon.
 - **She does not answer.** The conversation says why, with a button to fix it.
 - **Something else.** **Maintenance**, under *Behind the scenes* in the menu, checks
-  everything and says what is wrong in
-  plain words.
+  everything and says what is wrong in plain words.
 
 To remove her, turn her off and delete the `projectBEA` folder in your home
 folder, then her icon. That deletes everything she remembers too.

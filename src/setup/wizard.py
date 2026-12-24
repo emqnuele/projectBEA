@@ -173,9 +173,16 @@ def _try_key(console: Console, provider: str, key: str, model: str, base_url: st
     if not _confirm(console, "  Try it now?" if key else "  No key given. Try it without one?"):
         return True
     from src.core.config import BrainConfig
+    from src.modules.llm.base import close_sessions
+
+    async def ask() -> keycheck.Verdict:
+        try:
+            return await keycheck.check(BrainConfig(), provider, key, model, base_url)
+        finally:
+            await close_sessions()
 
     with console.status("  [dim]asking for one word…[/dim]"):
-        verdict = asyncio.run(keycheck.check(BrainConfig(), provider, key, model, base_url))
+        verdict = asyncio.run(ask())
     if verdict.outcome == keycheck.OK:
         console.print("  [green]✓[/green] It works.")
         return True
@@ -192,6 +199,8 @@ def _ask_working_key(console: Console, provider: str, label: str, model: str, ba
     while True:
         key = _ask_key(console, label, env_var)
         if not key and provider not in PROVIDER_URLS:
+            console.print("  [yellow]No key for now: she cannot think without one.[/yellow] "
+                          "[dim]Her page asks for it when you open her.[/dim]")
             return key
         if _try_key(console, provider, key, model, base_url):
             return key
