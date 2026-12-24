@@ -9,9 +9,11 @@ import pytest
 from src.core.events import EventManager
 from src.core.memory.matters import LAPSE_AFTER, OUTCOME_SCOPE
 from src.core.memory.store import MemoryStore
+from src.core.skills.dream.dreamer import DEFAULT_PROMPT_PATH as DREAMER_PROMPT
 from src.core.skills.dream.dreamer import Dreamer
 from src.core.skills.dream.matters import MAX_ATTEMPTS, MattersPass
 from src.core.skills.dream.surface import DreamSkill
+from src.utils.prompts import load_text
 
 EVENING = {"title": "An evening"}
 CONFIG = SimpleNamespace(timezone="", language="", skills={"dream": {"enabled": True}},
@@ -243,3 +245,12 @@ def test_the_pass_that_cannot_even_start_does_not_cost_the_dream(memory, monkeyp
     monkeypatch.setattr(MattersPass, "run", lambda self: 1 / 0)
     night = dream(memory)
     assert night.record["status"] == "done" and memory.sessions.dreamed() == {"s1"}
+
+
+def test_the_consolidation_is_told_to_leave_the_game_and_open_matters_out():
+    """They used to push each other out of the few facts that fit in her prompt."""
+    text = load_text(DREAMER_PROMPT)
+    rules = text[text.index("- self_facts:"):text.index("- people:")]
+    for left_out in ("coordinates", "crafting", "inventory", "deaths", "steps of a game",
+                     "still open with one person"):
+        assert left_out in " ".join(rules.split()), left_out
