@@ -5,17 +5,21 @@ members and raids are events that always reach her; the rest is a room she is
 standing in (see `stream_chat.py`).
 """
 
+from __future__ import annotations
+
 import os
 import time
 from collections import OrderedDict, deque
-from typing import Deque, Optional, Tuple
+from typing import TYPE_CHECKING, Deque, Optional, Tuple
 
 from src.core.skills.stream_chat import StreamChatSkill
 from src.core.skills.youtube import parse
-from src.core.skills.youtube.api import ChatWriter
-from src.core.skills.youtube.live import LiveChat
 from src.utils.logger import get_logger
 from src.utils.rate_limit import SlidingWindow
+
+if TYPE_CHECKING:
+    from src.core.skills.youtube.api import ChatWriter
+    from src.core.skills.youtube.live import LiveChat
 
 logger = get_logger("bea.skills.youtube")
 
@@ -80,6 +84,10 @@ class YouTubeSkill(StreamChatSkill):
             logger.error(f"YouTube: '{channel}' is not a channel or a link to a stream."
                          if channel else "YouTube channel not configured.")
             return
+        # with the skill, not with the file: they bring a web client nobody needs while it is off
+        from src.core.skills.youtube.api import ChatWriter
+        from src.core.skills.youtube.live import LiveChat
+
         self.writer = ChatWriter(*self._credentials())
         self.live = LiveChat(self._channel, self._on_item)
         await self.live.start()

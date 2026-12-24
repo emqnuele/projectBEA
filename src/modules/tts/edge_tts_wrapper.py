@@ -1,16 +1,23 @@
+from __future__ import annotations
+
 import asyncio
 import functools
 import io
 import types
-
-import edge_tts
-import numpy as np
-import soundfile as sf
+from typing import TYPE_CHECKING
 
 from src.core.expression.prosody import combine_hz, combine_percent
 from src.interfaces.base_interfaces import TTSInterface
 from src.modules.tts.edge_spare import SpareSocket, can_open_like, close_socket, hand_over, open_like
+from src.utils.late import late
 from src.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    import edge_tts
+    import numpy as np
+    import soundfile as sf
+else:
+    edge_tts, np, sf = late("edge_tts"), late("numpy"), late("soundfile")
 
 logger = get_logger("bea.tts.edge")
 
@@ -38,21 +45,23 @@ class EdgeTTSWrapper(TTSInterface):
         self.rate = rate
         self.volume = volume
         # opening the socket is most of her first sound: see edge_spare.py
-        self.spare = SpareSocket(_open_spare) if _spare_possible() else None
+        self.spare = SpareSocket(_open_spare)
+
+    def read_ahead(self) -> None:
+        """The libraries a line needs, read before there is one and off the loop."""
+        _spare_possible()
+        _ = np.ndarray, sf.read
 
     def bind_loop(self, loop: asyncio.AbstractEventLoop) -> None:
         """The loop she synthesises on, so a socket can be opened there ahead."""
-        if self.spare is not None:
-            self.spare.bind(loop)
+        self.spare.bind(loop)
 
     def warm(self) -> None:
         """A turn is starting: her next socket opens while the mind thinks."""
-        if self.spare is not None:
-            self.spare.warm()
+        self.spare.warm()
 
     def close(self) -> None:
-        if self.spare is not None:
-            self.spare.close()
+        self.spare.close()
 
     def reload_config(self, config) -> None:
         # asked for rather than read off the config: which voice a setup means
@@ -157,16 +166,13 @@ class EdgeTTSWrapper(TTSInterface):
     async def _mp3(self, text: str, prosody):
         """The mp3 of `text` as it arrives, each part with the bitrate it was asked at."""
         pitch, rate, volume = self._voice_for(prosody)
-        handed = None
-        if self.spare is not None:
-            self.spare.bind(asyncio.get_running_loop())
-            handed = await self.spare.take()
+        self.spare.bind(asyncio.get_running_loop())
+        handed = await self.spare.take()
         if handed is None:
             async for part in _ask(text, self.voice, None, pitch=pitch, rate=rate, volume=volume):
                 yield part
             return
         # the next piece of the line gets its socket opening now
-        assert self.spare is not None
         self.spare.fill()
         got = False
         try:
@@ -223,6 +229,8 @@ def _spare_possible() -> bool:
 
 
 async def _open_spare():
+    if not _spare_possible():
+        raise RuntimeError("edge-tts opens its socket some other way")
     stream = _stream_function()
     if not isinstance(stream, types.FunctionType):
         raise RuntimeError("edge-tts has no __stream to open a socket like")

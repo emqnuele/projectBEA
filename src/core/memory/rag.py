@@ -32,7 +32,7 @@ import time
 from typing import List, Optional, Tuple
 
 from src.core.memory.db import Database
-from src.core.memory.vectors import DTYPE, cosine, cosine_batch, stack, to_blob
+from src.core.memory.vectors import NUMBER_BYTES, cosine, cosine_batch, stack, to_blob
 from src.core.perf import perf_enabled
 from src.utils.logger import get_logger
 
@@ -170,7 +170,7 @@ class Rag:
         leftovers of a model that has not been re-embedded yet, and `recall`
         already knows to ignore what it cannot compare.
         """
-        width = dim * DTYPE(0).itemsize
+        width = dim * NUMBER_BYTES
         copied = 0
         last = 0
         while True:
@@ -500,7 +500,7 @@ class Rag:
         that do not fit returns the memories that can still be found instead of
         failing the whole recall over the ones that cannot.
         """
-        width = dim * DTYPE(0).itemsize
+        width = dim * NUMBER_BYTES
         usable = [r for r in rows if r["embedding"] is not None
                   and len(r["embedding"]) == width]
         dropped = len(rows) - len(usable)

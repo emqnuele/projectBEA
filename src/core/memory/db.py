@@ -5,6 +5,8 @@ loop and inside `asyncio.to_thread`. sqlite-vec is loaded when available and
 accelerates recall; everything still works without it.
 """
 
+import importlib.util
+import os
 import sqlite3
 import sys
 import threading
@@ -119,9 +121,11 @@ class Database:
     def _try_load_vec(self, conn: sqlite3.Connection) -> None:
         try:
             conn.enable_load_extension(True)
-            import sqlite_vec
-
-            sqlite_vec.load(conn)
+            # found and not imported: the package reads all of numpy to name a type
+            package = importlib.util.find_spec("sqlite_vec")
+            if package is None or not package.submodule_search_locations:
+                raise ImportError("sqlite-vec is not installed")
+            conn.load_extension(os.path.join(package.submodule_search_locations[0], "vec0"))
             conn.enable_load_extension(False)
             self.vec_enabled = True
             logger.info("sqlite-vec loaded: accelerated recall available.")

@@ -237,7 +237,7 @@ Hearing → Try it.
 
 | Engine | Where | Languages | Download | 7.5 s of Italian | A short line |
 |---|---|---|---|---|---|
-| Supertonic | here | en it es fr de pt ja ko, one voice for all | 145 MB | 1.2 to 1.4 s | about 0.5 s |
+| Supertonic | here | en it es fr de pt ja ko, one voice for all | 145 MB | about 0.5 s | about 0.2 s |
 | Kokoro | here | en it es fr pt | 205 MB | about 2 s | |
 | Piper | here | en it es fr de pt, one voice each | 63 MB a voice | | 50 to 150 ms |
 | EdgeTTS | Microsoft, free | all nine | | | |
@@ -260,7 +260,9 @@ voice. A line too short to tell keeps the language of the one before. Chinese is
 not among its languages.
 
 `supertonic_steps` (5) is how many times a line is refined: time grows with it.
-Two threads are used at most; more made it slower here.
+Two threads are used at most; more made it slower here. The first load saves a quicker
+copy of two of the graphs in `data/models/.ready`
+([what changes in it](../performance.md#the-settings-that-move-it)).
 
 **A voice of your own**: put a style in Supertonic's JSON form in
 `data/voices/`, and it is in the menu under its file name.
@@ -337,6 +339,8 @@ A mood moves pitch, rate and volume on top of the configured values.
 **Config keys:** `kokoro_model`, `kokoro_voices_file`, `kokoro_voice`, `kokoro_speed` (`kokoro_lang` is derived from the voice)
 
 Runs the Kokoro model locally via ONNX Runtime. No internet connection is needed once the model files are downloaded, and no text leaves the machine. A mood changes its speed and volume; it has no pitch control.
+
+The first piece of a line is made on every core. The next ones, while there is still sound to be heard, are made on half of them, so that a game or an encoder keeps the rest ([numbers](../performance.md#beside-a-game)).
 
 **Model files:** `kokoro_model` and `kokoro_voices_file` are **downloaded automatically** when the engine is built and they are missing, each from the kokoro-onnx release asset of the same basename. A name without a folder is kept in `data/models/`, unless that file already sits in the working directory. A config from before v1.0 names `kokoro-v0_19.onnx` and `voices.json`, which the library no longer reads: both are read as the v1.0 files in the same folder, with a warning. Every voice of the old pack is in the new one.
 

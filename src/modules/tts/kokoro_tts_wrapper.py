@@ -1,5 +1,8 @@
 import asyncio
+import copy
 import os
+import threading
+import time
 from typing import Optional
 
 import numpy as np
@@ -7,10 +10,12 @@ import requests
 from kokoro_onnx import Kokoro
 from kokoro_onnx.session import resolve_providers
 
-from src.core.perf import physical_cores
+from src.core.ahead import in_hand
+from src.core.perf import perf_enabled, physical_cores
 from src.interfaces.base_interfaces import TTSInterface
 from src.modules.tts import blend
 from src.utils.logger import get_logger
+from src.utils.onnx_graph import short_spectra
 from src.utils.onnx_model import session
 
 logger = get_logger("bea.tts.kokoro")
@@ -102,15 +107,36 @@ def discard_unreadable_voices(path: str) -> None:
         logger.error(f"could not remove {path}: {e}")
 
 
+# with this many cores or fewer, half of them could not keep up with her
+FEW_CORES = 3
+# seconds a piece made at ease must be ready before it is missed
+SLACK_S = 0.3
+# seconds of work for one of speech on half the cores, and of speech for one letter,
+# until she has made some of her own
+AT_EASE = 0.4
+A_LETTER = 0.075
+
+
 def _load(model_path: str, voices_path: str) -> Kokoro:
     # a build for a graphics card loads the original, the way the library does it
     if resolve_providers() != ["CPUExecutionProvider"]:
         return Kokoro(model_path, voices_path)
-    return Kokoro.from_session(session(model_path, physical_cores()), voices_path)
+    return Kokoro.from_session(_session(model_path, physical_cores()), voices_path)
+
+
+def _session(model_path: str, threads: int):
+    return session(model_path, threads, rewrite=short_spectra,
+                   # it turns a third of the convolutions the slow way round
+                   without=("NhwcTransformer",))
 
 
 class KokoroTTSWrapper(TTSInterface):
     rates = (MIN_SPEED, MAX_SPEED)
+
+    # the same model on half the cores, for what nobody is waiting for yet
+    _easy: Optional[Kokoro] = None
+    _easing = False
+    _work, _letter = AT_EASE, A_LETTER
 
     def __init__(self, model_path: str, voices_path: str, voice: str = "af_bella", speed: float = 1.0, lang: str = "en-us"):
         self.model_path = placed(normalize_model_file(model_path))
@@ -164,6 +190,44 @@ class KokoroTTSWrapper(TTSInterface):
             logger.error(f"initialization failed: {e}")
             self.kokoro = None
 
+    def _engine_for(self, text: str) -> Kokoro:
+        """All the cores for a piece somebody waits for, half of them for one that has time."""
+        assert self.kokoro is not None
+        needed = SLACK_S + 1.25 * self._work * self._letter * len(text)
+        if in_hand.get() < needed:
+            # a machine that was busy is asked again little by little
+            self._work += (AT_EASE - self._work) * 0.1
+            return self.kokoro
+        if self._easy is None:
+            self._make_easy()
+            return self.kokoro
+        return self._easy
+
+    def _make_easy(self) -> None:
+        """Loads the second session aside: it is some 45 MB, and only long lines want it."""
+        if self._easing or not perf_enabled() or physical_cores() <= FEW_CORES \
+                or resolve_providers() != ["CPUExecutionProvider"]:
+            return
+        self._easing = True
+
+        def load() -> None:
+            try:
+                easy = copy.copy(self.kokoro)
+                assert easy is not None
+                easy.sess = _session(self.model_path, min(4, physical_cores() // 2))
+                self._easy = easy
+            except Exception as e:
+                logger.debug(f"every piece goes on taking all the cores: {e}")
+
+        threading.Thread(target=load, daemon=True, name="kokoro-at-ease").start()
+
+    def _learn(self, engine: Kokoro, letters: int, spoken: float, took: float) -> None:
+        if spoken <= 0:
+            return
+        self._letter += (spoken / letters - self._letter) * 0.3
+        if engine is self._easy:
+            self._work += (took / spoken - self._work) * 0.5
+
     def _style(self):
         """What the library is handed: a voice id, or the vectors of a blend."""
         if not blend.is_blend(self.voice):
@@ -209,10 +273,12 @@ class KokoroTTSWrapper(TTSInterface):
 
         # run generation in thread to avoid blocking loop
         loop = asyncio.get_running_loop()
+        engine = self._engine_for(text)
+        started = time.perf_counter()
         try:
             samples, sample_rate = await loop.run_in_executor(
                 None,
-                self.kokoro.create,
+                engine.create,
                 text,
                 style,
                 speed,
@@ -222,6 +288,8 @@ class KokoroTTSWrapper(TTSInterface):
             # a piece with nothing to pronounce ("...", an emoji) is not a failure
             logger.debug(f"nothing to say in {text!r}: {e}")
             return np.zeros(0, dtype=np.float32), SAMPLE_RATE
+
+        self._learn(engine, len(text), len(samples) / sample_rate, time.perf_counter() - started)
 
         # Ensure format
         if not isinstance(samples, np.ndarray):

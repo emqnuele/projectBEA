@@ -8,19 +8,25 @@ brings the site's `llms.txt` when it has one: the site describing itself to a
 model, next to what the page says right now.
 """
 
+from __future__ import annotations
+
 import asyncio
 import re
 import time
 from collections import OrderedDict
 from dataclasses import dataclass, field
-from typing import List, Optional, Tuple
+from typing import TYPE_CHECKING, List, Optional, Tuple
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
-import aiohttp
-
-from src.core.skills.web.guard import BlockedAddress, BlockedURL, PublicOnlyResolver, normalize
+from src.core.skills.web.guard import BlockedAddress, BlockedURL, normalize
 from src.core.update.version import current_version
+from src.utils.late import late
 from src.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    import aiohttp
+else:
+    aiohttp = late("aiohttp")
 
 logger = get_logger("bea.skills.web.fetch")
 
@@ -93,6 +99,8 @@ class Fetcher:
 
     def _client(self) -> aiohttp.ClientSession:
         if self._session is None or self._session.closed:
+            from src.core.skills.web.resolver import PublicOnlyResolver
+
             self._session = aiohttp.ClientSession(
                 connector=aiohttp.TCPConnector(resolver=PublicOnlyResolver(), limit=8),
                 timeout=aiohttp.ClientTimeout(total=self.timeout, sock_connect=5),

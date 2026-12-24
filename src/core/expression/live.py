@@ -34,6 +34,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, List, Optional, Tuple
 
+from src.core.ahead import Playhead, in_hand
 from src.core.expression.chunking import SpeechChunker
 from src.core.expression.tags import Beat, BeatKind, parse, strip
 from src.utils.logger import get_logger
@@ -110,6 +111,7 @@ class LiveLine:
         self._spoken: List[str] = []
         self._closed = False
         self._cancelled = False
+        self._playhead = Playhead()
 
     # --- what the caller drives ---------------------------------------------
 
@@ -243,6 +245,8 @@ class LiveLine:
                     self._slots.release()
                     continue
                 item = Rendered(beat)
+                # the task being made takes this with it, down to the engine
+                in_hand.set(self._playhead.left())
                 job = asyncio.create_task(
                     self.sink.render(self, beat.value, self.prosody, into=item),
                     name="live-synth")
@@ -267,7 +271,8 @@ class LiveLine:
         if not job.cancelled():
             # read here so a piece nobody waited for is not reported as lost;
             # the player still logs it when it gets there
-            job.exception()
+            if job.exception() is None and job.result():
+                self._playhead.made(job.result())
 
     async def _made(self, item: Rendered) -> bool:
         """Waits for a piece to exist. False when there is nothing to play."""

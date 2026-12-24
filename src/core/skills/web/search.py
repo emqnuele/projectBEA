@@ -11,18 +11,24 @@ The keyless search is `ddgs`, which queries several engines at once and
 merges them: one of them blocking a request costs results, not the search.
 """
 
+from __future__ import annotations
+
 import asyncio
 import html
 import re
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, List, Optional, Tuple
-
-import aiohttp
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple
 
 from src.utils import aio
+from src.utils.late import late
 from src.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    import aiohttp
+else:
+    aiohttp = late("aiohttp")
 
 logger = get_logger("bea.skills.web.search")
 

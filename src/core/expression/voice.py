@@ -1,12 +1,12 @@
+from __future__ import annotations
+
 import asyncio
 import contextlib
 import threading
 import time
 from collections import OrderedDict, deque
 from dataclasses import dataclass, field
-from typing import Any, List, Optional, Tuple
-
-import numpy as np
+from typing import TYPE_CHECKING, Any, List, Optional, Tuple
 
 from src.core import talk
 from src.core.config import BrainConfig
@@ -23,7 +23,13 @@ from src.core.mind.moods import DEFAULT_MOOD, normalize_mood
 from src.core.skills.voice.latency import FLOOR, MIND, TTS
 from src.interfaces.base_interfaces import AvatarInterface, CaptionInterface, TTSInterface
 from src.utils import aio
+from src.utils.late import late
 from src.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    import numpy as np
+else:
+    np = late("numpy")
 
 logger = get_logger("bea.expression")
 

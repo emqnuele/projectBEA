@@ -6,17 +6,23 @@ Nothing is ever written to disk or kept in the window: a picture is paid for
 every time it is read, and yesterday's screen is nobody's business.
 """
 
+from __future__ import annotations
+
 import base64
 import io
 import time
 from dataclasses import dataclass
-from typing import Callable, Optional
-
-from PIL import Image, ImageChops
+from typing import TYPE_CHECKING, Callable, Optional
 
 from src.core.skills.base import Picture
 from src.core.vision.sources import NoPicture, Source
+from src.utils.late import late
 from src.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    from PIL import Image, ImageChops
+else:
+    Image, ImageChops = late("PIL.Image"), late("PIL.ImageChops")
 
 logger = get_logger("bea.vision")
 

@@ -23,6 +23,7 @@ from src.modules.STT.heard import HeardLanguage
 from src.modules.STT.providers import PROVIDERS, model_for
 from src.utils.huggingface import directory_bytes, download_hint, quiet, watched
 from src.utils.logger import get_logger
+from src.utils.memory import give_back
 
 logger = get_logger("bea.stt.faster_whisper")
 
@@ -306,9 +307,44 @@ def _build(stt: "FasterWhisperSTT"):
         # one worker: several would each hold the model, and the turns already
         # run concurrently — throughput here is latency somewhere else
         kwargs = {"cpu_threads": perf_module.physical_cores(), "num_workers": 1}
-    return WhisperModel(stt.model_name, device=stt.device,
-                        compute_type=stt.compute_type,
-                        download_root=stt.download_root, **kwargs)
+    model = WhisperModel(stt.model_name, device=stt.device,
+                         compute_type=stt.compute_type,
+                         download_root=stt.download_root, **kwargs)
+    if perf_module.perf_enabled() and stt.device == "cpu" and hasattr(model, "encode"):
+        # an attribute of this one model: the class is the library's
+        vars(model)["encode"] = _no_empty_window(model.encode, lambda: stt.guessing.now)
+    # the weights are converted while they load, and the originals stay behind
+    give_back()
+    return model
+
+
+class _Guessing(threading.local):
+    now = False
+
+
+# silence left after the last word, in frames of 10 ms. With 4 or 6 seconds of it she
+# started to hear words nobody said; with 10 she mishears no more than with all thirty
+ROOM_AFTER = 1000
+
+
+def _no_empty_window(encode: Callable[[Any], Any], guessing: Callable[[], bool]) -> Callable[[Any], Any]:
+    """Reads what was said and a stretch of silence, not a window always 30 s long.
+
+    Whisper was trained on windows of that length and the library fills every one of
+    them up with nothing, so two words cost what half a minute does. Only working out
+    which language it is comes out worse without: `guessing` says when she is.
+    """
+    def encode_what_was_said(features: Any) -> Any:
+        import numpy as np
+
+        if guessing():
+            return encode(features)
+        said = np.flatnonzero(features.any(axis=tuple(range(features.ndim - 1))))
+        keep = int(said[-1]) + 1 + ROOM_AFTER if said.size else ROOM_AFTER
+        # an even number: the encoder takes the frames two by two
+        return encode(np.ascontiguousarray(features[..., :keep + keep % 2]))
+
+    return encode_what_was_said
 
 
 class FasterWhisperSTT(STTInterface):
@@ -328,6 +364,8 @@ class FasterWhisperSTT(STTInterface):
         # guessing from the config.
         self.degraded = False
         self.last_error: Optional[str] = None
+        # whether the line this thread hears is also being asked its language
+        self.guessing = _Guessing()
         # what the last turn worth asking about turned out to be in
         self.heard = HeardLanguage()
         self._load()
@@ -484,6 +522,7 @@ class FasterWhisperSTT(STTInterface):
         seconds = len(audio) / SAMPLE_RATE
         pin = self.heard.pin_for(normalize_language(lang), seconds)
 
+        self.guessing.now = pin is None
         segments, info = model.transcribe(audio, language=pin,
                                           temperature=TEMPERATURES,
                                           vad_filter=self.vad)

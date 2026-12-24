@@ -80,6 +80,15 @@ stored key alone, typing replaces it, and forgetting one takes its own button.
 The stage page reads `#key=` from its address, trades it for a cookie at
 `POST /stage/session`, and does so again whenever its stream is refused.
 
+## What it costs while nobody looks
+
+Each pane of glass blurs what is behind it again whenever anything moves, so a
+small dot that pulses costs the graphics card the whole window. `lib/rest.js` tells
+when nobody is looking: the window is behind another one, or untouched for 30 s.
+Then the backdrop and the pulses that only say "alive" stand still, and go on from
+the same place at the first move of the mouse. Anything that carries news (a new
+event, a spinner, her thinking) keeps moving.
+
 ## What the content security policy asks of the build
 
 Scripts and fonts come from her own origin only. So there is no inline script

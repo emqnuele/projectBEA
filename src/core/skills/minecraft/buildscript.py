@@ -7,6 +7,8 @@ a map of cells. Those become ordinary `build` arguments (layers + palette), so
 the mod never sees code and never needs to change for it.
 """
 
+from __future__ import annotations
+
 import ast
 import json
 import os
@@ -15,9 +17,7 @@ import subprocess
 import sys
 import threading
 import time
-from typing import Any, Dict, List, Tuple
-
-import psutil
+from typing import TYPE_CHECKING, Any, Dict, List, Tuple
 
 from src.core.skills.minecraft.blueprint import (
     MAX_CELLS,
@@ -28,6 +28,12 @@ from src.core.skills.minecraft.blueprint import (
     rotate,
     shortfall,
 )
+from src.utils.late import late
+
+if TYPE_CHECKING:
+    import psutil
+else:
+    psutil = late("psutil")
 
 TIMEOUT_S = 3.0
 MAX_MEMORY = 512 * 2**20   # bytes the script's process may hold

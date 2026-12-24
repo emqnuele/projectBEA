@@ -28,17 +28,24 @@ plugged in moves every index along. PortAudio only learns about devices when it
 starts, so it is restarted whenever the stream is about to be opened again.
 """
 
+from __future__ import annotations
+
 import asyncio
+import sys
 import threading
 import time
 import weakref
 from collections import deque
 from dataclasses import dataclass, field
-from typing import Any, Callable, Deque, Dict, List, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Callable, Deque, Dict, List, Optional, Tuple, Union
 
-import numpy as np
-
+from src.utils.late import late
 from src.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    import numpy as np
+else:
+    np = late("numpy")
 
 logger = get_logger("bea.expression.player")
 
@@ -73,8 +80,20 @@ Selector = Union[str, int, None]
 MME_NAME_LENGTH = 31
 
 
+# a machine with no portaudio looks for it by running a compiler: not at every piece of a line
+LOOK_AGAIN_S = 60.0
+_missing: Optional[Tuple[float, str]] = None
+
+
 def _backend():
-    import sounddevice as sd
+    global _missing
+    if "sounddevice" not in sys.modules and _missing and time.monotonic() - _missing[0] < LOOK_AGAIN_S:
+        raise OSError(_missing[1])
+    try:
+        import sounddevice as sd
+    except OSError as e:
+        _missing = (time.monotonic(), str(e))
+        raise
     return sd
 
 

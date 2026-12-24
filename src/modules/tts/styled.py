@@ -9,14 +9,14 @@ the one she has keeps talking until the new one is loaded.
 With nothing configured it hands over exactly what the engine made.
 """
 
+from __future__ import annotations
+
 import asyncio
 import contextlib
 import dataclasses
 import threading
 import time
-from typing import Any, AsyncGenerator, AsyncIterator, Callable, Dict, Optional, Set, Tuple
-
-import numpy as np
+from typing import TYPE_CHECKING, Any, AsyncGenerator, AsyncIterator, Callable, Dict, Optional, Set, Tuple
 
 from src.core import language as language_module
 from src.core.expression.prosody import NEUTRAL
@@ -24,7 +24,13 @@ from src.interfaces.base_interfaces import TTSInterface
 from src.modules.tts import effects
 from src.modules.tts.pronounce import Pronunciations
 from src.modules.tts.providers import PROVIDERS, cast_of, plan_for_language
+from src.utils.late import late
 from src.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    import numpy as np
+else:
+    np = late("numpy")
 
 logger = get_logger("bea.tts.voice")
 
@@ -88,6 +94,9 @@ class StyledVoice(TTSInterface):
 
     def warm(self) -> None:
         _tell(self.engine, "warm")
+
+    def read_ahead(self) -> None:
+        _tell(self.engine, "read_ahead")
 
     def close(self) -> None:
         self._closed = True

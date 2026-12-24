@@ -14,17 +14,34 @@ exists to make the same operation safe for someone who has never used git.
 merge could not settle on its own.
 """
 
-from src.core.update.runner import (
-    STEPS,
-    Availability,
-    Report,
-    apply,
-    check,
-    in_docker,
-    invalidate,
-    supported,
-)
-from src.core.update.version import current_version
+from typing import TYPE_CHECKING
+
+from src.utils.late import exports
+
+if TYPE_CHECKING:
+    from src.core.update.runner import (
+        STEPS,
+        Availability,
+        Report,
+        apply,
+        check,
+        in_docker,
+        invalidate,
+        supported,
+    )
+    from src.core.update.version import current_version
+else:
+    __getattr__ = exports(__name__, {
+        "STEPS": "src.core.update.runner",
+        "Availability": "src.core.update.runner",
+        "Report": "src.core.update.runner",
+        "apply": "src.core.update.runner",
+        "check": "src.core.update.runner",
+        "in_docker": "src.core.update.runner",
+        "invalidate": "src.core.update.runner",
+        "supported": "src.core.update.runner",
+        "current_version": "src.core.update.version",
+    })
 
 __all__ = [
     "STEPS",
