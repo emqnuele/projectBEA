@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { api, ApiError, whenSignedOut } from '../src/api.js';
 import {
-    MASK, gateView, isExposed, maskStageUrl, secretDraft, sessionNote, signInProblem, signInRequired,
+    MASK, formPatch, gateView, isExposed, maskStageUrl, secretDraft, sessionNote, signInProblem, signInRequired,
     typedSecret,
 } from '../src/lib/access.js';
 
@@ -126,4 +126,13 @@ test('a session note names both limits when they differ', () => {
 test('a session note names one limit when they are the same', () => {
     assert.equal(sessionNote({ idle_s: 2592000, lifetime_s: 2592000 }), 'Sessions end after 30 days.');
     assert.equal(sessionNote(undefined), '');
+});
+
+test('saving a form leaves alone a secret nobody touched', () => {
+    const settings = [{ key: 'scenes', type: 'list' }, { key: 'token', type: 'secret' }];
+    const sent = (value, saved) => formPatch(settings, { scenes: ['BRB'], token: value }, { scenes: [], token: saved });
+    assert.deepEqual(sent('', ''), { scenes: ['BRB'] });
+    assert.deepEqual(sent(MASK, MASK), { scenes: ['BRB'] });
+    assert.equal(sent('new', '').token, 'new');
+    assert.equal(sent('', MASK).token, '');
 });
