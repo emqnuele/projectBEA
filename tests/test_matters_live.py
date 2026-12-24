@@ -102,6 +102,23 @@ def test_a_public_matter_sits_next_to_the_card_wherever_they_are(memory, social)
     assert HEADER not in (social.context_for([teo]) or "")
 
 
+def test_a_grudge_says_what_it_is_over_only_where_it_was_said(memory, social):
+    nina = person(memory, "Nina", "telegram:nina")
+    memory.people.nudge_warmth(nina, -0.5, why="you sing like a goat", private=True)
+    assert "goat" in social.context_for([dm()])
+    for room in everywhere_else().values():
+        shown = social.context_for([room])
+        assert "goat" not in shown and "rubbed you the wrong way" in shown
+
+
+def test_the_owner_note_is_there_as_before_with_a_grudge_next_to_it(memory, social):
+    ada = person(memory, "Ada", "telegram:42")
+    memory.people.nudge_warmth(ada, -0.5, why="you forgot the birthday")
+    shown = social.context_for([line("Ada", "ui:user", surface="chat:ui", key="stage")])
+    assert shown.startswith("[YOUR OWNER]\nAda is the person who runs you, and the same person on")
+    assert 'over "you forgot the birthday"' in shown
+
+
 # --- her tools ----------------------------------------------------------------
 
 

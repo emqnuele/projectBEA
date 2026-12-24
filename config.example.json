@@ -297,7 +297,6 @@
     "affect": {
         "enabled": true,
         "half_life_minutes": 25,
-        "person_half_life_hours": 60,
-        "memory_ttl_hours": 6
+        "person_half_life_hours": 60
     }
 }

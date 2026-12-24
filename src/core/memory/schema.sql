@@ -18,6 +18,9 @@ CREATE TABLE IF NOT EXISTS people (
     -- toward neutral on read, so a grudge fades without anyone sweeping it.
     warmth          REAL NOT NULL DEFAULT 0,
     warmth_at       REAL NOT NULL DEFAULT 0,
+    -- the line that did it, and whether it was said to her alone
+    warmth_why         TEXT NOT NULL DEFAULT '',
+    warmth_why_private INTEGER NOT NULL DEFAULT 0,
     created_at      REAL NOT NULL,
     updated_at      REAL NOT NULL
 );

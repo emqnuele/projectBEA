@@ -626,11 +626,9 @@ AFFECT = Section(
                 25.0, minimum=1.0, maximum=600.0),
         Setting("person_half_life_hours", "She holds a grudge for", "float",
                 "Hours until how she stands with someone is half of what it was. "
+                "She remembers what it was over for as long as it shows. "
                 "Days, not minutes: being cold with somebody outlasts a mood.",
                 60.0, minimum=1.0, maximum=720.0),
-        Setting("memory_ttl_hours", "Remembers what caused it for", "float",
-                "How long she can still say what put her in that mood.",
-                6.0, minimum=0.5, maximum=168.0),
     ],
 )
 

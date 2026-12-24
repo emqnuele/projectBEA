@@ -35,8 +35,10 @@ class Clock:
 class Config:
     def __init__(self, **over):
         self.affect = {"enabled": True, "half_life_minutes": 25,
-                       "person_half_life_hours": 60, "memory_ttl_hours": 6}
+                       "person_half_life_hours": 60}
         self.affect.update(over)
+        self.persona = {"name": "Bea", "owner": "Ada"}
+        self.skills = {"telegram": {"owner_id": "42"}}
 
 
 @pytest.fixture
@@ -50,10 +52,11 @@ def affect(store, clock=None, events=None, **cfg) -> AffectState:
     return AffectState(Config(**cfg), store, events=events, clock=clock or Clock())
 
 
-def said(text="sei una noia", name="marco", identity="discord:1", owner=False) -> Perception:
+def said(text="sei una noia", name="marco", identity="discord:1", owner=False,
+         surface="chat:discord", **meta) -> Perception:
     return Perception(
-        kind=PerceptionKind.CHAT, surface="discord:text", content=f"[{name}] {text}",
-        author=Author(platform="discord", native_id=identity.split(":")[1],
+        kind=PerceptionKind.CHAT, surface=surface, content=f"[{name}] {text}", meta=meta,
+        author=Author(platform=identity.split(":")[0], native_id=identity.split(":")[1],
                       display_name=name, is_owner=owner),
     )
 
@@ -179,39 +182,105 @@ def test_her_own_bad_mood_blames_nobody(store):
     state = affect(store)
     state.spoke("angry", [])
     assert state.current.valence < 0
-    assert store.hot.active() == []
+    assert store.people.count() == 0
 
 
-def test_the_owner_is_not_somebody_she_keeps_a_grudge_on(store):
-    affect(store).spoke("angry", [said(owner=True)])
-    assert store.hot.active() == []
+def dashboard(text="you forgot my birthday again") -> Perception:
+    return said(text, name="Ada", identity="ui:user", owner=True, surface="chat:ui")
+
+
+def test_the_owner_gets_to_her_like_anybody_else(store):
+    affect(store).spoke("angry", [dashboard()])
+    [card] = store.people.known_as("Ada")
+    assert card.warmth < 0
+
+
+def test_the_owner_is_one_person_through_every_door(store):
+    written = said("I told you so many times", name="Ada A", identity="telegram:42",
+                   surface="chat:telegram", owner=True, is_dm=True)
+    affect(store).spoke("angry", [dashboard(), written])
+    assert store.people.count() == 1
+    [card] = store.people.known_as("Ada")
+    assert card.warmth < 0
+
+
+def test_a_donation_signed_by_the_owner_is_not_pinned_on_them(store):
+    claimed = said("I told you so many times", name="Ada", identity="telegram:42",
+                   surface="chat:donation")
+    affect(store).spoke("angry", [claimed])
+    assert store.people.count() == 0
 
 
 # --- remembering it happened -------------------------------------------------
 
 
-def test_she_remembers_what_it_was_about(store):
-    known(store)
+def test_the_reason_stays_with_the_person_and_not_in_every_room(store):
+    card = known(store)
     affect(store).spoke("angry", [said("il tuo stream fa schifo")])
 
-    facts = store.hot.active()
-    assert len(facts) == 1
-    assert "marco" in facts[0].text
-    assert "il tuo stream fa schifo" in facts[0].text
-    assert facts[0].source == "live"
+    assert store.hot.active() == []
+    assert 'over "il tuo stream fa schifo"' in store.people.get(card.person_id).render()
 
 
-def test_what_she_remembers_reaches_the_prompt(store):
-    known(store)
+def test_two_people_keep_a_reason_each(store):
+    marco, lucia = known(store), known(store, "discord:2", "lucia")
+    state = affect(store)
+    state.spoke("angry", [said("il tuo stream fa schifo")])
+    state.spoke("angry", [said("canti proprio male oggi", name="lucia", identity="discord:2")])
+    assert "fa schifo" in store.people.get(marco.person_id).render()
+    assert "canti proprio male" in store.people.get(lucia.person_id).render()
+
+
+def test_the_reason_shows_exactly_as_long_as_the_grudge(store):
+    card = known(store)
     affect(store).spoke("angry", [said("il tuo stream fa schifo")])
-    assert "marco" in store.hot.render()
+    person = store.people.get(card.person_id)
+    hours = PERSON_HALF_LIFE_SECONDS / HOUR
+    # past the six hours it used to last, and until the last hour it can be seen
+    shown = 0
+    for later in range(0, int(hours)):
+        at = time.time() - later * HOUR
+        store.db.execute("UPDATE people SET warmth_at = ?", (at,))
+        text = store.people.get(card.person_id).render()
+        assert ("fa schifo" in text) is ("(you: " in text)
+        shown += "fa schifo" in text
+    assert person.warmth_why and shown > 6 and shown < hours
 
 
-def test_the_memory_is_given_a_lifetime_not_kept_forever(store):
-    known(store)
-    affect(store, memory_ttl_hours=6).spoke("angry", [said("sei proprio una noia mortale")])
-    fact = store.hot.active()[0]
-    assert fact.expires_at - fact.created_at == pytest.approx(6 * HOUR)
+def test_an_old_reason_does_not_come_back_with_a_new_grudge(store):
+    card = known(store)
+    store.people.nudge_warmth(card.person_id, -0.4, why="the old thing",
+                              now=time.time() - 4 * PERSON_HALF_LIFE_SECONDS)
+    store.people.nudge_warmth(card.person_id, -0.4)
+    text = store.people.get(card.person_id).render()
+    assert "(you: " in text and "the old thing" not in text
+
+
+def test_making_up_ends_the_reason(store):
+    card = known(store)
+    store.people.nudge_warmth(card.person_id, -0.3, why="the old thing")
+    store.people.nudge_warmth(card.person_id, 0.7)
+    assert store.people.get(card.person_id).warmth_why == ""
+
+
+@pytest.mark.parametrize("room", [
+    {"surface": "chat:discord", "is_dm": True},
+    {"surface": "voice:discord", "alone_with_speaker": True},
+])
+def test_a_line_said_in_private_is_not_shown_elsewhere(store, room):
+    card = known(store)
+    affect(store).spoke("angry", [said("non ti sopporto quando canti", **room)])
+    person = store.people.get(card.person_id)
+    assert "canti" not in person.render() and "(you: " in person.render()
+    assert "canti" in person.render(alone=True)
+
+
+def test_somebody_elses_quoted_words_are_not_the_reason(store):
+    card = known(store)
+    affect(store).spoke("angry", [said(
+        '(discord text, channel_id=1, replying to lucia: "il tuo stream fa schifo"): '
+        "ha proprio ragione lei stavolta")])
+    assert store.people.get(card.person_id).warmth_why == "ha proprio ragione lei stavolta"
 
 
 # --- earning a card ---------------------------------------------------------

@@ -90,7 +90,7 @@ class Matters:
         if not accounts:
             raise Refused(f"{name or 'nobody'} was not in {room.label}")
         line = self._proof([room], quote, accounts)
-        card = self._card(accounts, mint=True)
+        card = self._card(accounts, mint=True, name=name)
         if card is None:
             raise Refused(f"there is no telling who {name} is")
         now = self._clock()
@@ -163,11 +163,12 @@ class Matters:
                 found.append(identity)
         return found
 
-    def _card(self, accounts: Iterable[str], *, mint: bool = False) -> Optional[PersonCard]:
+    def _card(self, accounts: Iterable[str], *, mint: bool = False,
+              name: str = "") -> Optional[PersonCard]:
         """The one person behind these accounts. Two people with one name are nobody."""
         cards = {}
         for identity in accounts:
-            card = known_card(self.config, self.memory, identity, mint=mint)
+            card = known_card(self.config, self.memory, identity, mint=mint, name=name)
             if card is None:
                 return None
             cards[card.person_id] = card

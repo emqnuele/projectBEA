@@ -4,7 +4,6 @@ import time
 from typing import Dict, List, Optional, Tuple
 
 from src.core.agent.tools import Tool
-from src.core.memory.matters import Matter
 from src.core.memory.store import PersonCard, RosterEntry
 from src.core.mind.routing import STAGE, conversation_key
 from src.core.perception.types import PerceptionKind
@@ -20,7 +19,14 @@ from src.core.skills.social.people import (
     unite,
 )
 from src.core.social.matters import Matters, Refused, render
-from src.core.social.rooms import Room, alone_with, is_owner_here, is_private, rooms_of
+from src.core.social.rooms import (
+    Room,
+    alone_with,
+    is_owner_here,
+    is_private,
+    owner_card,
+    rooms_of,
+)
 from src.core.timeline import today_in_timezone
 from src.utils.logger import get_logger
 from src.utils.text_match import plain
@@ -111,7 +117,7 @@ class SocialMemory(Skill):
 
         blocks = []
         if owner_here:
-            card = self._owner_card(owners)
+            card = self._owner_card()
             if card:
                 present_cards = {card.person_id: card, **present_cards}
             blocks.append(self._owner_note(owners, card))
@@ -119,11 +125,13 @@ class SocialMemory(Skill):
         if present_cards:
             # cap how many people we describe at once so the prompt stays lean
             cards = list(present_cards.values())[:MAX_CARDS_INJECTED]
-            blocks.append(
-                "[WHO YOU'RE TALKING TO]\n" + "\n".join(c.render() for c in cards)
-            )
-            still = render(self._still_open(batch, set(present_cards)), time.time(),
-                           manners=not thought_of)
+            alone = alone_with(batch, self.config, self.brain.memory)
+            blocks.append("[WHO YOU'RE TALKING TO]\n" + "\n".join(
+                c.render(alone=c.person_id == alone) for c in cards))
+            still = render([m for m in self.brain.memory.matters.open()
+                            if m.person_id in present_cards
+                            and (not m.private or m.person_id == alone)],
+                           time.time(), manners=not thought_of)
             if still:
                 blocks.append(still)
 
@@ -140,20 +148,11 @@ class SocialMemory(Skill):
 
         return "\n\n".join(blocks) or None
 
-    def _still_open(self, batch, present) -> List[Matter]:
-        """What is open with the people here, as far as whoever can hear may know it."""
-        alone = alone_with(batch, self.config, self.brain.memory)
-        return [m for m in self.brain.memory.matters.open()
-                if m.person_id in present and (not m.private or m.person_id == alone)]
-
-    def _owner_card(self, owners) -> Optional[PersonCard]:
+    def _owner_card(self) -> Optional[PersonCard]:
         """What she knows about the person who runs her, whichever door they used."""
-        for identity in sorted(owners):
-            card = self.people.get_by_identity(identity)
-            if card:
-                return card
+        card = owner_card(self.config, self.brain.memory)
         name = persona_of(self.config).owner
-        return self.people.find_by_name(name) if name else None
+        return card or (self.people.find_by_name(name) if name else None)
 
     def _owner_note(self, owners, card: Optional[PersonCard]) -> str:
         name = persona_of(self.config).owner or (card.primary_name if card else "")

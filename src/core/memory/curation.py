@@ -60,6 +60,7 @@ def person_summary(card) -> Dict[str, Any]:
         # the words, never the number: a value nobody can read is a value
         # nobody can tell is stuck
         "mood": warmth_phrase(card.warmth),
+        "mood_why": card.warmth_why if warmth_phrase(card.warmth) else "",
         "reason": card.promoted_reason,
         "created_at": card.created_at,
         "last_updated": card.last_updated,
@@ -182,7 +183,7 @@ def update_person(memory, person_id: str, *, name: Optional[str] = None,
     if warmth is not None:
         # set, not nudged: what the owner says is how she stands with them now
         now = time.time()
-        sets += ["warmth = ?", "warmth_at = ?"]
+        sets += ["warmth = ?", "warmth_at = ?", "warmth_why = ''"]
         params += [max(-1.0, min(1.0, float(warmth))), now]
     if not sets:
         return

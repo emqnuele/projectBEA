@@ -88,23 +88,26 @@ def is_owner_account(config, identity: str) -> bool:
             or identity in owner_identities(config))
 
 
-def owner_card(config, memory, *, mint: bool = False) -> Optional[PersonCard]:
-    """The card of whoever runs her: by their accounts, then by their exact name."""
+def owner_card(config, memory, *, mint: bool = False, account: str = "",
+               name: str = "") -> Optional[PersonCard]:
+    """The card of whoever runs her: by their accounts, then by their exact name.
+
+    Nobody counts what the owner writes, so with `mint` the card is made from
+    their name, or from the account they are on when she was never told one.
+    """
     owners = sorted(owner_identities(config))
     for identity in owners:
         card = memory.people.get_by_identity(identity)
         if card:
             return card
-    name = persona_of(config).owner
-    if name:
-        card = next(iter(memory.people.known_as(name)), None)
+    known = persona_of(config).owner
+    if known:
+        card = next(iter(memory.people.known_as(known)), None)
         if card or not mint:
             return card
-        return _mint(memory, f"{NAMED_PREFIX}{name.lower()}", name)
-    if mint:
-        entry = next((e for i in owners if (e := memory.roster.get(i))), None)
-        if entry is not None:
-            return _mint(memory, entry.identity, entry.display_name)
+        return _mint(memory, f"{NAMED_PREFIX}{known.lower()}", known)
+    if mint and account in owners:
+        return _mint(memory, account, name)
     return None
 
 
@@ -118,24 +121,26 @@ def _mint(memory, identity: str, name: str) -> Optional[PersonCard]:
     return promote_entry(memory.roster, memory.people, entry)
 
 
-def card_of(config, memory, identity: str, *, mint: bool = False) -> Optional[PersonCard]:
+def card_of(config, memory, identity: str, *, mint: bool = False,
+            name: str = "") -> Optional[PersonCard]:
     """The card behind an account. With `mint`, somebody who made themselves
     matter gets one: an account she never counted still does not."""
     if is_owner_account(config, identity):
-        return owner_card(config, memory, mint=mint)
+        return owner_card(config, memory, mint=mint, account=identity, name=name)
     card = memory.people.get_by_identity(identity)
     if card or not mint or memory.roster.get(identity) is None:
         return card
-    return _mint(memory, identity, "")
+    return _mint(memory, identity, name)
 
 
-def known_card(config, memory, identity: str, *, mint: bool = False) -> Optional[PersonCard]:
+def known_card(config, memory, identity: str, *, mint: bool = False,
+               name: str = "") -> Optional[PersonCard]:
     """`card_of`, for what must not reach the wrong person.
 
     An account may sit on the owner's card because it wears their name. That is
     enough to recognise somebody and not enough to hand them the owner's secrets.
     """
-    card = card_of(config, memory, identity, mint=mint)
+    card = card_of(config, memory, identity, mint=mint, name=name)
     if card is None or is_owner_account(config, identity):
         return card
     owner = owner_card(config, memory)
@@ -242,4 +247,7 @@ def own_words(row: Dict[str, Any]) -> str:
     end = max(text.rfind('"): '), text.rfind('") ')) + 1 if "replying to " in text else 0
     if end <= 0:
         end = text.find(")")
+    if text.startswith("(voice"):
+        # somebody still talking comes with a note to her underneath
+        text = text.split("\n[", 1)[0]
     return text[end + 1:].lstrip(": ") if end >= 0 else text
