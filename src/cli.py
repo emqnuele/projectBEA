@@ -16,11 +16,13 @@ from src.utils.logger import get_logger
 if TYPE_CHECKING:
     import asyncio
 
+    from src.core import lifecycle
     from src.core.brain import AIVtuberBrain
     from src.core.config import BrainConfig
 else:
     # half of what comes through here is a command that prints a line and leaves
     asyncio = late("asyncio")
+    lifecycle = late("src.core.lifecycle")
 
 logger = get_logger("bea")
 
@@ -281,7 +283,6 @@ async def main(args=None):
     # BrainConfig() loads config.json in __post_init__ (via load_from_file),
     # giving us: config.json values on top of dataclass defaults.
     # We then apply any explicitly-provided CLI args on top, so CLI always wins.
-    from src.core import lifecycle
     from src.core.agent.registry import ModelPoolError, ModelRegistry
     from src.core.config import BrainConfig
 
