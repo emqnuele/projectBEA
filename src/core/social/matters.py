@@ -86,7 +86,7 @@ class Matters:
             raise Refused("it does not say what would settle it")
         room = _room(rooms, where)
         name = " ".join(str(who or "").split()).lstrip("@")
-        accounts = [a for a in self._called(room, name) if only is None or a in only]
+        accounts = [a for a in self.called(room, name) if only is None or a in only]
         if not accounts:
             raise Refused(f"{name or 'nobody'} was not in {room.label}")
         line = self._proof([room], quote, accounts)
@@ -110,7 +110,7 @@ class Matters:
 
     def move(self, rooms: Dict[str, Room], matter_id, *, now_is: str, quote: str,
              settles: str = "", private: bool = False) -> Matter:
-        matter = self._open_one(matter_id)
+        matter = self.one(matter_id)
         if not plain(now_is):
             raise Refused("it does not say what is new")
         if says_nothing_new(now_is, matter.what):
@@ -126,7 +126,7 @@ class Matters:
     def close(self, rooms: Dict[str, Room], matter_id, *, how: str, quote: str,
               private: bool = False) -> Matter:
         """It is over: how it ended becomes something she remembers."""
-        matter = self._open_one(matter_id)
+        matter = self.one(matter_id)
         if not plain(how):
             raise Refused("it does not say how it ended")
         if _NOTHING_HAPPENED.search(_folded(how)):
@@ -139,7 +139,8 @@ class Matters:
 
     # --- the checks ---------------------------------------------------------
 
-    def _open_one(self, matter_id) -> Matter:
+    def one(self, matter_id) -> Matter:
+        """The open one with this number, or a refusal."""
         try:
             matter = self.store.get(int(matter_id), self._clock())
         except (TypeError, ValueError):
@@ -148,7 +149,7 @@ class Matters:
             raise Refused(f"nothing open with number {matter_id}")
         return matter
 
-    def _called(self, room: Room, name: str) -> List[str]:
+    def called(self, room: Room, name: str) -> List[str]:
         """The accounts in this room that go by exactly this name."""
         low = name.lower()
         if not low:
