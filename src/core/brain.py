@@ -17,6 +17,7 @@ from src.core.mind.moods import DEFAULT_MOOD
 from src.core.mind.operating import BUILTIN_OPERATING, missing_tools
 from src.core.mind.spontaneous import SpontaneousPresence
 from src.core.perception.bus import PerceptionBus
+from src.core.perf import perf_enabled
 from src.core.persona import Persona, persona_of
 from src.core.skills.base import SkillRegistry
 from src.core.skills.chat import ChatSurface
@@ -52,6 +53,7 @@ from src.modules.caption.factory import backend_name as caption_backend
 from src.utils import aio
 from src.utils.history_manager import HistoryManager
 from src.utils.logger import get_logger
+from src.utils.memory import give_back
 from src.utils.prompts import compose, load_text
 
 logger = get_logger("bea.brain")
@@ -818,6 +820,9 @@ class AIVtuberBrain:
             whole = since >= interval
             if whole:
                 since = 0.0
+            if perf_enabled() and not self.is_speaking:
+                # what the last turns and the start are done with
+                await asyncio.to_thread(give_back)
             if self.is_sleeping or self.rhythm is None:
                 continue
             try:
