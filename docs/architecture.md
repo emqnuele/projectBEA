@@ -232,8 +232,8 @@ answering on it.
 4. **Build the context.** The static system message (soul, what she is for, the
     language directive, operating manual, the active skills' sections, and a note
     on where she can be heard) is deliberately split from the briefing
-    (`_briefing`: live states such as the clock and the game, how she feels, and
-    the retrieved context), which travels as its own system message *below* the
+    (`_briefing`: live states such as the clock and the game, how she feels, the
+    retrieved context, and the [notes that close it](#the-sliding-window)), which travels as its own system message *below* the
     sliding window, so a provider caches the static prompt **and the window
     behind it**. Every transport preserves that order:
     `_to_items` and `_to_messages` hoist only the *leading* system messages
@@ -384,12 +384,42 @@ The window also carries **time**. When 20 minutes or more pass between two
 entries, `replay()` puts a line like `[9 hours go by]` between them. It is worked
 out from the entries, so it never changes and the prefix cache holds.
 
-Two notes close the briefing, because what is near the answer weighs most:
+Three notes close the briefing, because what is near the answer weighs most:
 
 - `[YOU ARE REPEATING YOURSELF]` names the openings and phrases she keeps using
   (`mind/habits.py`), only when there are some.
 - `[STILL YOU …]` is a few lines of who she is (`persona.anchor`): the section
   of the soul called `Always`, or its first lines.
+- `[THE PACE HERE]` says how many words their last messages have and how many hers
+  do (`mind/pace.py`), and is the very last thing above the messages.
+
+The pace is counted in **one conversation**, the one she is about to answer: the
+median of the last 6 messages on each side, where one line is one message and
+only what somebody typed counts, not the names and ids around it. The note
+appears when hers is more than 1.6 times theirs. It stays out:
+
+- with fewer than 4 messages on either side;
+- when nobody wrote to her in that turn;
+- when they ask for a story or an explanation, where a long answer is right. That is
+  a list of common ways of asking, widest in Italian and English;
+- in calls, in Minecraft and on the dashboard, which share the one `stage` key: a median
+  over a transcript, a game chat and a typed line is the pace of none of them;
+- in the chat of a stream, which many strangers write and she mostly answers out loud.
+
+When one turn answers more than one conversation, each note names its own.
+
+`tools/pace_replay.py` replays a file of conversations against a real model, with the
+note and without it, and prints words and messages per answer, how many messages have three
+words or less, and how many answers reuse the other person's words. `--dry-run`
+needs no API key and shows where the note appears:
+
+```bash
+uv run python tools/pace_replay.py --dry-run
+uv run python tools/pace_replay.py my_chats.json --provider openrouter --model deepseek/deepseek-v4.1-flash
+```
+
+A real replay sends the file to the provider. The examples in the repository
+(`tools/pace_examples.json`) are invented.
 
 A perception is written into the window, and into the stream, as it arrived —
 unless it says otherwise. A sense that delivers something bulky, like a web
