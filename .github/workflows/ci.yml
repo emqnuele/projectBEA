@@ -18,17 +18,31 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # the whole suite, spread over every core of the runner: most of it is waiting
+  # on real timers, so one process at a time leaves the machine idle. `logical`
+  # because `auto` counts physical cores and uses half of them. Fetched here and
+  # not in pyproject.toml: it is a tool of the runner, and changes nothing she ships
+  SUITE: uv run --with pytest-xdist==3.9.0 --with pytest-split==0.11.0 pytest -q --durations=15 -n logical --dist worksteal
+
 jobs:
   test:
     # she is installed on all three, so she is tested on all three. A date
     # format that only windows rejects took her voice away on windows alone,
     # and a green ubuntu run said nothing about it.
-    name: lint and tests (${{ matrix.os }})
+    name: lint and tests (${{ matrix.os }}${{ matrix.of > 1 && format(', {0} of {1}', matrix.part, matrix.of) || '' }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # the slow machines share the suite between two of them. Together the
+        # parts are every test: which part gets one depends only on its place in the list
+        include:
+          - {os: ubuntu-latest, part: 1, of: 1}
+          - {os: macos-latest, part: 1, of: 2}
+          - {os: macos-latest, part: 2, of: 2}
+          - {os: windows-latest, part: 1, of: 2}
+          - {os: windows-latest, part: 2, of: 2}
 
     steps:
       - uses: actions/checkout@v7
@@ -59,7 +73,7 @@ jobs:
         run: uvx pyright
 
       - name: Tests
-        run: uv run pytest -q
+        run: ${{ env.SUITE }} --splits ${{ matrix.of }} --group ${{ matrix.part }} --splitting-algorithm least_duration
 
   no-perf:
     # the kill switch must keep working: the old paths it restores are only
@@ -80,7 +94,7 @@ jobs:
         run: uv sync --locked
 
       - name: Tests
-        run: uv run pytest -q
+        run: ${{ env.SUITE }}
         env:
           BEA_PERF: off
 
@@ -109,7 +123,7 @@ jobs:
         run: uv sync --locked
 
       - name: Tests
-        run: uv run pytest -q
+        run: ${{ env.SUITE }}
 
   version:
     # a pull request that changes what ships raises the version, or two installs
@@ -218,11 +232,27 @@ jobs:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v7
+        id: node
         with:
           node-version: "22"
 
+      # the runner's own variables are not in the `env` context
+      - name: Name the image
+        id: image
+        run: echo "os=$ImageOS" >> "$GITHUB_OUTPUT"
+
+      # npm ci compiles the opus codec, which is most of this job. The key is all
+      # that decides the result, so a changed lockfile, node or image builds it again
+      - name: Cache the bot's packages
+        id: bot
+        uses: actions/cache@v6
+        with:
+          path: src/core/skills/voice/bot/node_modules
+          key: bot-${{ runner.arch }}-${{ steps.image.outputs.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('src/core/skills/voice/bot/package-lock.json') }}
+
       # the bot's own tests need express and discord.js, nothing else
       - name: Install dependencies
+        if: steps.bot.outputs.cache-hit != 'true'
         working-directory: src/core/skills/voice/bot
         run: npm ci --omit=dev
 
@@ -247,15 +277,28 @@ jobs:
           cache-dependency-glob: uv.lock
 
       - uses: actions/setup-node@v7
+        id: node
         with:
           node-version: "22"
 
       - name: Install dependencies
         run: uv sync --locked
 
+      - name: Name the image
+        id: image
+        run: echo "os=$ImageOS" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the bot's packages
+        id: bot
+        uses: actions/cache@v6
+        with:
+          path: src/core/skills/voice/bot/node_modules
+          key: bot-${{ runner.arch }}-${{ steps.image.outputs.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('src/core/skills/voice/bot/package-lock.json') }}
+
       # the e2e test skips itself without the bot's node_modules, which is
       # exactly what "it never ran in ci" used to look like
       - name: Install the bot
+        if: steps.bot.outputs.cache-hit != 'true'
         working-directory: src/core/skills/voice/bot
         run: npm ci --omit=dev
 

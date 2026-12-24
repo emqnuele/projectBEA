@@ -151,9 +151,10 @@ def _clock():
 
 async def test_mid_turn_a_line_still_being_typed_waits_for_the_gap():
     channel = bus()
+    # the gap counts from when the line landed, so the clock starts before it
+    started = _clock()
     channel.put(typed(1))
     asyncio.get_running_loop().call_later(TYPING / 2, channel.put, typed(2))
-    started = _clock()
     arrived = await channel.steer(wait_for_typing=True)
 
     assert [p.content for p in arrived] == ["line 1", "line 2"]
@@ -200,9 +201,10 @@ async def test_mid_turn_texture_does_not_end_the_wait():
     heartbeat = Perception(kind=PerceptionKind.GAME, surface="game:mc",
                            content="(still playing)", salience=0.1,
                            meta={"noise": True})
+    # the gap counts from when the line landed, so the clock starts before it
+    started = _clock()
     channel.put(typed(1))
     asyncio.get_running_loop().call_later(TYPING / 4, channel.put, heartbeat)
-    started = _clock()
     assert len(await channel.steer(wait_for_typing=True)) == 2
     assert _clock() - started >= TYPING
 

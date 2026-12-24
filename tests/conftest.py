@@ -1,4 +1,5 @@
 import os
+import socket
 import sys
 from pathlib import Path
 
@@ -51,6 +52,16 @@ def silent_audio(monkeypatch):
     device = SilentDevice()
     monkeypatch.setitem(sys.modules, "sounddevice", device)
     return device
+
+
+@pytest.fixture(autouse=True)
+def nobody_looks_up_this_machine(monkeypatch):
+    """No test asks the network what this machine is called.
+
+    `http.server` does, on every bind, only to fill in a name nothing here
+    reads. On a mac runner that question goes unanswered for 35 seconds.
+    """
+    monkeypatch.setattr(socket, "getfqdn", lambda name="": name or "localhost")
 
 
 @pytest.fixture(autouse=True)
