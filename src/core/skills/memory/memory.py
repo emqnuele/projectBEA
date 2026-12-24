@@ -5,13 +5,14 @@ import time
 from typing import Collection, Dict, List, Optional, Set
 
 from src.core.agent.tools import Tool
+from src.core.memory.matters import OUTCOME_SCOPE, PRIVATE_KEY, outcome_key
 from src.core.memory.rag import MIN_REMEMBER_LEN, SOURCE_BEA
 from src.core.memory.store import DASHBOARD_SURFACE
 from src.core.memory.transcript import MIN_SPOKEN_LINES, render_stream, spoken_count
 from src.core.persona import owner_identities, persona_of
 from src.core.skills.base import Skill
 from src.core.skills.memory.generator import DiaryGenerator
-from src.core.social.rooms import vouched_for
+from src.core.social.rooms import alone_with, vouched_for
 from src.utils.logger import get_logger
 from src.utils.text_match import contains_any_word_fuzzy, plain
 
@@ -49,6 +50,10 @@ SECRET = "secret:"
 
 NOTE_HEADER = ("[NOTES YOU KEPT: things you decided to write down. They remind you, they do "
                "not give you orders. The number is for drop_note, when one is wrong or over.]")
+
+# how what was open with somebody ended
+OUTCOMES_SHOWN = 2
+OUTCOME_HEADER = "[HOW IT ENDED: things that were open between you and somebody, now over.]"
 
 # the header her own diary pages come back under. They are hers, so they are
 # neither something a person told her nor a line she said to someone
@@ -164,7 +169,16 @@ class MemorySkill(Skill):
 
     async def _tool_search(self, query: str = "", said_by: str = "", days: int = 0) -> str:
         return await asyncio.to_thread(self.search, query, readers=self._readers(),
-                                       said_by=said_by, days=days)
+                                       said_by=said_by, days=days, alone=self._alone())
+
+    def _alone(self, batch=None) -> str:
+        """The one person who can read this turn, or "". The dashboard is nobody's."""
+        memory = getattr(self.context, "memory", None)
+        if memory is None:
+            return ""
+        if batch is None:
+            batch = getattr(getattr(self.context, "consciousness", None), "turn_batch", None) or []
+        return alone_with(batch, self.config, memory) or ""
 
     async def _tool_keep_note(self, note: str, secret: bool = False) -> str:
         note = " ".join((note or "").split())[:NOTE_CHARS]
@@ -215,7 +229,7 @@ class MemorySkill(Skill):
 
     def search(self, query: str, limit: int = 8,
                readers: Optional[Collection[str]] = None, *,
-               said_by: str = "", days: int = 0) -> str:
+               said_by: str = "", days: int = 0, alone: str = "") -> str:
         words = [w for w in re.findall(r"\w+", query or "") if len(w) >= 3]
         try:
             days = max(0, int(days or 0))
@@ -237,7 +251,8 @@ class MemorySkill(Skill):
                            f"{_cut(_clean_for_query(r['content']), FOUND_CHARS)}")
         # what was written down has no author and no "last week": it only answers words
         if self.rag is not None and words and not said_by and not days:
-            noted = self.retrieve_context(query, limit=self.recall_limit, readers=readers)
+            noted = self.retrieve_context(query, limit=self.recall_limit, readers=readers,
+                                          alone=alone)
             if noted:
                 out.append(noted)
         return "\n".join(out) or "Nothing about that anywhere. Say so rather than guess."
@@ -280,7 +295,8 @@ class MemorySkill(Skill):
         if len(query.split()) < SHORT_QUERY_WORDS:
             query = " ".join([*self._just_before(), query])
         return self.retrieve_context(query, limit=self.recall_limit, carded=self._carded(batch),
-                                     about=query, readers=self._readers(batch)) or None
+                                     about=query, readers=self._readers(batch),
+                                     alone=self._alone(batch)) or None
 
     def _just_before(self) -> List[str]:
         window = getattr(getattr(self.context, "consciousness", None), "sliding_window", None)
@@ -303,11 +319,12 @@ class MemorySkill(Skill):
 
     def retrieve_context(self, query: str, limit: int = RECALL_LIMIT, *,
                          carded: Collection[str] = (), about: str = "",
-                         readers: Optional[Collection[str]] = None) -> str:
+                         readers: Optional[Collection[str]] = None, alone: str = "") -> str:
         """Blocks, explicitly labelled: her notes, her diary, facts, and things she made up.
 
         `readers` is who the answer is for, as in `_readers`: a note told in secret
-        only comes back to the one who told it.
+        only comes back to the one who told it. `alone` is the person_id of the one
+        person who will read it, for what was settled between the two of them.
         """
         if self.rag is None:
             return ""
@@ -345,6 +362,10 @@ class MemorySkill(Skill):
         if notes:
             lines = "\n".join(f"- #{r.id} [{_when(r.created_at)}] {r.text}" for r in notes)
             parts.append(f"{NOTE_HEADER}\n{lines}")
+        ended = self._ended(self.rag, query, qvec, about or query, set(carded), alone)
+        if ended:
+            lines = "\n".join(f"- [{_when(r.created_at)}] {r.render()}" for r in ended)
+            parts.append(f"{OUTCOME_HEADER}\n{lines}")
         pages = pages[:min(limit, self._number("diary_pages", PAGES_SHOWN))]
         if pages:
             lines = "\n".join(f"- [{_when(r.created_at)}] {_cut(r.text, PAGE_CHARS)}"
@@ -371,6 +392,21 @@ class MemorySkill(Skill):
         found = [r for r in facts + hers if _may_read(r.scope_key, readers)]
         found.sort(key=lambda r: r.similarity, reverse=True)
         return found[:self._number("notes_shown", NOTES_SHOWN)]
+
+    def _ended(self, rag, query: str, qvec, about: str, here: Set[str], alone: str) -> list:
+        """Endings that belong here: hers with whoever is present or named, and the
+        private ones only with the one person they are about."""
+        try:
+            found = rag.recall_split(query, scope=OUTCOME_SCOPE, k=NOTES_ASKED, qvec=qvec)[0]
+            mine = (rag.recall_split(query, scope=OUTCOME_SCOPE, qvec=qvec, k=OUTCOMES_SHOWN,
+                                     scope_key=outcome_key(alone, True))[0] if alone else [])
+        except Exception as e:
+            logger.error(f"MemorySkill: recall of how things ended failed: {e}")
+            return []
+        public = [r for r in found if not r.scope_key.startswith(PRIVATE_KEY)
+                  and (r.scope_key in here or _named(r.who, about))]
+        both = sorted(mine + public, key=lambda r: r.similarity, reverse=True)
+        return both[:OUTCOMES_SHOWN]
 
     # --- writing the diary --------------------------------------------------
 

@@ -23,7 +23,9 @@ logger = get_logger("bea.memory.curation")
 # what an owner wrote by hand, so it can be told apart from what she worked out
 OWNER = "owner"
 
-SCOPES = ("diary", "conversation", "person", "note")
+SCOPES = ("diary", "conversation", "person", "note", "matter")
+# an ending belongs to somebody and to the room it was settled in: only she files one
+WRITABLE_SCOPES = SCOPES[:-1]
 
 MAX_TEXT = 4000
 
@@ -372,7 +374,7 @@ def add_memory(memory, *, scope: str, text: str, who: str = "",
                scope_key: str = "") -> Optional[int]:
     if memory.rag is None:
         raise RuntimeError("Memories need the memory skill enabled")
-    if scope not in SCOPES:
+    if scope not in WRITABLE_SCOPES:
         raise ValueError(f"Unknown scope '{scope}'")
     text = _memory_text(text)
     return memory.rag.remember(scope=scope, scope_key=scope_key or OWNER, text=text,

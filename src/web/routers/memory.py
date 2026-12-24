@@ -155,7 +155,7 @@ def memory_search(q: str, k: int = 8, brain: AIVtuberBrain = Depends(get_brain))
     return {"facts": shape(facts), "hers": shape(hers)}
 
 
-BROWSABLE_SCOPES = ("diary", "conversation", "person", "note")
+BROWSABLE_SCOPES = ("diary", "conversation", "person", "note", "matter")
 
 
 @router.get("/memory/browse")
