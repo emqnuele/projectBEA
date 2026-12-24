@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
+import { updateId } from '../lib/update';
 
 const UpdateContext = createContext(null);
 
@@ -91,7 +92,7 @@ export function UpdateProvider({ children }) {
             run,
             report,
             checking,
-            available: Boolean(status?.available) && !dismissed.current.has(status?.latest),
+            available: Boolean(status?.available) && !dismissed.current.has(updateId(status)),
             running: run?.state === 'running',
             // she is on the new code on disk, not in memory, until she restarts
             restartRequired: Boolean(report?.restart_required && report.status === 'updated'),

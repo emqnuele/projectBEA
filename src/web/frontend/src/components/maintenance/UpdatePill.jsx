@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDownToLine, RotateCw, X } from 'lucide-react';
 import { useUpdate } from '../../state/UpdateProvider';
 import { SETTLE } from '../../lib/springs';
+import { updateId, updateLabel } from '../../lib/update';
 
 /**
  * The one piece of update chrome that follows you around.
@@ -22,7 +23,7 @@ export function UpdatePill() {
     if (!mode) return null;
 
     const copy = {
-        available: { icon: ArrowDownToLine, label: `Update · ${status?.behind}`, colour: 'var(--vital)' },
+        available: { icon: ArrowDownToLine, label: updateLabel(status), colour: 'var(--vital)' },
         running: { icon: ArrowDownToLine, label: 'Updating…', colour: 'var(--flux-think)' },
         restart: { icon: RotateCw, label: 'Restart to finish', colour: 'var(--vital)' },
     }[mode];
@@ -59,7 +60,7 @@ export function UpdatePill() {
 
                 {mode === 'available' && (
                     <button
-                        onClick={() => dismiss(status?.latest)}
+                        onClick={() => dismiss(updateId(status))}
                         aria-label="Not now"
                         title="Not now"
                         className="-ml-1 grid h-8 w-6 place-items-center rounded-full text-faint transition-colors hover:text-text"
