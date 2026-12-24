@@ -96,3 +96,34 @@ def test_a_graph_inside_a_node_is_refused_and_not_broken():
 def test_the_largest_products_tell_whether_sums_are_cut_short():
     onnx_graph.products_are_exact.cache_clear()
     assert isinstance(onnx_graph.products_are_exact(), bool)
+
+
+@pytest.mark.parametrize("size, hop", [(20, 5), (15, 4)])
+def test_a_short_spectrum_is_a_convolution_with_the_same_answer(size, hop):
+    sound = np.random.default_rng(5).standard_normal((1, 400)).astype(np.float32)
+    window = np.hanning(size + 1)[:-1].astype(np.float32)
+    graph = Graph(b"")
+    graph.hold("sound", sound)
+    graph.hold("hop", np.array(hop))
+    graph.hold("window", window)
+    graph.hold("size", np.array(size))
+    graph.nodes = [Node("STFT", ["sound", "hop", "window", "size"], ["seen"])]
+    model = graph.alone("seen", FLOATS)
+    quick = onnx_graph.short_spectra(model)
+    assert "STFT" not in ops(quick)
+    before, after = run(model), run(quick)
+    assert before.shape == after.shape and np.abs(before - after).max() < 1e-4
+    frames = np.lib.stride_tricks.sliding_window_view(sound[0], size)[::hop]
+    right = np.fft.rfft(frames * window)
+    assert np.abs(after[0, :, :, 0] + 1j * after[0, :, :, 1] - right).max() < 1e-5
+    # the phase of a real number: half a turn or none, never minus half
+    assert (after[0, :, 0, 1] > 0).all()
+
+
+def test_a_long_spectrum_keeps_the_transform_made_for_it():
+    graph = Graph(b"")
+    graph.hold("sound", np.zeros((1, 4096), dtype=np.float32))
+    graph.hold("hop", np.array(256))
+    graph.hold("window", np.ones(1024, dtype=np.float32))
+    graph.nodes = [Node("STFT", ["sound", "hop", "window"], ["seen"])]
+    assert ops(onnx_graph.short_spectra(graph.alone("seen", FLOATS))) == ["STFT"]

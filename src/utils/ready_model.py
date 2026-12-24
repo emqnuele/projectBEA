@@ -27,7 +27,7 @@ import threading
 import time
 from functools import lru_cache
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, Optional
+from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, Optional, Sequence
 
 from src.utils.late import late
 from src.utils.logger import get_logger
@@ -69,11 +69,13 @@ def processor() -> str:
 
 
 def ready(path: str, options: Callable[[], Any], beside: Iterable[str] = (),
-          rewrite: Optional[Callable[[bytes], bytes]] = None) -> Optional[str]:
+          rewrite: Optional[Callable[[bytes], bytes]] = None,
+          without: Sequence[str] = ()) -> Optional[str]:
     """The copy of `path` made for this machine, making it if there is none.
 
     `beside` are the files somebody will look for next to the model, and `rewrite` is
-    what is done to it first: another name for it is another copy. None means
+    what is done to it first: another name for it is another copy. `without` are the
+    optimizations of the runtime that make this one slower. None means
     that the original has to do: it is small, the disk is full, or it cannot be saved.
     """
     try:
@@ -82,7 +84,7 @@ def ready(path: str, options: Callable[[], Any], beside: Iterable[str] = (),
         if size < WORTH_IT:
             return None
         home = Path(READY_DIR) / f"{Path(path).stem}-{_short(_place_of(path))}"
-        place = home / _key(source, rewrite.__name__ if rewrite else "")
+        place = home / _key(source, " ".join([rewrite.__name__ if rewrite else "", *without]).strip())
         copy = place / Path(path).name
         with _preparing:
             # copies were once named after the whole path
@@ -94,7 +96,7 @@ def ready(path: str, options: Callable[[], Any], beside: Iterable[str] = (),
                     logger.info(f"no room on disk for a copy of {Path(path).name} that would "
                                 f"save memory")
                     return None
-                _prepare(source, copy, options(), beside, rewrite)
+                _prepare(source, copy, options(), beside, rewrite, without)
         return str(copy)
     except Exception as e:
         logger.warning(f"{path} is used as it is, it could not be prepared: {e}")
@@ -183,7 +185,7 @@ def _give_back() -> None:
 
 
 def _prepare(source: str, copy: Path, options: Any, beside: Iterable[str],
-             rewrite: Optional[Callable[[bytes], bytes]] = None) -> None:
+             rewrite: Optional[Callable[[bytes], bytes]] = None, without: Sequence[str] = ()) -> None:
     import onnxruntime as ort
 
     started = time.monotonic()
@@ -200,7 +202,9 @@ def _prepare(source: str, copy: Path, options: Any, beside: Iterable[str],
                            ("optimized_model_external_initializers_min_size_in_bytes", "1024"),
                            ("save_external_prepacked_constant_initializers", "1")):
             options.add_session_config_entry(f"session.{key}", value)
-        ort.InferenceSession(rewrite(Path(source).read_bytes()) if rewrite else source, options, providers=["CPUExecutionProvider"])
+        model = rewrite(Path(source).read_bytes()) if rewrite else source
+        left_out: Dict[str, Any] = {"disabled_optimizers": list(without)} if without else {}
+        ort.InferenceSession(model, options, providers=["CPUExecutionProvider"], **left_out)
         for file in beside:
             shutil.copyfile(file, making / Path(file).name)
         os.replace(making, copy.parent)

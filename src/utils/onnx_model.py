@@ -5,7 +5,7 @@ import time
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Callable, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Sequence, Tuple
 
 from src.core.perf import perf_enabled
 from src.utils import ready_model
@@ -73,13 +73,14 @@ def _tidy(plain: Any) -> Any:
 
 
 def session(path: str, threads: int, prepared: bool = True, brief: bool = False,
-            rewrite: Optional[Callable[[bytes], bytes]] = None) -> Any:
+            rewrite: Optional[Callable[[bytes], bytes]] = None, without: Sequence[str] = ()) -> Any:
     """An onnx session that gives its threads and its memory back between two runs.
 
     Read from the copy prepared for this machine when there can be one: see
     `ready_model`. `prepared=False` is for a model that takes more memory that way.
     `brief` is for one whose runs last milliseconds, where waking a worker is most of it.
     `rewrite` is a quicker way to say the same model; one it cannot be done to runs as it is.
+    `without` are the optimizations of the runtime that make this one slower.
     """
     import onnxruntime as ort
 
@@ -99,7 +100,8 @@ def session(path: str, threads: int, prepared: bool = True, brief: bool = False,
         return options
 
     providers = ["CPUExecutionProvider"]
-    copy = ready_model.ready(path, options, rewrite=rewrite) if prepared and perf_enabled() else None
+    left_out: Dict[str, Any] = {"disabled_optimizers": list(without)} if without else {}
+    copy = ready_model.ready(path, options, rewrite=rewrite, without=without) if prepared and perf_enabled() else None
     if copy:
         as_it_is = options()
         # it has been through all of it already
@@ -111,7 +113,7 @@ def session(path: str, threads: int, prepared: bool = True, brief: bool = False,
             ready_model.forget(copy)
     if rewrite is not None and perf_enabled():
         try:
-            return open_session(rewrite(Path(path).read_bytes()), options(), providers=providers)
+            return open_session(rewrite(Path(path).read_bytes()), options(), providers=providers, **left_out)
         except Exception as e:
             logger.warning(f"{path} runs as it came, it could not be rewritten: {e}")
     return open_session(path, options(), providers=providers)

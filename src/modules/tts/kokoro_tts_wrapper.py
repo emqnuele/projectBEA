@@ -11,6 +11,7 @@ from src.core.perf import physical_cores
 from src.interfaces.base_interfaces import TTSInterface
 from src.modules.tts import blend
 from src.utils.logger import get_logger
+from src.utils.onnx_graph import short_spectra
 from src.utils.onnx_model import session
 
 logger = get_logger("bea.tts.kokoro")
@@ -106,7 +107,9 @@ def _load(model_path: str, voices_path: str) -> Kokoro:
     # a build for a graphics card loads the original, the way the library does it
     if resolve_providers() != ["CPUExecutionProvider"]:
         return Kokoro(model_path, voices_path)
-    return Kokoro.from_session(session(model_path, physical_cores()), voices_path)
+    return Kokoro.from_session(session(model_path, physical_cores(), rewrite=short_spectra,
+                                       # it turns a third of the convolutions the slow way round
+                                       without=("NhwcTransformer",)), voices_path)
 
 
 class KokoroTTSWrapper(TTSInterface):

@@ -364,6 +364,51 @@ def products_are_exact() -> bool:
     return bool(np.all(session.run(None, {})[0] == 255 * 127 * size))
 
 
+def short_spectra(data: bytes) -> bytes:
+    """The same model, taking the spectrum of a few samples at a time with a convolution.
+
+    The runtime does it frame by frame, on one thread, with a transform made for long
+    ones: over twenty samples a convolution is two hundred times quicker.
+    """
+    graph = Graph(data)
+    makers = graph.makers()
+    nodes: List[Node] = []
+    for node in graph.nodes:
+        if node.op == "STFT":
+            nodes += _spectrum(graph, node, makers)
+        else:
+            nodes.append(node)
+    graph.nodes = nodes
+    graph.drop_unused()
+    return graph.write()
+
+
+def _spectrum(graph: Graph, node: Node, makers: Dict[str, Node]) -> List[Node]:
+    hop, window = (graph.fixed(name, makers) for name in node.inputs[1:3])
+    if hop is None or window is None or node.ints("onesided") == [0] or window.size > 64:
+        return [node]
+    size, name = window.size, node.outputs[0]
+    bands = size // 2 + 1
+    turns = 2 * np.pi * np.outer(np.arange(bands), np.arange(size)) / size
+    sines = -np.sin(turns) * window
+    # these two are nothing by definition, and noise around nothing turns a phase over
+    sines[0] = 0
+    if size % 2 == 0:
+        sines[-1] = 0
+    filters = np.concatenate([np.cos(turns) * window, sines]).astype(np.float32)[:, None, :]
+    # a hair above zero, where the phase of a real number is the one everybody gives it
+    above = np.concatenate([np.zeros(bands), np.full(bands, 1e-20)]).astype(np.float32)
+    return [
+        Node("Reshape", [node.inputs[0], graph.hold(f"{name}/one", np.array([0, 1, -1]))], [f"{name}/sound"]),
+        Node("Conv", [f"{name}/sound", graph.hold(f"{name}/filters", filters),
+                      graph.hold(f"{name}/above", above)], [f"{name}/heard"],
+             settings=whole_numbers("strides", [int(hop)])),
+        Node("Reshape", [f"{name}/heard", graph.hold(f"{name}/two", np.array([0, 2, bands, -1]))],
+             [f"{name}/parts"]),
+        Node("Transpose", [f"{name}/parts"], [name], settings=whole_numbers("perm", [0, 3, 2, 1])),
+    ]
+
+
 def _is_a_product(node: Node, weight: np.ndarray) -> bool:
     return (weight.ndim == 3 and weight.shape[2] == 1 and node.ints("group") in (None, [1])
             and node.ints("strides") in (None, [1]) and not any(node.ints("pads") or ()))
