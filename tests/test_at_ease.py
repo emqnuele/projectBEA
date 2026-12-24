@@ -18,7 +18,8 @@ class Voice:
         return np.zeros(24000, dtype=np.float32), 24000
 
 
-def speaking(monkeypatch, cores=8):
+def speaking(monkeypatch, cores=8, perf="on"):
+    monkeypatch.setenv("BEA_PERF", perf)
     monkeypatch.setattr(kokoro, "physical_cores", lambda: cores)
     monkeypatch.setattr(kokoro, "resolve_providers", lambda: ["CPUExecutionProvider"])
     asked, sessions = [], []
@@ -72,8 +73,7 @@ async def test_a_small_machine_is_left_as_it_is(monkeypatch):
 
 
 async def test_the_switch_turns_it_off(monkeypatch):
-    monkeypatch.setenv("BEA_PERF", "off")
-    engine, _, sessions = speaking(monkeypatch)
+    engine, _, sessions = speaking(monkeypatch, perf="off")
     in_hand.set(9.0)
     await engine.generate_audio("As it always was.")
     assert not engine._easing and not sessions
