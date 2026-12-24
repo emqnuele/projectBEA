@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ExternalLink } from 'lucide-react';
 
 /** One thing to do in a numbered list of them. */
@@ -14,8 +14,13 @@ export function Step({ n, children }) {
 /** What went wrong, announced, with the service's own words folded away. */
 export function Problem({ children, detail }) {
     const said = React.Children.toArray(children).some((child) => child !== '');
+    const box = useRef(null);
+    // on a small screen it lands under the fold, where a key seems to do nothing
+    useEffect(() => {
+        if (said) box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, [said]);
     return (
-        <div role="alert">
+        <div role="alert" ref={box}>
             {said && (
                 <div className="mt-4 rounded-b2 border p-3.5 text-[14px] leading-snug text-text"
                     style={{ borderColor: 'color-mix(in srgb, var(--flux-err) 40%, transparent)', background: 'color-mix(in srgb, var(--flux-err) 9%, transparent)' }}>

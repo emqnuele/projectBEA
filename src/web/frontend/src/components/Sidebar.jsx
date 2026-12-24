@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-    BookOpen, Check, ChevronLeft, LogOut, MessageSquarePlus, PanelLeft, Pencil, Power, Search, Settings, Trash2, X,
+    BookOpen, Check, ChevronDown, ChevronLeft, LogOut, MessageSquarePlus, PanelLeft, Pencil, Power, Search, Settings, Trash2, X,
 } from 'lucide-react';
 import { api } from '../api';
 import { cn } from '../lib/cn';
@@ -23,6 +23,10 @@ import { Spinner } from './ui/feedback';
 import { SNAP } from '../lib/springs';
 
 const COLLAPSE_KEY = 'bea.sidebar.collapsed';
+const BEHIND_KEY = 'bea.sidebar.behind';
+const FIRST_BEHIND = NAV.find((item) => item.behind)?.to;
+// on a small laptop the whole menu leaves no room for the conversations
+const ROOMY = '(min-height: 760px)';
 // below this the whole list is in view and a search box is only in the way
 const SEARCH_FROM = 7;
 
@@ -30,6 +34,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
     const [collapsedPreference, setCollapsedPreference] = useState(
         () => localStorage.getItem(COLLAPSE_KEY) === '1',
     );
+    const [behindPreference, setBehindPreference] = useState(() => localStorage.getItem(BEHIND_KEY));
     const [sessions, setSessions] = useState(null);
     const [renaming, setRenaming] = useState(null);
     const [draftTitle, setDraftTitle] = useState('');
@@ -42,6 +47,15 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
     const { required, exposed, hasPassword, signOut } = useAuth();
     const { canTurnOff, turnOff } = usePower();
     const isDesktop = useMediaQuery(DESKTOP);
+    const roomy = useMediaQuery(ROOMY);
+    const { pathname } = useLocation();
+    // the page somebody is on is never folded away
+    const behindOpen = NAV.some((item) => item.behind && (item.end ? pathname === item.to : pathname.startsWith(item.to)))
+        || (behindPreference ? behindPreference === 'open' : roomy);
+    const foldBehind = (open) => {
+        localStorage.setItem(BEHIND_KEY, open ? 'open' : 'folded');
+        setBehindPreference(open ? 'open' : 'folded');
+    };
     const { status, overview, refreshOverview, name } = useBrain();
     const activeSession = status?.session_id;
 
@@ -181,14 +195,24 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                 </header>
 
                 <ul className="shrink-0 space-y-0.5">
-                    {NAV.map((item, index) => (
+                    {NAV.filter((item) => rail || behindOpen || !item.behind || item.to === FIRST_BEHIND).map((item) => (
                         <li key={item.to}>
-                            {item.behind && !NAV[index - 1]?.behind && (
+                            {item.to === FIRST_BEHIND && (
                                 rail
                                     ? <span aria-hidden="true" className="mx-3 my-2 block h-px bg-line" />
-                                    : <p className="px-2.5 pb-1 pt-3 text-[11px] font-semibold text-faint">Behind the scenes</p>
+                                    : (
+                                        <button
+                                            type="button"
+                                            aria-expanded={behindOpen}
+                                            onClick={() => foldBehind(!behindOpen)}
+                                            className="flex w-full items-center gap-1.5 px-2.5 pb-1 pt-3 text-left text-[11px] font-semibold text-faint hover:text-text"
+                                        >
+                                            Behind the scenes
+                                            <ChevronDown size={12} className={cn('transition-transform', !behindOpen && '-rotate-90')} />
+                                        </button>
+                                    )
                             )}
-                            <NavLink
+                            {(rail || behindOpen || !item.behind) && <NavLink
                                 to={item.to}
                                 end={item.end}
                                 onClick={onCloseMobile}
@@ -213,7 +237,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                         {!rail && <span className="relative truncate">{item.label}</span>}
                                     </>
                                 )}
-                            </NavLink>
+                            </NavLink>}
                         </li>
                     ))}
                 </ul>
