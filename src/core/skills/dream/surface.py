@@ -11,6 +11,7 @@ from src.core.persona import persona_of
 from src.core.skills.base import Skill
 from src.core.skills.dream.dreamer import DAY_SECONDS, Dreamer
 from src.core.skills.dream.journal import Journal
+from src.core.skills.dream.matters import MattersPass
 from src.core.skills.dream.tidy import Tidier
 from src.core.skills.memory.memory import MemorySkill
 from src.core.timeline import now_in_timezone
@@ -312,7 +313,9 @@ class DreamSkill(Skill):
         trouble = ""
         if self.dreamer:
             self.dreamer.note = journal.note
+            matters = self._matters_pass(journal)
             summary = await self.dreamer.run()
+            summary["matters"] = await self._go_over(matters)
             summary["tidied"] = await self._tidy(journal)
             summary["pages"] = await self._write_pages(summary.get("sittings") or [], journal)
             if summary.get("ok"):
@@ -329,6 +332,29 @@ class DreamSkill(Skill):
         self.morning_pass()
         self._note_morning(journal)
         return summary, trouble
+
+    def _matters_pass(self, journal: Journal) -> Optional[MattersPass]:
+        """Owes itself tonight's sittings before the consolidation marks them read."""
+        if self.dreamer is None or self.dreamer.llm is None:
+            return None
+        try:
+            going = MattersPass(self.dreamer.llm, self.brain.memory, self.config,
+                                note=journal.note)
+            going.owe(self.dreamer.pending())
+            return going
+        except Exception as e:
+            logger.error(f"DreamSkill: could not get to what is open with people: {e}")
+            return None
+
+    async def _go_over(self, matters: Optional[MattersPass]) -> int:
+        """What is still open with people. Never the reason a dream fails."""
+        if matters is None:
+            return 0
+        try:
+            return await matters.run()
+        except Exception as e:
+            logger.error(f"DreamSkill: could not go over what is open with people: {e}")
+            return 0
 
     async def _tidy(self, journal: Journal) -> int:
         """Merges what has piled up. Never the reason a dream fails."""

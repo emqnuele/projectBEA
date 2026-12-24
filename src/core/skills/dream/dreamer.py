@@ -100,7 +100,7 @@ class Dreamer:
     def _mark_processed(self, session_id: str) -> None:
         self.sessions.mark_dreamed(session_id)
 
-    def _pending(self) -> List[str]:
+    def pending(self) -> List[str]:
         """Un-dreamed sessions with something in them, the active one last.
 
         Ordered by when they started, which puts the one she is in at the end:
@@ -125,7 +125,7 @@ class Dreamer:
                                    "sittings": []}
 
         self._cards_before = self._card_ids()
-        for sid in self._pending():
+        for sid in self.pending():
             rows = self.conversations.stream(sid)
             if spoken_count(rows) < MIN_SPOKEN_LINES:
                 self._mark_processed(sid)
