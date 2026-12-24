@@ -485,11 +485,16 @@ class Consciousness:
             started_over = False
             try:
                 idle = self.surfaces.get("idle")
-                if idle and idle.active:
-                    batch = await self.bus.wait_or_idle(self.idle_after)
+                patience = idle.patience(self.idle_after) if idle and idle.active else None
+                if patience is not None:
+                    batch = await self.bus.wait_or_idle(patience)
                 else:
-                    # monologue is off: block until something real happens, never self-trigger
+                    # monologue is off, or she has said enough to an empty room:
+                    # block until something real happens, never self-trigger
                     batch = await self.bus.drain()
+
+                if idle:
+                    idle.noticed(batch)
 
                 # a caller the batch carries must still be freed, not left
                 # hanging until its timeout
@@ -512,10 +517,12 @@ class Consciousness:
                 if not self._needs_mind(batch):
                     continue
 
-                # her mind wanders out loud: with no voice there is nowhere for it to go
-                if (self.expression.voice_route is None
-                        and all(p.kind is PerceptionKind.IDLE for p in batch)):
-                    continue
+                if all(p.kind is PerceptionKind.IDLE for p in batch):
+                    # her mind wanders out loud: with no voice there is nowhere for it to go
+                    if self.expression.voice_route is None:
+                        continue
+                    if idle:
+                        idle.filling()
 
                 started_over = await self._run_turn(batch)
             except asyncio.CancelledError:
@@ -975,6 +982,8 @@ class Consciousness:
             if priority < 1.0 or p.author is None or not p.is_memorable or p.is_partial:
                 continue
             key = self._room(p)
+            if self._out_of_reach(key):
+                continue  # a chat she only reads, and no voice: nobody waits on an answer that cannot come
             if key not in self._waiting:
                 self._waiting[key] = (p.author.display_name or "someone", step)
 
@@ -1000,6 +1009,9 @@ class Consciousness:
             if tool.room == room:
                 return f"in the game: {tool.name}"
         if room != STAGE:
+            writes = platform_of(room) in self.tools.platforms()
+            if self._watching(room):
+                return f"out loud: speak{f', or send_message to {room}' if writes else ''}"
             return f"send_message to {room}"
         if self.expression.voice_route is not None:
             return "voice/stage: speak"
@@ -1227,16 +1239,34 @@ class Consciousness:
 
     def _is_answered(self, p: Perception, rooms: set) -> bool:
         # what she says out loud is taken as said to whoever can hear it
-        spoken = bool(self._said) and conversation_key(p) == STAGE
-        return (spoken and self._hears_her(p)) or self._room(p) in rooms
+        return (bool(self._said) and self._hears_her(p)) or self._room(p) in rooms
 
     def _hears_her(self, p: Perception) -> bool:
         """Whether her voice reaches the room this line was written in.
 
         Typed into a game, it was written by somebody looking at the game: they
-        hear her only from inside the same call.
+        hear her only from inside the same call. A stream chat is written by
+        people watching her; any other platform is somewhere else entirely.
         """
+        if conversation_key(p) != STAGE:
+            return self._watching(conversation_key(p))
         return not (p.meta or {}).get("room") or self.expression.voice_route == "call"
+
+    def _audience_of(self, room: str) -> Any:
+        """The stream chat this room is, or None when it is anything else."""
+        platform = platform_of(room)
+        return next((s for s in self.surfaces.active()
+                     if getattr(s, "audience", False) and s.platform == platform), None)
+
+    def _watching(self, room: str) -> bool:
+        """Whether this is the chat of a stream her voice is on right now."""
+        return (self._audience_of(room) is not None and outlets.aloud(self.config)
+                and self.expression.voice_route is not None)
+
+    def _out_of_reach(self, room: str) -> bool:
+        """A stream chat she can read, with neither a voice nor an account to answer it."""
+        chat = self._audience_of(room)
+        return chat is not None and not chat.can_write and not self._watching(room)
 
     # --- attention: order, never filter -------------------------------------
 
@@ -1421,7 +1451,9 @@ class Consciousness:
         language = directive(getattr(self.config, "language", ""))
         return {"role": "system",
                 "content": compose(self._get_soul(), role_section(self.config), language,
-                                   self._get_operating(), *sections, self._outlets_note())}
+                                   self._get_operating(), *sections,
+                                   self.surfaces.owner_rules(exclude=("idle",)),
+                                   self._outlets_note())}
 
     def _outlets_note(self) -> str:
         """Where she can be heard, when that is not simply everywhere.
@@ -1456,8 +1488,9 @@ class Consciousness:
             doors.append("`dashboard_reply` for the dashboard")
         if route is None and "mc_chat" in self.tools.names():
             doors.append("`mc_chat` for the people in the game")
-        doors.append("`send_message(platform, channel, text, reply_to)` for the rest")
-        return ", ".join(doors)
+        if self.tools.platforms():
+            doors.append("`send_message(platform, channel, text, reply_to)` for the rest")
+        return ", ".join(doors) or "nowhere to write right now"
 
     def _no_tool_nudge(self) -> str:
         armed = set(self.tools.names())
@@ -1628,14 +1661,22 @@ class Consciousness:
                 continue
             name = p.author.display_name if p.author else "someone"
             dm = " (DM)" if (p.meta or {}).get("is_dm") else ""
+            writing = (f"send_message(platform={platform_of(key)!r}, "
+                       f"channel={channel_of(key) or '?'!r})")
+            if self._out_of_reach(key):
+                how = "You can read it and have no way to answer it right now"
+            elif self._watching(key):
+                can_write = platform_of(key) in self.tools.platforms()
+                how = ("They are watching your stream and hear you: answer them out loud with "
+                       f"speak{f', or in the chat with {writing}' if can_write else ''}")
+            else:
+                how = f"Answer here with {writing}"
             seen[key] = (f"You are on {platform_of(key)} in conversation "
-                         f"{channel_of(key) or '?'} with {name}{dm}. Answer here with "
-                         f"send_message(platform={platform_of(key)!r}, "
-                         f"channel={channel_of(key) or '?'!r}) — never claim otherwise.")
+                         f"{channel_of(key) or '?'} with {name}{dm}. {how} — never claim otherwise.")
         if not seen:
             return ""
         for key, names in people.items():
-            if len(names) > 1:
+            if len(names) > 1 and self._audience_of(key) is None:
                 seen[key] += (f" {len(names)} people wrote here ({', '.join(names.values())}): "
                               f"answer each one you answer with a send_message of their own, "
                               f"reply_to set to the message id on their line.")
@@ -1758,6 +1799,11 @@ class Consciousness:
         """A skill's own way of answering: the game chat, a channel it names."""
         if getattr(tool, "room", ""):
             self._answered_in(tool.room)
+            return
+        chat = self.surfaces.get(tool.surface) if getattr(tool, "surface", "") else None
+        if chat is not None and getattr(chat, "audience", False):
+            for key in [k for k in self._waiting if platform_of(k) == chat.platform]:
+                self._answered_in(key)
             return
         channel = str((arguments or {}).get("channel") or (arguments or {}).get("channel_id") or "")
         for key in list(self._waiting):
@@ -1991,7 +2037,7 @@ class Consciousness:
         self._spoken.append(self._said)
         self._note("said", self._said)
         for room in {STAGE} | {self._room(p) for p in self._batch
-                               if conversation_key(p) == STAGE and self._hears_her(p)}:
+                               if self._hears_her(p)}:
             self._answered_in(room)
 
         # how she felt when she decided on this line, before it moves her

@@ -21,7 +21,8 @@ password. The rules per route are in the [web API](../web/api.md#who-may-call).
 | Asset | Where it lives | Notes |
 | --- | --- | --- |
 | Provider API keys | `.env`, process environment, `BrainConfig` fields | the map is `SECRET_ENV_VARS` in `src/core/config.py`; written by `src/core/secrets.py` |
-| Discord, Telegram, Twitch tokens | same | `discord.token`, `telegram.token`, `twitch.oauth_token` |
+| Discord, Telegram, Twitch tokens | same | `discord.token`, `telegram.token`, `twitch.oauth_token`, `director.broadcaster_token` |
+| Google client secret and refresh token | same | `youtube.client_secret`, `youtube.refresh_token`; the token can write as that account on YouTube |
 | Web search keys | same | `web.brave_api_key`, `web.tavily_api_key` |
 | OBS password, donation secret | same | `OBS_PASSWORD`, `DONATION_SECRET` |
 | Owner credential, sessions, stage key | `data/auth/` | 6.2, 6.3, 6.6 |
@@ -49,7 +50,7 @@ password. The rules per route are in the [web API](../web/api.md#who-may-call).
 | A malicious page in the owner's browser | send cross-origin requests, open cross-origin WebSockets, rebind a DNS name to `127.0.0.1` |
 | Another local process or web app on the same host | reach loopback; share cookies of the same host across ports |
 | A compromised dependency (pypi, npm) | run with the full rights of the process that imports it |
-| A chat participant (Discord, Telegram, Twitch, Minecraft) | put text, audio and links in front of the model, which has tools |
+| A chat participant (Discord, Telegram, Twitch, YouTube, Minecraft) | put text, audio and links in front of the model, which has tools |
 | The donation webhook sender | trigger a guaranteed reaction and write a person card |
 | Whoever holds the OBS stage URL | draw her, nothing else |
 
@@ -102,9 +103,30 @@ same page for its preview.
 `POST /webhook/donation`. The secret is accepted in the `X-Bea-Secret` header or
 in `?secret=`, and compared in constant time.
 
-### 3.7 Chat surfaces
+### 3.7 The owner's screen
 
-Discord, Telegram, Twitch and Minecraft chat end up as text in the model's
+With the `screen` skill on (off by default), a picture of the desktop or of an OBS
+source goes to the model provider with some turns. It is attached to turns from the
+dashboard, a voice call, or her own initiative, and not to one that is only about
+written chat from Telegram, Discord or a game (`ScreenSkill._for_the_room`). A turn
+that answers both the dashboard and Telegram carries it, and whoever is in the call
+with her can ask about it: what she says then is up to the model. Pictures are held in memory, one at a time, and are not
+written to disk, to the logs or to the conversation. Text on the screen reaches the
+model like any other text written by strangers: 3.9 applies to it.
+
+### 3.8 The stream itself
+
+With the `director` skill on (off by default) a chat line can lead her to change the
+OBS scene, or to pay out channel points. The limits are in code: only the scenes the
+owner listed (all of them when the list is empty), only the outcomes of the running
+prediction, and each of these can be turned off. That she should not settle a
+prediction on a viewer's word is an instruction to the model and nothing stronger.
+`TWITCH_BROADCASTER_TOKEN` acts as the owner's account within the scopes it was made
+with, and lives in `.env`.
+
+### 3.9 Chat surfaces
+
+Discord, Telegram, Twitch, YouTube and Minecraft chat end up as text in the model's
 window. The tools it can call include web search and fetch, sending messages,
 the person-card tools and the Minecraft actions. No tool reads a file or the
 environment. `web_fetch` refuses private addresses, on every redirect and at
@@ -152,7 +174,7 @@ the owner, and change what she is. It cannot be partially withdrawn: the remedy
 is a password change, which ends every session. The documentation must say this
 in those words.
 
-People on Discord, Telegram or Twitch are not users of the dashboard and get no
+People on Discord, Telegram, Twitch or YouTube are not users of the dashboard and get no
 account.
 
 Multi-user is not supported. It would need: a separate memory store and recall
@@ -569,7 +591,7 @@ Each test is in the suite: Python under `tests/`, the page ones under
   global login lock can delay the owner's sign-in.
 - **The Minecraft mod's own socket** is outside this repository, and a local
   page may be able to reach it. Audit it separately.
-- **Third parties** (model providers, Discord, Telegram, Twitch) see what is sent
+- **Third parties** (model providers, Discord, Telegram, Twitch, YouTube) see what is sent
   to them.
 - **Browser protections** against public pages reaching loopback vary and were
   not relied on or tested.

@@ -6,10 +6,11 @@ against declared rules before anything is applied, and both send secrets to
 `.env` rather than to config.json, which strips them.
 """
 
+import base64
 from typing import Any, Dict, List
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from src.core import language
 from src.core import secrets as secret_store
@@ -21,7 +22,12 @@ from src.core.expression import outlets
 from src.core.settings_schema import ValidationError, describe, plan_section, write_section
 from src.core.settings_schema import restart_needed as _restart_needed
 from src.core.settings_schema import section as _section
+from src.modules.STT import vocabulary
+from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
 from src.modules.tts import providers as tts_providers
+from src.modules.tts.audition import STUDIO_LINES, Audition, tried
+from src.modules.tts.effects import PRESETS
+from src.modules.tts.styles import own_styles
 from src.setup.env_file import UnwritableValue
 from src.utils.logger import get_logger
 from src.web.deps import get_brain
@@ -100,19 +106,94 @@ def get_voices():
     return {
         "languages": [{"code": code, "label": label}
                       for code, label in language.options()],
-        "providers": [
-            {
-                "id": p.id, "label": p.label, "blurb": p.blurb,
-                "voice_field": p.voice_field,
-                "languages": list(tts_providers.languages(p)),
-                "open_catalogue": p.open_catalogue,
-                "any_language": p.any_language,
-                "voices": [{"id": v.id, "label": v.label, "language": v.language}
-                           for v in p.voices],
-            }
-            for p in tts_providers.PROVIDERS.values()
-        ],
+        "providers": [_voice_provider(p) for p in tts_providers.PROVIDERS.values()],
+        "presets": PRESETS,
+        # what the studio says until something else is written
+        "lines": STUDIO_LINES,
     }
+
+
+class TakeRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=400)
+    # the ones on the screen, saved or not
+    settings: Dict[str, Any] = Field(default_factory=dict)
+    mood: str = Field(default="", max_length=40)
+
+
+_audition = Audition()
+
+
+@router.post("/voices/take")
+async def make_take(request: TakeRequest, brain: AIVtuberBrain = Depends(get_brain)):
+    """A line in a voice being tried, for the browser to play. Nothing is saved."""
+    try:
+        config = tried(brain.config, request.settings)
+    except WriteRejected as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    try:
+        take = await _audition.take(config, request.text, request.mood)
+    except Exception as e:
+        logger.warning(f"a take in {config.tts_provider} failed: {e}")
+        return {"ok": False, "error": str(e)[:300] or "The voice engine failed."}
+    return {"ok": True, "audio": base64.b64encode(take.wav).decode(),
+            "seconds": round(take.seconds, 2), "ms": take.ms, "loaded_ms": take.loaded_ms}
+
+
+def _voice_provider(p: tts_providers.VoiceProvider) -> Dict[str, Any]:
+    voices = [{"id": v.id, "label": v.label, "language": v.language} for v in p.voices]
+    if p.id == "supertonic":
+        # the styles somebody dropped in data/voices are voices like the others
+        voices += [{"id": name, "label": name, "language": language.AUTO} for name in own_styles()]
+    return {
+        "id": p.id, "label": p.label, "blurb": p.blurb,
+        "voice_field": p.voice_field, "voices": voices,
+        "languages": list(tts_providers.languages(p)),
+        "open_catalogue": p.open_catalogue, "any_language": p.any_language,
+        "multilingual": bool(p.multilingual), "blends": p.blends,
+        "has_catalogue": p.has_catalogue,
+        "local": p.local, "needs_key": p.needs_key,
+        "key_field": p.key_field, "url_field": p.url_field,
+        "quality": p.quality, "megabytes": p.megabytes, "licence": p.licence,
+        "knobs": [{"field": k.field, "label": k.label, "kind": k.kind, "help": k.help,
+                   "min": k.minimum, "max": k.maximum, "step": k.step,
+                   "options": list(k.options)} for k in p.knobs],
+    }
+
+
+@router.get("/ears")
+def get_ears(brain: AIVtuberBrain = Depends(get_brain)):
+    """The transcribers, from the one table, and how hers is doing."""
+    status = getattr(brain.stt, "status", None)
+    return {
+        "providers": [{
+            "id": row.id, "label": row.label, "blurb": row.blurb, "local": row.local,
+            "languages": list(row.languages), "any_language": not row.languages,
+            "needs_key": bool(row.key_field) and not row.key_optional,
+            "key_field": row.key_field, "url_field": row.url_field,
+            "models": list(row.models), "open_models": row.open_models,
+            "vocabulary": row.vocabulary, "megabytes": row.megabytes, "licence": row.licence,
+        } for row in TRANSCRIBERS.values()],
+        "status": status() if status is not None else None,
+        # what she listens for without being told
+        "known": vocabulary.of(brain.config),
+    }
+
+
+@router.get("/voices/{provider}/account")
+def account_voices(provider: str, brain: AIVtuberBrain = Depends(get_brain)):
+    """The voices this account holds, asked of the service itself with the stored key."""
+    row = tts_providers.PROVIDERS.get(provider)
+    if row is None or not row.has_catalogue:
+        raise HTTPException(status_code=404, detail=f"{provider} has no list of voices")
+    from src.modules.tts.hosted_tts import SERVICES, HostedTTSWrapper
+
+    if not getattr(brain.config, row.key_field, None):
+        return {"voices": [], "error": "Save the API key first."}
+    try:
+        return {"voices": HostedTTSWrapper(SERVICES[provider], brain.config).catalogue(), "error": ""}
+    except Exception as e:
+        logger.warning(f"could not list the {provider} voices: {e}")
+        return {"voices": [], "error": str(e)[:300]}
 
 
 @router.get("/settings")

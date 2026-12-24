@@ -8,9 +8,11 @@ test can reach it without a terminal.
 from typing import Any, Dict
 
 from src.core import presets
+from src.core.config import SECRET_ENV_VARS
 from src.core.expression import outlets
 from src.modules.STT.factory import OWN_ENDPOINT as STT_OWN_ENDPOINT
-from src.modules.tts.providers import plan_for_language
+from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
+from src.modules.tts.providers import PROVIDERS, for_config, plan_for_language
 
 # provider -> (config field for the key, env var the engine reads it from)
 PROVIDER_KEYS = {
@@ -66,7 +68,7 @@ SKILL_SECRETS = {
 }
 
 # every capability the wizard can arm, in the order it asks about them
-PLATFORM_SKILLS = ("discord", "telegram", "twitch", "minecraft", "donations")
+PLATFORM_SKILLS = ("discord", "telegram", "twitch", "youtube", "minecraft", "donations")
 
 
 def apply_answers(config, answers: Dict[str, Any]):
@@ -113,6 +115,8 @@ def apply_answers(config, answers: Dict[str, Any]):
         config.tts_voice = answers["tts_voice"]
     if answers.get("kokoro_voice"):
         config.kokoro_voice = answers["kokoro_voice"]
+    if answers.get("voice_id"):
+        setattr(config, for_config(config).voice_field, answers["voice_id"])
 
     # whatever the chosen engine still needs to be told about the language —
     # kokoro's phonemiser, and a voice for an engine the wizard did not ask one
@@ -180,8 +184,8 @@ def env_updates(answers: Dict[str, Any]) -> Dict[str, str]:
     if stt in STT_OWN_ENDPOINT:
         if answers.get("stt_key"):
             updates["STT_COMPAT_API_KEY"] = answers["stt_key"]
-    elif stt in PROVIDER_KEYS and answers.get("stt_key"):
-        updates[PROVIDER_KEYS[stt][1]] = answers["stt_key"]
+    elif stt in TRANSCRIBERS and answers.get("stt_key"):
+        updates[SECRET_ENV_VARS[TRANSCRIBERS[stt].key_field]] = answers["stt_key"]
 
     if answers.get("orpheus_key"):
         updates["ORPHEUS_API_KEY"] = answers["orpheus_key"]
@@ -189,6 +193,9 @@ def env_updates(answers: Dict[str, Any]) -> Dict[str, str]:
         updates["ORPHEUS_ENDPOINT"] = answers["orpheus_endpoint"]
     if answers.get("tts_compat_key"):
         updates["TTS_COMPAT_API_KEY"] = answers["tts_compat_key"]
+    if answers.get("voice_key"):
+        provider = PROVIDERS[answers["tts_provider"]]
+        updates[SECRET_ENV_VARS[provider.key_field]] = answers["voice_key"]
 
     for name, settings in answers.get("skills", {}).items():
         env_var = SKILL_SECRETS.get(name)

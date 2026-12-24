@@ -3,28 +3,22 @@ import { Link } from 'react-router-dom';
 import { api } from '../../api';
 import { Field, Select, Slider, StoredSecret, TextInput, CheckRow } from '../../components/ui/fields';
 import { Button } from '../../components/ui/controls';
-import { AudioTuning, Group, OutputDevice, ProviderChoice, SecretState, TestButton } from './parts';
+import { Group, ProviderChoice, SecretState, TestButton } from './parts';
 import { StagePreview } from './StagePreview';
 import { ModelLibrary } from './ModelLibrary';
 import { PromptEditor } from './PromptEditor';
 import { createSchemaSection } from './SchemaSection';
 import GamePanel from '../../components/console/GamePanel';
 import { PersonalitySection } from './PersonalitySection';
+import { HearingSection } from './HearingSection';
+import { TuneSection } from './TuneSection';
+import { VoiceSection } from './VoiceSection';
+import { useVoiceCatalogue } from './useVoiceCatalogue';
 import { StageLink } from './StageLink';
-
-// What the engine can speak, asked of the engine. The copy that used to live
-// here offered `jp`, which no transcriber has ever accepted.
-function useVoiceCatalogue() {
-    const [catalogue, setCatalogue] = useState({ languages: [], providers: [] });
-    useEffect(() => {
-        api.voices().then(setCatalogue).catch(() => { });
-    }, []);
-    return catalogue;
-}
 
 // --- who she is -------------------------------------------------------------
 
-function MindSection({ config, update, updateSkill }) {
+function MindSection({ config, update }) {
     const { languages } = useVoiceCatalogue();
     return (
         <>
@@ -82,17 +76,6 @@ function MindSection({ config, update, updateSkill }) {
                         onChange={(e) => update('system_prompt_path', e.target.value)}
                         placeholder="data/prompts/chat.md"
                         className="font-mono"
-                    />
-                </Field>
-            </Group>
-
-            <Group title="Idle thoughts" description="What she does when nothing has happened for a while.">
-                <Field label="Speaks up after" help="Seconds of quiet before she says something unprompted.">
-                    <TextInput
-                        type="number"
-                        value={config.skills?.monologue?.interval_seconds ?? 120}
-                        onChange={(e) => updateSkill('monologue', 'interval_seconds', parseInt(e.target.value, 10) || 0)}
-                        className="w-32"
                     />
                 </Field>
             </Group>
@@ -203,239 +186,6 @@ function EngineSection({ config, update, secrets }) {
 
                 <TestButton label="Ask the model something" run={api.testLlm} />
             </Group>
-        </>
-    );
-}
-
-// --- how she sounds ---------------------------------------------------------
-
-// A voice set by hand, or left behind by an engine that no longer lists it,
-// has to stay visible: a select that silently drops it shows the wrong voice.
-function VoiceOptions({ voices, current }) {
-    return (
-        <>
-            {!voices.some((v) => v.id === current) && (
-                // nothing set shows as nothing set, rather than as the first voice
-                <option value={current || ''}>{current || '—'}</option>
-            )}
-            {voices.map((v) => (
-                <option key={v.id} value={v.id}>{v.label}</option>
-            ))}
-        </>
-    );
-}
-
-
-function VoiceSection({ config, update, secrets, devices }) {
-    const provider = config.tts_provider;
-    const { providers } = useVoiceCatalogue();
-    const language = config.language || 'auto';
-    const chosen = providers.find((p) => p.id === provider);
-    // an engine with no voice in the language she is set to will be silent
-    // every time she answers in it, and the log is the only place that said so
-    const mute = chosen && !chosen.any_language && language !== 'auto' && !chosen.languages.includes(language);
-    const forLanguage = (chosen?.voices || [])
-        .filter((v) => language === 'auto' || v.language === language);
-
-    return (
-        <>
-            <Group title="Engine" description="Changing this needs the engine restarted.">
-                <ProviderChoice
-                    value={provider}
-                    onChange={(id) => update('tts_provider', id)}
-                    columns={3}
-                    options={providers.map((p) => ({ id: p.id, label: p.label, blurb: p.blurb }))}
-                />
-                {mute && (
-                    <p className="mt-2 text-sm text-amber-600 dark:text-amber-400">
-                        {chosen.label} has no voice in the language she is set to, so she
-                        will be silent whenever she answers in it. Edge speaks all of them.
-                    </p>
-                )}
-            </Group>
-
-            {provider === 'edge' && (
-                <Group title="Edge voice">
-                    <Field label="Voice" help="Any EdgeTTS id works; these are the ones worth starting from.">
-                        <Select value={config.tts_voice || ''} onChange={(e) => update('tts_voice', e.target.value)}>
-                            <VoiceOptions voices={forLanguage} current={config.tts_voice} />
-                        </Select>
-                    </Field>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                        <Field label="Pitch"><TextInput value={config.tts_pitch || ''} onChange={(e) => update('tts_pitch', e.target.value)} placeholder="+0Hz" /></Field>
-                        <Field label="Rate"><TextInput value={config.tts_rate || ''} onChange={(e) => update('tts_rate', e.target.value)} placeholder="+0%" /></Field>
-                        <Field label="Volume"><TextInput value={config.tts_volume || ''} onChange={(e) => update('tts_volume', e.target.value)} placeholder="+0%" /></Field>
-                    </div>
-                </Group>
-            )}
-
-            {provider === 'kokoro' && (
-                <Group title="Kokoro voice" description="The voice pack ships English only.">
-                    <Field label="Voice">
-                        <Select value={config.kokoro_voice || ''} onChange={(e) => update('kokoro_voice', e.target.value)}>
-                            <VoiceOptions voices={chosen?.voices || []} current={config.kokoro_voice} />
-                        </Select>
-                    </Field>
-                    <Field label="Speed">
-                        <TextInput
-                            type="number" step="0.1"
-                            value={config.kokoro_speed ?? 1}
-                            onChange={(e) => update('kokoro_speed', parseFloat(e.target.value))}
-                        />
-                    </Field>
-                </Group>
-            )}
-
-            {provider === 'orpheus' && (
-                <Group title="Orpheus voice">
-                    <Field label="API key" action={<SecretState configured={secrets.orpheus_key} />}>
-                        <StoredSecret value={config.orpheus_key} stored={secrets.orpheus_key} onChange={(next) => update('orpheus_key', next)} />
-                    </Field>
-                    <Field label="Endpoint" action={<SecretState configured={secrets.orpheus_endpoint} />}>
-                        <StoredSecret value={config.orpheus_endpoint} stored={secrets.orpheus_endpoint} onChange={(next) => update('orpheus_endpoint', next)} placeholder="https://model-…" />
-                    </Field>
-                    <Field label="Voice">
-                        <Select value={config.orpheus_voice || ''} onChange={(e) => update('orpheus_voice', e.target.value)}>
-                            <VoiceOptions voices={chosen?.voices || []} current={config.orpheus_voice} />
-                        </Select>
-                    </Field>
-                </Group>
-            )}
-
-            {provider === 'openai_compat' && (
-                <Group title="Custom endpoint" description="Any server speaking OpenAI's /audio/speech: Kokoro-FastAPI, speaches, LocalAI, OpenAI itself.">
-                    <Field label="Base URL" help="Up to and including /v1.">
-                        <TextInput value={config.tts_compat_base_url || ''} onChange={(e) => update('tts_compat_base_url', e.target.value)} placeholder="http://localhost:8880/v1" className="font-mono" />
-                    </Field>
-                    <Field label="API key" action={<SecretState configured={secrets.tts_compat_key} />}>
-                        <StoredSecret value={config.tts_compat_key} stored={secrets.tts_compat_key} onChange={(next) => update('tts_compat_key', next)} placeholder="if the endpoint wants one" />
-                    </Field>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                        <Field label="Model"><TextInput value={config.tts_compat_model || ''} onChange={(e) => update('tts_compat_model', e.target.value)} placeholder="tts-1" className="font-mono" /></Field>
-                        <Field label="Voice"><TextInput value={config.tts_compat_voice || ''} onChange={(e) => update('tts_compat_voice', e.target.value)} placeholder="alloy" className="font-mono" /></Field>
-                        <Field label="Speed">
-                            <TextInput
-                                type="number" step="0.1"
-                                value={config.tts_compat_speed ?? 1}
-                                onChange={(e) => update('tts_compat_speed', parseFloat(e.target.value))}
-                            />
-                        </Field>
-                    </div>
-                </Group>
-            )}
-
-            <Group
-                title="Where the audio goes"
-                description="Point this at the virtual cable OBS is listening to, not at your speakers."
-            >
-                <OutputDevice config={config} update={update} devices={devices} />
-                <AudioTuning config={config} update={update} />
-                <TestButton label="Render a test line" run={api.testTts} />
-            </Group>
-        </>
-    );
-}
-
-// --- how she hears ----------------------------------------------------------
-
-const STT_PLACEHOLDERS = {
-    groq: 'whisper-large-v3-turbo',
-    openrouter: 'openai/whisper-large-v3-turbo',
-    faster_whisper: 'small',
-    openai_compat: 'whisper-1',
-};
-
-function HearingSection({ config, update, secrets }) {
-    const provider = config.stt_provider;
-    const local = provider === 'faster_whisper';
-    const { languages } = useVoiceCatalogue();
-
-    return (
-        <>
-            <Group title="Speech to text" description="Changing the provider needs the engine restarted.">
-                <ProviderChoice
-                    value={provider}
-                    onChange={(id) => update('stt_provider', id)}
-                    options={[
-                        { id: 'faster_whisper', label: 'Local Whisper', blurb: 'Runs here. No key, nothing leaves the room.' },
-                        { id: 'groq', label: 'Groq Whisper', blurb: 'whisper-large-v3-turbo, very fast.' },
-                        { id: 'openrouter', label: 'OpenRouter', blurb: 'openai/whisper-large-v3-turbo.' },
-                        { id: 'openai_compat', label: 'Custom OpenAI', blurb: 'Any server speaking /audio/transcriptions.' },
-                    ]}
-                />
-                {provider === 'openai_compat' && (
-                    <>
-                        <Field label="Base URL" help="Up to and including /v1.">
-                            <TextInput value={config.stt_compat_base_url || ''} onChange={(e) => update('stt_compat_base_url', e.target.value)} placeholder="http://localhost:8000/v1" className="font-mono" />
-                        </Field>
-                        <Field label="API key" action={<SecretState configured={secrets.stt_compat_key} />}>
-                            <StoredSecret value={config.stt_compat_key} stored={secrets.stt_compat_key} onChange={(next) => update('stt_compat_key', next)} placeholder="if the endpoint wants one" />
-                        </Field>
-                    </>
-                )}
-                <Field
-                    label="Model"
-                    help={local
-                        ? 'tiny, base, small, medium, large-v3, large-v3-turbo — or any faster-whisper model on Hugging Face. Downloaded on first use.'
-                        : "Leave empty to use the provider's default."}
-                >
-                    <TextInput
-                        value={config.stt_model || ''}
-                        onChange={(e) => update('stt_model', e.target.value)}
-                        placeholder={STT_PLACEHOLDERS[provider] || ''}
-                        className="font-mono"
-                    />
-                </Field>
-                <Field
-                    label="Language"
-                    htmlFor="stt_language"
-                    help="Auto guesses on every turn and often gets short ones wrong. If everyone in the call speaks one language, pick it."
-                >
-                    <Select id="stt_language" value={config.stt_language || 'auto'} onChange={(e) => update('stt_language', e.target.value)}>
-                        {languages.map(({ code, label }) => (
-                            <option key={code} value={code}>{label}</option>
-                        ))}
-                    </Select>
-                </Field>
-            </Group>
-
-            {local && (
-                <Group title="Local Whisper" description="How it runs on this machine. Changing any of these reloads the model.">
-                    <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Device" help="Auto uses the GPU when there is one; on an Apple Silicon Mac only for medium and large-v3-turbo, since smaller models make more mistakes on its GPU.">
-                            <Select value={config.faster_whisper_device || 'auto'} onChange={(e) => update('faster_whisper_device', e.target.value)}>
-                                <option value="auto">Auto</option>
-                                <option value="cpu">CPU</option>
-                                <option value="cuda">CUDA</option>
-                                <option value="mlx">Apple GPU (MLX)</option>
-                            </Select>
-                        </Field>
-                        <Field label="Precision" help="Auto means int8 on a CPU and float16 on a GPU. Choosing one keeps a Mac on the CPU.">
-                            <Select value={config.faster_whisper_compute_type || 'auto'} onChange={(e) => update('faster_whisper_compute_type', e.target.value)}>
-                                <option value="auto">Auto</option>
-                                <option value="int8">int8</option>
-                                <option value="int8_float16">int8_float16</option>
-                                <option value="float16">float16</option>
-                                <option value="float32">float32</option>
-                            </Select>
-                        </Field>
-                    </div>
-                    <Field label="Where the weights live">
-                        <TextInput
-                            value={config.faster_whisper_download_root || ''}
-                            onChange={(e) => update('faster_whisper_download_root', e.target.value)}
-                            placeholder="data/models/whisper"
-                            className="font-mono"
-                        />
-                    </Field>
-                    <CheckRow
-                        checked={config.faster_whisper_vad ?? true}
-                        onChange={(value) => update('faster_whisper_vad', value)}
-                        title="Drop silence before transcribing"
-                        help="Whisper invents words for silence. Leave this on unless it is clipping quiet speech."
-                    />
-                </Group>
-            )}
         </>
     );
 }
@@ -886,8 +636,8 @@ function WorldSection({ config, updateSkill }) {
 // Everything the engine declares renders itself; the rest is hand-built because
 // it does more than set a value (file pickers, provider trade-offs, live tests).
 const SCHEMA_DRIVEN = [
-    'speak', 'models', 'attention', 'rhythm', 'discord', 'telegram', 'twitch', 'donations', 'web',
-    'consciousness', 'memory', 'dream', 'affect',
+    'speak', 'models', 'attention', 'rhythm', 'discord', 'telegram', 'twitch', 'youtube', 'screen', 'director', 'donations', 'web',
+    'consciousness', 'memory', 'social_memory', 'dream', 'affect', 'monologue',
 ];
 
 export const SECTIONS = {
@@ -896,6 +646,7 @@ export const SECTIONS = {
     engine: EngineSection,
     voice: VoiceSection,
     hearing: HearingSection,
+    tune: TuneSection,
     stream: StreamSection,
     world: WorldSection,
     ...Object.fromEntries(SCHEMA_DRIVEN.map((key) => [key, createSchemaSection(key)])),

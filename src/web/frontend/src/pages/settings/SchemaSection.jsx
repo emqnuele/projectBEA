@@ -4,7 +4,7 @@ import { AlertTriangle, RotateCcw, Save } from 'lucide-react';
 import { api } from '../../api';
 import { Glass, MotionGlass } from '../../components/glass/Glass';
 import { Button, Switch } from '../../components/ui/controls';
-import { CheckRow, Field, Select, Slider, StoredSecret, TextInput } from '../../components/ui/fields';
+import { CheckRow, Field, Select, Slider, StoredSecret, TextArea, TextInput } from '../../components/ui/fields';
 import { Skeleton } from '../../components/ui/feedback';
 import { shapeWarning, windowShape } from '../../lib/budget';
 import { MASK } from '../../lib/access';
@@ -114,6 +114,18 @@ function Control({ setting, value, saved, fallback, onChange, error }) {
                 />
             );
         default:
+            if (setting.ui === 'textarea') {
+                return (
+                    <TextArea
+                        {...common}
+                        rows={3}
+                        maxLength={2000}
+                        value={value ?? ''}
+                        placeholder="Nothing: she goes by her own rules"
+                        onChange={(e) => onChange(e.target.value)}
+                    />
+                );
+            }
             return (
                 <TextInput
                     {...common}
@@ -134,6 +146,14 @@ const SWITCH_HELP = {
     speak: {
         on: 'She can be heard wherever it is allowed below. Turning this off stops her mid-sentence.',
         off: 'She never talks out loud: she only writes.',
+    },
+    monologue: {
+        on: 'She breaks a long silence by herself. She needs a voice for it.',
+        off: 'A silence stays a silence until something happens.',
+    },
+    social_memory: {
+        on: 'She knows who is who. Turning this off forgets nobody: she just stops looking.',
+        off: 'Everybody is a stranger. What she knew is still there for when you turn it back on.',
     },
 };
 

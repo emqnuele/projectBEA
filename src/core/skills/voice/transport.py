@@ -11,6 +11,7 @@ from typing import Any, Dict, Optional
 import aiohttp
 
 from src.core.config import BrainConfig
+from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
 from src.setup.node import executable
 from src.utils.logger import get_logger
 from src.web.security.policy import is_loopback
@@ -69,7 +70,7 @@ def _dial_host(host: str) -> str:
 # side, and 150 is the better of the two (docs/performance.md#voice-turn).
 EARLY_STT_MS_LOCAL = 300
 EARLY_STT_MS_REMOTE = 150
-LOCAL_TRANSCRIBERS = ("faster_whisper",)
+LOCAL_TRANSCRIBERS = frozenset(row.id for row in TRANSCRIBERS.values() if row.local)
 
 
 def early_stt_ms(config) -> int:

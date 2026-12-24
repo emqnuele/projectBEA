@@ -35,12 +35,20 @@
     "tts_volume": "+33%",
     "orpheus_endpoint": "",
     "orpheus_voice": "zoe",
+    "supertonic_voice": "F1",
+    "supertonic_steps": 5,
+    "piper_voice": "",
+    "elevenlabs_voice": "",
+    "cartesia_voice": "",
+    "deepgram_voice": "",
+    "gemini_tts_voice": "Kore",
+    "voice": {"pronunciations": [], "languages": [], "backup": "off"},
     "tts_compat_base_url": "",
     "tts_compat_model": "tts-1",
     "tts_compat_voice": "alloy",
     "tts_compat_speed": 1.0,
-    "kokoro_model": "kokoro-v0_19.onnx",
-    "kokoro_voices_file": "voices.json",
+    "kokoro_model": "kokoro-v1.0.fp16.onnx",
+    "kokoro_voices_file": "voices-v1.0.bin",
     "kokoro_voice": "af_bella",
     "kokoro_speed": 1,
     "kokoro_lang": "en-us",
@@ -123,14 +131,21 @@
         },
         "monologue": {
             "enabled": false,
-            "prompt_path": "data/prompts/monologue.md"
+            "prompt_path": "data/prompts/monologue.md",
+            "interval_seconds": 0,
+            "in_a_row": 0,
+            "topics": [],
+            "sparks": true
         },
         "memory": {
             "enabled": true,
             "db_path": "data/bea.db",
             "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
             "embedding_cache_dir": "data/embeddings_cache",
-            "min_similarity": 0.35
+            "min_similarity": 0.35,
+            "recall_limit": 3,
+            "notes_shown": 3,
+            "diary_pages": 2
         },
         "social_memory": {
             "enabled": true
@@ -174,8 +189,36 @@
             "channel": "",
             "nick": ""
         },
+        "youtube": {
+            "enabled": false,
+            "channel": "",
+            "client_id": ""
+        },
+        "screen": {
+            "enabled": false,
+            "source": "auto",
+            "monitor": 1,
+            "obs_source": "",
+            "look_seconds": 5,
+            "comment_seconds": 60
+        },
+        "director": {
+            "enabled": false,
+            "switch_scenes": true,
+            "scenes": [],
+            "polls": true,
+            "predictions": true,
+            "clips": true,
+            "auto_clips": true,
+            "clip_cooldown": 180
+        },
         "donations": {
-            "enabled": false
+            "enabled": false,
+            "react_from": 0,
+            "big_from": 0,
+            "goal": "",
+            "goal_amount": 0,
+            "goal_currency": "EUR"
         },
         "web": {
             "enabled": false,
@@ -191,6 +234,7 @@
     "stt_provider": "groq",
     "stt_model": "whisper-large-v3-turbo",
     "stt_language": "auto",
+    "hearing": {"vocabulary": [], "corrections": [], "backup": "off"},
     "stt_compat_base_url": "",
     "faster_whisper_device": "auto",
     "faster_whisper_compute_type": "auto",

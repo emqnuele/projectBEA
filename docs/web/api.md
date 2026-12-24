@@ -180,7 +180,7 @@ Returns the full current config as a JSON object (all `BrainConfig` fields).
 > **Secrets:** the response is `BrainConfig.public_dict()`. Top-level secret
 > fields (the keys in the [secrets table](../configuration.md)) are removed
 > outright, and nested skill secrets (`discord.token`, `telegram.token`,
-> `twitch.oauth_token`, the web search keys, `donations.secret`) come back masked
+> `twitch.oauth_token`, the two YouTube ones, the web search keys, `donations.secret`) come back masked
 > as `********` so the UI can show that one is stored. Use `GET /secrets` to learn
 > *which* are set. Posting a masked value back is ignored rather than applied.
 
@@ -211,7 +211,8 @@ Updates one or more config fields and hot-reloads the engine.
 }
 ```
 
-`restart_required` is `true` when `tts_provider` or `stt_provider` changes.
+`restart_required` is `true` when `stt_provider` goes from none to one, or back. A new
+`tts_provider` or `stt_provider` is loaded while she goes on with the old one.
 `warnings` names voice, language and provider combinations that cannot work
 together; the save is applied anyway, and `suggested` holds the values that
 would bring them into step.
@@ -235,8 +236,43 @@ string clears it. A secret must be one line of printable characters without
 #### `GET /voices`
 The language list and the voice engines, from the table the engine and the setup
 wizard use: `{ languages: [{code, label}], providers: [{id, label, blurb,
-voice_field, languages, open_catalogue, any_language, voices: [{id, label,
-language}]}] }`.
+voice_field, languages, open_catalogue, any_language, multilingual, blends,
+has_catalogue, local, needs_key, key_field, url_field, quality, megabytes,
+licence, voices: [{id, label, language}], knobs: [{field, label, kind, help, min,
+max, step, options}]}], presets: {name: {dial: value}} }`. The dashboard draws the
+whole Voice page from it.
+
+#### `POST /voices/take`
+A line in a voice being tried. Nothing is saved and nobody else hears it.
+**Body:** `{ "text": "…", "settings": {…}, "mood": "happy" }`. `text` is at most 400
+characters. `settings` are config fields over her own, only the ones that change how
+she sounds; the rest is ignored. They pass the rules of a save, so a refused value is
+a `422`, and a stored key is not used with a new address.
+Returns `{ ok, audio, seconds, ms, loaded_ms }`, `audio` being a WAV in base64, or
+`{ ok: false, error }`.
+
+#### `GET /tuning` · `POST /tuning` · `DELETE /tuning`
+Trying the engines that run on this machine. `GET` takes `?language=it` and returns
+`{ running, now, done, total, language, results, picks, cores, tried_in, candidates }`.
+A candidate is `{ kind: "voice"|"ears", id, label, here, megabytes, languages }`, a
+result `{ kind, id, label, ms, pace, right, heard, error }`, and `picks` has, for each
+kind, `{ id, comfortable }` once the run is over.
+`POST` starts one: `{ "voices": [ids], "ears": [ids], "language": "it" }`, `409` while
+another is going. `DELETE` stops it after the engine being tried.
+
+#### `GET /ears`
+The transcribers and how hers is doing. `{ providers: [{id, label, blurb, local,
+languages, any_language, needs_key, key_field, url_field, models, open_models,
+vocabulary, megabytes, licence}], status, known }`. `status` is `null` without
+ears; otherwise it has `provider`, `loaded`, `last_error`, `loading` (the one
+being loaded to replace it), `error` (why the last change failed), `backup` and
+`on_backup`. `known` is every name she listens for.
+
+#### `GET /voices/{provider}/account`
+The voices your own account holds, for `elevenlabs` and `cartesia`, asked of the
+service with the stored key: `{ voices: [{id, label, language, about}], error }`.
+A refused key is an `error` in words, not an HTTP one. 404 for an engine that has no
+such list.
 
 ---
 
@@ -670,8 +706,8 @@ behind. Each has a `phase`:
 
 #### `GET /skills`
 Returns the skills that can be switched on and off, keyed by name (`speak`,
-`discord`, `telegram`, `twitch`, `donations`, `monologue`, `minecraft`,
-`memory`, `social_memory`, `dream`, `web`):
+`discord`, `telegram`, `twitch`, `youtube`, `donations`, `monologue`, `minecraft`,
+`memory`, `social_memory`, `dream`, `web`, `screen`, `director`):
 
 ```json
 {
@@ -943,8 +979,8 @@ row. Days are left to the caller, which knows the timezone.
 }
 ```
 
-`purpose` is one of `call`, `dashboard`, `discord`, `telegram`, `twitch`,
-`minecraft`, `donation`, `initiative`, `web`, `dream`, `people`, `handoff`,
+`purpose` is one of `call`, `dashboard`, `discord`, `telegram`, `twitch`, `youtube`,
+`minecraft`, `screen`, `director`, `donation`, `initiative`, `web`, `dream`, `people`, `handoff`,
 `upkeep` or `other`. `cached_tokens` are part of `prompt_tokens`. A provider
 that reports no usage leaves its calls counted with zero tokens.
 
@@ -1019,13 +1055,14 @@ The same semantic recall she runs on herself, returned split:
 `facts` is what people told her; `hers` is what she said herself. They are kept
 apart deliberately — her persona invents on purpose, and her own output must
 never come back as though it were true. `scope` names where the memory lives
-(`diary`, `conversation`, `person`), `scope_key` which page, thread or person
+(`diary`, `conversation`, `person`, `note`), `scope_key` which page, thread or person
 it belongs to. `400` when the memory skill is off.
 
 #### `GET /memory/browse?scope=diary&limit=20`
 The latest entries of one scope, newest first, without a semantic query.
 `scope` is one of `diary` (one page per session), `conversation` (one recap
-per thread) or `person` (one note per person met). Recall finds "what was
+per thread), `person` (one note per person met) or `note` (what she wrote down
+on purpose). Recall finds "what was
 said about x"; this is "what is written down at all" — what the diary screen
 reads. Anything else is a `400`. Each entry carries its `id`, as recall does.
 
@@ -1056,7 +1093,7 @@ logic lives in `src/core/memory/curation.py`.
 | `PUT /memory/self/profile` · `DELETE /memory/self/profile?key=` | `{key, value}`; an empty value removes the key |
 | `POST /memory/self/hot` · `DELETE /memory/self/hot/{id}` | `{text, hours}`: something true for a while |
 | `GET /memory/agenda` | Her intentions: `{pending, done}`, each with the person's name |
-| `POST /memory/agenda` · `PATCH`/`DELETE /memory/agenda/{id}` | `{note, due_ts, person_id?, conversation_key?}`; a patch takes `note`, `due_ts`, `done` |
+| `POST /memory/agenda` · `PATCH`/`DELETE /memory/agenda/{id}` | `{note, due_ts, person_id?, conversation_key?, repeat?}`; a patch takes `note`, `due_ts`, `done`, `repeat`. `repeat` is `daily`, `weekdays`, `weekly` or empty |
 | `GET /memory/window` | Her working memory: the live context window line by line, its token budget, and the prose carried over from the last window |
 
 Every write on a person, her self-lore or the agenda answers with the whole
@@ -1072,6 +1109,10 @@ Which secrets are set, never their values:
 ```json
 { "openrouter_key": true, "openai_key": false, "discord.token": true }
 ```
+
+#### `POST /test/stt`
+**Body:** multipart `file`, a recording. What her ears make of it, without telling
+her: `{ ok, transcript, ms, provider, error }`.
 
 #### `POST /test/llm` · `/test/tts` · `/test/obs` · `/test/vts`
 Each returns `{ "ok": bool, "message": str, "detail": str }`. The LLM probe asks

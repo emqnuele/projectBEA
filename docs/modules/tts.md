@@ -15,13 +15,22 @@ The engine is selected with `tts_provider` and built by `factory.py`.
 
 ```
 src/modules/tts/
-├── providers.py           every engine as data: its voices and their languages
+├── providers.py           every engine as data: voices, languages, key, knobs
 ├── factory.py             builds the selected one, handed the voice it should use
+├── audition.py            trying a voice: the studio's own engine
+├── styled.py              her voice: the engine, plus everything below, whichever it is
+├── effects.py             pitch, tone, room, robot…: the treatment of the sound
+├── pronounce.py           how she says the words an engine gets wrong
+├── blend.py               one voice made of several
+├── supertonic_tts.py      Supertonic 3 (local, one voice in eight languages)
+├── kokoro_tts_wrapper.py  Kokoro (local)
+├── piper_tts.py           Piper (local, the lightest); piper_catalogue.py its voices
 ├── edge_tts_wrapper.py    Microsoft EdgeTTS (free, online)
 ├── edge_spare.py          a websocket to Edge opened ahead of the line that needs it
-├── kokoro_tts_wrapper.py  Kokoro ONNX (local, no API)
-├── orpheus_tts_wrapper.py Orpheus on a Baseten endpoint
-└── openai_compat_tts.py   any OpenAI-compatible speech server
+├── http_voice.py          what every engine behind a POST has in common
+├── hosted_tts.py          ElevenLabs, Cartesia, Deepgram and Gemini, one row each
+├── openai_compat_tts.py   any OpenAI-compatible speech server
+└── orpheus_tts_wrapper.py Orpheus on a Baseten endpoint
 ```
 
 **An engine does not decide a language.** `providers.py` holds one row per
@@ -37,6 +46,8 @@ factory all ask it, so they cannot drift. See [Languages](../languages.md).
 ```python
 class TTSInterface(ABC):
     pieces_in_flight: int = 1  # pieces of one line the engine may make at once
+    rates = None               # the slowest and fastest `prosody.rate` it really obeys
+    has_pitch = False          # whether `prosody.pitch_hz` reaches the voice
 
     async def generate_audio(self, text: str, prosody=None) -> (audio, sample_rate)
     async def generate_stream(self, text: str, prosody=None)  # yields (audio, rate)
@@ -141,7 +152,151 @@ PortAudio: opening, writing, reopening and closing all happen on that thread.
 
 ---
 
+## What makes it hers (`styled.py`)
+
+`build_tts` never hands out a bare engine: it hands out a `StyledVoice` around
+one, set by the `voice` section (Settings → Voice). With nothing configured it
+passes the engine's samples through untouched.
+
+- **Style** (`effects.py`). Speed, pitch, bass, treble, warmth, evenness, room,
+  echo, chorus, robot, radio and level, and eleven presets that are only values
+  for them. It costs 1 to 14 ms for 7.5 s of speech, and under half a
+  millisecond on the first part of a streamed one. A line sounds the same
+  streamed or whole: the parts go through one chain that keeps its state.
+- **Pitch without a pitch shifter.** The engine is asked to speak slower (or
+  faster) and its samples are played faster (or slower) by the same amount: the
+  pace comes back, the pitch does not. That is a resampling, so it is clean,
+  streams and costs nothing. What is beyond the engine's own pace range, and
+  every shift on an engine with none, goes through pedalboard's `PitchShift`,
+  which needs the whole piece first.
+- **Pronunciations** (`pronounce.py`). `GG=gi gi` changes what the engine is
+  given. Captions, memory and transcript keep the word as written.
+- **A voice for each language.** She answers in the language she was written to.
+  `voice.languages` gives one its own engine and voice, `"en=kokoro/af_heart"`,
+  and hers says every other. The language of a piece is read off its words
+  (`core/language.py`), and a piece that could be any ("Ahah!") stays with who
+  was speaking. If that voice fails, hers says the line. Each is loaded ahead: a
+  hosted one costs nothing, a local one its memory, twice when it is the engine
+  she already uses. One voice given to two languages is loaded once.
+- **Backup.** If the engine raises or says nothing, the backup says that piece,
+  and keeps speaking for 30 s before hers is tried again. A piece that broke
+  halfway is not said twice. The backup is loaded ahead, so a local one costs
+  its memory all the time.
+- **Changing engine while she is live.** The new one is downloaded and loaded on
+  a thread while the old one goes on speaking; if it cannot be loaded, she keeps
+  the one she has.
+
+**Blends** (`blend.py`): where an engine's voices are vectors (Kokoro and
+Supertonic), up to four can be averaged into one. It is written in the voice's own
+field, `af_heart:60+af_bella:40`, and has the accent of its largest part.
+
+---
+
+## Trying a voice (`audition.py`)
+
+Settings → Voice opens on the studio: a line, a mood, and a play button that
+renders the settings on the page before they are saved. It plays in the browser,
+never on stream. The last eight takes stay to be compared, given back to the
+page, or downloaded as WAV; the engine's voices can be listened to one by one.
+
+It has an engine of its own, so trying a voice never touches the sentence she is
+in the middle of. That engine is dropped after three minutes without a take; on a
+local engine it holds as much memory as hers until then. The backup is off here:
+a voice that fails has to be heard failing. A take in a paid engine is billed like
+any other line.
+
+---
+
+## Fit to this PC
+
+Settings → Fit to this PC (`src/modules/tuning.py`) runs the local voices and the
+[local ears](stt.md#which-one) on the machine they will run on and says which pair
+to use. In one language, yours or the one picked there:
+
+1. Each voice says a short opening three times, and the middle time counts: that
+   is what somebody waits for. Then it says a whole sentence, for how many times
+   faster than speech it is.
+2. Each transcriber hears that sentence back three times, and what it wrote is
+   compared with what was said.
+
+The best voice is the highest quality one that opens in under 900 ms and is at
+least 2.5 times faster than speech; when none is, the fastest. The best ears are
+the fastest among those within 5 points of the most accurate. When even the best
+would be slow, the page suggests an online engine.
+
+Engines already on the disk are ticked; one that has to be downloaded is only tried
+if you tick it, and its size is next to it. They run one at a time and leave the
+memory after. She goes on working while they do, on the same cores, so the times
+are those of a busy machine: run it with the game open. One synthesized sentence
+says little about accuracy with your voice and microphone; for that, use Settings →
+Hearing → Try it.
+
+---
+
 ## Providers
+
+| Engine | Where | Languages | Download | 7.5 s of Italian | A short line |
+|---|---|---|---|---|---|
+| Supertonic | here | en it es fr de pt ja ko, one voice for all | 145 MB | 1.2 to 1.4 s | about 0.5 s |
+| Kokoro | here | en it es fr pt | 205 MB | about 2 s | |
+| Piper | here | en it es fr de pt, one voice each | 63 MB a voice | | 50 to 150 ms |
+| EdgeTTS | Microsoft, free | all nine | | | |
+| ElevenLabs, Cartesia, Deepgram, Gemini | paid | theirs | | | |
+| Orpheus | your Baseten | en | | | |
+| Custom endpoint | your server | its own | | | |
+
+Measured on 4 cores of a shared Xeon (2026-12-23), the whole piece. A desktop
+CPU is faster. Kokoro's figure is scaled from the 5.3 s in its own table.
+
+### Supertonic (`supertonic_tts.py`)
+
+**Config keys:** `supertonic_voice` (`F1`…`F5`, `M1`…`M5`, a blend, or a style of
+your own), `supertonic_steps`
+
+Supertonic 3, run directly on ONNX Runtime at 44.1 kHz, from a pinned revision
+of its int8 graphs. Each line is read in the language it is written in
+(`language.detect`, by its script and its commonest words), and by the same
+voice. A line too short to tell keeps the language of the one before. Chinese is
+not among its languages.
+
+`supertonic_steps` (5) is how many times a line is refined: time grows with it.
+Two threads are used at most; more made it slower here.
+
+**A voice of your own**: put a style in Supertonic's JSON form in
+`data/voices/`, and it is in the menu under its file name.
+
+The weights are under OpenRAIL-M, which forbids some uses (see `NOTICE`).
+
+### Piper (`piper_tts.py`)
+
+**Config key:** `piper_voice`
+
+One small VITS graph per voice, phonemised with espeak-ng. The quickest to answer,
+and the one to choose on a weak machine. `piper_catalogue.py` lists only voices
+whose licence allows commercial use, and the licence of each. Voices marked
+"slower, cleaner" are the `high` ones, several times slower.
+
+### Hosted: ElevenLabs, Cartesia, Deepgram, Gemini (`hosted_tts.py`)
+
+**Env vars:** `ELEVENLABS_API_KEY`, `CARTESIA_API_KEY`, `DEEPGRAM_API_KEY`, and
+`GOOGLE_API_KEY`, the one her mind uses too.
+
+Each is one row: where to post, what to send, and how to read what comes back.
+All stream raw samples, except Gemini, which answers with the whole piece.
+
+| Engine | Mood | Knobs |
+|---|---|---|
+| ElevenLabs | pace, volume | model, stability, likeness, style |
+| Cartesia | acts it (`emotion`), pace | model |
+| Deepgram | pace, volume | |
+| Gemini | directed in words | model, a direction of your own |
+
+ElevenLabs and Cartesia voices belong to your account: the dashboard asks for the
+list once the key is saved, and with none chosen she uses the first. A refused
+request is silence, and **Render a test line** shows the service's own reason.
+
+OpenAI's hosted voices have no row: its documentation announces the end of those
+models for 6 January 2027. The custom endpoint still reaches them until then.
 
 ### EdgeTTS (`edge_tts_wrapper.py`)
 
@@ -183,15 +338,21 @@ A mood moves pitch, rate and volume on top of the configured values.
 
 Runs the Kokoro model locally via ONNX Runtime. No internet connection is needed once the model files are downloaded, and no text leaves the machine. A mood changes its speed and volume; it has no pitch control.
 
-**Model files:** `kokoro_model` and `kokoro_voices_file` are **downloaded automatically** when the engine is built and they are missing, each from the kokoro-onnx release asset of the same basename. A name without a folder is kept in `data/models/`, unless that file already sits in the working directory. The voice pack must be `voices.json`; the pinned library cannot read the `.bin` form, and a path ending in `voices.bin` is read as `voices.json` with a warning.
+**Model files:** `kokoro_model` and `kokoro_voices_file` are **downloaded automatically** when the engine is built and they are missing, each from the kokoro-onnx release asset of the same basename. A name without a folder is kept in `data/models/`, unless that file already sits in the working directory. A config from before v1.0 names `kokoro-v0_19.onnx` and `voices.json`, which the library no longer reads: both are read as the v1.0 files in the same folder, with a warning. Every voice of the old pack is in the new one.
 
-To use a custom path, update `kokoro_model` and `kokoro_voices_file` in `config.json`.
+| `kokoro_model` | Download | 5.3 s of Italian speech, 4 threads |
+|---|---|---|
+| `kokoro-v1.0.fp16.onnx` (default) | 177 MB | 1.4 s |
+| `kokoro-v1.0.onnx` | 325 MB | 1.9 s |
+| `kokoro-v1.0.int8.onnx` | 92 MB | 2.3 s |
 
-**Voice examples:** `af_bella`, `af_sarah`, `am_adam`, `bf_emma`
+Measured on a 4-core Xeon with half-precision instructions (2026-12-23). A CPU without them runs the first two at about the same speed.
 
-**Languages:** English only — the v0.19 voice pack contains no other. The
-multilingual v1.0 pack needs a `kokoro-onnx` release requiring `numpy>=2`, which
-conflicts with this project's `numpy<2.0.0` pin.
+To use a custom path, set `kokoro_model` and `kokoro_voices_file` in `config.json`.
+
+Voices blend (`af_heart:60+af_bella:40`).
+
+**Voices:** 37, in English, Italian, Spanish, French and Portuguese: `af_heart`, `bf_emma`, `if_sara`, `im_nicola`... See [Languages](../languages.md#voice-engines) for the ones left out and why.
 
 ---
 
@@ -247,27 +408,29 @@ changes, and the dashboard shows no mute warning.
 
 ## Hot Reload
 
-`reload_config()` updates pitch, rate and volume for EdgeTTS; speed for Kokoro;
-key and endpoint for Orpheus; url, key, model and speed for the custom endpoint. Every engine takes its **voice** from
-`providers.voice_for(config)` rather than reading a field of their own, and
-Kokoro takes its phonemiser language from `factory.kokoro_language(config)`.
-Changing `tts_provider` itself needs a restart — the object type changes, and
-the dashboard says so when you save.
+Everything applies at the next piece she says, the engine included. A change of
+`tts_provider` loads the new one in the background (see
+[above](#what-makes-it-hers-styledpy)); `reload_config()` on the engine takes the
+rest. Every engine takes its **voice** from `providers.voice_for(config)` rather
+than reading a field of its own, and Kokoro takes its phonemiser language from
+`factory.kokoro_language(config)`.
 
 ---
 
 ## Adding a New TTS Engine
 
-1. Create `src/modules/tts/my_tts.py` and extend `TTSInterface`.
+1. Create `src/modules/tts/my_tts.py` and extend `TTSInterface`. One behind an
+   HTTP POST extends `HttpVoice`, or is only a row in `hosted_tts.SERVICES`.
 2. Implement `async generate_audio(text, prosody=None) -> (np.ndarray, int)` and
    `reload_config(config)`; override `generate_stream()` if the source is
-   chunked, and set `pieces_in_flight = 2` if a request is mostly waiting.
-3. Add one `VoiceProvider` row to `providers.py`, listing its voices and the
-   language each one speaks.
+   chunked, set `pieces_in_flight = 2` if a request is mostly waiting, and
+   `rates` if it can change pace.
+3. Add one `VoiceProvider` row to `providers.py`: its voices and their languages,
+   its key and address fields, its `knobs`.
 4. Add a two-line builder to `BUILDERS` in `factory.py`. It is handed the
-   `Voice` to use — it does not look one up.
+   `Voice` to use; it does not look one up.
 
-That is all. The setup wizard, the dashboard menus, the language warnings and
-`make doctor` are all generated from the row; there is no branch to add in any
-of them. `test_tts_providers.py` fails if a row has no builder, if a builder has
-no row, or if a row names a config field that does not exist.
+That is all. The setup wizard, the dashboard's engine cards, voice menus and
+knobs, the language warnings and `make doctor` are all drawn from the row.
+`test_tts_providers.py` fails if a row has no builder, if a builder has no row,
+or if a row names a config field that does not exist.

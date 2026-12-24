@@ -100,6 +100,7 @@ def test_a_save_that_leaves_the_voice_behind_is_called_out():
 
 def test_nothing_is_suggested_when_the_setup_already_agrees():
     config = BrainConfig()
+    config.stt_provider = "sensevoice"
     config.tts_provider = "edge"
     config.tts_voice = "ja-JP-KeitaNeural"
     plan = plan_config(config, {"language": "ja"})

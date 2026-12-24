@@ -64,6 +64,23 @@ reach them.
 
 ---
 
+## Small ones, big ones and a goal
+
+- **`react_from`**: below it a donation is still tallied, still makes a card and is
+  still in front of her, but goes through the attention gate like an ordinary
+  message instead of always getting a reaction.
+- **`big_from`**: from here up she is told not to rush past it, and the
+  [director](director.md) clips it.
+- **`goal`, `goal_amount`, `goal_currency`**: she sees how far it has come on every
+  turn, and the donation that reaches it always gets a reaction and says so. Only
+  donations in that currency count, and only from when the goal is set. A new name
+  or currency starts from zero; changing the amount does not. Cheers and subs from
+  Twitch, and super chats and members from YouTube, do not count.
+
+The amounts are compared as numbers, whatever the currency.
+
+---
+
 ## The endpoint
 
 ```
@@ -100,10 +117,20 @@ callers that send `X-Bea-Request: 1`.
 ```json
 "donations": {
   "enabled": false,
-  "secret": ""
+  "react_from": 0,
+  "big_from": 0,
+  "goal": "",
+  "goal_amount": 0,
+  "goal_currency": "EUR"
 }
 ```
 
 | Key | Description |
 |---|---|
+| `react_from` | Always reacts from this amount up. `0` for every donation |
+| `big_from` | A big one from this amount up. `0` for no difference |
+| `goal` | What the money is for |
+| `goal_amount` | How much it takes. `0` for no goal |
+| `goal_currency` | The currency that counts towards it |
+| `instructions` | [Your own instructions](overview.md#your-own-instructions) |
 | `secret` | Shared secret checked against the `X-Bea-Secret` header or `?secret=`. Read from the `DONATION_SECRET` env var |

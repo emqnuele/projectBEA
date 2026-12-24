@@ -51,6 +51,9 @@ cannot be parsed is reported in the log and the defaults are used.
 | `skills.discord.token` | `DISCORD_TOKEN` |
 | `skills.telegram.token` | `TELEGRAM_TOKEN` |
 | `skills.twitch.oauth_token` | `TWITCH_OAUTH_TOKEN` |
+| `skills.director.broadcaster_token` | `TWITCH_BROADCASTER_TOKEN` |
+| `skills.youtube.client_secret` | `YOUTUBE_CLIENT_SECRET` |
+| `skills.youtube.refresh_token` | `YOUTUBE_REFRESH_TOKEN` |
 | `skills.web.brave_api_key` | `BRAVE_API_KEY` |
 | `skills.web.tavily_api_key` | `TAVILY_API_KEY` |
 | `skills.donations.secret` | `DONATION_SECRET` |
@@ -112,8 +115,8 @@ Every writable field with its default, secrets left out.
     "tts_compat_model": "tts-1",
     "tts_compat_voice": "alloy",
     "tts_compat_speed": 1.0,
-    "kokoro_model": "kokoro-v0_19.onnx",
-    "kokoro_voices_file": "voices.json",
+    "kokoro_model": "kokoro-v1.0.fp16.onnx",
+    "kokoro_voices_file": "voices-v1.0.bin",
     "kokoro_voice": "af_bella",
     "kokoro_speed": 1.0,
     "kokoro_lang": "en-us",
@@ -202,14 +205,21 @@ Every writable field with its default, secrets left out.
         },
         "monologue": {
             "enabled": false,
-            "prompt_path": "data/prompts/monologue.md"
+            "prompt_path": "data/prompts/monologue.md",
+            "interval_seconds": 0,
+            "in_a_row": 0,
+            "topics": [],
+            "sparks": true
         },
         "memory": {
             "enabled": true,
             "db_path": "data/bea.db",
             "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
             "embedding_cache_dir": "data/embeddings_cache",
-            "min_similarity": 0.35
+            "min_similarity": 0.35,
+            "recall_limit": 3,
+            "notes_shown": 3,
+            "diary_pages": 2
         },
         "social_memory": {
             "enabled": true
@@ -234,8 +244,36 @@ Every writable field with its default, secrets left out.
             "channel": "",
             "nick": ""
         },
+        "youtube": {
+            "enabled": false,
+            "channel": "",
+            "client_id": ""
+        },
+        "screen": {
+            "enabled": false,
+            "source": "auto",
+            "monitor": 1,
+            "obs_source": "",
+            "look_seconds": 5,
+            "comment_seconds": 60
+        },
+        "director": {
+            "enabled": false,
+            "switch_scenes": true,
+            "scenes": [],
+            "polls": true,
+            "predictions": true,
+            "clips": true,
+            "auto_clips": true,
+            "clip_cooldown": 180
+        },
         "donations": {
-            "enabled": false
+            "enabled": false,
+            "react_from": 0,
+            "big_from": 0,
+            "goal": "",
+            "goal_amount": 0,
+            "goal_currency": "EUR"
         },
         "web": {
             "enabled": false,
@@ -328,6 +366,7 @@ Every writable field with its default, secrets left out.
     "stt_provider": "openrouter",
     "stt_model": "whisper-large-v3-turbo",
     "stt_language": "auto",
+    "hearing": { "vocabulary": [], "corrections": [], "backup": "off" },
     "stt_compat_base_url": "",
     "faster_whisper_device": "auto",
     "faster_whisper_compute_type": "auto",
@@ -410,7 +449,7 @@ The one loop. It has no off switch.
 
 | Key | Default | Description |
 |---|---|---|
-| `idle_after` | `240.0` | Seconds of silence before an idle perception. Used by the `monologue` skill |
+| `idle_after` | `240.0` | Seconds of silence before an idle perception. Used by the `monologue` skill, unless `skills.monologue.interval_seconds` says otherwise |
 | `window` | `0.3` | The quiet gap a live sense waits for one more event before the batch closes |
 | `call_window` | `0.0` | The same for a line heard in a voice call, where the call itself reports who is still talking |
 | `text_window` | `1.2` | The same for written messages |
@@ -462,7 +501,7 @@ The slow clock that lets her start something.
 
 | Key | Default | Description |
 |---|---|---|
-| `enabled` | `true` | Runs the clock |
+| `enabled` | `true` | Runs the clock. Off, reminders do not come back either |
 | `tick_seconds` | `900` | How often it checks |
 | `spontaneous_enabled` | `true` | Whether she may open a conversation herself |
 | `spontaneous_probability` | `0.15` | Chance she does when a conversation qualifies |
@@ -512,14 +551,40 @@ continues. [OBS module →](modules/obs.md)
 | `audio_buffer_ms` | `100` | Settings → Voice → Advanced, like the two below. The most of her voice written ahead of the speaker. Less stops sooner when she is talked over (a barge-in is heard within this plus the device's latency). It is a ceiling: the stream's own buffer can be smaller (about 85 ms on MacBook speakers, about 300 ms on a bluetooth headset). Floor 20 |
 | `audio_idle_close_s` | `30` | Seconds of silence before the sound card is let go. `0` keeps it open |
 | `audio_latency_s` | `0` | The latency asked of PortAudio. `0` is its default, the quickest to the speaker. A larger value gives the stream a bigger buffer, for a machine busy enough that her voice breaks up, at the price of a later first sound: on MacBook speakers `0.1` measured 40 ms to the speaker instead of 5 |
-| `tts_provider` | `"edge"` | `edge`, `kokoro`, `orpheus` or `openai_compat`; an unknown name falls back to `edge`. **Changing it needs a restart** |
+| `tts_provider` | `"edge"` | `edge`, `supertonic`, `kokoro`, `piper`, `elevenlabs`, `cartesia`, `deepgram`, `gemini`, `orpheus` or `openai_compat`; an unknown name falls back to `edge`. Changing it loads the new one while she goes on with the old |
+| `voice` | `{}` | What makes the voice hers on any engine, see [below](#voice-style) |
 | `tts_voice` / `tts_pitch` / `tts_rate` / `tts_volume` | `en-US-AvaNeural`, `+5Hz`, `+10%`, `+33%` | EdgeTTS |
 | `orpheus_voice` | `"zoe"` | Orpheus. Key and endpoint come from the environment |
 | `tts_compat_base_url` | `""` | Any server speaking OpenAI's `/audio/speech`, up to and including `/v1`. Its key is `TTS_COMPAT_API_KEY`, its own and not the mind's |
 | `tts_compat_model` / `tts_compat_voice` / `tts_compat_speed` | `tts-1`, `alloy`, `1.0` | Whatever that server calls them. Every language is allowed: the voices are the server's |
-| `kokoro_model` / `kokoro_voices_file` | `kokoro-v0_19.onnx`, `voices.json` | Downloaded on first run if missing, each from the release asset of the same basename. A bare name is kept in `data/models/`, unless the file is already in the working directory. The voice pack must be the `.json` form; a path ending in `voices.bin` is read as `voices.json` |
+| `kokoro_model` / `kokoro_voices_file` | `kokoro-v1.0.fp16.onnx`, `voices-v1.0.bin` | Downloaded on first run if missing, each from the release asset of the same basename. A bare name is kept in `data/models/`, unless the file is already in the working directory. The `v0.19` names of an older config (`kokoro-v0_19.onnx`, `voices.json`) are read as these |
 | `kokoro_voice` / `kokoro_speed` | `af_bella`, `1.0` | Kokoro |
 | `kokoro_lang` | `en-us` | Derived from the chosen voice, then from `language`. Only read as a last fallback — see [Languages](languages.md) |
+
+| `supertonic_voice` / `supertonic_steps` | `F1`, `5` | Supertonic. The voice speaks every language it knows; the steps are quality against time (2 to 12) |
+| `piper_voice` | `""` | Piper, like `it_IT-paola-medium`. Empty is the first of her `language` |
+| `elevenlabs_voice` / `elevenlabs_model` | `""`, `eleven_v4_turbo` | ElevenLabs. Empty is the first voice of the account |
+| `elevenlabs_stability` / `elevenlabs_similarity` / `elevenlabs_style` | `0.5`, `0.75`, `0` | Its own three dials, 0 to 1 |
+| `cartesia_voice` / `cartesia_model` | `""`, `sonic-3.6` | Cartesia |
+| `deepgram_voice` | `""` | Deepgram, like `aura-2-livia-it` |
+| `gemini_tts_voice` / `gemini_tts_model` / `gemini_tts_style` | `Kore`, `gemini-3.8-flash-lite-tts`, `""` | Gemini, with the key of the mind's. The style is a direction in words |
+
+`kokoro_voice` and `supertonic_voice` also take a blend: `af_heart:60+af_bella:40`.
+
+### Voice style
+
+The `voice` block. Everything at its default leaves the engine's sound alone.
+
+| Key | Default | Range | What it does |
+|---|---|---|---|
+| `speed` | `1` | 0.5 to 2 | On top of the engine's own pace |
+| `pitch` | `0` | -12 to 12 | Semitones, at the same pace |
+| `bass`, `treble`, `gain` | `0` | -12 to 12 | dB |
+| `warmth`, `evenness`, `room`, `echo`, `chorus`, `robot`, `radio` | `0` | 0 to 1 | How much of each |
+| `mood_pitch` | `false` | | Her mood raises and lowers the pitch, on engines that cannot |
+| `pronunciations` | `[]` | | `"GG=gi gi"`: what is written, and how it is said |
+| `languages` | `[]` | | `"en=kokoro/af_heart"`: the engine and voice that speak when she answers in that language |
+| `backup` | `"off"` | | `supertonic`, `kokoro`, `piper` or `edge`: who speaks when her engine cannot |
 
 [TTS modules →](modules/tts.md)
 
@@ -529,9 +594,12 @@ continues. [OBS module →](modules/obs.md)
 
 | Key | Default | Description |
 |---|---|---|
-| `stt_provider` | `"openrouter"` | `faster_whisper`, `groq`, `openrouter` or `openai_compat`. Anything else disables speech input. **Changing it needs a restart** |
-| `stt_model` | `"whisper-large-v3-turbo"` | Rewritten to `openai/whisper-large-v3-turbo` on OpenRouter, and to `large-v3-turbo` on `faster_whisper` |
+| `stt_provider` | `"openrouter"` | Local: `parakeet`, `sensevoice`, `faster_whisper`. Online: `groq`, `openrouter`, `openai`, `deepgram`, `elevenlabs`, `mistral`, `openai_compat`. Anything else disables speech input. She changes ears while she runs; going from none to some needs a restart |
+| `stt_model` | `"whisper-large-v3-turbo"` | For the providers that have a choice. A model of another provider counts as none, and the default is used. Rewritten to `openai/whisper-large-v3-turbo` on OpenRouter, and to `large-v3-turbo` on `faster_whisper` |
 | `stt_language` | `"auto"` | The language the transcriber is pinned to, on every provider. `auto` detects per turn and misplaces short ones — see [Languages](languages.md#pin-or-detect) |
+| `hearing.vocabulary` | `[]` | Names to get right. Her own and `attention.hot_names` are added. See [Names](modules/stt.md#names) |
+| `hearing.corrections` | `[]` | What is heard and what was meant: `"bae=Bea"` |
+| `hearing.backup` | `"off"` | `parakeet`, `sensevoice` or `faster_whisper`: the one that listens when hers cannot |
 | `stt_compat_base_url` | `""` | `openai_compat`: any server speaking OpenAI's `/audio/transcriptions`, up to and including `/v1`. The model is `stt_model`; the key is `STT_COMPAT_API_KEY` |
 
 `faster_whisper` runs Whisper on this machine and needs no key. Its four extra
@@ -638,18 +706,24 @@ is the image.
 Every block lives under `skills.<key>`. Skills are switched from the dashboard,
 `bea skills` or this file; she has no tool that turns one on.
 
+Each of them also takes `instructions`, empty by default: what you want from her
+there, [in your own words](skills/overview.md#your-own-instructions).
+
 | Skill | Keys and defaults | Page |
 |---|---|---|
 | `speak` | `enabled` true, `aloud` true, `calls` true, `dashboard` `"voice"` (or `written`), `prompt_path` | [her voice](skills/speak.md) |
-| `memory` | `enabled` true, `db_path`, `embedding_model`, `embedding_cache_dir`, `min_similarity` 0.35 | [memory](skills/memory.md) |
+| `memory` | `enabled` true, `db_path`, `embedding_model`, `embedding_cache_dir`, `min_similarity` 0.35, `recall_limit` 3, `notes_shown` 3, `diary_pages` 2 | [memory](skills/memory.md) |
 | `social_memory` | `enabled` true | [social](skills/social.md) |
 | `dream` | `enabled` true, `hour` 4 | [dream](skills/dream.md) |
-| `monologue` | `enabled` false, `prompt_path`; the timer is `consciousness.idle_after` | [monologue](skills/monologue.md) |
+| `monologue` | `enabled` false, `prompt_path`, `interval_seconds` 0 (follows `consciousness.idle_after`), `in_a_row` 0, `topics` `[]`, `sparks` true | [monologue](skills/monologue.md) |
 | `minecraft` | `enabled` false, `server_url`, `idle_nudge_seconds` 30, `commentary_seconds` 20, `build_scripts` true, `chat_commands` false, `vision` false, `vision_seconds` 10, `system_prompt_path` | [minecraft](skills/minecraft.md) |
 | `discord` | `enabled` false, `api_port` 3030, `brain_api_url`, `admin_id`, `access_mode`, `talk_over` `"natural"`, `duck_threshold_ms` 400, `interrupt_threshold_ms` 4000, `early_stt_ms` -1, `fill_silences` true, `silence_seconds` 6, `silence_jitter_seconds` 2, `silence_min_gap_seconds` 25, `unprompted_per_minute` 1, `invite_max_age_seconds` 3600, `invite_max_uses` 1, `auto_leave_seconds` 120 | [discord](skills/discord.md) |
 | `telegram` | `enabled` false, `owner_id`, `allowed_chats` `[]` (every chat), `read_media` true, `reactions` true, `transcribe_voice` true, `group_salience` 0.8 | [telegram](skills/telegram.md) |
 | `twitch` | `enabled` false, `channel`, `nick`, `say_rate_limit` 19, `announce_raids` true, `announce_subs` true, `chatter_salience` 0.4 | [twitch](skills/twitch.md) |
-| `donations` | `enabled` false | [donations](skills/donations.md) |
+| `youtube` | `enabled` false, `channel`, `client_id`, `say_rate_limit` 10, `announce_raids` true, `announce_members` true, `chatter_salience` 0.4 | [youtube](skills/youtube.md) |
+| `screen` | `enabled` false, `source` `"auto"`, `monitor` 1, `obs_source`, `look_seconds` 5, `comment_seconds` 60 | [screen](skills/screen.md) |
+| `director` | `enabled` false, `switch_scenes` true, `scenes` `[]`, `polls` true, `predictions` true, `clips` true, `auto_clips` true, `clip_cooldown` 180, `broadcaster_token` | [director](skills/director.md) |
+| `donations` | `enabled` false, `react_from` 0, `big_from` 0, `goal`, `goal_amount` 0, `goal_currency` `"EUR"` | [donations](skills/donations.md) |
 | `web` | `enabled` false, `search_provider` `"auto"`, `searxng_url`, `safesearch` `"moderate"`, `max_results` 5, `max_chars` 6000, `long_pages` `"passages"`, `wait_seconds` 3 | [web](skills/web.md) |
 
 `discord.access_mode` is `strict`, `boost` or `open`. A config without the key
@@ -675,6 +749,8 @@ plus her name.
 | `DISCORD_ADMIN_ID` | Fallback for `skills.discord.admin_id` |
 | `TELEGRAM_TOKEN` | The Telegram bot |
 | `TWITCH_OAUTH_TOKEN` | Writing in Twitch chat. Reading needs nothing |
+| `TWITCH_BROADCASTER_TOKEN` | Twitch polls, predictions and clips, as the account that streams |
+| `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` | Writing in YouTube chat. Reading needs nothing |
 | `DONATION_SECRET` | Shared secret on the donation webhook. Required once she is exposed |
 | `OBS_PASSWORD` | obs-websocket password |
 | `TTS_COMPAT_API_KEY` / `TTS_COMPAT_BASE_URL` | A custom speech endpoint |
@@ -718,7 +794,7 @@ uv run bea --web --llm-provider openrouter --tts-provider kokoro --device-id 22
 | `--openai-compat-key` / `--openai-compat-base-url` / `--openai-compat-model` / `--openai-compat-api` | the custom OpenAI-protocol endpoint |
 | `--anthropic-compat-key` / `--anthropic-compat-base-url` / `--anthropic-compat-model` | the custom Messages-protocol endpoint |
 | `--local-key` / `--local-base-url` / `--local-model` | the models on this machine |
-| `--stt-provider` / `--stt-model` | `faster_whisper`, `groq`, `openrouter` or `openai_compat` |
+| `--stt-provider` / `--stt-model` | Any `stt_provider` above |
 | `--stt-compat-base-url` / `--stt-compat-key` | the custom transcription endpoint |
 | `--tts-provider` / `--tts-voice` | `edge`, `kokoro`, `orpheus`, `openai_compat` |
 | `--orpheus-key` / `--orpheus-endpoint` / `--orpheus-voice` | Orpheus |
@@ -758,7 +834,7 @@ A save applies the new values in place: the soul and the operating manual are
 re-read, the model pools rebuilt, and the voice, transcriber, OBS, avatar and
 caption reconfigured.
 
-A restart is needed to change `tts_provider` or `stt_provider`. The settings
+A restart is needed to give her ears (`stt_provider`) when she started with none. The settings
 screen also marks the model pools, bot tokens and several Discord keys as
 needing one.
 

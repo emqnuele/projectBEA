@@ -75,4 +75,20 @@ data/minecraft/blueprints/
     FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
     IN THE SOFTWARE.
 
+Models downloaded on first use, not part of this repository:
+
+    Supertonic 3 (Supertone Inc.), under the BigScience Open RAIL-M licence,
+    whose use restrictions bind whoever runs it.
+    Kokoro v1.0 (hexgrad), under the Apache License 2.0.
+    Piper voices (rhasspy/piper-voices), each under the licence written next to
+    it in src/modules/tts/piper_catalogue.py.
+
+    Parakeet TDT 0.6b v3 (NVIDIA), under the Creative Commons Attribution 4.0
+    licence, in the ONNX conversion of the sherpa-onnx project.
+    SenseVoice Small (FunAudioLLM), under the FunASR Model License, in the ONNX
+    conversion of the sherpa-onnx project:
+    https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE
+
+pedalboard (Spotify), which treats her voice, is under the GNU GPL v3.
+
 The dependencies installed alongside ProjectBEA keep their own licences.

@@ -47,7 +47,7 @@ class Objective:
         if self.detail:
             line += f" — {self.detail}"
         if self.outcome:
-            line += f" (you said: {self.outcome})"
+            line += f" ({'so far' if self.open else 'you said'}: {self.outcome})"
         return line
 
     def as_dict(self) -> dict:

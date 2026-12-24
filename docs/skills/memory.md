@@ -53,23 +53,42 @@ retrieved facts, she builds on them as if they were true, and the fiction
 compounds into incoherence. `memories.source` is `'person'` or `'bea'`, and
 `rag.recall_split()` returns two lists.
 
-What reaches her is kept small: at most two diary pages, cut on a sentence at
+What reaches her is kept small: at most two diary pages (`diary_pages`), cut on a sentence at
 420 characters, and nothing about a person whose card is already in front of her
 or who was not named. A batch of a few words ("and then?") is searched together
 with the lines just before it.
 
 ### Looking for something on purpose
 
-Recall is injected on every turn, so she rarely has to ask. `search_memory(query)`
+Recall is injected on every turn, so she rarely has to ask. `search_memory(query, said_by, days)`
 is for when it did not bring what she needs: it looks for the words in everything
-ever said to her or by her, then in her notes.
+ever said to her or by her, then in her notes. `said_by` keeps only what one person
+wrote, on any of their accounts, and `days` only what is recent; with either of them
+the words can be left out ("what did Marco say this week"), and only the lines
+themselves are searched.
 
 Lines from a private conversation stay private. A room only one person ever
 wrote in is searched only when that person asks in a direct message. Whispers in
 the game, and what she and the owner said to each other from the dashboard, are
 searched only when the owner asks alone, in the dashboard or a direct message.
 This covers the lines themselves: the notes and diary pages that recall brings
-back are not split by who is listening.
+back are not split by who is listening, except for secret notes.
+
+### Notes
+
+`keep_note(note, secret)` writes something down on purpose: a decision, a running
+joke, what somebody asked her to keep in mind. The notes that resemble what is
+happening come back on every turn in a block of their own, each with the number
+`drop_note` takes.
+
+A note kept with `secret` belongs to the person she is alone with, in a direct
+message or on the dashboard. It comes back only when she is alone with them again,
+and only they can have it thrown away. The owner, alone with her, reads all of them.
+In company the tool refuses to keep a secret. Whether to mark one as secret is her
+call.
+
+They are rows in `memories` with `scope = 'note'`, so the dashboard's notebook shows,
+edits and deletes them, and you can write one for her there.
 
 ### How a result is ranked
 
@@ -163,7 +182,10 @@ lost.
   "db_path": "data/bea.db",
   "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
   "embedding_cache_dir": "data/embeddings_cache",
-  "min_similarity": 0.35
+  "min_similarity": 0.35,
+  "recall_limit": 3,
+  "notes_shown": 3,
+  "diary_pages": 2
 }
 ```
 
@@ -173,6 +195,10 @@ lost.
 | `embedding_model` | multilingual MiniLM | Any fastembed model id |
 | `embedding_cache_dir` | `data/embeddings_cache` | Where the ONNX model is cached |
 | `min_similarity` | `0.35` | Below this, a match is not a recollection |
+| `recall_limit` | `3` | Memories of each kind on a turn |
+| `notes_shown` | `3` | Notes on a turn |
+| `diary_pages` | `2` | Diary pages on a turn, never more than `recall_limit` |
+| `instructions` | none | [Your own instructions](overview.md#your-own-instructions) |
 
 `"local"`, `"default"` and an empty string as `embedding_model` resolve to the
 default model (`embedder.resolve_model`), because fastembed rejects those

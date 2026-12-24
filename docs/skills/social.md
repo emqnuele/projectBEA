@@ -12,7 +12,7 @@ of thousands without the prompt filling up with strangers.
 
 ```
 src/core/skills/social/
-├── social.py   SocialMemory: the per-batch hook and three tools
+├── social.py   SocialMemory: the per-batch hook and four tools
 └── people.py   pure decisions: should_promote, promotion_reason
 ```
 
@@ -83,6 +83,7 @@ double them.
 |---|---|
 | `remember_person(name, note, attitude, also_known_as?)` | her own in-character decision. `also_known_as` names the other names the same person goes by and merges their cards. Always persists — if the platform never gave a stable id, a `named:<name>` identity is synthesized so the card exists anyway |
 | `recall_person(name)` | what she knows. Falls back to the raw tally ("seen 12 times across 2 sessions") when there is no card |
+| `find_people(about)` | who, among the cards, has these words on theirs: "who plays bass?". Up to 5, best match first |
 | `link_person(name, speaking_as?)` | declares that whoever is talking right now is someone she knows under another name. Links only, never creates — only when they told her so themselves |
 
 ---
@@ -139,6 +140,7 @@ A card stores at most 12 facts (`MAX_FACTS_STORED`) and shows the 6 most recent
 "social_memory": { "enabled": true }
 ```
 
-No other keys — the thresholds are constants in `store.py` and `people.py`
+The only other key is `instructions`
+([your own](overview.md#your-own-instructions)). The thresholds are constants in `store.py` and `people.py`
 (`REGULAR_SESSION_THRESHOLD`, `MAX_FACTS_STORED`, `MAX_FACTS_SHOWN`), because
 they are design decisions rather than settings.

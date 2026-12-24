@@ -28,12 +28,15 @@ from rich.table import Table
 
 from src.core import language as language_module
 from src.core import paths
+from src.core.config import SECRET_ENV_VARS
 from src.core.presets import PRESETS, VOICE_LABELS, find
 
 # which transcribers need no account, asked of the one place that builds them
 from src.modules.STT.factory import LOCAL as STT_LOCAL
 from src.modules.STT.factory import OWN_ENDPOINT as STT_OWN_ENDPOINT
 from src.modules.STT.faster_whisper_stt import WEIGHTS_MB
+from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
+from src.modules.STT.providers import hears
 from src.modules.tts import providers
 from src.setup import banner, tui
 from src.setup.config_plan import (
@@ -88,14 +91,6 @@ CAPTIONS: List[Tuple[str, str, str]] = [
     ("obs", "OBS text source", "Typed into a text source over WebSocket."),
     ("off", "Nothing", "She speaks; nothing is written on screen."),
 ]
-
-STT_ENGINES: List[Tuple[str, str, str]] = [
-    ("faster_whisper", "Local Whisper", "Runs on this machine. No key, no bill, nothing leaves the room."),
-    ("groq", "Groq Whisper", "Hosted and very fast. Needs a Groq key."),
-    ("openrouter", "OpenRouter", "The same Whisper models on your OpenRouter key."),
-    ("openai_compat", "Custom OpenAI endpoint", "Any server speaking OpenAI's transcription API."),
-]
-
 
 def disk_size(megabytes: int) -> str:
     """A size in the unit a person would say it in."""
@@ -379,7 +374,20 @@ def _ask_voice(console: Console, answers: Dict[str, Any]) -> None:
         voices = [(v.id, v.label, "") for v in providers.voices_for(provider, language)]
         answers["kokoro_voice"] = _choose(console, "Voice", voices, voices[0][0])
         console.print("\n  [dim]The weights and the voice pack are downloaded on "
-                      "first use, into the project root.[/dim]")
+                      "first use, into data/models.[/dim]")
+
+    else:
+        console.print()
+        provider = providers.PROVIDERS[engine]
+        if provider.key_field:
+            answers["voice_key"] = _ask_key(console, f"{provider.label} API key",
+                                            SECRET_ENV_VARS[provider.key_field])
+        voices = [(v.id, v.label, "") for v in providers.voices_for(provider, language)]
+        if voices:
+            answers["voice_id"] = _choose(console, "Voice", voices, voices[0][0])
+        else:
+            console.print("  [dim]Your account's first voice is used until you pick one in "
+                          "Settings → Voice.[/dim]")
 
     # in a call she is heard through the bot, never through this machine
     if answers.get("voice") == "calls":
@@ -401,14 +409,22 @@ def _ask_voice(console: Console, answers: Dict[str, Any]) -> None:
 
 def _ask_ears(console: Console, answers: Dict[str, Any]) -> None:
     _rule(console, "Her ears")
-    console.print("  Voice input runs Whisper, either on this machine or on someone else's.\n")
+    console.print("  What turns what you say into text, on this machine or on someone else's.\n")
 
     if not _confirm(console, "  Enable voice input?"):
         return
 
     console.print()
-    engine = _choose(console, "Transcriber", STT_ENGINES, "faster_whisper")
+    language = answers.get("language")
+    options = [(row.id, row.label, row.blurb) for row in TRANSCRIBERS.values()
+               if hears(row, language)]
+    # the first that runs here and knows her language: free, private and quick
+    engine = _choose(console, "Transcriber", options, options[0][0])
     answers["stt_provider"] = engine
+
+    if engine in STT_LOCAL and engine != "faster_whisper":
+        # what it weighs, and the download itself, come at the end with the others
+        return
 
     if engine in STT_LOCAL:
         console.print("\n  [dim]The weights are downloaded once into data/models/whisper. "
@@ -426,12 +442,13 @@ def _ask_ears(console: Console, answers: Dict[str, Any]) -> None:
         return
 
     # the mind's key already covers it when both sides are the same provider
+    key_field = TRANSCRIBERS[engine].key_field
     if engine == answers["llm_provider"]:
         console.print(f"  [green]✓[/green] Reusing your {engine} key.")
         return
 
     console.print()
-    answers["stt_key"] = _ask_key(console, "API key", PROVIDER_KEYS[engine][1])
+    answers["stt_key"] = _ask_key(console, "API key", SECRET_ENV_VARS[key_field])
 
 
 def _download(console: Console, job: Job) -> bool:
@@ -595,6 +612,7 @@ SURFACES: List[Tuple[str, str, str]] = [
     ("discord", "Discord", "Voice calls and text channels. Needs a bot token."),
     ("telegram", "Telegram", "Private chats and groups. Needs a bot token."),
     ("twitch", "Twitch", "Reads chat anonymously. No token needed."),
+    ("youtube", "YouTube", "Reads your live chat. No key needed."),
     ("minecraft", "Minecraft", "A body on a vanilla server, through the mod."),
     ("donations", "Donations", "A webhook that always earns a reaction."),
 ]
@@ -635,6 +653,8 @@ def _ask_surface(console: Console, name: str) -> Dict[str, Any]:
     if name == "twitch":
         channel = Prompt.ask("    Channel to read", default="")
         return {"channel": channel, "nick": channel}
+    if name == "youtube":
+        return {"channel": Prompt.ask("    Your channel, like @bea", default="")}
     if name == "minecraft":
         return {"server_url": Prompt.ask("    Mod WebSocket URL", default="ws://127.0.0.1:8080")}
     return {"token": Prompt.ask("    Shared secret", password=True, default="",

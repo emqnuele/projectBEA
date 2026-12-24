@@ -124,7 +124,11 @@ ANTHROPIC_API_KEY=sk-ant-...    # Claude, called directly
 # LOCAL_API_KEY=""
 # LOCAL_BASE_URL="http://localhost:11434/v1"
 
-# TTS — only if using Orpheus
+# TTS: only for the engine you chose. EdgeTTS and the local ones need none
+ELEVENLABS_API_KEY=...
+CARTESIA_API_KEY=...
+DEEPGRAM_API_KEY=...
+MISTRAL_API_KEY=...
 ORPHEUS_API_KEY=...
 ORPHEUS_ENDPOINT=https://model-xxxxxxxx.api.baseten.co/environments/production/predict
 
@@ -136,6 +140,11 @@ TELEGRAM_TOKEN=...
 
 # Twitch — only needed to WRITE in chat; reading works anonymously
 TWITCH_OAUTH_TOKEN=oauth:...
+TWITCH_BROADCASTER_TOKEN=...   # polls, predictions and clips
+
+# YouTube — only needed to WRITE in the live chat; reading needs nothing
+YOUTUBE_CLIENT_SECRET=...
+YOUTUBE_REFRESH_TOKEN=...
 
 # Donations — shared secret checked on the webhook. Required once sign-in is on
 # (see putting her online)
@@ -262,9 +271,9 @@ Then turn Discord on from the dashboard's Abilities page, with
 
 ---
 
-## 6b. Telegram & Twitch (optional)
+## 6b. Telegram, Twitch & YouTube (optional)
 
-Neither needs a subprocess — both run in-process.
+None needs a subprocess — they run in-process.
 
 **Telegram:** create a bot with [@BotFather](https://t.me/botfather), put the
 token in `.env` as `TELEGRAM_TOKEN`, set `skills.telegram.owner_id` to your own
@@ -274,6 +283,10 @@ to. [Details →](skills/telegram.md)
 **Twitch:** set `skills.twitch.channel` and toggle it on — reading needs no
 credentials at all. Only add `TWITCH_OAUTH_TOKEN` and `skills.twitch.nick` if
 you want her to type in chat. [Details →](skills/twitch.md)
+
+**YouTube:** set `skills.youtube.channel` to your handle and toggle it on. She
+finds the live stream by herself and reads its chat with no key. Writing needs a
+Google project of your own. [Details →](skills/youtube.md)
 
 ---
 
@@ -291,18 +304,48 @@ instance. It lands in `.env` as `BRAVE_API_KEY` / `TAVILY_API_KEY`, never in
 
 ---
 
-## 7. Kokoro TTS Setup (optional)
+## 6d. Running the stream (optional)
 
-Kokoro runs **entirely locally** — no API key required.
+With the `director` skill on she switches OBS scenes with nothing more to set up.
+Polls, predictions and Twitch clips need a token of the account that streams: see
+[Director](skills/director.md#the-twitch-token).
 
-Set `tts_provider` to `kokoro`. `kokoro-v0_19.onnx` and `voices.json` are
-downloaded into `data/models/` on first use. Its voices speak English only.
+---
+
+## 7. A voice that runs here (optional)
+
+Three engines run **entirely on this machine**, with no key. Pick one in Settings →
+Voice or in `bea --setup`; it is downloaded once.
+
+| `tts_provider` | Choose it for |
+|---|---|
+| `supertonic` | one voice that speaks eight languages, and the cleanest sound (145 MB) |
+| `kokoro` | many voices in five languages (205 MB) |
+| `piper` | a weak machine, or the quickest answer (63 MB a voice) |
+
+**Kokoro.** `kokoro-v1.0.fp16.onnx` and `voices-v1.0.bin` are
+downloaded into `data/models/` on first use. Its voices speak English, Italian,
+Spanish, French and Portuguese.
 
 To use a different path, update `kokoro_model` and `kokoro_voices_file` in `config.json`.
 
 ---
 
-## 7b. Local Whisper Setup (optional)
+## 7b. Local Ears (optional)
+
+Three transcribers run on this machine, with no key and no account:
+
+| `stt_provider` | On disk | Pick it for |
+|---|---|---|
+| `parakeet` | 672 MB | English, Italian, Spanish, French, German, Portuguese |
+| `sensevoice` | 240 MB | Japanese, Chinese, Korean, English |
+| `faster_whisper` | 75 MB to 1.6 GB | Any language, or a machine with a GPU |
+
+The wizard offers the ones that know her language. The first two have nothing to
+set: they download into `data/models` and run on the CPU.
+[How they compare →](modules/stt.md#which-one)
+
+### Local Whisper
 
 The same deal for her ears. `faster_whisper` transcribes on this machine, so
 voice input needs no key and no account, and nothing you say is uploaded

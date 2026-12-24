@@ -93,7 +93,12 @@ API offers them as `suggested`.
 | Engine | Languages |
 |---|---|
 | EdgeTTS | `en` `it` `ja` `es` `fr` `de` `pt` `zh` `ko` |
-| Kokoro | `en` |
+| Supertonic | `en` `it` `es` `fr` `de` `pt` `ja` `ko`, one voice for all of them |
+| Kokoro | `en` `it` `es` `fr` `pt` |
+| Piper | `en` `it` `es` `fr` `de` `pt` |
+| Deepgram | `en` `it` `ja` `es` `fr` `de` |
+| Gemini | all nine, one voice for all of them |
+| ElevenLabs, Cartesia | their voices decide; no language is refused |
 | Orpheus | `en` |
 | `openai_compat` | whatever your server speaks |
 
@@ -102,9 +107,10 @@ no language is refused and no voice is swapped. EdgeTTS has an open catalogue: a
 read from the locale in the id. The listed voices are a shortlist for the menus.
 
 Kokoro and Orpheus have closed catalogues — only the listed ids exist. Kokoro's
-voice pack is English-only; the multilingual v1.0 pack needs a `kokoro-onnx`
-release that requires `numpy>=2`, which conflicts with this project's
-`numpy<2.0.0` pin.
+v1.0 pack also holds Japanese, Chinese and Hindi voices, which are not listed:
+its phonemiser, espeak-ng, reads a kanji out as the words "chinese letter" and
+gets Mandarin tones wrong. An id that starts with `b` is read with British
+phonemes, any other English one with American ones.
 
 > An EdgeTTS voice given text outside its language returns no audio, not an
 > accent. `warnings(config)` is surfaced by `POST /config`, by `make doctor` and
@@ -127,8 +133,12 @@ builder, a builder has no row, or a row names a config field that does not exist
 
 ## Transcribers
 
-All three resolve `config.stt_language` through `whisper_code` before it reaches a
-provider, so the same config.json behaves identically on each. The local one
+All of them resolve `config.stt_language` through `whisper_code` before it reaches a
+provider, so the same config.json behaves identically on each. Two know fewer
+languages than the table: Parakeet has the six European ones, SenseVoice has
+English, Japanese, Chinese and Korean. Saving one of them with a language it does
+not know is answered with a warning. Parakeet takes no pin: it always works the
+language out from the sound. Local Whisper
 additionally checks the code against the languages its build of whisper has,
 falling back to detection with a warning.
 

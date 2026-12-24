@@ -70,6 +70,15 @@ class Reach:
                 return skill
         return None
 
+    def is_on(self, platform: str) -> bool:
+        """Whether she can write in that platform's conversations right now."""
+        skill = self._skill_for(platform)
+        return callable(getattr(skill, "deliver", None)) and getattr(skill, "can_write", True)
+
+    def is_watching(self, platform: str) -> bool:
+        """Whether that platform is the chat of a stream she is on: what she says reaches it."""
+        return bool(getattr(self._skill_for(platform), "audience", False))
+
     def _can_reach(self, platform: str) -> bool:
         skill = self._skill_for(platform)
         return bool(skill and getattr(skill, "supports_dm", False))

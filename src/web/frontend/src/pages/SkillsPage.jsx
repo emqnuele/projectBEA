@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-    ArrowUpRight, BookOpen, Boxes, Coins, Download, Gamepad2, Globe, HeartHandshake, MessageCircle, Moon, Radio, Send,
-    Settings2, Terminal, Tv, Users, Volume2,
+    ArrowUpRight, BookOpen, Boxes, Clapperboard, Coins, Download, Gamepad2, Globe, HeartHandshake, MessageCircle, MonitorPlay, Moon, Radio, Send,
+    Settings2, Terminal, Tv, Users, Volume2, CirclePlay,
 } from 'lucide-react';
 import { docsPage, LINKS } from '../lib/links';
 import { useMinecraftConsole } from '../state/ConsoleProvider';
@@ -34,7 +34,7 @@ const CATALOGUE = {
         docs: 'skills/monologue',
         icon: Radio, title: 'Idle thoughts',
         blurb: 'She says something on her own when the room has gone quiet for a while.',
-        settings: null,
+        settings: 'monologue',
     },
     memory: {
         docs: 'skills/memory',
@@ -46,7 +46,7 @@ const CATALOGUE = {
         docs: 'skills/social',
         icon: HeartHandshake, title: 'Social memory',
         blurb: 'Keeps track of who is who across platforms and how she feels about them.',
-        settings: 'memory',
+        settings: 'social_memory',
     },
     dream: {
         docs: 'skills/dream',
@@ -60,11 +60,29 @@ const CATALOGUE = {
         blurb: 'A body on a vanilla server. She plays, and talks to people in the game chat.',
         settings: 'world',
     },
+    screen: {
+        docs: 'skills/screen',
+        icon: MonitorPlay, title: 'Screen',
+        blurb: 'She sees your screen while you play or work, and comments on it. Off until you allow it: it goes to the model.',
+        settings: 'screen',
+    },
+    director: {
+        docs: 'skills/director',
+        icon: Clapperboard, title: 'Director',
+        blurb: 'She switches OBS scenes, runs polls and predictions, and clips the big moments.',
+        settings: 'director',
+    },
     twitch: {
         docs: 'skills/twitch',
         icon: Tv, title: 'Twitch',
         blurb: 'Reads your Twitch chat and answers the parts that concern her.',
         settings: 'twitch',
+    },
+    youtube: {
+        docs: 'skills/youtube',
+        icon: CirclePlay, title: 'YouTube',
+        blurb: 'Reads the live chat of your stream, and notices super chats and new members.',
+        settings: 'youtube',
     },
     donations: {
         docs: 'skills/donations',

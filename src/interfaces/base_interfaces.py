@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import Any, AsyncIterator, Optional, Sequence, Tuple, Union
+from typing import Any, AsyncIterator, Callable, Optional, Sequence, Tuple, Union
 
 
 class TTSInterface(ABC):
@@ -8,6 +8,13 @@ class TTSInterface(ABC):
     # engine on this machine, where a second synthesis takes the cores the first
     # needs; a remote one spends most of a request waiting, and can overlap
     pieces_in_flight: int = 1
+
+    # the paces it can speak at, as multiples of its own; None when it has no
+    # knob for one. Her pitch is made out of this: see tts/effects.py
+    rates: Optional[Tuple[float, float]] = None
+
+    # whether it moves the pitch by itself when the prosody asks for it
+    has_pitch: bool = False
 
     @abstractmethod
     async def generate_audio(self, text: str, prosody=None) -> Tuple[Any, int]:
@@ -36,6 +43,10 @@ class TTSInterface(ABC):
         Reloads configuration (e.g. voice, API keys) without restarting.
         """
         pass
+
+class OBSUnavailable(Exception):
+    """OBS is not there, did not answer in time, or said no. The message says which."""
+
 
 class OBSInterface(ABC):
     # which OBS source her body is drawn into. The brain sets it from config
@@ -79,6 +90,13 @@ class OBSInterface(ABC):
         Returns the final font size used.
         """
         pass
+
+    async def ask(self, question: Callable[[Any], Any], timeout: Optional[float] = None) -> Any:
+        """
+        Asks OBS something and returns what it answered. Raises OBSUnavailable
+        when there is no answer to be had.
+        """
+        raise OBSUnavailable("this OBS cannot be asked anything")
 
     @abstractmethod
     def set_text(self, text: str, source_name: str, font_size: Optional[int] = None) -> None:

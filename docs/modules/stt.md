@@ -18,19 +18,93 @@ Transcribes an audio file to text. Everything she hears as sound goes through it
 
 ```
 src/modules/STT/
+├── providers.py           every transcriber as a row: languages, key, models, licence
 ├── factory.py             builds the selected one
+├── ears.py                what is hers around it: names, backup, changing it live
+├── vocabulary.py          the names, and putting them back in what was heard
+├── local_stt.py           the ones on onnxruntime
+├── parakeet.py            Parakeet TDT, six European languages
+├── sense_voice.py         SenseVoice, English and three Asian languages
+├── audio.py               reading a clip, the voice filter, cutting a long one
 ├── faster_whisper_stt.py  Whisper on this machine
 ├── mlx_engine.py          the same, on an Apple Silicon GPU
+├── http_stt.py            what every hosted one has in common
+├── hosted_stt.py          OpenAI, Deepgram, ElevenLabs, Mistral
 ├── groq_stt.py            Groq Whisper
 ├── openrouter_stt.py      OpenRouter Whisper
 ├── openai_compat_stt.py   any OpenAI-compatible transcription server
 └── heard.py               the last detected language, for turns too short to tell
 ```
 
-`stt_provider` selects one of `openrouter` (the default), `groq`,
-`faster_whisper` or `openai_compat`, and `factory.build_stt()` builds it. It is
-optional: an empty or unknown value leaves `stt` as `None`, and the audio paths
-degrade rather than crash.
+`stt_provider` selects one row of `providers.py` (`openrouter` is the default),
+and `factory.build_stt()` builds it inside an `Ears`. It is optional: an empty or
+unknown value leaves `stt` as `None`, and the audio paths degrade rather than
+crash.
+
+---
+
+## Which one
+
+| `stt_provider` | Runs | Languages | Told the names | Key |
+|---|---|---|---|---|
+| `parakeet` | here | en it es fr de pt | yes | none |
+| `sensevoice` | here | en ja zh ko | no | none |
+| `faster_whisper` | here | any | no | none |
+| `groq` | online | any | no | `GROQ_API_KEY` |
+| `openrouter` | online | any | no | `OPENROUTER_API_KEY` |
+| `openai` | online | any | yes | `OPENAI_API_KEY` |
+| `deepgram` | online | any | yes | `DEEPGRAM_API_KEY` |
+| `elevenlabs` | online | any | yes, at extra cost | `ELEVENLABS_API_KEY` |
+| `mistral` | online | any | yes | `MISTRAL_API_KEY` |
+| `openai_compat` | wherever it is | the server's | no | `STT_COMPAT_API_KEY`, optional |
+
+Measured on four cores of a 2.3 GHz Xeon with no GPU: 16 synthesized clips of 1 to 5
+seconds in Italian and English, half of them with invented names, twice each,
+the language pinned.
+
+| Engine | p50 | p95 | character error rate |
+|---|---|---|---|
+| `parakeet`, told the names | 337 ms | 407 ms | 0.07 |
+| `parakeet` | 315 ms | 388 ms | 0.09 |
+| `faster_whisper`, `base` | 891 ms | 1146 ms | 0.08 |
+| `faster_whisper`, `small` | 2190 ms | 2804 ms | 0.10 |
+
+Few clips, and clean ones: they say how long a turn takes, and that the accuracy is
+in the same place, not which one is more accurate.
+
+Settings → Hearing → Try it records a sentence and shows what she heard and how
+long it took. "Same words again" gives the same recording to the engine picked
+next, which is the comparison that counts: your voice, your microphone, your
+machine.
+
+---
+
+## Names
+
+A transcriber writes the names it has never seen the way they sound. The words
+in `hearing.vocabulary`, her own name and `attention.hot_names` are used twice:
+
+- **While listening**, by the engines that can be told. Parakeet raises the odds
+  of the pieces that spell a name, and only where it was going to write something
+  anyway. The hosted ones get the list in their own request field. Whisper is not
+  told: its prompt is text it may repeat when nobody is speaking.
+- **After**, for every engine. A word that is one of the names gets its spelling
+  and capitals. A word that sounds like one becomes it: same number of sounds,
+  same first and last, at most one in six wrong in between, and at least five
+  sounds long. `Calthas` becomes `Kaelthas`, also when it was cut in two
+  (`Calth has`); `factory` does not become `Factorio`, nor `Emanuela` `Emanuele`.
+
+`hearing.corrections` is the last word, whole words only: `"bae=Bea"`. Up to 100
+names are used.
+
+---
+
+## When her ears fail
+
+`hearing.backup` names a local transcriber that is loaded ahead. When hers
+reports an error, the same turn goes to the backup, and the backup goes on
+listening for 30 seconds before hers is tried again: a service that is down costs
+its timeout every time it is asked. Silence is not an error and never reaches it.
 
 ---
 
@@ -66,6 +140,45 @@ reliable detection — see [Languages](../languages.md#short-turns). On a call i
 one known language other than English, pin it: detection misplaces a quarter
 of Italian turns even on `small` — see
 [Pin or detect](../languages.md#pin-or-detect).
+
+---
+
+## Parakeet and SenseVoice (`local_stt.py`)
+
+Two models on onnxruntime, with numpy doing what is around the network, so they
+add no dependency. The weights are pinned to a commit and downloaded into
+`data/models` the first time.
+
+- **Config:** `stt_provider: "parakeet"` or `"sensevoice"`. No model to choose
+- **Key:** none
+
+Whisper's encoder always pays for thirty seconds. These two pay for the length of
+the turn, and a turn in a call is a few seconds long.
+
+- A clip with no voice in it (the same voice filter as local Whisper) never
+  reaches the model. SenseVoice writes a syllable for silence.
+- Over 40 seconds a recording is cut at the quietest point before the limit, and
+  the pieces are heard one after another.
+- They use up to four physical cores.
+- Parakeet always detects the language. SenseVoice takes the pin, or the last
+  reliable detection on a short turn.
+
+---
+
+## Hosted (`hosted_stt.py`)
+
+OpenAI, Deepgram, ElevenLabs and Mistral are a row each: where the audio goes,
+what goes with it, how to read the answer.
+
+| `stt_provider` | Default model | The names travel as |
+|---|---|---|
+| `openai` | `gpt-transcribe` | `keywords[]` |
+| `deepgram` | `nova-3` | `keyterm` |
+| `elevenlabs` | `scribe_v2` | `keyterms`, billed 20% more |
+| `mistral` | `voxtral-mini-transcribe-3` | `context_bias` |
+
+Deepgram and ElevenLabs share the key of their voice engines. The connection is
+kept, and sent again once when it had gone, as below.
 
 ---
 
@@ -160,7 +273,7 @@ requests the server-side equivalent.
 
 **What it normalises, so the same config.json works on every provider:**
 
-- `stt_model`. The hosted spelling `whisper-large-v3-turbo`, or
+- `stt_model`. A model of another provider counts as none. The hosted spelling `whisper-large-v3-turbo`, or
   `openai/whisper-large-v3-turbo`, becomes `large-v3-turbo` — switching
   `stt_provider` does not also mean editing the model.
 - `language`. Resolved by `core/language.py` for every provider alike, then
@@ -239,13 +352,13 @@ OpenRouter. `/status` reports `stt.degraded` and `stt.last_error`.
 
 ## Warming the connection
 
-Every hosted transcriber (Groq, OpenRouter, custom) has a `warm()`. When
+Every hosted transcriber has a `warm()`. When
 somebody in a call starts talking, the bot's `hearing: start` reaches
 `Consciousness`, which calls it on a thread: the socket is opened while they
 are still speaking, and their turn skips the handshake — ~200 ms measured on
 Groq. It runs at most once every 20 s (`src/utils/warm.py`), well inside the
-keepalive, and a failure is left for the real request to find. Local Whisper
-has nothing to open and no `warm()`.
+keepalive, and a failure is left for the real request to find. The local
+ones have nothing to open and no `warm()`.
 
 ---
 
@@ -267,9 +380,10 @@ turn, one answer.
 
 ## Hot reload
 
-`reload_config()` updates the model and re-creates the client if the key
-changed. Switching `stt_provider` itself needs a restart — the object type
-changes.
+A new `stt_provider` is loaded on a thread while the old one goes on listening,
+and takes its place when it is ready. One that does not load leaves her the ears
+she had, and `/status` says why (`stt.error`). Only going from no ears to some
+needs a restart.
 
 Local Whisper compares the whole set — model, device, precision, cache — and
 rebuilds only when one of them actually moved. Loading it is seconds and

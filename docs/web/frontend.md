@@ -122,6 +122,7 @@ src/web/frontend/
     │   ├── activity.js         the event filters and their counts
     │   ├── feed.js · poll.js   batching the live feed, timers that rest when hidden
     │   ├── draft.js            settings edited and not saved yet
+    │   ├── voice.js · takes.js voices, blends and ears as the pages show them; the studio's takes
     │   ├── days.js · title.js  day headings, the tab's title
     │   ├── memory.js           finding people by any name, sorting the roster, warmth, dates
     │   ├── dreams.js           reading a dream's record
@@ -173,7 +174,7 @@ src/web/frontend/
 | `/dashboard/maintenance` | The updater, and the `--doctor` checks |
 | `/dashboard/onboarding` | The open questions that draft her persona, one at a time; only the name is required. The draft can be refined by asking for a change, and is saved only when you accept it |
 | `/dashboard/settings` | Every settings section with its icon, and a search that knows what each is about |
-| `/dashboard/settings/:section` | `personality · mind · memory · dream · affect · engine · models · consciousness · attention · rhythm · speak · voice · hearing · stream · discord · telegram · twitch · world · donations · web · access · appearance` |
+| `/dashboard/settings/:section` | `personality · mind · memory · dream · affect · engine · models · consciousness · attention · rhythm · speak · voice · hearing · stream · discord · telegram · twitch · youtube · world · screen · director · donations · web · access · appearance` |
 
 Every screen is a real URL: refreshing keeps you where you were, and the back
 button works.

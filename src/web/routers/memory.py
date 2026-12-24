@@ -155,7 +155,7 @@ def memory_search(q: str, k: int = 8, brain: AIVtuberBrain = Depends(get_brain))
     return {"facts": shape(facts), "hers": shape(hers)}
 
 
-BROWSABLE_SCOPES = ("diary", "conversation", "person")
+BROWSABLE_SCOPES = ("diary", "conversation", "person", "note")
 
 
 @router.get("/memory/browse")
@@ -164,7 +164,7 @@ def memory_browse(scope: str = "diary", limit: int = 20,
     """The latest entries of one scope, newest first, without a semantic query.
 
     `diary` is one page per session, `conversation` one recap per thread,
-    `person` one note per person met. Recall finds "what was said about x";
+    `person` one note per person met, `note` what she wrote down on purpose. Recall finds "what was said about x";
     this is "what is written down at all".
     """
     if brain.memory.rag is None:
@@ -380,12 +380,14 @@ class AgendaBody(BaseModel):
     due_ts: float
     person_id: str = Field(default="", max_length=64)
     conversation_key: str = Field(default="", max_length=200)
+    repeat: str = Field(default="", max_length=16)
 
 
 class AgendaUpdate(BaseModel):
     note: Optional[str] = Field(default=None, max_length=300)
     due_ts: Optional[float] = None
     done: Optional[bool] = None
+    repeat: Optional[str] = Field(default=None, max_length=16)
 
 
 @router.get("/memory/agenda")
@@ -397,7 +399,7 @@ def memory_agenda(brain: AIVtuberBrain = Depends(get_brain)):
 def add_agenda(body: AgendaBody, brain: AIVtuberBrain = Depends(get_brain)):
     with answered():
         curation.add_agenda(brain.memory, body.note, body.due_ts, body.person_id,
-                            body.conversation_key)
+                            body.conversation_key, body.repeat)
     return curation.list_agenda(brain.memory)
 
 

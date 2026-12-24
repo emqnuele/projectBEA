@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarClock, Check, CheckCircle2, RotateCcw } from 'lucide-react';
+import { CalendarClock, Check, CheckCircle2, Repeat, RotateCcw } from 'lucide-react';
 import { api } from '../../api';
 import { dayAndTime } from '../../lib/format';
-import { fromLocalInput, fromNow, toLocalInput } from '../../lib/memory';
+import { fromLocalInput, fromNow, REPEATS, repeatLabel, toLocalInput } from '../../lib/memory';
 import { useToast } from '../../state/ToastProvider';
 import { Button } from '../../components/ui/controls';
 import { Badge } from '../../components/ui/feedback';
@@ -44,7 +44,7 @@ export default function AgendaSection({ onChanged, personId, compact = false }) 
                 icon={CalendarClock}
                 tone="var(--vital)"
                 title="She means to"
-                hint="Each one opens a conversation by itself when it comes due. One left a week past due is dropped."
+                hint="She picks each one up by herself when it comes due: with somebody, she writes to them; with nobody, it is hers to do. One left a week past due is dropped."
                 count={pending.length}
                 bodyClassName="space-y-1"
             >
@@ -102,13 +102,18 @@ function AgendaRow({ item, apply, showPerson }) {
                             {item.done ? 'was due' : 'due'} {fromNow(item.due_ts)} · {dayAndTime(item.due_ts)}
                         </button>
                     )}
+                    {item.repeat && (
+                        <span className="inline-flex items-center gap-1">
+                            <Repeat size={9} /> {repeatLabel(item.repeat)}
+                        </span>
+                    )}
                     {overdue && <Badge color="var(--flux-err)">overdue</Badge>}
                     {showPerson && item.person && (
                         <Link to={`/dashboard/memory/people/${encodeURIComponent(item.person_id)}`} className="underline-offset-2 hover:text-text hover:underline">
                             with {item.person}
                         </Link>
                     )}
-                    {item.conversation_key && <span>in {item.conversation_key}</span>}
+                    {item.conversation_key && item.conversation_key !== 'stage' && <span>in {item.conversation_key}</span>}
                     <button
                         type="button"
                         onClick={() => apply(api.updateAgenda(item.id, { done: !item.done }))}
@@ -126,6 +131,7 @@ function AgendaAdd({ people, personId, onAdd }) {
     const [note, setNote] = useState('');
     const [when, setWhen] = useState(() => toLocalInput(Date.now() / 1000 + 86400));
     const [who, setWho] = useState('');
+    const [repeat, setRepeat] = useState('');
     const toast = useToast();
 
     const submit = async (e) => {
@@ -133,7 +139,7 @@ function AgendaAdd({ people, personId, onAdd }) {
         const due = fromLocalInput(when);
         if (!note.trim() || !due) return;
         try {
-            await onAdd({ note: note.trim(), due_ts: due, person_id: personId || who });
+            await onAdd({ note: note.trim(), due_ts: due, person_id: personId || who, repeat });
             setNote('');
         } catch (err) {
             toast.error('Could not add it', err.message);
@@ -152,6 +158,11 @@ function AgendaAdd({ people, personId, onAdd }) {
                 aria-label="When"
                 className="h-8 rounded-b2 border border-line bg-fill px-2 text-[12px] text-text"
             />
+            <div className="w-32 shrink-0">
+                <Select value={repeat} onChange={(e) => setRepeat(e.target.value)} className="h-8 py-0! text-[12px]" aria-label="How often">
+                    {REPEATS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+                </Select>
+            </div>
             {!personId && people.length > 0 && (
                 <div className="w-36 shrink-0">
                     <Select value={who} onChange={(e) => setWho(e.target.value)} className="h-8 py-0! text-[12px]" aria-label="With whom">

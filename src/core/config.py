@@ -34,10 +34,17 @@ SECRET_ENV_VARS: Dict[str, str] = {
     "orpheus_key": "ORPHEUS_API_KEY",
     "orpheus_endpoint": "ORPHEUS_ENDPOINT",
     "tts_compat_key": "TTS_COMPAT_API_KEY",
+    "elevenlabs_key": "ELEVENLABS_API_KEY",
+    "cartesia_key": "CARTESIA_API_KEY",
+    "deepgram_key": "DEEPGRAM_API_KEY",
+    "mistral_key": "MISTRAL_API_KEY",
     "stt_compat_key": "STT_COMPAT_API_KEY",
     "discord.token": "DISCORD_TOKEN",
     "telegram.token": "TELEGRAM_TOKEN",
     "twitch.oauth_token": "TWITCH_OAUTH_TOKEN",
+    "director.broadcaster_token": "TWITCH_BROADCASTER_TOKEN",
+    "youtube.client_secret": "YOUTUBE_CLIENT_SECRET",
+    "youtube.refresh_token": "YOUTUBE_REFRESH_TOKEN",
     "web.brave_api_key": "BRAVE_API_KEY",
     "web.tavily_api_key": "TAVILY_API_KEY",
     "obs_password": "OBS_PASSWORD",
@@ -153,7 +160,8 @@ class BrainConfig:
     # the latency asked of portaudio; 0 is its default, the quickest to the speaker
     audio_latency_s: float = 0.0
 
-    tts_provider: str = "edge" # edge or kokoro or orpheus
+    # which engine makes her voice: the ids of modules/tts/providers.py
+    tts_provider: str = "edge"
     tts_voice: str = "en-US-AvaNeural"
     tts_pitch: str = "+5Hz"
     tts_rate: str = "+10%"
@@ -173,11 +181,57 @@ class BrainConfig:
     tts_compat_speed: float = 1.0
 
     # kokoro tts (onnx)
-    kokoro_model: str = "kokoro-v0_19.onnx"
-    kokoro_voices_file: str = "voices.json"
+    kokoro_model: str = "kokoro-v1.0.fp16.onnx"
+    kokoro_voices_file: str = "voices-v1.0.bin"
     kokoro_voice: str = "af_bella"
     kokoro_speed: float = 1.0
     kokoro_lang: str = "en-us"
+
+    # supertonic: one local voice for every language. The voice is one of F1-F5
+    # and M1-M5, a style of your own in data/voices, or a blend like F1:70+F3:30
+    supertonic_voice: str = "F1"
+    supertonic_steps: int = 5
+
+    # piper: the lightest local one. Empty takes the first voice of her language
+    piper_voice: str = ""
+
+    # the hosted voices. An empty voice takes the first one of the account
+    elevenlabs_key: Optional[str] = field(default_factory=lambda: os.getenv("ELEVENLABS_API_KEY"))
+    elevenlabs_voice: str = ""
+    elevenlabs_model: str = "eleven_v4_turbo"
+    elevenlabs_stability: float = 0.5
+    elevenlabs_similarity: float = 0.75
+    elevenlabs_style: float = 0.0
+    cartesia_key: Optional[str] = field(default_factory=lambda: os.getenv("CARTESIA_API_KEY"))
+    cartesia_voice: str = ""
+    cartesia_model: str = "sonic-3.6"
+    deepgram_key: Optional[str] = field(default_factory=lambda: os.getenv("DEEPGRAM_API_KEY"))
+    deepgram_voice: str = ""
+    # gemini's voice uses google_key, the same as its models
+    gemini_tts_voice: str = "Kore"
+    gemini_tts_model: str = "gemini-3.8-flash-lite-tts"
+    gemini_tts_style: str = ""
+
+    # what happens to her voice after the engine, whichever it is. At these
+    # values it is the engine's own sound, sample for sample. See tts/effects.py
+    voice: Dict[str, Any] = field(default_factory=lambda: {
+        "speed": 1.0,          # on top of the engine's own
+        "pitch": 0.0,          # semitones
+        "bass": 0.0,           # dB
+        "treble": 0.0,         # dB
+        "warmth": 0.0,         # from here 0 to 1
+        "evenness": 0.0,
+        "room": 0.0,
+        "echo": 0.0,
+        "chorus": 0.0,
+        "robot": 0.0,
+        "radio": 0.0,
+        "gain": 0.0,           # dB
+        "mood_pitch": False,   # her mood moves the pitch of engines with no knob for it
+        "pronunciations": [],  # "GG=gi gi": said that way, still written the other
+        "languages": [],       # "en=kokoro/af_heart": who speaks when she answers in it
+        "backup": "off",       # the engine that speaks when hers cannot
+    })
 
     # avatar: one slot per mood, derived so a new mood is never avatar-less.
     # Used by the `png` backend; the others have their own maps under `stage`.
@@ -258,10 +312,14 @@ class BrainConfig:
             "dashboard": "voice",   # how the dashboard chat is answered: voice | written
             "prompt_path": "data/prompts/speak.md"
         },
-        # the idle timer itself is consciousness.idle_after, not a key here
+        # any skill also takes "instructions": the owner's own words, added to its rules
         "monologue": {
             "enabled": False,
-            "prompt_path": "data/prompts/monologue.md"
+            "prompt_path": "data/prompts/monologue.md",
+            "interval_seconds": 0,  # 0 = follow consciousness.idle_after
+            "in_a_row": 0,          # thoughts to an empty room before she waits; 0 = no limit
+            "topics": [],
+            "sparks": True          # may start from her self-lore and her open notes
         },
         # everything Bea remembers now lives in one sqlite file; the embedding
         # model is multilingual because her people write in italian
@@ -270,7 +328,10 @@ class BrainConfig:
             "db_path": "data/bea.db",
             "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
             "embedding_cache_dir": "data/embeddings_cache",
-            "min_similarity": 0.35
+            "min_similarity": 0.35,
+            "recall_limit": 3,      # of each kind, on every turn
+            "notes_shown": 3,
+            "diary_pages": 2
         },
         "social_memory": {
             "enabled": True
@@ -297,9 +358,42 @@ class BrainConfig:
             "channel": "",
             "nick": ""
         },
+        # reading needs no account. To write: the client id here, and
+        # YOUTUBE_CLIENT_SECRET and YOUTUBE_REFRESH_TOKEN in `.env`
+        "youtube": {
+            "enabled": False,
+            "channel": "",      # a handle, or a link to the channel or the stream
+            "client_id": ""
+        },
+        # off by default: what is on the screen goes to the model
+        "screen": {
+            "enabled": False,
+            "source": "auto",       # screen, obs, or whichever of the two works
+            "monitor": 1,           # 0 = all of them side by side
+            "obs_source": "",       # empty = the scene that is on air
+            "look_seconds": 5,      # between two looks, kept here and sent nowhere
+            "comment_seconds": 60   # 0 = she never speaks up about it herself
+        },
+        # the token is read from TWITCH_BROADCASTER_TOKEN: without one she has
+        # only what OBS can do
+        "director": {
+            "enabled": False,
+            "switch_scenes": True,
+            "scenes": [],           # the ones she may put on air; empty = all of them
+            "polls": True,
+            "predictions": True,
+            "clips": True,
+            "auto_clips": True,     # raids, big gifts, dying, chat going off
+            "clip_cooldown": 180    # seconds between two of those
+        },
         # the shared secret is read from DONATION_SECRET
         "donations": {
-            "enabled": False
+            "enabled": False,
+            "react_from": 0,        # below this she sees it without having to react
+            "big_from": 0,
+            "goal": "",
+            "goal_amount": 0,       # 0 = no goal
+            "goal_currency": "EUR"
         },
         # off by default: pages are written by strangers. The search keys are
         # absent on purpose, read from BRAVE_API_KEY and TAVILY_API_KEY
@@ -441,6 +535,17 @@ class BrainConfig:
     # "openai_compat". The model is stt_model, as for every provider
     stt_compat_base_url: str = field(default_factory=lambda: os.getenv("STT_COMPAT_BASE_URL", ""))
     stt_compat_key: Optional[str] = field(default_factory=lambda: os.getenv("STT_COMPAT_API_KEY"))
+
+    # Mistral's transcriber. The other hosted ones ride on a key that already
+    # has another use: openai_key, deepgram_key, elevenlabs_key
+    mistral_key: Optional[str] = field(default_factory=lambda: os.getenv("MISTRAL_API_KEY"))
+
+    # what is hers about hearing, whichever transcriber it is. See STT/ears.py
+    hearing: Dict[str, Any] = field(default_factory=lambda: {
+        "vocabulary": [],      # names to get right; hers and attention.hot_names are added
+        "corrections": [],     # "bae=Bea": what is heard, and what it should have been
+        "backup": "off",       # the transcriber that listens when hers cannot
+    })
 
     # local whisper. Only read when stt_provider is "faster_whisper"; the model
     # id comes from stt_model like everywhere else, hosted spellings included

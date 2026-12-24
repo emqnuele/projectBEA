@@ -19,6 +19,7 @@ from typing import Any, Dict, Iterable, List, Optional
 
 from src.core.skills.voice.latency import MIND, STT, TTS, VoiceTurn
 from src.modules.STT import mlx_engine
+from src.modules.STT.factory import LOCAL
 
 # how many of the latest turns are read: a call's worth, not the whole day
 WINDOW = 20
@@ -66,6 +67,9 @@ def _hearing(engine: Engine, ms: int) -> str:
                     "(base) or a GPU hears faster.")
         return (f"Local whisper {engine.stt_model} takes {ms} ms on the {engine.stt_device}. "
                 "A smaller model hears faster.")
+    if engine.stt_provider in LOCAL:
+        return (f"{engine.stt_provider} takes {ms} ms on this CPU: the machine is busy, or the turns "
+                "are long.")
     return (f"The {engine.stt_provider} transcriber takes {ms} ms to answer: the delay is the "
             "service's, not this machine's.")
 
@@ -85,8 +89,10 @@ def _voice(engine: Engine, ms: int) -> str:
     if engine.tts_provider == "edge":
         return (f"Edge took {ms} ms to make her first sound: its service is slow right now, "
                 "not this machine.")
-    if engine.tts_provider == "kokoro":
-        return f"Kokoro takes {ms} ms on this machine's CPU for her first sound."
+    if engine.tts_provider in ("kokoro", "supertonic", "piper"):
+        lighter = "" if engine.tts_provider == "piper" else " Piper is the lightest of the local voices."
+        return (f"{engine.tts_provider.capitalize()} takes {ms} ms on this machine's CPU for her "
+                f"first sound.{lighter}")
     return (f"The {engine.tts_provider} voice takes {ms} ms to answer: the delay is the "
             "server's, not this machine's.")
 

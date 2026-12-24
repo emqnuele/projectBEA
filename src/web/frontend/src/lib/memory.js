@@ -40,7 +40,20 @@ export const SCOPES = {
     diary: { label: 'Diary', one: 'diary page', hint: 'One page per session, written while she dreams' },
     conversation: { label: 'Recaps', one: 'recap', hint: 'One recap per conversation' },
     person: { label: 'Notes on people', one: 'note', hint: 'What she learned about someone, card or not' },
+    note: { label: 'Her own notes', one: 'note of hers', hint: 'What she wrote down on purpose, or you did for her' },
 };
+
+/** How often something she means to do comes round again, in the engine's own words. */
+export const REPEATS = [
+    { value: '', label: 'once' },
+    { value: 'daily', label: 'every day' },
+    { value: 'weekdays', label: 'every weekday' },
+    { value: 'weekly', label: 'every week' },
+];
+
+export function repeatLabel(value) {
+    return REPEATS.find((r) => r.value === (value || ''))?.label || value;
+}
 
 export function scopeLabel(scope) {
     return SCOPES[scope]?.one || scope || 'memory';

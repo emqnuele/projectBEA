@@ -150,6 +150,13 @@ def _bounded(setting: Setting, value):
 _REASONING = ("off", "low", "medium", "high", "auto")
 _OPENROUTER_SORT = ("latency", "throughput", "price", "default")
 
+# the same one everywhere: the owner's own words, added to that skill's rules
+INSTRUCTIONS = Setting(
+    "instructions", "Your instructions", "string",
+    "Anything you want from her here, in your own words: how to behave, what to avoid, who "
+    "to look out for. She reads it on every turn while this is on.",
+    "", ui="textarea")
+
 TELEGRAM = Section(
     key="telegram", label="Telegram", scope="skills", toggleable=True,
     blurb="Groups and DMs. She reads everything and answers where she is wanted.",
@@ -171,6 +178,7 @@ TELEGRAM = Section(
         Setting("group_salience", "Group pull", "float",
                 "How strongly an ordinary group message pulls at her attention.",
                 0.8, minimum=0.0, maximum=1.0),
+        INSTRUCTIONS,
     ],
 )
 
@@ -188,6 +196,7 @@ SPEAK = Section(
                 "Whether the dashboard chat is answered out loud or only in writing. "
                 "With the voice off it is always in writing.",
                 "voice", options=("voice", "written")),
+        INSTRUCTIONS,
     ],
 )
 
@@ -260,6 +269,7 @@ DISCORD = Section(
         Setting("auto_leave_seconds", "Leave an empty call after", "int",
                 "Seconds alone in a voice channel before she leaves. 0 to stay.",
                 120, minimum=0, maximum=3600),
+        INSTRUCTIONS,
     ],
 )
 
@@ -284,6 +294,37 @@ TWITCH = Section(
         Setting("chatter_salience", "Chat pull", "float",
                 "How hard an ordinary chat line pulls. Low keeps a busy chat cheap.",
                 0.4, minimum=0.0, maximum=1.0),
+        INSTRUCTIONS,
+    ],
+)
+
+YOUTUBE = Section(
+    key="youtube", label="YouTube", scope="skills", toggleable=True,
+    blurb="The live chat of your stream. Reading it needs only the channel.",
+    settings=[
+        Setting("enabled", "On", "bool", "Whether she is reading your live chat.", False),
+        Setting("channel", "Channel", "string",
+                "Your handle, like @bea, or a link to the channel. She finds the live stream by "
+                "herself. An unlisted stream needs its own link.", ""),
+        Setting("client_id", "Client ID", "string",
+                "Only needed to write; reading the chat needs none. From your Google Cloud "
+                "project.", "", restart=True),
+        Setting("client_secret", "Client secret", "secret",
+                "The other half of the client ID. Saved to `.env`.", restart=True),
+        Setting("refresh_token", "Refresh token", "secret",
+                "The account she writes as. Saved to `.env`.", restart=True),
+        Setting("say_rate_limit", "Messages per 30s", "int",
+                "How fast she may write. Google also allows about 500 messages a day.",
+                10, minimum=1, maximum=100, restart=True),
+        Setting("announce_raids", "Notice raids", "bool",
+                "Another channel sending its viewers over reaches her as an event.", True),
+        Setting("announce_members", "Notice members", "bool",
+                "New members, milestones and gifted memberships become something she can "
+                "thank people for.", True),
+        Setting("chatter_salience", "Chat pull", "float",
+                "How hard an ordinary chat line pulls. Low keeps a busy chat cheap.",
+                0.4, minimum=0.0, maximum=1.0),
+        INSTRUCTIONS,
     ],
 )
 
@@ -315,6 +356,62 @@ MINECRAFT = Section(
         Setting("vision_seconds", "Look every", "int",
                 "Seconds between two looks at the screen. Only the newest one is ever used.",
                 10, minimum=2, maximum=120),
+        INSTRUCTIONS,
+    ],
+)
+
+SCREEN = Section(
+    key="screen", label="Screen", scope="skills", toggleable=True,
+    blurb="She watches your screen while you play or work. Needs a model that takes images: "
+          "what is on it is sent to that model.",
+    settings=[
+        Setting("enabled", "On", "bool", "Whether she can see your screen.", False),
+        Setting("source", "What she looks at", "select",
+                "Auto reads the screen of this computer, and asks OBS where that is not "
+                "possible: Docker, a server, Wayland.",
+                "auto", options=["auto", "screen", "obs"]),
+        Setting("monitor", "Monitor", "int",
+                "Which one, when there are several. 0 is all of them side by side.",
+                1, minimum=0, maximum=16),
+        Setting("obs_source", "OBS source", "string",
+                "One source by name, like your game capture. Empty is the scene on air.", ""),
+        Setting("look_seconds", "Look every", "int",
+                "Seconds between two looks. They stay on this computer until a turn needs one.",
+                5, minimum=1, maximum=120),
+        Setting("comment_seconds", "Say something every", "int",
+                "At most this often, and only when the screen has changed. 0 never: she still "
+                "sees it when you talk to her.",
+                60, minimum=0, maximum=3600),
+        INSTRUCTIONS,
+    ],
+)
+
+DIRECTOR = Section(
+    key="director", label="Director", scope="skills", toggleable=True,
+    blurb="She runs the stream while she is on it: scenes, polls, predictions and clips.",
+    settings=[
+        Setting("enabled", "On", "bool", "Whether she may touch the stream at all.", False),
+        Setting("switch_scenes", "Switch scenes", "bool",
+                "She may put another OBS scene on air.", True),
+        Setting("scenes", "Scenes she may use", "list",
+                "Names as OBS has them, comma separated. Empty means all of them, private "
+                "ones included.", []),
+        Setting("broadcaster_token", "Twitch broadcaster token", "secret",
+                "A token of the account that streams, for polls, predictions and clips. The "
+                "chat token is another one. Saved to `.env`.", restart=True),
+        Setting("polls", "Polls", "bool", "Affiliates and partners only.", True),
+        Setting("predictions", "Predictions", "bool",
+                "The viewers bet channel points, and she says who won. A payout cannot be "
+                "undone. Affiliates and partners only.", True),
+        Setting("clips", "Clips", "bool",
+                "On Twitch, or as a file when OBS has its replay buffer running.", True),
+        Setting("auto_clips", "Clip the big moments", "bool",
+                "Raids, big gifts, dying in the game and chat going off are kept without "
+                "asking her.", True),
+        Setting("clip_cooldown", "Gap between those clips", "int",
+                "Seconds. Clips she makes herself do not wait.",
+                180, minimum=0, maximum=3600),
+        INSTRUCTIONS,
     ],
 )
 
@@ -323,6 +420,22 @@ DONATIONS = Section(
     blurb="Money always earns a reaction.",
     settings=[
         Setting("enabled", "On", "bool", "Whether the donation webhook is live.", False),
+        Setting("react_from", "Always reacts from", "int",
+                "Below this she still sees it and remembers who gave it, but does not have to "
+                "drop everything. 0 makes her react to every one.",
+                0, minimum=0, maximum=100000),
+        Setting("big_from", "A big one is", "int",
+                "From here up she is told to make a moment of it. 0 for no difference.",
+                0, minimum=0, maximum=100000),
+        Setting("goal", "Goal", "string",
+                "What the money is for. A new name starts counting from zero.", ""),
+        Setting("goal_amount", "Goal amount", "int",
+                "How much it takes. She always knows how far it has come, and hears when it "
+                "gets there. 0 for no goal.",
+                0, minimum=0, maximum=10000000),
+        Setting("goal_currency", "Goal currency", "string",
+                "Only donations in this currency count towards it.", "EUR"),
+        INSTRUCTIONS,
     ],
 )
 
@@ -360,6 +473,40 @@ WEB = Section(
                 "How long a lookup holds her turn. Faster ones answer in the same turn; "
                 "slower ones finish in the background and reach her by themselves.",
                 3.0, minimum=0.0, maximum=15.0, advanced=True),
+        INSTRUCTIONS,
+    ],
+)
+
+MONOLOGUE = Section(
+    key="monologue", label="Idle thoughts", scope="skills", toggleable=True,
+    blurb="What she says out loud when nobody has said anything for a while.",
+    settings=[
+        Setting("enabled", "On", "bool", "Whether she may break a silence at all.", False),
+        Setting("interval_seconds", "Speaks up after", "int",
+                "Seconds of quiet before she says something. 0 follows 'Idle after' in the "
+                "Window settings.",
+                0, minimum=0, maximum=86400),
+        Setting("in_a_row", "Thoughts in a row", "int",
+                "How many she says to an empty room before she waits for something to happen. "
+                "Each one is a call to the model. 0 for no limit.",
+                0, minimum=0, maximum=1000),
+        Setting("topics", "Things to go on about", "list",
+                "Subjects she can start from, comma separated. She never gets the same one "
+                "twice in a short while.", []),
+        Setting("sparks", "Starts from what she knows", "bool",
+                "Hands her something about herself, or a note she kept, to start from. Never "
+                "her diary, a secret note or what she knows about people.", True),
+        INSTRUCTIONS,
+    ],
+)
+
+SOCIAL_MEMORY = Section(
+    key="social_memory", label="People", scope="skills", toggleable=True,
+    blurb="Knowing who is who, wherever they write from.",
+    settings=[
+        Setting("enabled", "On", "bool",
+                "Off, everybody she talks to is a stranger every time.", True),
+        INSTRUCTIONS,
     ],
 )
 
@@ -371,6 +518,17 @@ MEMORY = Section(
         Setting("min_similarity", "Recall threshold", "float",
                 "How close a memory must be to count. Higher recalls less, but truer.",
                 0.35, minimum=0.0, maximum=1.0),
+        Setting("recall_limit", "Memories at a time", "int",
+                "How many of each kind come back to her on a turn. More is a better memory "
+                "and a longer prompt every time.",
+                3, minimum=1, maximum=15),
+        Setting("notes_shown", "Notes at a time", "int",
+                "How many of the notes she kept on purpose come back with them.",
+                3, minimum=0, maximum=15),
+        Setting("diary_pages", "Diary pages at a time", "int",
+                "How many pages of her own diary may come back with them.",
+                2, minimum=0, maximum=10),
+        INSTRUCTIONS,
         Setting("embedding_model", "Embedding model", "string",
                 "Must be multilingual if her people do not write in English.",
                 "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", restart=True),
@@ -383,6 +541,7 @@ DREAM = Section(
     settings=[
         Setting("enabled", "On", "bool", "Whether she consolidates at night.", True),
         Setting("hour", "Hour", "int", "Local hour she does it.", 4, minimum=0, maximum=23),
+        INSTRUCTIONS,
     ],
 )
 
@@ -563,9 +722,73 @@ CONSCIOUSNESS = Section(
     ],
 )
 
+VOICE = Section(
+    key="voice", label="Voice style", scope="root",
+    blurb="What makes the voice hers, whichever engine is speaking.",
+    settings=[
+        Setting("speed", "Speed", "float", "On top of the engine's own pace.",
+                1.0, minimum=0.5, maximum=2.0, ui="slider", step=0.01),
+        Setting("pitch", "Pitch", "float",
+                "In semitones. She keeps her pace: only the voice goes up or down.",
+                0.0, minimum=-12.0, maximum=12.0, ui="slider", step=0.5),
+        Setting("bass", "Bass", "float", "In dB.",
+                0.0, minimum=-12.0, maximum=12.0, ui="slider", step=0.5),
+        Setting("treble", "Treble", "float", "In dB.",
+                0.0, minimum=-12.0, maximum=12.0, ui="slider", step=0.5),
+        Setting("warmth", "Warmth", "float", "A little valve distortion, and softer highs.",
+                0.0, minimum=0.0, maximum=1.0, ui="slider", step=0.05),
+        Setting("evenness", "Evenness", "float",
+                "Brings quiet words up to the loud ones. What radio voices have.",
+                0.0, minimum=0.0, maximum=1.0, ui="slider", step=0.05),
+        Setting("room", "Room", "float", "How big the place she speaks from is.",
+                0.0, minimum=0.0, maximum=1.0, ui="slider", step=0.05),
+        Setting("echo", "Echo", "float", "Her words come back.",
+                0.0, minimum=0.0, maximum=1.0, ui="slider", step=0.05),
+        Setting("chorus", "Chorus", "float", "As if more than one of her were speaking.",
+                0.0, minimum=0.0, maximum=1.0, ui="slider", step=0.05),
+        Setting("robot", "Robot", "float", "Metallic, all the way to a machine.",
+                0.0, minimum=0.0, maximum=1.0, ui="slider", step=0.05),
+        Setting("radio", "Radio", "float", "Through a small speaker.",
+                0.0, minimum=0.0, maximum=1.0, ui="slider", step=0.05),
+        Setting("gain", "Level", "float", "Louder or quieter, in dB, without crackling.",
+                0.0, minimum=-12.0, maximum=12.0, ui="slider", step=0.5),
+        Setting("mood_pitch", "Mood moves her pitch", "bool",
+                "Raises and lowers the voice with her mood, on the engines that cannot do it "
+                "themselves.", False),
+        Setting("pronunciations", "How to say it", "list",
+                "Words an engine gets wrong, as written=said: GG=gi gi. She still writes them "
+                "the normal way.", []),
+        Setting("languages", "Another voice for a language", "list",
+                "Who speaks when she answers in that language, as language=engine/voice: "
+                "en=kokoro/af_heart. Each one is loaded ahead, so a local one costs its memory "
+                "all the time.", []),
+        Setting("backup", "If her voice fails", "select",
+                "The engine that speaks when hers cannot: no internet, no credit. A local one "
+                "is loaded ahead, so it costs its memory all the time.",
+                "off", options=("off", "supertonic", "kokoro", "piper", "edge")),
+    ],
+)
+
+HEARING = Section(
+    key="hearing", label="What she listens for", scope="root",
+    blurb="The names she gets right, and who listens when her ears cannot.",
+    settings=[
+        Setting("vocabulary", "Names and words", "list",
+                "People, games, nicknames. Her own name and the names she cares about are "
+                "already in.", []),
+        Setting("corrections", "Always a mistake", "list",
+                "What is heard and what it should have been, as heard=meant: bae=Bea.", []),
+        Setting("backup", "If her ears fail", "select",
+                "The one that listens when hers cannot: no internet, no credit. It is loaded "
+                "ahead, so it costs its memory all the time.",
+                "off", options=("off", "parakeet", "sensevoice", "faster_whisper")),
+    ],
+)
+
+
 SECTIONS: List[Section] = [
-    SPEAK, TELEGRAM, DISCORD, TWITCH, MINECRAFT, DONATIONS, WEB,
-    ATTENTION, RHYTHM, AFFECT, MODELS, CONSCIOUSNESS, MEMORY, DREAM,
+    SPEAK, VOICE, HEARING, TELEGRAM, DISCORD, TWITCH, YOUTUBE, MINECRAFT, SCREEN, DIRECTOR, DONATIONS,
+    WEB, MONOLOGUE, ATTENTION, RHYTHM, AFFECT, MODELS, CONSCIOUSNESS, MEMORY, SOCIAL_MEMORY, DREAM,
 ]
 
 _BY_KEY = {s.key: s for s in SECTIONS}

@@ -29,6 +29,8 @@ FIRST_PART_SECONDS = 1 / 3
 class EdgeTTSWrapper(TTSInterface):
     # every piece is a new connection and most of a second of waiting on it
     pieces_in_flight = 2
+    rates = (0.5, 2.0)
+    has_pitch = True
 
     def __init__(self, voice: str = "en-US-JennyNeural", pitch: str = "+0Hz", rate: str = "+0%", volume: str = "+0%"):
         self.voice = voice

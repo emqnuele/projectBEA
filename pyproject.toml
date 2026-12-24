@@ -1,16 +1,16 @@
 [project]
 name = "projectbea"
-version = "2.24.0"
+version = "2.25.0"
 description = "ProjectBEA - AI Vtuber Engine"
 readme = "README.md"
 license = "AGPL-3.0-only"
 license-files = ["LICENSE", "NOTICE"]
-requires-python = ">=3.11,<3.13"
+requires-python = ">=3.11,<3.14"
 dependencies = [
-    "edge-tts",
+    "edge-tts>=7.4",
     "sounddevice",
     "soundfile",
-    "numpy<2.0.0",
+    "numpy>=2.2",
     "obsws-python",
     "rich",
     "fastapi>=0.141",
@@ -21,21 +21,31 @@ dependencies = [
     "requests",
     "python-dotenv",
     "websocket-client",
-    "kokoro-onnx",
-    "faster-whisper>=1.1",
+    "kokoro-onnx>=0.6.1",
+    # imported by the local voices themselves, and not only by the packages that bring them
+    "onnxruntime>=1.22",
+    "phonemizer>=3.3",
+    "espeakng-loader>=0.2.4",
+    "huggingface-hub>=0.34",
+    "faster-whisper>=1.2.1",
     # whisper on the gpu of an apple silicon mac; faster-whisper has no metal backend
     "mlx-whisper>=0.4.3; sys_platform == 'darwin' and platform_machine == 'arm64'",
     "groq",
     "aiohttp>=3.10",
-    "fastembed>=0.3,<0.10",
+    "fastembed>=0.10",
     "sqlite-vec>=0.1.1",
     "python-telegram-bot[job-queue]>=21",
     "trafilatura>=2.0",
     "ddgs>=9.0",
     "psutil>=7.2.2",
     "argon2-cffi>=23.1",
+    # looking at the owner's screen (src/core/vision)
+    "mss>=10.2",
+    "pillow>=11",
     # the console screen `bea` opens in a terminal (src/tui)
     "textual>=8.0",
+    # what shapes her voice after the engine: equaliser, room, compressor
+    "pedalboard>=0.9.26",
 ]
 
 [project.scripts]
@@ -51,6 +61,9 @@ dev = [
 
 [tool.uv]
 package = true
+# pyav 19 dropped an argument faster-whisper 1.2.1 still passes to `av.open`, so
+# every clip that is not already a 16 kHz wav fails to decode on it
+constraint-dependencies = ["av<19"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

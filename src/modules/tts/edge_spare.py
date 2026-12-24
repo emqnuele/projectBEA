@@ -251,7 +251,7 @@ async def open_like(stream: types.FunctionType) -> Socket:
             f"&Sec-MS-GEC-Version={g['SEC_MS_GEC_VERSION']}",
             compress=15,
             headers=drm.headers_with_muid(g["WSS_HEADERS"]),
-            ssl=g["_SSL_CTX"],
+            ssl=g[_ssl_name(g)],
         )
     except BaseException:
         await session.close()
@@ -260,8 +260,17 @@ async def open_like(stream: types.FunctionType) -> Socket:
 
 
 # what `open_like` reads off edge-tts; a release without one of them gets no spare
-OPENING_NAMES = ("DRM", "WSS_URL", "connect_id", "SEC_MS_GEC_VERSION", "WSS_HEADERS", "_SSL_CTX")
+OPENING_NAMES = ("DRM", "WSS_URL", "connect_id", "SEC_MS_GEC_VERSION", "WSS_HEADERS")
+
+# its certificate store, by the name it has had: private until 7.4
+SSL_NAMES = ("SSL_CTX", "_SSL_CTX")
+
+
+def _ssl_name(names: dict) -> str:
+    return next((n for n in SSL_NAMES if n in names), "")
 
 
 def can_open_like(stream: types.FunctionType) -> bool:
-    return opens_its_own_session(stream) and all(n in stream.__globals__ for n in OPENING_NAMES)
+    g = stream.__globals__
+    return (opens_its_own_session(stream) and bool(_ssl_name(g))
+            and all(n in g for n in OPENING_NAMES))

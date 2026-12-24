@@ -36,11 +36,14 @@ class Prosody:
 
     Multipliers for rate and volume, an offset in Hz for pitch: mixed units,
     because that is what the engines that can do anything actually accept.
+    `mood` moves nothing by itself, so a neutral deviation may still carry one.
     """
 
     rate: float = 1.0
     pitch_hz: float = 0.0
     volume: float = 1.0
+    # the feeling itself, for the engines that act one instead of being tuned
+    mood: str = ""
 
     @property
     def neutral(self) -> bool:
@@ -63,6 +66,7 @@ def for_mood(mood: str, affect: Optional[Affect] = None) -> Prosody:
             arousal * PITCH_HZ_PER_AROUSAL + valence * PITCH_HZ_PER_VALENCE, *PITCH_LIMITS
         ),
         volume=clamp(1.0 + arousal * VOLUME_PER_AROUSAL, *VOLUME_LIMITS),
+        mood=mood if any(vector_for(mood)) else "",
     )
 
 

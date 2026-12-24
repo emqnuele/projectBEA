@@ -21,6 +21,7 @@ from src.core.persona import Persona, persona_of
 from src.core.skills.base import SkillRegistry
 from src.core.skills.chat import ChatSurface
 from src.core.skills.clock import ClockSkill
+from src.core.skills.director.surface import DirectorSkill
 from src.core.skills.donation.surface import DonationSkill
 from src.core.skills.dream.surface import DreamSkill
 from src.core.skills.idle import IdleSurface
@@ -28,6 +29,7 @@ from src.core.skills.memory.memory import MemorySkill
 from src.core.skills.minecraft.surface import MinecraftSurface
 from src.core.skills.plan.surface import StreamPlanSkill
 from src.core.skills.presence.surface import PresenceSkill
+from src.core.skills.screen.surface import ScreenSkill
 from src.core.skills.social.social import SocialMemory
 from src.core.skills.speak import SpeakSkill, speaking_rules
 from src.core.skills.telegram.surface import TelegramSkill
@@ -36,6 +38,7 @@ from src.core.skills.voice.echo import is_echo
 from src.core.skills.voice.latency import STT
 from src.core.skills.voice.surface import VoiceSurface
 from src.core.skills.web.surface import WebSkill
+from src.core.skills.youtube.surface import YouTubeSkill
 from src.core.social.agenda import AgendaRunner
 from src.core.social.reach import Reach
 from src.core.social.rhythm import RhythmTick
@@ -53,6 +56,9 @@ from src.utils.prompts import compose, load_text
 
 logger = get_logger("bea.brain")
 
+# how late something she promised for a time may be
+AGENDA_SECONDS = 20.0
+
 
 def _settle_line(future: "asyncio.Future", value: str) -> None:
     """Hands one line of stdin back, unless the loop is already gone."""
@@ -63,9 +69,10 @@ def _settle_line(future: "asyncio.Future", value: str) -> None:
 # every capability the brain wires up. PresenceSkill is core: without it she can
 # only ever answer where she was spoken to.
 SKILL_CLASSES = (
-    SpeakSkill, ChatSurface, VoiceSurface, TelegramSkill, TwitchSkill, DonationSkill,
-    IdleSurface, MinecraftSurface, MemorySkill, SocialMemory, DreamSkill,
-    StreamPlanSkill, PresenceSkill, ClockSkill, WebSkill,
+    SpeakSkill, ChatSurface, VoiceSurface, TelegramSkill, TwitchSkill, YouTubeSkill,
+    DonationSkill, IdleSurface, MinecraftSurface, MemorySkill, SocialMemory, DreamSkill,
+    StreamPlanSkill, PresenceSkill, ClockSkill, WebSkill, ScreenSkill,
+    DirectorSkill,
 )
 
 
@@ -307,10 +314,11 @@ class AIVtuberBrain:
                 memories = db.scalar("SELECT COUNT(*) FROM memories")
             except Exception:
                 memories = "?"
-            stt = getattr(self, "stt", None)
-            if stt is not None and getattr(stt, "device", None):
+            status = getattr(getattr(self, "stt", None), "status", None)
+            ears = status() if status is not None else {}
+            if ears.get("compute_type"):
                 # resolved at load: cuda when the probe saw it, cpu otherwise
-                whisper = f"{stt.device}/{stt.compute_type}"
+                whisper = f"{ears['device']}/{ears['compute_type']}"
             else:
                 whisper = (f"{self.config.faster_whisper_device or 'auto'}"
                            f"/{self.config.faster_whisper_compute_type or 'auto'}")
@@ -382,7 +390,7 @@ class AIVtuberBrain:
         self.rhythm = RhythmTick(
             agenda=AgendaRunner(
                 agenda=self.memory.agenda, bus=self.perception_bus,
-                reach=self.reach,
+                reach=self.reach, config=self.config,
             ),
             spontaneous=self.spontaneous,
         )
@@ -789,14 +797,22 @@ class AIVtuberBrain:
         Nothing here is on the hot path — it is what makes her a person with a
         day rather than a process reacting to events.
         """
-        rhythm = getattr(self.config, "rhythm", {}) or {}
-        interval = float(rhythm.get("tick_seconds", 900))
+        since = 0.0
         while True:
-            await asyncio.sleep(interval)
+            rhythm = getattr(self.config, "rhythm", {}) or {}
+            interval = float(rhythm.get("tick_seconds", 900))
+            # "in five minutes" is a promise about a time, so what is due is looked
+            # at far more often than whether she feels like talking
+            pause = min(AGENDA_SECONDS, max(1.0, interval - since))
+            await asyncio.sleep(pause)
+            since += pause
+            whole = since >= interval
+            if whole:
+                since = 0.0
             if self.is_sleeping or self.rhythm is None:
                 continue
             try:
-                started = await self.rhythm.run_once()
+                started = await (self.rhythm.run_once() if whole else self.rhythm.run_due())
                 if started:
                     logger.info(f"Rhythm: opened {started} conversation(s) unprompted.")
             except asyncio.CancelledError:

@@ -1,8 +1,8 @@
 """Pulling the weights down while someone is still watching.
 
-Two models arrive from Hugging Face on a fresh install: whisper, the first time
-she hears anything, and the embedder, the first time she remembers anything.
-Both are lazy on purpose — startup should not wait for a download — but on a
+The models arrive from Hugging Face on a fresh install: whisper, the first time
+she hears anything, the embedder, the first time she remembers anything, and a
+local voice, the first time she speaks. They are lazy on purpose — startup should not wait for a download — but on a
 fresh clone that means her first sentence, or her first memory, silently taking
 a minute. Doing it here costs the same minute in the one place where it looks
 like progress rather than a hang.
@@ -20,7 +20,6 @@ from pathlib import Path
 from typing import Any, Callable, List, Optional
 
 from src.core.memory.embedder import DEFAULT_CACHE_DIR, FastEmbedEmbedder, resolve_model
-from src.modules.STT.factory import LOCAL as STT_LOCAL
 from src.modules.STT.faster_whisper_stt import (
     WEIGHTS_MB,
     device_for,
@@ -29,7 +28,10 @@ from src.modules.STT.faster_whisper_stt import (
     weights_downloader,
     weights_here,
 )
+from src.modules.tts.piper_catalogue import find
+from src.modules.tts.providers import PROVIDERS, voice_for_provider
 from src.utils.huggingface import watched
+from src.utils.onnx_model import ModelFiles
 
 EMBEDDER_FALLBACK_MB = 220
 
@@ -75,6 +77,21 @@ def fetch_embedder(model: Optional[str] = None, cache_dir: str = DEFAULT_CACHE_D
     return watched(load, cache_dir, on_progress, tick)
 
 
+# --- her voice --------------------------------------------------------------
+
+
+def voice_files(engine: str, voice: str, config: Any) -> Optional[ModelFiles]:
+    """What a local voice needs on disk, or None for one that fetches its own way."""
+    if engine == "supertonic":
+        from src.modules.tts.supertonic_tts import MODEL
+
+        return MODEL
+    if engine == "piper":
+        chosen = voice or voice_for_provider(config, PROVIDERS["piper"]).id
+        return find(chosen).files
+    return None
+
+
 # --- what this machine is missing --------------------------------------------
 
 
@@ -88,6 +105,17 @@ class Job:
     fetch: Callable[[Callable[[int], None]], Optional[Exception]]
 
 
+def ear_files(engine: str) -> Optional[ModelFiles]:
+    """What a transcriber of ours downloads. Whisper has its own way of doing it."""
+    if engine == "parakeet":
+        from src.modules.STT.parakeet import FILES
+        return FILES
+    if engine == "sensevoice":
+        from src.modules.STT.sense_voice import FILES
+        return FILES
+    return None
+
+
 def plan(config, answers: Optional[dict] = None) -> List[Job]:
     """The weights this machine does not have yet, given what was just chosen.
 
@@ -99,17 +127,30 @@ def plan(config, answers: Optional[dict] = None) -> List[Job]:
     answers = answers or {}
     jobs: List[Job] = []
 
+    ears = answers.get("stt_provider", config.stt_provider)
+    graphs = ear_files(ears)
+    if graphs is not None and not graphs.here:
+        jobs.append(Job(
+            f"her ears ({ears})", graphs.folder, graphs.megabytes,
+            lambda report, graphs=graphs: watched(graphs.fetch, graphs.folder, report)))
+
     model = normalize_model(answers.get("stt_model") or config.stt_model)
     root = config.faster_whisper_download_root or DEFAULT_WHISPER_ROOT
-    provider = answers.get("stt_provider", config.stt_provider)
     # the weights of the device it will run on: the gpu of a mac reads its own
-    downloader = weights_downloader(device_for(config, model)) if provider in STT_LOCAL else None
-    if provider in STT_LOCAL and not weights_here(model, root, downloader):
+    downloader = weights_downloader(device_for(config, model)) if ears == "faster_whisper" else None
+    if ears == "faster_whisper" and not weights_here(model, root, downloader):
         jobs.append(Job(
             f"whisper {model}", root, WEIGHTS_MB.get(model, 0),
             lambda report, model=model, root=root, downloader=downloader: fetch_weights(
                 model, root, downloader=downloader, on_progress=report),
         ))
+
+    voice = voice_files(answers.get("tts_provider") or config.tts_provider,
+                        answers.get("voice_id") or "", config)
+    if voice is not None and answers.get("voice") != "none" and not voice.here:
+        jobs.append(Job(
+            "her voice", voice.folder, voice.megabytes,
+            lambda report, voice=voice: watched(voice.fetch, voice.folder, report)))
 
     memory = config.skills.get("memory", {})
     cache = memory.get("embedding_cache_dir") or DEFAULT_CACHE_DIR

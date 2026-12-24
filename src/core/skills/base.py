@@ -6,6 +6,9 @@ from src.utils.logger import get_logger
 
 logger = get_logger("bea.skills")
 
+# what the owner may add to one skill's rules: a few lines, not a second soul
+OWNER_RULES_CHARS = 2000
+
 
 @dataclass(frozen=True)
 class Picture:
@@ -33,6 +36,7 @@ class SkillContext(Protocol):
     consciousness: Any
     stt: Any
     llm: Any
+    obs: Any
 
     def model_for(self, role: str) -> Any:
         ...
@@ -104,6 +108,14 @@ class Skill:
     def context_section(self) -> Optional[str]:
         """Static prompt rules injected while active (e.g. minecraft survival)."""
         return None
+
+    @property
+    def owner_rules(self) -> str:
+        """What the owner wrote for this one skill (`skills.<key>.instructions`)."""
+        if self.skill_name is None:
+            return ""
+        block = self.config.skills.get(self.skill_name) or {}
+        return str(block.get("instructions") or "").strip()[:OWNER_RULES_CHARS]
 
     def context_for(self, batch) -> Optional[str]:
         """Dynamic context computed from the current perception batch (e.g. RAG)."""
@@ -201,6 +213,25 @@ class SkillRegistry:
             if text:
                 out.append(text)
         return out
+
+    def owner_rules(self, exclude: Sequence[str] = ()) -> str:
+        """The owner's own instructions for the skills that are on, as one block.
+
+        Kept apart from `context_sections`: those are written by code and may only
+        name tools she has, while this is the owner's prose to word as they like.
+        """
+        blocks = []
+        for s in self.active():
+            if s.name in exclude:
+                continue
+            text = self._contribution(s, "owner's instructions", lambda s=s: s.owner_rules)
+            if text:
+                blocks.append(f"### {(s.skill_name or s.name).replace('_', ' ')}\n{text}")
+        if not blocks:
+            return ""
+        return ("## WHAT YOUR OWNER ASKED OF YOU\n"
+                "Written for you by your owner. Where it differs from the rules above, "
+                "this wins.\n" + "\n".join(blocks))
 
     def live_states(self) -> List[str]:
         out: List[str] = []

@@ -62,7 +62,7 @@ def cmd_voices(ctx: Context) -> int:
         if ctx.args.provider and p.id != ctx.args.provider:
             continue
         for v in p.voices:
-            if ctx.args.language and v.language != ctx.args.language:
+            if ctx.args.language and v not in tts_providers.voices_for(p, ctx.args.language):
                 continue
             rows.append({"provider": p.id, "voice": v.id, "label": v.label, "language": v.language})
 
@@ -70,7 +70,8 @@ def cmd_voices(ctx: Context) -> int:
         output.table(("provider", "voice", "name", "language"),
                      [(x["provider"], x["voice"], x["label"], x["language"]) for x in items])
         output.info("Languages: " + ", ".join(code for code, _ in language.options()))
-        output.info("Pick one with `bea config set tts_provider PROVIDER tts_voice VOICE`.")
+        output.info("Pick one with `bea config set tts_provider PROVIDER`, and its voice in "
+                    "`<provider>_voice` (`tts_voice` for edge).")
 
     output.emit(rows, draw)
     return 0

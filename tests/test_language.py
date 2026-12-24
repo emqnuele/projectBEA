@@ -1,8 +1,11 @@
 """The one language resolver: what it accepts, and what it refuses to guess."""
 
+import pytest
+
 from src.core.language import (
     AUTO,
     LANGUAGES,
+    detect,
     directive,
     endonym,
     named,
@@ -132,3 +135,22 @@ def test_detection_gives_no_opening_line_to_fall_back_on():
 def test_background_passes_are_told_which_language_to_write_in():
     assert "Japanese" in write_in("jp")
     assert "language the conversation is in" in write_in("auto")
+
+
+# --- which language a line is in ----------------------------------------------
+
+
+@pytest.mark.parametrize("line, code", [
+    ("Ah, ecco.", "it"), ("Oh, davvero?", "it"), ("Minecraft è bellissimo", "it"),
+    ("I can’t believe it!", "en"), ("Sure thing.", "en"), ("What a day", "en"),
+    ("Vale, vamos", "es"), ("¿Qué?", "es"), ("C'est l'été", "fr"), ("Tudo bem?", "pt"),
+    ("Das ist nicht wahr", "de"), ("今日は", "ja"), ("你好世界", "zh"), ("안녕", "ko"),
+])
+def test_a_short_line_is_enough_to_tell_its_language(line, code):
+    assert detect(line) == code
+
+
+@pytest.mark.parametrize("line", ["", "ahah", "LOL gg", "Minecraft!", "123"])
+def test_a_line_that_does_not_say_keeps_the_one_before(line):
+    assert detect(line, "it") == "it"
+    assert detect(line) == AUTO

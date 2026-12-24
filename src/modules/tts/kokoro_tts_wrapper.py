@@ -1,44 +1,70 @@
 import asyncio
 import os
+from typing import Optional
 
 import numpy as np
 import requests
 from kokoro_onnx import Kokoro
+from kokoro_onnx.session import resolve_providers
 
+from src.core.perf import physical_cores
 from src.interfaces.base_interfaces import TTSInterface
+from src.modules.tts import blend
 from src.utils.logger import get_logger
+from src.utils.onnx_model import session
 
 logger = get_logger("bea.tts.kokoro")
 
 # every file this engine needs lives in the same release, under its own name,
 # so the url is the name rather than a second thing to keep in step
-RELEASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files"
+RELEASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0"
 
-# The voice pack ships in two formats and the library only reads one of them.
-# `voices.bin` is what this wrapper used to download — always, whatever the
-# config named the file — so `Kokoro()` got bytes it could not parse, raised,
-# and left the engine at None. Kokoro has been silently mute ever since:
-# `generate_audio` returns an empty array and nothing above it can tell that
-# apart from a line with nothing to say.
-LEGACY_VOICES = "voices.bin"
-VOICES = "voices.json"
+# half precision: the same speech as the full model at half the download, and
+# the fastest of the three on a cpu that has the instructions for it
+MODEL = "kokoro-v1.0.fp16.onnx"
+VOICES = "voices-v1.0.bin"
+
+# the files of the english-only v0.19 pack, which this library no longer reads.
+# A config.json written before v1.0 still names them; every voice in that pack
+# is in this one under the same id, so reading them as the new pair changes
+# nothing she was asked for
+LEGACY_MODELS = ("kokoro-v0_19.onnx", "kokoro-v0_19.int8.onnx", "kokoro-v0_19.fp16.onnx")
+LEGACY_VOICES = ("voices.json", "voices.bin")
+
+SAMPLE_RATE = 24000
+# what the library accepts; anything outside raises instead of speaking
+MIN_SPEED, MAX_SPEED = 0.5, 2.0
 
 # where a model file named without a folder is kept
 MODELS_DIR = "data/models"
 
 
-def normalize_voices_file(path: str) -> str:
-    """The voice pack, under a name the pinned library can actually read."""
-    path = (path or "").strip() or VOICES
-    # split on both separators so posix and windows behave the same, and
-    # match the name the way the filesystems that hold it do: `Voices.bin`
-    # is the same file on macos and windows
-    if path.replace("\\", "/").split("/")[-1].lower() != LEGACY_VOICES:
+def _split(path: str) -> tuple[str, str]:
+    """(folder with its separator, name), whichever separator the config used."""
+    cut = max(path.rfind("/"), path.rfind("\\")) + 1
+    return path[:cut], path[cut:]
+
+
+def normalize_model_file(path: str) -> str:
+    """The model, or the v1.0 one when the config still names the v0.19 one."""
+    path = (path or "").strip() or MODEL
+    folder, name = _split(path)
+    # the filesystems of macos and windows do not tell `Voices.bin` from
+    # `voices.bin`, so names are matched the same way here
+    if name.lower() not in LEGACY_MODELS:
         return path
-    fixed = path[: -len(LEGACY_VOICES)] + VOICES
-    logger.warning(f"{LEGACY_VOICES} is not a format kokoro-onnx can read; "
-                   f"using {fixed} instead.")
-    return fixed
+    logger.warning(f"{name} is the old english-only Kokoro; using {MODEL} instead.")
+    return folder + MODEL
+
+
+def normalize_voices_file(path: str) -> str:
+    """The voice pack, under a name the library can actually read."""
+    path = (path or "").strip() or VOICES
+    folder, name = _split(path)
+    if name.lower() not in LEGACY_VOICES and not name.lower().endswith(".json"):
+        return path
+    logger.warning(f"{name} is not a voice pack this Kokoro can read; using {VOICES} instead.")
+    return folder + VOICES
 
 
 def placed(path: str) -> str:
@@ -52,39 +78,48 @@ def placed(path: str) -> str:
 
 
 def discard_unreadable_voices(path: str) -> None:
-    """Delete a voice pack that is not the format the library can read.
+    """Delete a downloaded voice pack that is not one.
 
-    Renaming the file is only half the fix: an install from before it was
-    downloaded the binary pack into whatever name the config gave it, so the
-    upgrade finds a `voices.json` full of bytes `Kokoro()` cannot parse and
-    `os.path.exists` keeps forever. The first byte tells the two apart.
+    An error page or a truncated file saved under the right name passes
+    `os.path.exists` forever, and she stays mute. The pack is a zip of numpy
+    arrays, so its first two bytes tell. Only a file with the pack's own name
+    is touched: anything else is somebody's own.
     """
-    if not path.lower().endswith(".json") or not os.path.exists(path):
+    if _split(path)[1].lower() != VOICES or not os.path.exists(path):
         return
     try:
         with open(path, "rb") as f:
-            head = f.read(64).lstrip()
+            head = f.read(2)
     except OSError as e:
         logger.warning(f"could not read {path}: {e}")
         return
-    if head.startswith(b"{"):
+    if head == b"PK":
         return
-    logger.warning(f"{path} is not the json voice pack — it is the old binary "
-                   "one under a new name; removing it so it can be fetched again.")
+    logger.warning(f"{path} is not a voice pack; removing it so it can be fetched again.")
     try:
         os.remove(path)
     except OSError as e:
         logger.error(f"could not remove {path}: {e}")
 
 
+def _load(model_path: str, voices_path: str) -> Kokoro:
+    # a build for a graphics card loads the original, the way the library does it
+    if resolve_providers() != ["CPUExecutionProvider"]:
+        return Kokoro(model_path, voices_path)
+    return Kokoro.from_session(session(model_path, physical_cores()), voices_path)
+
+
 class KokoroTTSWrapper(TTSInterface):
+    rates = (MIN_SPEED, MAX_SPEED)
+
     def __init__(self, model_path: str, voices_path: str, voice: str = "af_bella", speed: float = 1.0, lang: str = "en-us"):
-        self.model_path = placed(model_path)
+        self.model_path = placed(normalize_model_file(model_path))
         self.voices_path = placed(normalize_voices_file(voices_path))
         self.voice = voice
         self.speed = speed
         self.lang = lang
         self.kokoro = None
+        self._blended: Optional[tuple[str, np.ndarray]] = None
 
         self._ensure_models_exist()
         self._initialize_model()
@@ -123,19 +158,32 @@ class KokoroTTSWrapper(TTSInterface):
     def _initialize_model(self):
         try:
             logger.info(f"initializing with model={self.model_path}, voices={self.voices_path}")
-            self.kokoro = Kokoro(self.model_path, self.voices_path)
+            self.kokoro = _load(self.model_path, self.voices_path)
             logger.info("initialized successfully.")
         except Exception as e:
             logger.error(f"initialization failed: {e}")
             self.kokoro = None
 
+    def _style(self):
+        """What the library is handed: a voice id, or the vectors of a blend."""
+        if not blend.is_blend(self.voice):
+            return self.voice.partition(":")[0].strip()
+        if self._blended is None or self._blended[0] != self.voice:
+            assert self.kokoro is not None
+            try:
+                self._blended = (self.voice, blend.mix(self.voice, self.kokoro.get_voice_style))
+            except (KeyError, AssertionError, ValueError) as e:
+                logger.error(f"{self.voice!r} names a voice Kokoro does not have ({e}).")
+                return blend.main_voice(self.voice)
+        return self._blended[1]
+
     def reload_config(self, config) -> None:
         # the voice and the language it is phonemised in are one decision, and
         # it is made in `tts/providers.py` for every engine rather than here
         from src.modules.tts.factory import kokoro_language
-        from src.modules.tts.providers import voice_for
+        from src.modules.tts.providers import PROVIDERS, voice_for_provider
 
-        chosen = voice_for(config).id
+        chosen = voice_for_provider(config, PROVIDERS["kokoro"]).id
         if chosen and chosen != self.voice:
             logger.info(f"voice updated to {chosen}")
             self.voice = chosen
@@ -151,27 +199,35 @@ class KokoroTTSWrapper(TTSInterface):
 
     async def generate_audio(self, text: str, prosody=None) -> tuple[np.ndarray, int]:
         if not text or not self.kokoro:
-            return np.zeros(0, dtype=np.float32), 24000
+            return np.zeros(0, dtype=np.float32), SAMPLE_RATE
 
         # rate is the only knob kokoro has; volume is applied to the samples, pitch is lost
         speed = self.speed if prosody is None else self.speed * prosody.rate
+        speed = min(MAX_SPEED, max(MIN_SPEED, speed))
+
+        style = self._style()
 
         # run generation in thread to avoid blocking loop
         loop = asyncio.get_running_loop()
-        samples, sample_rate = await loop.run_in_executor(
-            None,
-            self.kokoro.create,
-            text,
-            self.voice,
-            speed,
-            self.lang
-        )
+        try:
+            samples, sample_rate = await loop.run_in_executor(
+                None,
+                self.kokoro.create,
+                text,
+                style,
+                speed,
+                self.lang
+            )
+        except ValueError as e:
+            # a piece with nothing to pronounce ("...", an emoji) is not a failure
+            logger.debug(f"nothing to say in {text!r}: {e}")
+            return np.zeros(0, dtype=np.float32), SAMPLE_RATE
 
         # Ensure format
         if not isinstance(samples, np.ndarray):
             samples = np.array(samples, dtype=np.float32)
         if samples.dtype != np.float32:
-             samples = samples.astype(np.float32)
+            samples = samples.astype(np.float32)
         if prosody is not None and prosody.volume != 1.0:
             samples = np.clip(samples * prosody.volume, -1.0, 1.0).astype(np.float32)
 

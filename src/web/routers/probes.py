@@ -42,7 +42,11 @@ async def test_tts(brain: AIVtuberBrain = Depends(get_brain)):
         audio, rate = await brain.tts.generate_audio("Voice check.")
         elapsed = int((time.perf_counter() - started) * 1000)
         samples = len(audio) if audio is not None else 0
-        return TestResult(ok=samples > 0,
+        if not samples:
+            why = str(getattr(getattr(brain.tts, "engine", brain.tts), "last_error", "") or "")
+            return TestResult(ok=False, message=f"{brain.config.tts_provider} made no sound",
+                              detail=why[:300] or "The log says why.")
+        return TestResult(ok=True,
                           message=f"{brain.config.tts_provider} rendered {samples / max(rate, 1):.1f}s in {elapsed} ms",
                           detail=f"{samples} samples at {rate} Hz")
     except Exception as e:

@@ -7,12 +7,16 @@ to it later. It is the difference between a chat endpoint and someone who says
 """
 
 import time
-from typing import List, Optional
+from datetime import datetime
+from typing import List, Optional, Tuple
 
 from src.core.agent.tools import Tool
+from src.core.mind.routing import STAGE, conversation_key
 from src.core.persona import persona_of
 from src.core.skills.base import Skill
+from src.core.social.agenda import REPEATS
 from src.core.social.reach import Reach
+from src.core.timeline import moment, now_in_timezone, resolve_timezone, timezone_of
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.skills.presence")
@@ -20,8 +24,15 @@ logger = get_logger("bea.skills.presence")
 # she is allowed to be forgetful, not to build a backlog she will never clear
 MAX_OPEN_INTENTIONS = 20
 
-# a reminder she means to act on, not a calendar: a week out is a different tool
-MAX_DELAY_MINUTES = 7 * 24 * 60
+# a birthday next year is worth holding on to; anything past that is not hers to promise
+MAX_DELAY_MINUTES = 366 * 24 * 60
+
+_WHEN = {
+    "in_minutes": {"type": "integer", "description": "how long from now"},
+    "at": {"type": "string",
+           "description": "instead of in_minutes: a clock time (21:30, the next one there "
+                          "is) or a day and a time (2026-12-24 21:30)"},
+}
 
 
 class PresenceSkill(Skill):
@@ -59,7 +70,8 @@ class PresenceSkill(Skill):
             "can be on Discord and on Telegram, and it is the same person.",
             "- `remember_to` is how you hold on to something past the end of a "
             "conversation. Use it the way you would say 'I'll ask you tomorrow' — and "
-            "then you actually will, because it comes back to you.",
+            "then you actually will, because it comes back to you. Somebody asks to be "
+            "reminded of something? Same thing: promise it only if you call it.",
         ]
         if self._cross_platform:
             lines.insert(2, (
@@ -77,15 +89,38 @@ class PresenceSkill(Skill):
             return []
         tools = [Tool(
             "remember_to",
-            "Decide to do something later. It comes back to you when the time is up, "
-            "and you decide then what to actually say.",
+            "Decide to do something later, or keep a promise to remind somebody. It comes "
+            "back to you when the time comes, in the conversation you are in now, and you "
+            "decide then what to actually say. Say when with in_minutes or with at.",
             {"type": "object", "properties": {
                 "what": {"type": "string", "description": "a note to yourself"},
-                "in_minutes": {"type": "integer", "description": "how long from now"},
-                "who": {"type": "string", "description": "optional: who it is about"}},
-             "required": ["what", "in_minutes"]},
+                **_WHEN,
+                "repeat": {"type": "string", "enum": [r for r in REPEATS if r],
+                           "description": "optional: only when it should keep coming back"},
+                "who": {"type": "string",
+                        "description": "optional: who to write to about it, in private"}},
+             "required": ["what"]},
             self._tool_remember_to,
         )]
+        if self.agenda.pending():
+            tools.extend([
+                Tool(
+                    "reminder_move",
+                    "Put off something you meant to do, or bring it forward. The number is "
+                    "the one next to it in [YOU MEANT TO].",
+                    {"type": "object", "properties": {"reminder": {"type": "integer"}, **_WHEN},
+                     "required": ["reminder"]},
+                    self._tool_move,
+                ),
+                Tool(
+                    "reminder_drop",
+                    "Let go of something you meant to do: it is done already, it no longer "
+                    "matters, or it should stop coming back.",
+                    {"type": "object", "properties": {"reminder": {"type": "integer"}},
+                     "required": ["reminder"]},
+                    self._tool_drop,
+                ),
+            ])
         if self._cross_platform:
             tools.extend([
                 Tool(
@@ -121,15 +156,14 @@ class PresenceSkill(Skill):
             return f"FAILED: {result.error}"
         return f"Written to {who} on {result.platform}."
 
-    async def _tool_remember_to(self, what: str, in_minutes: int, who: str = "") -> str:
-        try:
-            minutes = int(in_minutes)
-        except (TypeError, ValueError):
-            return "FAILED: in_minutes must be a number."
-        if minutes <= 0:
-            return "FAILED: that is in the past. Just do it now."
-        if minutes > MAX_DELAY_MINUTES:
-            return "FAILED: that is too far off to hold on to."
+    async def _tool_remember_to(self, what: str, in_minutes: Optional[int] = None,
+                                who: str = "", at: str = "", repeat: str = "") -> str:
+        due, problem = self._due(in_minutes, at)
+        if problem:
+            return problem
+        repeat = (repeat or "").strip().lower()
+        if repeat not in REPEATS:
+            return f"FAILED: repeat is one of {', '.join(r for r in REPEATS if r)}, or nothing."
 
         person_id = ""
         if who:
@@ -139,9 +173,68 @@ class PresenceSkill(Skill):
             person_id = card.person_id
 
         if len(self.agenda.pending()) >= MAX_OPEN_INTENTIONS:
-            return "FAILED: you already have more open intentions than you will get to."
+            return ("FAILED: you already have more open intentions than you will get to. "
+                    "Drop one with reminder_drop first.")
 
-        item = self.agenda.add(what, due_ts=time.time() + minutes * 60, person_id=person_id)
+        item = self.agenda.add(what, due_ts=due, person_id=person_id, repeat=repeat,
+                               conversation_key="" if person_id else self._here())
         if item is None:
             return "FAILED: nothing to remember."
-        return f"Noted. It comes back to you in {minutes} minutes."
+        return f"Noted as #{item}. It comes back to you {self._said(due)}."
+
+    async def _tool_move(self, reminder: int, in_minutes: Optional[int] = None,
+                         at: str = "") -> str:
+        item = self._open(reminder)
+        if item is None:
+            return f"FAILED: there is nothing open with number {reminder}."
+        due, problem = self._due(in_minutes, at)
+        if problem:
+            return problem
+        self.agenda.move(item.id, due)
+        return f"#{item.id} moved. It comes back to you {self._said(due)}."
+
+    async def _tool_drop(self, reminder: int) -> str:
+        item = self._open(reminder)
+        if item is None:
+            return f"FAILED: there is nothing open with number {reminder}."
+        self.agenda.cancel(item.id)
+        return f"Let go: {item.note}"
+
+    def _open(self, reminder):
+        try:
+            return self.agenda.get(int(reminder))
+        except (TypeError, ValueError):
+            return None
+
+    def _due(self, in_minutes, at: str) -> Tuple[float, str]:
+        """When she means, as a timestamp, or what is wrong with it."""
+        now = now_in_timezone(timezone_of(self.config))
+        if str(at or "").strip():
+            when = moment(str(at), now)
+            if when is None:
+                return 0.0, "FAILED: at is a time like 21:30, or a day and a time like 2026-12-24 21:30."
+            due = when.timestamp()
+        elif in_minutes is None:
+            return 0.0, "FAILED: say when, with in_minutes or with at."
+        else:
+            try:
+                due = now.timestamp() + int(in_minutes) * 60
+            except (TypeError, ValueError):
+                return 0.0, "FAILED: in_minutes must be a number."
+        if due <= now.timestamp():
+            return 0.0, "FAILED: that is in the past. Just do it now."
+        if due - now.timestamp() > MAX_DELAY_MINUTES * 60:
+            return 0.0, "FAILED: that is too far off to hold on to."
+        return due, ""
+
+    def _said(self, due: float) -> str:
+        at = datetime.fromtimestamp(due, resolve_timezone(timezone_of(self.config)))
+        minutes = max(1, round((due - time.time()) / 60))
+        return f"in {minutes} minutes, at {at:%H:%M}" if minutes < 120 else f"on {at:%A %Y-%m-%d at %H:%M}"
+
+    def _here(self) -> str:
+        """The written conversation she is in, when it is only one: a promise made in a
+        chat is kept in that chat. Anywhere else it comes back to her on stage."""
+        batch = getattr(getattr(self.context, "consciousness", None), "turn_batch", None) or []
+        keys = {conversation_key(p) for p in batch if p.author}
+        return next(iter(keys)) if len(keys) == 1 else STAGE

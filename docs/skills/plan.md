@@ -12,13 +12,13 @@ as she goes.
 
 ```
 src/core/memory/plan.py          StreamPlan — the store
-src/core/skills/plan/surface.py  StreamPlanSkill — context + three tools
+src/core/skills/plan/surface.py  StreamPlanSkill — context + five tools
 src/web/frontend/src/pages/PlanPage.jsx
 ```
 
 It is a **core skill** (`skill_name = None`): always on, no toggle. With an
-empty plan it contributes no rules, no state and no tools, so a feature nobody
-uses costs nothing.
+empty plan it contributes no rules and no state, only `objective_add`, so you can
+start one by telling her.
 
 ---
 
@@ -51,6 +51,8 @@ to anybody else.
 
 | Tool | Effect |
 |---|---|
+| `objective_add(text, detail)` | put something on the list because you asked her to. Refused unless you wrote or spoke in the turn: from the dashboard, or from the Discord and Telegram accounts set as yours |
+| `objective_progress(objective, note)` | where she is with one she has not finished. Shown next to it as "so far: ..." |
 | `objective_started(objective)` | mark the one she is on now |
 | `objective_done(objective, how)` | tick it off, with a line in her own words |
 | `objective_dropped(objective, why)` | give up on one that genuinely cannot happen |

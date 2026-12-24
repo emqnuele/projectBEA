@@ -5,7 +5,7 @@
 <h1 align="center">ProjectBEA</h1>
 
 <p align="center">
-  An always-on AI persona engine for Discord, Telegram, Twitch and Minecraft.<br />
+  An always-on AI persona engine for Discord, Telegram, Twitch, YouTube and Minecraft.<br />
   One loop reads all of them and keeps one memory.
 </p>
 
@@ -19,7 +19,7 @@
 <p align="center">
   <a href="https://github.com/emqnuele/projectBEA/actions/workflows/ci.yml"><img src="https://github.com/emqnuele/projectBEA/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <a href="#run-it-in-docker"><img src="https://img.shields.io/badge/docker-compose%20up-2496ED?logo=docker&logoColor=white" alt="Docker" /></a>
-  <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%20%7C%203.12-blue" alt="Python" /></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue" alt="Python" /></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Femqnuele%2FprojectBEA%2Fmain%2Fpyproject.toml&query=%24.project.version&label=version&color=blue" alt="Version" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/emqnuele/projectBEA" alt="License" /></a>
 </p>
@@ -34,7 +34,7 @@ ProjectBEA runs one character, Bea by default, as a long-lived process. It does
 not wait for a request: it takes in what happens on every surface, decides what
 to do, and acts.
 
-- **Input.** Twitch chat, Discord text and voice, Telegram, Minecraft events,
+- **Input.** Twitch and YouTube chat, Discord text and voice, Telegram, Minecraft events,
   donations and notes from the dashboard all become *perceptions* on one bus.
 - **Attention.** Each perception gets a priority. The model reads them as one
   batch and decides which deserve an answer, a tool call or nothing.
@@ -174,6 +174,33 @@ game.
 
 ---
 
+## Her voice and her ears
+
+<p align="center">
+  <img src="docs/images/voice-studio.jpg" width="680" alt="The voice studio: a line to say, its waveform, a mood, and two takes from different engines to compare" />
+</p>
+
+Ten voice engines and ten transcribers, all set from the dashboard. Three of each
+run on your own processor, with no GPU and no key.
+
+- **Hear it before you save it.** The studio plays her with the settings on the
+  page. Takes stay in a list, so two voices can be compared and either one put
+  back.
+- **Make a voice nobody else has.** Blend two Kokoro or Supertonic voices, change
+  speed and pitch, add effects, and teach her how names are pronounced.
+- **A voice for each language.** Italian on one engine, Japanese on another; she
+  changes when she changes language.
+- **Names come out right.** Give her the names of your people and games and they
+  are not turned into the nearest ordinary word.
+- **A backup for both.** When an online engine fails, the line is still said and
+  the sentence still heard.
+- **Fit to this PC.** One click times every local engine on your machine and
+  recommends the pair to use.
+
+**[Voices →](docs/modules/tts.md)** · **[Ears →](docs/modules/stt.md)** · **[Languages →](docs/languages.md)**
+
+---
+
 ## On stream
 
 There are three avatar backends. Pick one in **Settings → Stream**, which shows
@@ -274,7 +301,10 @@ she cannot enable one herself.
 | **[Discord](docs/skills/discord.md)** | Voice calls and text channels, through a Node.js bot it runs itself |
 | **[Telegram](docs/skills/telegram.md)** | Private chats and groups, polled in-process |
 | **[Twitch](docs/skills/twitch.md)** | Chat read anonymously, no token needed |
+| **[YouTube](docs/skills/youtube.md)** | The live chat of your stream, super chats and members, no key needed |
 | **[Minecraft](docs/skills/minecraft.md)** | A player on a vanilla server: she works on objectives, reads game chat, remembers players |
+| **[Screen](docs/skills/screen.md)** | She sees your screen while you play or work, and comments on it. Off by default |
+| **[Director](docs/skills/director.md)** | Runs the stream: OBS scenes, Twitch polls and predictions, clips of the big moments |
 | **[Donations](docs/skills/donations.md)** | A webhook whose events bypass cooldowns |
 | **[Stream Plan](docs/skills/plan.md)** | Today's objectives, set by the owner; she works through them and ticks them off |
 | **[Memory](docs/skills/memory.md)** | Diary entries and recall, over one SQLite file |
@@ -327,7 +357,7 @@ Every surface pushes onto one bus, the attention gate assigns priorities, and
 one loop reasons over each batch and acts through tools.
 
 ```
-  discord · telegram · twitch · minecraft · donations · the dashboard
+  discord · telegram · twitch · youtube · minecraft · donations · the dashboard
                           │  perceptions
                           ▼
                   ┌───────────────┐
@@ -373,8 +403,8 @@ Each component sits behind an abstract interface, in
 | Component | Interface | Implementations |
 |---|---|---|
 | **LLM** | `LLMClient` (tool-aware) | OpenRouter, OpenAI, Groq, Google AI Studio, Claude, any OpenAI- or Anthropic-compatible endpoint, local models (Ollama / LM Studio) |
-| **TTS** | `TTSInterface` | EdgeTTS (free, online), Kokoro (local ONNX, English), Orpheus (API), any OpenAI-compatible server |
-| **STT** | `STTInterface` | Local Whisper (faster-whisper, MLX on Apple Silicon), OpenRouter, Groq, any OpenAI-compatible server |
+| **TTS** | `TTSInterface` | Local: Supertonic (one voice in 8 languages), Kokoro, Piper. Online: EdgeTTS (free), ElevenLabs, Cartesia, Deepgram, Gemini, Orpheus, any OpenAI-compatible server |
+| **STT** | `STTInterface` | Local: Parakeet, SenseVoice, Whisper (faster-whisper, MLX on Apple Silicon). Online: OpenRouter, Groq, OpenAI, Deepgram, ElevenLabs Scribe, Mistral Voxtral, any OpenAI-compatible server |
 | **Avatar** | `AvatarInterface` | Images (OBS), 3D model (VRM), VTube Studio |
 | **Caption** | `CaptionInterface` | OBS text source, browser source, off |
 | **OBS** | `OBSInterface` | OBS WebSocket |
@@ -402,7 +432,12 @@ or local and cloud models can be mixed.
 
 Memory embeddings are always local. The default voice (EdgeTTS) and the default
 transcriber (OpenRouter) are online services: to keep everything on your
-machine, also choose Kokoro (English only) and local Whisper.
+machine, also choose Supertonic, Kokoro or Piper for her voice, and Parakeet,
+SenseVoice or local Whisper for her ears.
+
+A local voice, local ears and her memory take about 0.7 GB of RAM together: the
+models are laid out for your processor once and read off the disk after
+([how](docs/performance.md)).
 
 **[Local setup →](docs/setup.md#7c-local-models-optional)**
 
@@ -437,7 +472,7 @@ BEA_UID=$(id -u) BEA_GID=$(id -g) docker compose up -d
 ```
 
 **What runs in a container:** the dashboard, her memory, Discord (voice
-included, since it travels over the network), Telegram, Twitch and Minecraft.
+included, since it travels over the network), Telegram, Twitch, YouTube and Minecraft.
 
 **Her voice:** press **Hear her here** on the Companion screen and it plays in
 your browser.
@@ -538,6 +573,7 @@ lists everything CI runs.
 |---|---|
 | **A new LLM provider** | One row in `src/modules/llm/providers.py` if it speaks Responses, Chat Completions or Anthropic Messages, plus its config fields, CLI flags and wizard entry |
 | **A new TTS engine** | Implement `TTSInterface`, add its row and builder ([how](docs/languages.md#adding-an-engine)) and its CLI choice |
+| **A new transcriber** | Implement `STTInterface`, add its row in `src/modules/STT/providers.py` and its builder in `factory.py` |
 | **A new skill** | Extend `Skill`, add it to `SKILL_CLASSES` in `src/core/brain.py` |
 | **A new text platform** | Extend `PlatformSkill`; the roster, person cards and attention priorities come with it |
 
@@ -562,7 +598,7 @@ same source.
 | [Updating](docs/updating.md) | How an update keeps the prompts you edited |
 | [Skills Overview](docs/skills/overview.md) | The `Skill` API, the registry, every tool |
 | [Modules](docs/modules/llm.md) | [LLM](docs/modules/llm.md) · [TTS](docs/modules/tts.md) · [STT](docs/modules/stt.md) · [Avatar](docs/modules/avatar.md) · [OBS](docs/modules/obs.md) |
-| [Skills](docs/skills/overview.md) | [Memory](docs/skills/memory.md) · [Social](docs/skills/social.md) · [Dream](docs/skills/dream.md) · [Plan](docs/skills/plan.md) · [Discord](docs/skills/discord.md) · [Telegram](docs/skills/telegram.md) · [Twitch](docs/skills/twitch.md) · [Minecraft](docs/skills/minecraft.md) · [Donations](docs/skills/donations.md) · [Monologue](docs/skills/monologue.md) · [Speak](docs/skills/speak.md) · [Web](docs/skills/web.md) |
+| [Skills](docs/skills/overview.md) | [Memory](docs/skills/memory.md) · [Social](docs/skills/social.md) · [Dream](docs/skills/dream.md) · [Plan](docs/skills/plan.md) · [Discord](docs/skills/discord.md) · [Telegram](docs/skills/telegram.md) · [Twitch](docs/skills/twitch.md) · [YouTube](docs/skills/youtube.md) · [Screen](docs/skills/screen.md) · [Director](docs/skills/director.md) · [Minecraft](docs/skills/minecraft.md) · [Donations](docs/skills/donations.md) · [Monologue](docs/skills/monologue.md) · [Speak](docs/skills/speak.md) · [Web](docs/skills/web.md) |
 | [Web](docs/web/api.md) | [API reference](docs/web/api.md) · [Frontend](docs/web/frontend.md) |
 | [Contributing](docs/contributing.md) | Where to start, the invariants, tests, pull requests |
 | [Security](SECURITY.md) | What is in scope, and how to report it privately; [online](docs/security/online.md), [threat model](docs/security/threat-model.md) |

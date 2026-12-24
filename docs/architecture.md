@@ -49,9 +49,10 @@ reactive chat path: the consciousness is the only mind.
 
 The skills the brain wires up are listed in `SKILL_CLASSES` (`brain.py`), in
 registration order: `SpeakSkill`, `ChatSurface`, `VoiceSurface`, `TelegramSkill`,
-`TwitchSkill`, `DonationSkill`, `IdleSurface`, `MinecraftSurface`,
-`MemorySkill`, `SocialMemory`, `DreamSkill`, `StreamPlanSkill`, `PresenceSkill`,
-`ClockSkill`, `WebSkill`.
+`TwitchSkill`, `YouTubeSkill`, `DonationSkill`, `IdleSurface`,
+`MinecraftSurface`, `MemorySkill`, `SocialMemory`, `DreamSkill`, `StreamPlanSkill`, `PresenceSkill`,
+`ClockSkill`, `WebSkill`, `ScreenSkill`,
+`DirectorSkill`.
 
 ---
 
@@ -188,8 +189,8 @@ her next step, never to a second context beside it: she reads it knowing what
 she has already said, marked as having come in after her reply, and answers it
 once or lets it pass.
 
-What is the **stage**: her voice, a Discord call, the game, the console, Twitch
-chat. She is present, live, and answers out loud. What is a **written
+What is the **stage**: her voice, a Discord call, the game, the console, the
+Twitch and YouTube chats. She is present, live, and answers out loud. What is a **written
 conversation**: asynchronous text — a Discord channel, a Telegram group. It is
 read in the same frame and answered with `send_message(platform, channel,
 text)` — never out loud — because the destination rides in the tool arguments,
@@ -471,14 +472,17 @@ not been given invents the call.
 | `VoiceSurface` | `voice:discord` | `discord` | owns the **node subprocess** (needed for voice); input arrives via the HTTP endpoints the bot calls |
 | `TelegramSkill` | `chat:telegram` | `telegram` | in-process polling, no subprocess; written conversations answered via `send_message` |
 | `TwitchSkill` | `chat:twitch` | `twitch` | anonymous IRC read; every message is tallied, all of them reach the one frame with a priority |
-| `DonationSkill` | `donation` | `donations` | `POST /webhook/donation`; always reacts, promotes the donor immediately |
-| `IdleSurface` | `idle` | `monologue` | produces no input: supplies the monologue rules on a pure-idle frame |
+| `YouTubeSkill` | `chat:youtube` | `youtube` | live chat read from the public page, written through the API; the same shape as Twitch |
+| `DonationSkill` | `donation` | `donations` | `POST /webhook/donation`; always reacts (or from `react_from` up), promotes the donor immediately, tracks a goal |
+| `IdleSurface` | `idle` | `monologue` | produces no input: supplies the monologue rules and something to start from on a pure-idle frame, and decides how long and how often a silence is worth breaking |
 | `MinecraftSurface` | `game:mc` | `minecraft` | WebSocket client to the mod; every game tool is hers, actions that take time run in the background and answer as `ACTION` perceptions |
-| `MemorySkill` | `memory` | `memory` | RAG over `bea.db`, injected via `context_for` in labelled blocks; `search_memory` |
+| `MemorySkill` | `memory` | `memory` | RAG over `bea.db`, injected via `context_for` in labelled blocks; `search_memory`, `keep_note`, `drop_note` |
 | `SocialMemory` | `social` | `social_memory` | roster tally + person cards; injects `[WHO YOU'RE TALKING TO]` |
 | `DreamSkill` | `dream` | `dream` | self-lore + hot facts always in context; morning pass; `go_to_sleep`; offline dreamer, which also merges what has piled up |
-| `StreamPlanSkill` | `plan` | — (core) | the owner's plan for the stream in `live_state`; `objective_started/done/dropped`. Contributes nothing while the plan is empty |
-| `PresenceSkill` | `social:presence` | — (core) | `remember_to`, and with `rhythm.cross_platform` also `where_can_i_reach` and `message_person` |
+| `StreamPlanSkill` | `plan` | — (core) | the owner's plan for the stream in `live_state`; `objective_started/progress/done/dropped`, and `objective_add` for when the owner asks out loud. Only the last one while the plan is empty |
+| `PresenceSkill` | `social:presence` | — (core) | `remember_to`, `reminder_move`, `reminder_drop`, and with `rhythm.cross_platform` also `where_can_i_reach` and `message_person` |
+| `ScreenSkill` | `screen` | `screen` | the newest look at the owner's screen as a `picture`, and a poke when it has changed. See [screen](skills/screen.md) |
+| `DirectorSkill` | `director` | `director` | OBS scenes, Twitch polls, predictions and clips. Looks at everything that lands on the bus (`onlookers`) for a moment to clip. See [director](skills/director.md) |
 | `ClockSkill` | `clock` | — (core) | the date, time and configured timezone in `live_state` |
 | `WebSkill` | `web` | `web` | `web_search` down a provider chain with the keyless search last, `web_fetch` as markdown; off by default, every URL and DNS answer SSRF-checked |
 
@@ -487,12 +491,14 @@ not been given invents the call.
 ## Initiative
 
 Every `rhythm.tick_seconds` (900 by default), unless she is asleep or `rhythm`
-is off, `RhythmTick` makes two passes:
+is off, `RhythmTick` makes two passes. The first also runs on its own every 20
+seconds (`AGENDA_SECONDS`), so a reminder is on time:
 
 - **Intentions.** What she noted with `remember_to` and is now due arrives as a
   `SYSTEM` perception addressed to the conversation it belongs to, or to a
-  channel where that person can be reached. One with nowhere to go is dropped,
-  and one more than a week overdue expires.
+  channel where that person can be reached; about nobody, it goes to the stage. One
+  whose place is out of reach is tried again, and one more than a week overdue
+  expires. [How reminders work →](skills/overview.md#reminders)
 - **Spontaneous presence** (`src/core/mind/spontaneous.py`). For each
   conversation alive in the window (a line in the last six hours): outside quiet
   hours, with at least `spontaneous_min_activity` lines in the last half hour

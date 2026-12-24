@@ -1,7 +1,7 @@
 import {
-    Activity, AudioLines, Blocks, BookUser, BrainCircuit, Brain, Coins, Cpu, Ear, Eye, Gamepad2, Gauge, Globe,
-    KeyRound, ListChecks, Lock, MessageCircle, MessageSquare, Moon, Palette, ScrollText, Send, Smile, Sparkles,
-    Timer, Tv, Users, Video, Volume2, Wrench,
+    Activity, AudioLines, Blocks, BookUser, BrainCircuit, Brain, Clapperboard, Coins, Cpu, Ear, Eye, Gamepad2, Gauge, Globe, HeartHandshake,
+    KeyRound, ListChecks, Lock, MessageCircle, MessageSquare, MonitorPlay, Moon, Palette, Radio, ScrollText, Send, Smile, Sparkles,
+    Timer, Tv, Users, Video, Volume2, Wrench, CirclePlay,
 } from 'lucide-react';
 import { LINKS, docsPage } from './links.js';
 
@@ -80,13 +80,18 @@ export const SETTINGS_GROUPS = [
                 related: [{ label: 'Talk to her', to: '/dashboard/companion' }],
             },
             {
-                id: 'mind', label: 'Mind', icon: Brain, hint: 'Language, files and idle thoughts',
-                docs: 'languages', keywords: 'language prompt files soul operating manual idle monologue',
+                id: 'mind', label: 'Mind', icon: Brain, hint: 'Language and the files behind her',
+                docs: 'languages', keywords: 'language prompt files soul operating manual',
             },
             {
                 id: 'memory', label: 'Memory', icon: BookUser, hint: 'What she keeps and how she finds it',
                 docs: 'skills/memory', keywords: 'people diary recall embedding remember',
                 related: [{ label: 'Who she knows', to: '/dashboard/memory' }],
+            },
+            {
+                id: 'social_memory', label: 'People', icon: HeartHandshake, hint: 'Knowing who is who, and how to treat them',
+                docs: 'skills/social', keywords: 'social cards regulars friends who',
+                related: [{ label: 'Who she knows', to: '/dashboard/memory' }, ABILITIES],
             },
             {
                 id: 'dream', label: 'Dreaming', icon: Moon, hint: 'The nightly consolidation pass',
@@ -129,6 +134,11 @@ export const SETTINGS_GROUPS = [
                 docs: 'configuration#rhythm', keywords: 'rhythm initiative proactive plan',
                 related: [{ label: "Today's plan", to: '/dashboard/plan' }],
             },
+            {
+                id: 'monologue', label: 'Idle thoughts', icon: Radio, hint: 'What she says into a silence',
+                docs: 'skills/monologue', keywords: 'monologue silence quiet topics talk alone idle',
+                related: [ABILITIES],
+            },
         ],
     },
     {
@@ -141,13 +151,17 @@ export const SETTINGS_GROUPS = [
             },
             {
                 id: 'voice', label: 'Voice', icon: AudioLines, hint: 'How she sounds and where the audio goes',
-                docs: 'modules/tts', keywords: 'tts edge kokoro orpheus speakers audio output device',
+                docs: 'modules/tts', keywords: 'tts edge supertonic kokoro piper elevenlabs cartesia deepgram gemini orpheus pitch speed effects preset blend pronunciation backup speakers audio output device',
                 related: [{ label: 'Hear her', to: '/dashboard/companion' }],
             },
             {
                 id: 'hearing', label: 'Hearing', icon: Ear, hint: 'How speech becomes text',
-                docs: 'modules/stt', keywords: 'stt microphone whisper transcription mic',
+                docs: 'modules/stt', keywords: 'stt microphone whisper parakeet sensevoice deepgram scribe voxtral transcription mic names vocabulary backup',
                 related: [{ label: 'Try the microphone', to: '/dashboard/companion' }],
+            },
+            {
+                id: 'tune', label: 'Fit to this PC', icon: Gauge, hint: 'Which voice and ears this machine runs best',
+                docs: 'modules/tts#fit-to-this-pc', keywords: 'benchmark speed test fast slow performance cpu latency recommend best tune',
             },
             {
                 id: 'stream', label: 'Stream', icon: Video, hint: 'OBS, the avatar and the text bubble',
@@ -178,12 +192,27 @@ export const SETTINGS_GROUPS = [
                 related: [ABILITIES],
             },
             {
+                id: 'youtube', label: 'YouTube', icon: CirclePlay, hint: 'Live chat, super chats and members',
+                docs: 'skills/youtube', keywords: 'stream chat super chat member raid google live',
+                related: [ABILITIES],
+            },
+            {
                 id: 'world', label: 'Minecraft', icon: Gamepad2, hint: 'Her body on the server',
                 docs: 'skills/minecraft', keywords: 'game mod beacraft modrinth fabric neoforge forge console server',
                 related: [
                     { label: 'Get the mod (latest)', href: LINKS.modLatest },
                     ABILITIES,
                 ],
+            },
+            {
+                id: 'screen', label: 'Screen', icon: MonitorPlay, hint: 'Watching while you play or work',
+                docs: 'skills/screen', keywords: 'watch see vision eyes monitor desktop capture obs comment',
+                related: [ABILITIES],
+            },
+            {
+                id: 'director', label: 'Director', icon: Clapperboard, hint: 'Scenes, polls, predictions and clips',
+                docs: 'skills/director', keywords: 'obs scene poll prediction clip twitch stream replay buffer highlight',
+                related: [ABILITIES],
             },
             {
                 id: 'donations', label: 'Donations', icon: Coins, hint: 'The webhook that tells her about money',
