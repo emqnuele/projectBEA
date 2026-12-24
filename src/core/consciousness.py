@@ -508,6 +508,8 @@ class Consciousness:
                 # asleep: she stops reacting, not perceiving. The stream above
                 # keeps everything for the consolidation; the window stays out
                 # of it, because she is not there to experience any of it.
+                if self.sleeping and self._spoken_to(batch):
+                    self._end_light_sleep()
                 if self.sleeping or not batch:
                     continue
 
@@ -1283,6 +1285,18 @@ class Consciousness:
         enters the one frame.
         """
         return any(not p.is_noise for p in batch)
+
+    @staticmethod
+    def _spoken_to(batch: List[Perception]) -> bool:
+        """Is there a person behind any of this."""
+        return any(p.author and p.is_memorable and not p.is_partial for p in batch)
+
+    def _end_light_sleep(self) -> None:
+        """A night made up by day is over the moment somebody speaks to her."""
+        dream = self.surfaces.get("dream")
+        if getattr(dream, "light", False) is True:
+            dream.wake_up()
+            self.wake()
 
     @staticmethod
     def _needs_answer(batch: List[Perception]) -> bool:

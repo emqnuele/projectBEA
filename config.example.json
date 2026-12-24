@@ -152,7 +152,8 @@
         },
         "dream": {
             "enabled": true,
-            "hour": 4
+            "hour": 4,
+            "catch_up": true
         },
         "minecraft": {
             "enabled": false,

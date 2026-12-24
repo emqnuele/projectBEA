@@ -338,7 +338,8 @@ class BrainConfig:
         },
         "dream": {
             "enabled": True,
-            "hour": 4          # she consolidates at night, without being asked
+            "hour": 4,         # she consolidates at night, without being asked
+            "catch_up": True   # off at that hour: she does it the next day, when it is quiet
         },
         "minecraft": {
             "enabled": False,

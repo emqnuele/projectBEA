@@ -542,6 +542,9 @@ DREAM = Section(
     settings=[
         Setting("enabled", "On", "bool", "Whether she consolidates at night.", True),
         Setting("hour", "Hour", "int", "Local hour she does it.", 4, minimum=0, maximum=23),
+        Setting("catch_up", "Make up for a missed night", "bool",
+                "When this computer was off at that hour, she does it the next day once "
+                "nobody has spoken for ten minutes. Speaking to her ends it.", True),
         INSTRUCTIONS,
     ],
 )

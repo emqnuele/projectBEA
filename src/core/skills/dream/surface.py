@@ -30,6 +30,10 @@ LAST_NIGHT_KEY = "dream.last_night"
 # Kept apart from the nightly guard, which a nap at 00:30 must not satisfy
 LAST_DREAM_KEY = "dream.last_dream"
 
+# a night the computer was off for is made up once nobody has said or done a thing
+# for this long
+QUIET_SECONDS = 600
+
 # sittings a dream cut short had consolidated and not yet written a page for
 PAGES_OWED_KEY = "dream.pages_owed"
 
@@ -48,6 +52,8 @@ class DreamSkill(Skill):
     # the part of a dream that can be cut short, while one is going
     _work: Optional[asyncio.Task] = None
     _woken = False
+    # a night made up by day: the first person who speaks to her ends it
+    light = False
 
     def initialize(self) -> None:
         memory = self.brain.memory
@@ -103,14 +109,21 @@ class DreamSkill(Skill):
         """Dreams once a night, on its own.
 
         The hour is checked rather than a timer set, so a restart neither skips
-        a night nor doubles one.
+        a night nor doubles one. A night she was switched off for is made up
+        later: a home computer is off at four, and she would never dream at all.
         """
-        hour = int(self.config.skills.get("dream", {}).get("hour", 4))
+        settings = self.config.skills.get("dream", {})
+        hour = int(settings.get("hour", 4))
         timezone = str(getattr(self.config, "timezone", "") or "")
+        started = time.time()
         while self.active:
             await asyncio.sleep(300)
             now = now_in_timezone(timezone)
-            if now.hour != hour or self._dreamed_tonight(now.date()):
+            if now.hour != hour:
+                if settings.get("catch_up", True):
+                    await self._make_up(now, hour, started)
+                continue
+            if self._dreamed_tonight(now.date()):
                 continue
             self._mark_dreamed_tonight(now.date())
             logger.info("DreamSkill: nightly consolidation starting.")
@@ -120,6 +133,39 @@ class DreamSkill(Skill):
                 raise
             except Exception as e:
                 logger.error(f"DreamSkill: nightly dream failed: {e}")
+
+    async def _make_up(self, now: datetime.datetime, hour: int, started: float) -> None:
+        """The night she missed, if there is one and nobody is around to mind."""
+        try:
+            night = self._missed_night(now, hour)
+            if night is None or not self._quiet_since(started):
+                return
+            logger.info("DreamSkill: making up for the night she missed.")
+            result = await self.run_dream(trigger="late")
+            # woken by somebody: the rest of it waits for the next quiet moment
+            if not result.get("woken"):
+                self._mark_dreamed_tonight(night)
+        except Exception as e:
+            logger.error(f"DreamSkill: could not make up for a missed night: {e}")
+
+    def _missed_night(self, now: datetime.datetime, hour: int) -> Optional[datetime.date]:
+        """The last night that went by without a dream, when it left something undreamt."""
+        last = now.replace(hour=hour, minute=0, second=0, microsecond=0)
+        if last > now:
+            last -= datetime.timedelta(days=1)
+        if self._last_night() >= last.date().isoformat():
+            return None
+        # with no key yet a dream would only use up the attempts these sittings have
+        mind = getattr(getattr(self.context, "consciousness", None), "llm", None)
+        if self.dreamer is None or getattr(mind, "missing", False):
+            return None
+        oldest = self.brain.memory.conversations.oldest_undreamt()
+        return last.date() if oldest is not None and oldest < last.timestamp() else None
+
+    def _quiet_since(self, started: float) -> bool:
+        """Nobody has spoken, and she has done nothing, for a while."""
+        last = self.brain.memory.conversations.last_at() or 0.0
+        return time.time() - max(started, last) >= QUIET_SECONDS
 
     def _social(self):
         reg = getattr(self.context, "skill_registry", None)
@@ -268,7 +314,7 @@ class DreamSkill(Skill):
         if self._dreaming:
             return {"ok": False, "error": "already dreaming"}
         before = self.sessions.dreamed()
-        self._dreaming, self._woken = True, False
+        self._dreaming, self._woken, self.light = True, False, trigger == "late"
         consc = getattr(self.context, "consciousness", None)
         if consc:
             consc.sleep(reason)
@@ -295,7 +341,7 @@ class DreamSkill(Skill):
             status, trouble = FAILED, f"{type(e).__name__}: {e}"
         finally:
             journal.close(status, trouble)
-            self._dreaming, self._work = False, None
+            self._dreaming, self._work, self.light = False, None, False
             if consc:
                 consc.wake()
         return summary

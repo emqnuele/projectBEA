@@ -65,6 +65,14 @@ while self.active:
 The **hour is checked** rather than a timer being set, so restarting the process
 neither skips a night nor doubles one.
 
+**A night she was switched off for** is made up later. A computer at home is off
+at four in the morning, and she would never dream at all. When the last night
+went by without a dream and left something undreamt, she dreams as soon as
+nobody has spoken, and she has said and done nothing, for ten minutes. It is the
+same pass, except that the first person who speaks to her ends it and gets an
+answer: what was left waits for the next quiet moment. `skills.dream.catch_up`
+turns this off.
+
 Two dates are kept in `settings`. `dream.last_night` is the nightly guard and is
 only written by the nightly job, so a nap after midnight does not stand in for
 the night. `dream.last_dream` is written by every successful pass, nightly or
