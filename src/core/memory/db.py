@@ -70,6 +70,7 @@ _MIGRATIONS: List[tuple] = [
     ("token_jobs", "priced_calls", "INTEGER NOT NULL DEFAULT 0"),
     # some things she means to do come round again
     ("agenda", "repeat", "TEXT NOT NULL DEFAULT ''"),
+    ("agenda", "matter_id", "INTEGER NOT NULL DEFAULT 0"),
 ]
 
 # rows written wrong by an older version, put right on open. Each one is an

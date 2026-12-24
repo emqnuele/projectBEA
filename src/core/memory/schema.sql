@@ -269,7 +269,9 @@ CREATE TABLE IF NOT EXISTS agenda (
     created_at       REAL NOT NULL,
     done             INTEGER NOT NULL DEFAULT 0,
     -- '' (once) | 'daily' | 'weekdays' | 'weekly'
-    repeat           TEXT NOT NULL DEFAULT ''
+    repeat           TEXT NOT NULL DEFAULT '',
+    -- the open matter she is writing first about: never shown with the rest
+    matter_id        INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_agenda_due ON agenda(done, due_ts);
 
