@@ -167,6 +167,8 @@ assertion than a call-count matcher.
   pull request that raised the version is merged, `tools/release_draft.py`
   drafts the release `bea-vX.Y.Z` from it. A maintainer edits the draft and
   publishes it as the latest release.
+- A change made for speed or memory carries a before and an after, taken with the
+  benchmarks in `tools/` on one machine ([how](performance.md)).
 - If it changes behaviour someone might be relying on, update the docs in the
   same pull request. `docs/` is what the documentation site renders, so a stale
   page there is a stale page in public.
