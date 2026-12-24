@@ -10,18 +10,24 @@ from here, on a tokenizer read off the disk (`pieces.py`); any other model someb
 configures goes through fastembed, which knows how to run them all and costs more.
 """
 
+from __future__ import annotations
+
 import threading
 import warnings
 from importlib import metadata
 from pathlib import Path
-from typing import Any, Iterable, List, Optional, Sequence
-
-import numpy as np
+from typing import TYPE_CHECKING, Any, Iterable, List, Optional, Sequence
 
 from src.core.perf import onnx_providers, perf_enabled, physical_cores
 from src.utils import ready_model
 from src.utils.huggingface import download_hint
+from src.utils.late import late
 from src.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    import numpy as np
+else:
+    np = late("numpy")
 
 logger = get_logger("bea.memory.embedder")
 

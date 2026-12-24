@@ -1,22 +1,26 @@
+from __future__ import annotations
+
 import argparse
-import asyncio
 import dataclasses
 import faulthandler
 import os
 import sys
 import time
+from typing import TYPE_CHECKING
 
 from dotenv import load_dotenv
 
-from src.core import lifecycle
-from src.core.agent.registry import ModelPoolError, ModelRegistry
-from src.core.brain import AIVtuberBrain
-from src.core.config import BrainConfig
-from src.modules.obs.obs_websocket import OBSController
-from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
-from src.modules.tts.providers import PROVIDERS as VOICE_PROVIDERS
-from src.utils import aio
+from src.utils.late import late
 from src.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    import asyncio
+
+    from src.core.brain import AIVtuberBrain
+    from src.core.config import BrainConfig
+else:
+    # half of what comes through here is a command that prints a line and leaves
+    asyncio = late("asyncio")
 
 logger = get_logger("bea")
 
@@ -62,6 +66,9 @@ def bootstrap() -> None:
 
 
 def parse_args(argv=None):
+    from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
+    from src.modules.tts.providers import PROVIDERS as VOICE_PROVIDERS
+
     parser = argparse.ArgumentParser(
         description="ProjectBEA - AI Persona Engine",
         epilog="Everything else (settings, skills, keys, memory, chat, logs...) is a command: "
@@ -225,6 +232,8 @@ async def run_to_completion(label: str, coro, grace: float) -> None:
     died on it. A step is shielded from that cancellation and bounded by its
     own deadline instead, so a second ctrl+c still gets her out.
     """
+    from src.utils import aio
+
     task = asyncio.ensure_future(coro)
     deadline = time.monotonic() + grace
     while not task.done():
@@ -272,6 +281,10 @@ async def main(args=None):
     # BrainConfig() loads config.json in __post_init__ (via load_from_file),
     # giving us: config.json values on top of dataclass defaults.
     # We then apply any explicitly-provided CLI args on top, so CLI always wins.
+    from src.core import lifecycle
+    from src.core.agent.registry import ModelPoolError, ModelRegistry
+    from src.core.config import BrainConfig
+
     progress = lifecycle.current
     progress.reach("config")
     config = BrainConfig()
@@ -326,6 +339,7 @@ async def main(args=None):
     tts = build_tts(config)
 
     # obs
+    from src.modules.obs.obs_websocket import OBSController
     obs = OBSController(
         host=config.obs_host,
         port=config.obs_port,
@@ -336,6 +350,7 @@ async def main(args=None):
 
     # 3. Brain
     progress.reach("body")
+    from src.core.brain import AIVtuberBrain
     brain = AIVtuberBrain(config, registry, tts, stt, obs)
     progress.attach(brain)
 
@@ -397,6 +412,7 @@ def run(argv=None):
         raise SystemExit(run_setup())
     # same reason: it exists for the case where something below is broken
     if args.doctor:
+        from src.core.config import BrainConfig
         from src.setup.doctor import run_doctor
         # a check ought to test what it was asked to test: `--tts-provider
         # kokoro` on the command line must not diagnose the default instead

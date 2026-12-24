@@ -28,17 +28,23 @@ plugged in moves every index along. PortAudio only learns about devices when it
 starts, so it is restarted whenever the stream is about to be opened again.
 """
 
+from __future__ import annotations
+
 import asyncio
 import threading
 import time
 import weakref
 from collections import deque
 from dataclasses import dataclass, field
-from typing import Any, Callable, Deque, Dict, List, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Callable, Deque, Dict, List, Optional, Tuple, Union
 
-import numpy as np
-
+from src.utils.late import late
 from src.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    import numpy as np
+else:
+    np = late("numpy")
 
 logger = get_logger("bea.expression.player")
 

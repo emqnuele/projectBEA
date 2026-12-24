@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import errno
 import os
 import re
@@ -6,15 +8,19 @@ import socket
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, Optional
-
-import aiohttp
+from typing import TYPE_CHECKING, Any, Dict, Optional
 
 from src.core.config import BrainConfig
 from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
 from src.setup.node import executable
+from src.utils.late import late
 from src.utils.logger import get_logger
 from src.web.security.policy import is_loopback
+
+if TYPE_CHECKING:
+    import aiohttp
+else:
+    aiohttp = late("aiohttp")
 
 logger = get_logger("bea.skills.voice.transport")
 

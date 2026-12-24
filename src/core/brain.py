@@ -230,13 +230,22 @@ class AIVtuberBrain:
         pickers = [mood_picker(embedder),
                    clip_picker(installed_clips(self.config), embedder)]
         self.expression.set_matchers(mood=pickers[0].pick, clip=pickers[1].pick)
+        self._pickers = pickers
 
-        # loading the model is most of a second, and a download on a machine
-        # that has never run her. Both of those belong here, on a thread nobody
-        # is waiting on — not on the first word she invents, which lands in the
-        # middle of a line already going out to the room.
-        threading.Thread(target=lambda: [p.warm() for p in pickers],
-                         daemon=True, name="matchers-warm").start()
+    def _read_ahead(self) -> None:
+        """What her first line needs and the start did not.
+
+        Loading the model is a download on a machine that has never run her. That belongs
+        on a thread nobody is waiting on, and not on the first word she invents, which lands
+        in the middle of a line already going out to the room."""
+        def work() -> None:
+            read_ahead = getattr(self.tts, "read_ahead", None)
+            if read_ahead is not None:
+                read_ahead()
+            for picker in self._pickers:
+                picker.warm()
+
+        threading.Thread(target=work, daemon=True, name="warm-up").start()
 
     def _load_operating_rules(self) -> str:
         """The operating manual, with a floor under it.
@@ -832,7 +841,12 @@ class AIVtuberBrain:
                 self._rhythm_task = asyncio.create_task(self._rhythm_loop())
 
     async def _warmup(self):
-        """Background priming of the LLM connection and the embedding endpoint."""
+        """Background priming of the LLM connection and the embedding endpoint.
+
+        It runs from the first moment the loop is free, which is when she is up: any
+        earlier it would only slow the start down, reading the same disk and the same cores.
+        """
+        self._read_ahead()
         if self.memory.rag is not None:
             # first embed pays the model load; do it before the first real message
             try:

@@ -4,14 +4,20 @@ A source only knows how to take one. Whether it is worth taking, how old it may
 get and who is shown it belong to `eyes.py` and to the skill that asked.
 """
 
+from __future__ import annotations
+
 import asyncio
 import base64
 import io
-from typing import Any, List, Optional
-
-from PIL import Image
+from typing import TYPE_CHECKING, Any, List, Optional
 
 from src.interfaces.base_interfaces import OBSUnavailable
+from src.utils.late import late
+
+if TYPE_CHECKING:
+    from PIL import Image
+else:
+    Image = late("PIL.Image")
 
 AUTO, SCREEN, OBS = "auto", "screen", "obs"
 

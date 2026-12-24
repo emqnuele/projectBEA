@@ -10,15 +10,21 @@ read, sentencepiece's unigram with its NFKC table, and refuses any other with `U
 which sends the caller back to the library. `tests/test_pieces.py` holds the two together.
 """
 
+from __future__ import annotations
+
 import base64
 import json
 import re
 from functools import lru_cache
-from typing import Dict, List, Optional, Sequence, Tuple
-
-import numpy as np
+from typing import TYPE_CHECKING, Dict, List, Optional, Sequence, Tuple
 
 from src.utils import ready_model
+from src.utils.late import late
+
+if TYPE_CHECKING:
+    import numpy as np
+else:
+    np = late("numpy")
 
 # raised when the layout below changes, so a file written by an older one is made again
 LAYOUT = "1"

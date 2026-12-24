@@ -5,7 +5,8 @@ import socket
 import pytest
 
 from src.core.skills.web.fetch import Fetcher, FetchError
-from src.core.skills.web.guard import BlockedAddress, BlockedURL, PublicOnlyResolver, is_public, normalize
+from src.core.skills.web.guard import BlockedAddress, BlockedURL, is_public, normalize
+from src.core.skills.web.resolver import PublicOnlyResolver
 
 
 @pytest.mark.parametrize("address", [

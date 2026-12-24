@@ -7,6 +7,8 @@ transcriber hears one of them back, and what comes out is timed and compared.
 One run at a time, on a thread, and one engine in memory at a time.
 """
 
+from __future__ import annotations
+
 import asyncio
 import gc
 import os
@@ -16,9 +18,7 @@ import threading
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
-
-import numpy as np
+from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, List, Optional, Tuple
 
 from src.core import language as language_module
 from src.core import perf
@@ -30,8 +30,14 @@ from src.modules.tts.audition import STUDIO_LINES, wav
 from src.modules.tts.effects import as_mono
 from src.modules.tts.factory import build_engine as build_voice
 from src.modules.tts.styled import AsEngine
+from src.utils.late import late
 from src.utils.logger import get_logger
 from src.utils.text_match import plain
+
+if TYPE_CHECKING:
+    import numpy as np
+else:
+    np = late("numpy")
 
 logger = get_logger("bea.tuning")
 

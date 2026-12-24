@@ -6,15 +6,24 @@ same sign-in: the command line is not a back door. Signing in once with
 engine address, exactly as a browser would keep it.
 """
 
+from __future__ import annotations
+
 import json
 import os
+import socket
 import sys
+from functools import cached_property
 from pathlib import Path
-from typing import Any, Dict, Iterator, Optional
-
-import requests
+from typing import TYPE_CHECKING, Any, Dict, Iterator, Optional
+from urllib.parse import urlsplit
 
 from src.commands import runtime
+from src.utils.late import late
+
+if TYPE_CHECKING:
+    import requests
+else:
+    requests = late("requests")
 
 DEFAULT_URL = "http://127.0.0.1:8000"
 # the header every write needs: no browser attaches it to a forged request
@@ -108,19 +117,26 @@ class Engine:
 
     def __init__(self, url: Optional[str] = None):
         self.url = resolve_url(url)
-        self.http = requests.Session()
+        self._running: Optional[bool] = None
+
+    @cached_property
+    def http(self) -> requests.Session:
+        http = requests.Session()
         # a proxy between the terminal and loopback is never wanted
-        self.http.trust_env = False
-        self.http.headers.update({"Accept": "application/json", "User-Agent": "bea-cli"})
+        http.trust_env = False
+        http.headers.update({"Accept": "application/json", "User-Agent": "bea-cli"})
         saved = _load_state().get("sessions", {}).get(self.url, {})
         for name, value in (saved.get("cookies") or {}).items():
-            self.http.cookies.set(name, value)
-        self._running: Optional[bool] = None
+            http.cookies.set(name, value)
+        return http
 
     # --- whether she is there at all -----------------------------------------
 
     def running(self) -> bool:
         if self._running is None:
+            if not self._somebody_listens():
+                self._running = False
+                return False
             try:
                 response = self.http.get(f"{self.url}/health", timeout=PROBE_TIMEOUT)
                 self._running = response.ok and response.headers.get(
@@ -128,6 +144,16 @@ class Engine:
             except requests.RequestException:
                 self._running = False
         return self._running
+
+    def _somebody_listens(self) -> bool:
+        """A knock on the port: with nobody there, a client is a lot to load to be told so."""
+        try:
+            parts = urlsplit(self.url)
+            port = parts.port or {"http": 80, "https": 443}[parts.scheme]
+            with socket.create_connection((parts.hostname or "", port), PROBE_TIMEOUT):
+                return True
+        except (OSError, ValueError, KeyError):
+            return False
 
     def require(self) -> "Engine":
         if not self.running():

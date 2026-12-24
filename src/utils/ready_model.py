@@ -12,6 +12,8 @@ It costs disk: about twice the model, and none when the disk is nearly full. A c
 one onnxruntime and one processor, and is made again when any of them changes.
 """
 
+from __future__ import annotations
+
 import ctypes
 import hashlib
 import os
@@ -24,11 +26,15 @@ import threading
 import time
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterable, Optional
+from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, Optional
 
-import numpy as np
-
+from src.utils.late import late
 from src.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    import numpy as np
+else:
+    np = late("numpy")
 
 logger = get_logger("bea.models")
 

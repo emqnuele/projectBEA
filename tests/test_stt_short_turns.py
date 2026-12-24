@@ -162,7 +162,7 @@ def test_groq_borrows_the_language_of_the_last_real_sentence(monkeypatch, clip):
     class FakeClient:
         audio = type("A", (), {"transcriptions": FakeTranscriptions()})()
 
-    monkeypatch.setattr("src.modules.STT.groq_stt.Groq", lambda api_key=None, **_: FakeClient())
+    monkeypatch.setattr("src.modules.STT.groq_stt.groq.Groq", lambda api_key=None, **_: FakeClient())
 
     config = BrainConfig()
     config.stt_language = "auto"

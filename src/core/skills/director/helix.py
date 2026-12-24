@@ -5,10 +5,18 @@ says whose token it is, which app made it and what it may do, so the token is
 the only thing anybody has to paste.
 """
 
-from dataclasses import dataclass, field
-from typing import Any, Dict, FrozenSet, List, Optional
+from __future__ import annotations
 
-import aiohttp
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any, Dict, FrozenSet, List, Optional
+
+from src.utils.late import late
+
+if TYPE_CHECKING:
+    import aiohttp
+else:
+    aiohttp = late("aiohttp")
+
 
 API_URL = "https://api.twitch.tv/helix"
 VALIDATE_URL = "https://id.twitch.tv/oauth2/validate"

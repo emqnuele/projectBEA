@@ -1,17 +1,24 @@
 
-import os
-from typing import Optional
+from __future__ import annotations
 
-import httpx
-from groq import DefaultHttpxClient, Groq, omit
+import os
+import threading
+from typing import TYPE_CHECKING, Any, Optional
 
 from src.core.config import BrainConfig
 from src.core.language import whisper_code
 from src.interfaces.base_interfaces import STTInterface
 from src.modules.STT.heard import HeardLanguage, clip_seconds
 from src.modules.STT.providers import PROVIDERS, model_for
+from src.utils.late import late
 from src.utils.logger import get_logger
 from src.utils.warm import Warmer
+
+if TYPE_CHECKING:
+    import groq
+    import httpx
+else:
+    groq, httpx = late("groq"), late("httpx")
 
 logger = get_logger("bea.stt.groq")
 
@@ -21,21 +28,32 @@ logger = get_logger("bea.stt.groq")
 KEEPALIVE_SECONDS = 90.0
 
 
-class _KeptClient(DefaultHttpxClient):
-    # the sdk only closes clients it made itself, so a new key would strand the old sockets
+class _Client:
+    """The sdk's client, made the first time it is asked for anything: a start with a key in
+    `.env` does not mean somebody is about to speak."""
+
+    def __init__(self, key: str):
+        self.api_key = key
+        self._making = threading.Lock()
+        self._sdk: Optional[groq.Groq] = None
+
+    def __getattr__(self, name: str) -> Any:
+        if name.startswith("_"):
+            raise AttributeError(name)
+        with self._making:
+            if self._sdk is None:
+                self._sdk = groq.Groq(api_key=self.api_key, http_client=groq.DefaultHttpxClient(
+                    limits=httpx.Limits(max_connections=100, max_keepalive_connections=20,
+                                        keepalive_expiry=KEEPALIVE_SECONDS)))
+        return getattr(self._sdk, name)
+
     def __del__(self) -> None:
-        if self.is_closed:
-            return
-        try:
-            self.close()
-        except Exception:
-            pass
-
-
-def _client(key: str) -> Groq:
-    return Groq(api_key=key, http_client=_KeptClient(limits=httpx.Limits(
-        max_connections=100, max_keepalive_connections=20,
-        keepalive_expiry=KEEPALIVE_SECONDS)))
+        # the sdk only closes clients it made itself, so a new key would strand the old sockets
+        if self._sdk is not None:
+            try:
+                self._sdk.close()
+            except Exception:
+                pass
 
 
 class GroqSTT(STTInterface):
@@ -49,9 +67,9 @@ class GroqSTT(STTInterface):
 
         if not key:
             logger.error("No API Key found.")
-            self.client = None
+            self.client: Optional[_Client] = None
         else:
-            self.client = _client(key)
+            self.client = _Client(key)
 
         self.model = model_for(PROVIDERS["groq"], self.config.stt_model)
         self.last_error: Optional[str] = None
@@ -94,7 +112,7 @@ class GroqSTT(STTInterface):
                     temperature=0.0,
                     # the sdk's own sentinel rather than None: "detect it" is an
                     # omitted field here, and null is not a value it declares
-                    language=pin if pin else omit,
+                    language=pin if pin else groq.omit,
                     response_format="verbose_json",
                 )
                 # verbose_json answers with what it heard, as a name rather than
@@ -120,7 +138,7 @@ class GroqSTT(STTInterface):
         if new_key:
             current_key = getattr(self.client, 'api_key', None) if self.client else None
             if current_key != new_key:
-                self.client = _client(new_key)
+                self.client = _Client(new_key)
                 logger.info("API client re-initialized with updated key.")
         elif not self.client:
             logger.warning("No API key available for reload.")

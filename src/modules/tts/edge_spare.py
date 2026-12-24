@@ -18,21 +18,27 @@ one place it would have opened a connection. Should a release stop opening its
 connection that way, no spare is ever handed and edge is used as it comes.
 """
 
+from __future__ import annotations
+
 import asyncio
 import time
 import types
-from typing import Any, Awaitable, Callable, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Awaitable, Callable, List, Optional, Tuple
 
-import aiohttp
-
+from src.utils.late import late
 from src.utils.logger import get_logger
+
+if TYPE_CHECKING:
+    import aiohttp
+
+    Socket = Tuple[aiohttp.ClientSession, aiohttp.ClientWebSocketResponse]
+else:
+    aiohttp = late("aiohttp")
 
 logger = get_logger("bea.tts.edge")
 
 # under the shortest close measured (30-45 s), with room for a request to finish
 MAX_AGE_S = 20.0
-
-Socket = Tuple[aiohttp.ClientSession, aiohttp.ClientWebSocketResponse]
 
 
 async def close_socket(socket: Optional[Socket]) -> None:
