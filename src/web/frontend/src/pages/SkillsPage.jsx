@@ -270,9 +270,12 @@ export default function SkillsPage() {
                                         )}
 
                                         <div className="mt-auto flex items-center gap-2 pt-3.5">
-                                            {name === 'discord' && !discordReady(skills) && (
-                                                <Button size="sm" variant="primary" onClick={() => navigate('/dashboard/skills/discord')}>
-                                                    Bring her there
+                                            {name === 'discord' && (
+                                                <Button
+                                                    size="sm" variant={discordReady(skills) ? 'outline' : 'primary'}
+                                                    onClick={() => navigate('/dashboard/skills/discord')}
+                                                >
+                                                    {discordReady(skills) ? 'How to reach her' : 'Bring her there'}
                                                 </Button>
                                             )}
                                             {meta.settings && (
