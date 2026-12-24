@@ -253,3 +253,13 @@ def test_another_program_called_bea_is_left_alone(home, monkeypatch):
     monkeypatch.setattr(launcher, "_linux_desktop", lambda: None)
     launcher.install(home / "Bea's place")
     assert theirs.read_text() == "#!/bin/sh\necho mine\n"
+
+
+def test_without_her_pages_a_browser_is_told_what_to_do(monkeypatch, tmp_path):
+    from src.web import app as web
+    from tests.web import local_client
+
+    monkeypatch.setattr(web, "frontend_path", tmp_path / "nothing")
+    said = local_client(web.app).get("/dashboard")
+    assert said.status_code == 503
+    assert "her page is missing" in said.text

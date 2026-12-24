@@ -49,7 +49,7 @@ export function whereAmI(pathname) {
     const page = NAV.find((n) => n.to === `/dashboard/${area}`);
     if (!page) return place([HOME], HOME);
     if (area === 'skills' && detail === 'discord') {
-        return place([page, { label: 'Bring her to Discord', to: path }], { docs: 'skills/discord' });
+        return place([page, { label: 'Discord', to: path }], { docs: 'skills/discord' });
     }
     if (detail && area === 'dreams') return place([page, { label: 'One night', to: path }], page);
     if (area === 'memory' && detail === 'people' && item) {
