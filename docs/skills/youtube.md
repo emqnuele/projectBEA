@@ -137,3 +137,7 @@ not on the channel page, so give her its own link. A private one cannot be read.
    `YOUTUBE_REFRESH_TOKEN`.
 
 Use a channel of her own rather than yours, so that chat can tell who is talking.
+
+**To check it:** `uv run bea --doctor` looks for the channel and tries the refresh
+token, which spends no quota. A channel that is not live passes. A link to a stream
+that is over does not: it is good for that stream only.

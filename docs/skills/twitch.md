@@ -124,5 +124,20 @@ from `attention.trigger_words`.
 ## Setup
 
 1. To only read: set `channel` and toggle the skill on. Nothing else.
-2. To also write: get an OAuth token for the account (`oauth:...`), put it in
-   `.env` as `TWITCH_OAUTH_TOKEN`, and set `nick` to that account's name.
+2. To also write, make a token of the account she writes as:
+   1. On [dev.twitch.tv/console](https://dev.twitch.tv/console) register an
+      application with `http://localhost` as its OAuth redirect URL, and copy its
+      client id.
+   2. Signed in as that account, open this address with your client id in it:
+
+      ```
+      https://id.twitch.tv/oauth2/authorize?response_type=token&client_id=YOUR_CLIENT_ID&redirect_uri=http://localhost&scope=chat:read+chat:edit
+      ```
+
+   3. Accept. The browser goes to a page that does not load: the token is in its
+      address, between `access_token=` and `&`.
+   4. Put it in `.env` as `TWITCH_OAUTH_TOKEN`, set `nick` to that account's name
+      and restart.
+
+These tokens last about two months. `uv run bea --doctor` says whether the channel
+is set, and whether the token works, can write in chat and belongs to `nick`.

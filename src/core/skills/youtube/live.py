@@ -11,7 +11,7 @@ look for the next stream. A connection that drops picks up where it left off.
 import asyncio
 import time
 from collections import OrderedDict
-from typing import Any, Awaitable, Callable, Dict, List, Optional
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
 import aiohttp
 
@@ -75,10 +75,13 @@ class LiveChat:
     def connected(self) -> bool:
         return bool(self.video)
 
-    async def start(self) -> None:
+    def _open(self) -> None:
         self._session = aiohttp.ClientSession(
             headers=HEADERS, cookies=COOKIES, trust_env=True,
             timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT))
+
+    async def start(self) -> None:
+        self._open()
         self._task = asyncio.create_task(self._loop(), name="youtube-chat")
 
     async def stop(self) -> None:
@@ -90,6 +93,20 @@ class LiveChat:
             await self._session.close()
             self._session = None
         self.video = ""
+
+    async def look(self) -> str:
+        """One look, following nothing: the stream there is to read now, or empty.
+
+        Raises `NoChat` when there is no such channel, or no chat on its stream.
+        """
+        self._open()
+        try:
+            video = await self._find(self._target())
+            if video:
+                await self._opening(video)
+            return video or ""
+        finally:
+            await self.stop()
 
     # --- the loop -----------------------------------------------------------
 
@@ -147,12 +164,16 @@ class LiveChat:
             raise NoChat(f"there is no channel {target}.")
         return parse.live_video(page)
 
-    async def _follow(self, video: str, target: str) -> None:
-        """Reads one stream's chat until it is over, or the channel moves on."""
+    async def _opening(self, video: str) -> Tuple[str, Dict[str, Any]]:
         _, page = await self._get(f"/live_chat?is_popout=1&v={video}")
         chat = parse.opening(page)
         if chat is None:
             raise NoChat(f"the stream {video} has no chat to read (it is over, or its chat is off).")
+        return page, chat
+
+    async def _follow(self, video: str, target: str) -> None:
+        """Reads one stream's chat until it is over, or the channel moves on."""
+        page, chat = await self._opening(video)
         self._version = parse.client_version(page) or self._version
         token = parse.every_message(chat)
         if not token:

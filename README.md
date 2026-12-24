@@ -561,7 +561,8 @@ lists everything CI runs.
 > breaks, run `uv run bea --doctor` (or `make doctor`) — or open **Maintenance** in the dashboard
 > and press the button. It runs its checks in the order the pieces depend on
 > each other, stopping at the first thing that would stop her, each failure carrying
-> the exact command that fixes it.
+> the exact command that fixes it. Run it before you go live too: it tells you whether your
+> Twitch, YouTube and Telegram tokens still work.
 
 **[Setup guide →](docs/setup.md)** · **[Configuration →](docs/configuration.md)**
 
