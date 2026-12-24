@@ -192,7 +192,8 @@ class AgendaRunner:
             platform = item.conversation_key.partition(":")[0]
             if self.reach is None or self.reach.is_on(platform):
                 return item.conversation_key
-            return ""
+            # a stream chat she can only read hears her where she speaks
+            return STAGE_KEY if self.reach.is_watching(platform) else ""
         if not item.person_id:
             # a note to herself, about nobody: it comes back to her where she is
             return STAGE_KEY

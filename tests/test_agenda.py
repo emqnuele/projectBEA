@@ -36,6 +36,11 @@ def runner(memory, *platforms):
                         reach=Reach(memory=memory, surfaces=registry)), bus
 
 
+class ReadOnlyChat(Recorder):
+    audience = True
+    can_write = False
+
+
 def said_on(key: str, name: str = "Ema") -> Perception:
     platform, _, channel = key.partition(":")
     return Perception(PerceptionKind.CHAT, f"chat:{platform}", "ricordamelo",
@@ -97,6 +102,15 @@ async def test_a_chat_that_is_off_is_not_written_to(memory):
     off, bus = runner(memory)
     assert await off.run_once() == 0
     assert bus.drain_nowait() == [] and len(memory.agenda.pending()) == 1
+
+
+async def test_a_stream_chat_she_can_only_read_gets_it_out_loud(memory):
+    memory.agenda.add("dire chi ha vinto", due_ts=time.time() - 1, conversation_key="youtube:abc")
+    run, bus = runner(memory)
+    run.reach.surfaces.register(ReadOnlyChat("youtube"))
+
+    assert await run.run_once() == 1
+    assert bus.drain_nowait()[0].meta["conversation_key"] == "stage"
 
 
 async def test_what_came_due_a_week_ago_is_let_go(memory):

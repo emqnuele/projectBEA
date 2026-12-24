@@ -170,6 +170,7 @@ back.
 |---|---|
 | with `who` | in private to them, wherever she can reach them |
 | in one written conversation | in that conversation |
+| in a stream chat she can only read | to her, on stage, where that chat hears her |
 | anywhere else: a call, the dashboard, the game | to her, on stage |
 
 What is due is checked every 20 seconds, apart from the slower
