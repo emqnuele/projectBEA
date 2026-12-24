@@ -2,10 +2,10 @@
 # the container writes ./data and ./state as whoever runs make
 export BEA_UID ?= $(shell id -u)
 export BEA_GID ?= $(shell id -g)
-.PHONY: help install setup update docker docker-state docker-up docker-down run web node lock clean test lint bench migrate model doctor
+.PHONY: help install setup update docker docker-state docker-up docker-update docker-down run web node lock clean test lint bench migrate model doctor
 
 help: ## show this help
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
 
 install: ## create the venv and install python deps
 	uv sync
@@ -34,6 +34,10 @@ docker-up: docker-state ## start the dashboard in docker on http://127.0.0.1:800
 	docker compose up -d
 	@echo '  dashboard: http://127.0.0.1:8000'
 	@echo '  first run: the setup code is in `docker compose logs bea`'
+
+docker-update: ## pull the new version and restart her on it, keeping your prompts, settings and memory
+	@# the ids above are a guess for a first start: she keeps the ones she is running with
+	@$(if $(filter file,$(origin BEA_UID)),env -u BEA_UID -u BEA_GID) ./tools/docker-update.sh
 
 docker-down: ## stop the container
 	docker compose down

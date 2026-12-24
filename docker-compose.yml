@@ -39,7 +39,8 @@ services:
 
     # Linux only — lets her speak through the host's speakers. Docker Desktop on
     # macOS and Windows cannot pass an audio device through; run natively there, or
-    # hear her in the browser from the dashboard's companion screen.
+    # hear her in the browser from the dashboard's companion screen. Put it in
+    # docker-compose.override.yml: an edited copy of this file stops the updater.
     # devices:
     #   - "/dev/snd:/dev/snd"
     # group_add: [audio]
