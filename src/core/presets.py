@@ -242,7 +242,7 @@ def warnings(config: Any) -> List[Dict[str, str]]:
         warn(outlets.KEY, "The voice is on, but there is nowhere to use it. Turn on talking "
                           "out loud, or Discord with its calls.")
     if discord and not _secret(config, DISCORD, "token", "DISCORD_TOKEN"):
-        warn(DISCORD, "Discord is on, but the bot has no token yet. Add it in Settings, Discord.")
+        warn(DISCORD, "Discord is on, but the bot has no token yet.")
     if _on(config, TELEGRAM) and not _secret(config, TELEGRAM, "token", "TELEGRAM_TOKEN"):
         warn(TELEGRAM, "Telegram is on, but the bot has no token yet. Add it in Settings, Telegram.")
     for chat, name in STREAM_CHATS:

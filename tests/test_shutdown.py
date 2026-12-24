@@ -145,7 +145,7 @@ def test_the_busy_port_is_said_out_loud_and_nothing_is_spawned(monkeypatch, tmp_
         transport = DiscordTransport(Cfg(api_port=port))
         transport.bot_dir = tmp_path
         monkeypatch.setenv("DISCORD_TOKEN", "a-token")
-        monkeypatch.setattr("src.core.skills.voice.transport.executable", lambda name: "node")
+        monkeypatch.setattr("src.core.skills.voice.transport.toolchain.node", lambda: "node")
         monkeypatch.setattr("subprocess.Popen", _never)
 
         assert transport.start() is False

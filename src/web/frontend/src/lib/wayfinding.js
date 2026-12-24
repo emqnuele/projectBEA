@@ -3,7 +3,9 @@ import { Settings } from 'lucide-react';
 import { docsPage } from './links.js';
 
 const SETTINGS = { label: 'Settings', to: '/dashboard/settings', icon: Settings, hint: 'Everything she can be told to do differently' };
-const HOME = NAV[0];
+const OVERVIEW = NAV.find((n) => n.to === '/dashboard');
+// where she is, and where every way back ends
+const HOME = NAV.find((n) => n.to === '/dashboard/companion');
 
 // the memory screen's sections, each its own address
 const MEMORY_SECTIONS = {
@@ -23,7 +25,7 @@ export function whereAmI(pathname) {
     const parts = path.split('/').filter(Boolean); // ['dashboard', 'settings', 'world']
     const [, area, detail, item] = parts;
 
-    if (!area) return place([HOME], HOME);
+    if (!area) return place([OVERVIEW], OVERVIEW);
 
     if (area === 'settings') {
         const section = SETTINGS_SECTIONS.find((s) => s.id === detail);
@@ -46,6 +48,9 @@ export function whereAmI(pathname) {
 
     const page = NAV.find((n) => n.to === `/dashboard/${area}`);
     if (!page) return place([HOME], HOME);
+    if (area === 'skills' && detail === 'discord') {
+        return place([page, { label: 'Discord', to: path }], { docs: 'skills/discord' });
+    }
     if (detail && area === 'dreams') return place([page, { label: 'One night', to: path }], page);
     if (area === 'memory' && detail === 'people' && item) {
         return place([page, { label: 'One person', to: path }], page);
@@ -61,7 +66,7 @@ function place(trail, source) {
     return {
         trail: crumbs,
         here: crumbs[crumbs.length - 1],
-        // one level up; the overview is the top and has none
+        // one level up; the companion screen is the top and has none
         up: crumbs.length > 1 ? crumbs[crumbs.length - 2].to : (crumbs[0].to === HOME.to ? null : HOME.to),
         docs: docsPage(source?.docs ?? ''),
         related: source?.related || [],

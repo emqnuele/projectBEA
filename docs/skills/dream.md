@@ -66,6 +66,28 @@ while self.active:
 The **hour is checked** rather than a timer being set, so restarting the process
 neither skips a night nor doubles one.
 
+**A night she was switched off for** is made up later. A computer at home is off
+at four in the morning, and she would never dream at all. When the last night
+went by without a dream and left something undreamt, she dreams as soon as
+nobody has spoken, and she has said and done nothing, for ten minutes. It is the
+same pass. `skills.dream.catch_up` turns this off.
+
+**Talking to her while she dreams** follows `skills.dream.interrupt`:
+
+| Value | A person who speaks to her |
+|---|---|
+| `daytime` (default) | ends a night she is making up by day, and gets an answer. At her own hour, or when she went to sleep by herself, she dreams on |
+| `always` | ends any dream |
+| `never` | is not answered until she has finished |
+
+The button on the dashboard and `bea dream wake` wake her in every case.
+
+**A dream cut short** loses nothing. The sittings it had not read stay undreamt,
+and the diary pages and open matters it owed are written down
+(`dream.pages_owed`, `dream.matters_owed`). `dream.cut_short` stays set until a
+dream gets to the end, and the rest is taken up after the next ten quiet minutes,
+or at the next night when `catch_up` is off.
+
 Two dates are kept in `settings`. `dream.last_night` is the nightly guard and is
 only written by the nightly job, so a nap after midnight does not stand in for
 the night. `dream.last_dream` is written by every successful pass, nightly or

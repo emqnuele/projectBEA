@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { api } from '../../api';
 import { signInProblem } from '../../lib/access';
 import { Button } from '../../components/ui/controls';
-import { Field, SecretInput } from '../../components/ui/fields';
+import { Field, SecretInput, TextInput } from '../../components/ui/fields';
 import { useAuth } from '../../state/AuthProvider';
 import { useToast } from '../../state/ToastProvider';
 import { Group } from './parts';
@@ -10,7 +10,7 @@ import { StageLink } from './StageLink';
 
 /** The account, the session in this browser, and the link OBS uses. */
 export function AccessSection() {
-    const { required } = useAuth();
+    const { required, hasPassword, exposed } = useAuth();
 
     if (!required) {
         return (
@@ -27,12 +27,64 @@ export function AccessSection() {
 
     return (
         <>
-            <ChangePassword />
-            <ThisBrowser />
+            {hasPassword || exposed ? <><ChangePassword /><ThisBrowser /></> : <AddPassword />}
             <Group title="The OBS browser source">
                 <StageLink />
             </Group>
         </>
+    );
+}
+
+/** She was opened from her icon, which is enough on a computer nobody else uses. */
+function AddPassword() {
+    const { refresh } = useAuth();
+    const toast = useToast();
+    const [username, setUsername] = useState('');
+    const [password, setPassword] = useState('');
+    const [repeat, setRepeat] = useState('');
+    const [problem, setProblem] = useState('');
+    const [busy, setBusy] = useState(false);
+
+    const submit = async (event) => {
+        event.preventDefault();
+        if (password !== repeat) {
+            setProblem('The two passwords are not the same.');
+            return;
+        }
+        setBusy(true);
+        setProblem('');
+        try {
+            await api.setupOwner({ code: '', username: username.trim(), password });
+            toast.success('Password added', 'She asks for it from the next browser on.');
+            await refresh();
+        } catch (e) {
+            setProblem(e.message);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <Group
+            title="Add a password"
+            description="She has none: her icon opens her for whoever uses this computer. Add one if other people use it too, or if you want to sign in from a browser yourself."
+        >
+            <form onSubmit={submit} className="space-y-4">
+                <Field label="Username" htmlFor="new-username" help="3 to 32 letters, numbers, dots, dashes or underscores.">
+                    <TextInput id="new-username" autoComplete="username" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value)} />
+                </Field>
+                <Field label="Password" htmlFor="first-password" help="At least 12 characters. A few unrelated words work well.">
+                    <SecretInput id="first-password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+                </Field>
+                <Field label="Repeat the password" htmlFor="first-repeat">
+                    <SecretInput id="first-repeat" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />
+                </Field>
+                <p role="alert" className="text-[12px] empty:hidden" style={{ color: 'var(--flux-err)' }}>{problem}</p>
+                <Button type="submit" size="sm" variant="primary" loading={busy} disabled={!username.trim() || !password || !repeat}>
+                    Add the password
+                </Button>
+            </form>
+        </Group>
     );
 }
 

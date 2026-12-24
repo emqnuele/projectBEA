@@ -31,6 +31,7 @@ HTTP_GRANTS: Dict[Tuple[str, str], Grant] = {
     ("GET", "/auth/session"): _PUBLIC,
     ("POST", "/auth/login"): _PUBLIC,
     ("POST", "/auth/setup"): _PUBLIC,
+    ("POST", "/auth/open"): _PUBLIC,
     ("POST", "/stage/session"): _PUBLIC,
     # the static shells: the login screen and the browser source have to load
     ("GET", "/stage"): _PUBLIC,

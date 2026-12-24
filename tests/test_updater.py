@@ -26,10 +26,11 @@ from pathlib import Path
 
 import pytest
 
-from src.core.update import backup, lock, runner, state
+from src.core.update import backup, gitrepo, lock, runner, state
 from src.core.update.gitrepo import Repo
 from src.core.update.reconcile import CONFLICT, KEPT, MERGED, REMOVED, UNTOUCHED, new_file_for
 from src.core.update.runner import BLOCKED, CURRENT, UPDATED
+from src.setup import node
 
 # these build real repositories to test against, so they are the one part of
 # the suite that cannot run without git. The engine can: nothing outside
@@ -41,6 +42,8 @@ pytestmark = pytest.mark.skipif(
 )
 
 SOUL = "data/prompts/soul.md"
+LOCK = "src/web/frontend/package-lock.json"
+BOT = "src/core/skills/voice/bot"
 OPERATING = "data/prompts/operating.md"
 
 # three paragraphs far enough apart that a change to one never lands in the
@@ -106,9 +109,16 @@ def replace(root: Path, relative: str, old: str, new: str) -> None:
     write(root, relative, text.replace(old, new))
 
 
-@pytest.fixture
-def world(tmp_path, monkeypatch):
-    """An upstream repository and somebody's clone of it."""
+@pytest.fixture(params=["git", "no git"])
+def world(request, tmp_path, monkeypatch):
+    """An upstream repository and somebody's clone of it.
+
+    Twice over: most installs are on machines that have no git at all, and what
+    is promised here is promised to them as well. Git is still what builds the
+    repositories and what reads the result, so both ways of updating are held
+    to the same judge.
+    """
+    monkeypatch.setattr(gitrepo, "git_usable", lambda: request.param == "git")
     monkeypatch.setattr(runner, "_cached", None)
 
     upstream = tmp_path / "upstream"
@@ -445,13 +455,14 @@ def test_a_prompt_edited_mid_update_stops_the_run(world, monkeypatch):
     commit(upstream, "upstream work")
     before = Repo(clone).head()
 
-    original_fetch = Repo.fetch
+    updater = type(gitrepo.open_repo(clone))
+    original_fetch = updater.fetch
 
     def fetch_then_meddle(self, remote="origin"):
         original_fetch(self, remote)
         write(clone, OPERATING, read(clone, OPERATING) + "\na late save from the dashboard\n")
 
-    monkeypatch.setattr(Repo, "fetch", fetch_then_meddle)
+    monkeypatch.setattr(updater, "fetch", fetch_then_meddle)
     report = update(clone)
 
     assert report.status == BLOCKED
@@ -696,7 +707,7 @@ def _record_uv(monkeypatch):
         ran.append(args)
         return True, ""
 
-    monkeypatch.setattr(runner.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(runner.toolchain, "uv", lambda: "/usr/bin/uv")
     monkeypatch.setattr(runner, "_command", record)
     return ran
 
@@ -869,20 +880,27 @@ def test_an_update_to_the_discord_bot_installs_it(world, monkeypatch):
     write(upstream, "src/core/skills/voice/bot/package.json", '{"name": "bea-discord-bot"}\n')
     commit(upstream, "bump the bot")
 
-    ran = []
-
-    def record(cwd, args):
-        ran.append((cwd, args))
-        return True, ""
-
-    monkeypatch.setattr(runner.shutil, "which", lambda name: f"/usr/bin/{name}")
-    monkeypatch.setattr(runner, "_command", record)
+    (clone / BOT / "node_modules").mkdir(parents=True)
+    ran = _noisy_npm(monkeypatch)
 
     report = update(clone)
 
     statuses = {s.id: s.status for s in report.steps}
     assert statuses["discord bot"] == "done"
-    assert any("bot" in str(cwd) and args[:1] == ["npm"] for cwd, args in ran)
+    assert ("discord bot", ["ci", "--no-audit", "--no-fund"]) in ran
+
+
+def test_a_bot_nobody_turned_on_is_not_installed_by_an_update(world, monkeypatch):
+    """It is a download of its own, for the people who want her on discord."""
+    upstream, clone = world
+    write(upstream, f"{BOT}/package.json", '{"name": "bea-discord-bot"}\n')
+    commit(upstream, "bump the bot")
+    ran = _noisy_npm(monkeypatch)
+
+    report = update(clone)
+
+    assert {s.id: s.status for s in report.steps}["discord bot"] == "skipped"
+    assert ran == []
 
 
 def test_the_bot_is_left_alone_when_it_did_not_change(world):
@@ -895,11 +913,12 @@ def test_the_bot_is_left_alone_when_it_did_not_change(world):
     assert {s.id: s.status for s in report.steps}["discord bot"] == "skipped"
 
 
-def test_a_missing_npm_names_the_one_command_that_fixes_it(world, monkeypatch):
+def test_a_node_that_cannot_be_had_names_the_one_command_that_fixes_it(world, monkeypatch):
     upstream, clone = world
     write(upstream, "src/core/skills/voice/bot/package.json", '{"name": "bea-discord-bot"}\n')
     commit(upstream, "bump the bot")
-    monkeypatch.setattr(runner.shutil, "which", lambda name: None if name == "npm" else "/usr/bin/x")
+    (clone / BOT / "node_modules").mkdir(parents=True)
+    monkeypatch.setattr(node.toolchain, "fetch_node", lambda: (False, "Node.js could not be downloaded"))
 
     report = update(clone)
 
@@ -911,7 +930,6 @@ def test_a_missing_npm_names_the_one_command_that_fixes_it(world, monkeypatch):
 # --- files the updater never asks anyone to merge --------------------------------
 
 
-LOCK = "src/web/frontend/package-lock.json"
 LEGACY_WL = "src/core/skills/voice/bot/whitelist.json"
 
 
@@ -919,12 +937,13 @@ def _noisy_npm(monkeypatch):
     """The rebuild steps shell out to npm; record the calls instead of running them."""
     ran = []
 
-    def record(cwd, args):
-        ran.append((cwd, args))
+    def record(project, args, root=None):
+        ran.append((project.name, args))
         return True, ""
 
-    monkeypatch.setattr(runner.shutil, "which", lambda name: f"/usr/bin/{name}")
-    monkeypatch.setattr(runner, "_command", record)
+    monkeypatch.setattr(node.toolchain, "fetch_node", lambda: (True, ""))
+    monkeypatch.setattr(node.dashboard, "download", lambda root=None: (False, "not in a test"))
+    monkeypatch.setattr(node, "run", record)
     return ran
 
 
@@ -947,7 +966,7 @@ def test_a_dirty_lockfile_is_taken_from_upstream_not_reported(world, monkeypatch
 
     assert report.status == UPDATED
     assert read(clone, LOCK) == '{"lockfileVersion": 3, "packages": {"v2": true}}\n'
-    assert any(args[1] == "ci" for _, args in ran), "the rebuild must not rewrite the lockfile"
+    assert any(args[0] == "ci" for _, args in ran), "the rebuild must not rewrite the lockfile"
 
 
 def test_a_dirty_lockfile_alone_is_not_a_block(world, monkeypatch):

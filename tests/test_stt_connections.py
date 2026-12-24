@@ -71,7 +71,7 @@ def test_groq_closes_the_old_connections_when_the_key_changes(monkeypatch):
     assert engine.client.api_key == "gsk-new"
     gc.collect()
     assert old in closed, "the old key's connections were left open"
-    assert engine.client.models and id(engine.client._sdk._client) not in closed
+    assert engine.client.models and not engine.client._sdk._client.is_closed
 
 
 class Reply:

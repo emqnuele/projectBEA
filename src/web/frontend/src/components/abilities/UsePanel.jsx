@@ -105,7 +105,10 @@ export default function UsePanel({ use, skills, titleOf, onChanged }) {
                         {use.warnings.map(({ key, text }) => (
                             <li key={key + text} className="flex gap-2 text-[12px] leading-snug text-dim">
                                 <AlertTriangle size={14} className="mt-px shrink-0" style={{ color: 'var(--flux-err)' }} />
-                                {text}
+                                <span>
+                                    {text}
+                                    {key === 'discord' && <>{' '}<Link to="/dashboard/skills/discord" className="font-semibold text-text underline underline-offset-2">Show me how</Link></>}
+                                </span>
                             </li>
                         ))}
                     </ul>

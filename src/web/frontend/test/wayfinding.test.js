@@ -14,19 +14,23 @@ import { NAV, SETTINGS_SECTIONS } from '../src/lib/nav.js';
 import { neighbours, searchSettings, whereAmI } from '../src/lib/wayfinding.js';
 
 describe('where am I', () => {
-    it('the overview is the top, with nowhere further up', () => {
+    it('the screen she is on is the top, with nowhere further up', () => {
+        assert.equal(whereAmI('/dashboard/companion').up, null);
+    });
+
+    it('the overview opens the docs from their first page', () => {
         const here = whereAmI('/dashboard');
 
         assert.deepEqual(here.trail.map((c) => c.label), ['Overview']);
-        assert.equal(here.up, null);
+        assert.equal(here.up, '/dashboard/companion');
         assert.equal(here.docs, LINKS.docs);
     });
 
-    it('a page sits under the overview and opens its own docs page', () => {
+    it('a page goes back up to her and opens its own docs page', () => {
         const here = whereAmI('/dashboard/memory');
 
         assert.deepEqual(here.trail.map((c) => c.label), ['Memory']);
-        assert.equal(here.up, '/dashboard');
+        assert.equal(here.up, '/dashboard/companion');
         assert.equal(here.docs, docsPage('skills/memory'));
     });
 
@@ -50,8 +54,8 @@ describe('where am I', () => {
         assert.equal(here.up, '/dashboard/companion');
     });
 
-    it('a path it does not know is treated as the overview', () => {
-        assert.deepEqual(whereAmI('/dashboard/nowhere').trail.map((c) => c.label), ['Overview']);
+    it('a path it does not know is treated as the screen she is on', () => {
+        assert.deepEqual(whereAmI('/dashboard/nowhere').trail.map((c) => c.label), ['Companion']);
     });
 });
 

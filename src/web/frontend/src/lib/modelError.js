@@ -10,9 +10,11 @@
 const FAILURE = /(?:ProviderError|ProviderStalled|ClientConnector\w*Error|ClientConnectionError):\s*(.*)$/s;
 // every model of a role failed: the last one's answer is the reason
 const POOL = /ModelPoolError:.*?Last error:\s*(.*)$/s;
+const NO_MIND = /No usable model for role/;
 const STATUS = /^(.*?):\s*HTTP (\d{3}):\s*(.*)$/s;
 const SPENT = /quota|allocation|exhausted|insufficient|credit|billing|balance/i;
 
+const KEY = { to: '/welcome', label: 'Paste a new key' };
 const PROVIDER = { to: '/dashboard/settings/engine', label: 'Open Provider settings' };
 const MODELS = { to: '/dashboard/settings/models', label: 'Open Models settings' };
 
@@ -24,13 +26,13 @@ function said(body) {
 
 function byStatus(status, model, body) {
     if (status === 402 || (status === 429 && SPENT.test(body))) {
-        return { title: `${model} has no quota left`, hint: 'Top up the account or pick another model.', link: PROVIDER };
+        return { title: `${model} has no quota left`, hint: 'Free plans start again by themselves, often the next day. Otherwise add credit on their site, or use a key from another service.', link: KEY };
     }
     if (status === 429) {
         return { title: `${model} is receiving too many requests`, hint: 'Wait a moment and try again.', link: MODELS };
     }
     if (status === 401 || status === 403) {
-        return { title: `${model} refused the API key`, hint: 'Check the key for this provider.', link: PROVIDER };
+        return { title: `${model} refused the API key`, hint: 'It may have been deleted, or copied only in part.', link: KEY };
     }
     if (status === 404) {
         return { title: `${model} was not found`, hint: 'Check the model name and the endpoint address.', link: PROVIDER };
@@ -42,6 +44,9 @@ function byStatus(status, model, body) {
 }
 
 export function modelError(message = '') {
+    if (NO_MIND.test(message)) {
+        return { title: 'She has no model to think with yet', hint: 'She needs a key from an AI service. It takes a minute.', link: { ...KEY, label: 'Give her a key' }, raw: message };
+    }
     const failure = POOL.exec(message) || FAILURE.exec(message);
     if (!failure) return null;
     const reason = failure[1];

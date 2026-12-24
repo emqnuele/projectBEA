@@ -96,11 +96,12 @@ ProjectBEA/
     │   ├── social/         # reach, agenda, open matters, the initiative clock
     │   ├── expression/     # the output sink, players, humanizer, the face
     │   ├── agent/          # LLMClient, role pools, tools
-    │   ├── update/         # the updater: git, three-way merge, backups, docker
+    │   ├── update/         # the updater: git or a library in its place, three-way merge, backups, docker
     │   └── skills/         # one module or package per capability
     ├── interfaces/         # the TTS · STT · OBS · avatar · caption contracts
     ├── modules/            # llm · tts · stt · obs · avatar · caption implementations
-    ├── setup/              # the wizard behind `bea --setup` and the doctor
+    ├── setup/              # the end of the installer, her icon, node and the built
+    │                       # dashboard, the wizard behind `bea --setup`, the doctor
     ├── utils/
     └── web/
         ├── app.py          # the FastAPI app: security layers, routers, static files
@@ -917,4 +918,8 @@ make migrate        # one-shot: import a chroma/json store into data/bea.db
 ```
 
 `uv run bea --install-node` installs the dashboard and the Discord bot.
+
+`install.sh` and `install.ps1` only install uv. The rest of an installation is
+`tools/bootstrap.py`, which runs before she is on the machine and imports nothing of
+hers, and `src/setup/arrive.py`, which runs after.
 Minecraft mod: `make build && make run` from the [BeaCraft repo](https://github.com/emqnuele/beacraft).

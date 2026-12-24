@@ -2,12 +2,18 @@
 
 export const MASK = '********';
 
-/** Which of the four front doors to draw for what `/auth/session` said. */
+/** Which of the front doors to draw for what `/auth/session` said. */
 export function gateView(session) {
     if (!session) return 'checking';
     // nobody answering is the boot screen's to explain; the first refusal brings us back
     if (session.unreachable || session.authenticated) return 'app';
+    if (session.ticket_required) return 'ticket';
     return session.setup_required ? 'setup' : 'login';
+}
+
+/** The ticket her icon opened this page with, if it did. */
+export function openTicket(hash) {
+    return /^#open=([\w-]+)$/.exec(hash || '')?.[1] || '';
 }
 
 /** Closed until the brain says sign-in is off. */

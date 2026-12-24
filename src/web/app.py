@@ -8,7 +8,7 @@ single-page app.
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from src.utils.logger import get_logger
@@ -47,6 +47,15 @@ else:
     logger.warning(f"Frontend build not found at {frontend_path}. Run 'npm run build' in src/web/frontend.")
 
 
+# what a browser gets while there are no pages to give it
+NO_DASHBOARD = """<!doctype html><html lang="en"><meta charset="utf-8"><title>Bea</title>
+<h1>She is running, but her page is missing</h1>
+<p>It is downloaded when she starts, and this time it could not be. Check the internet
+connection, then turn her off and on again.</p>
+<p>The reason is in <code>data/run/bea.log</code>, in her folder, or in the terminal she was
+started from. <code>uv run bea --install-node</code> tries again.</p>"""
+
+
 # --- SPA CATCH-ALL ROUTE ---
 
 @app.get("/{full_path:path}")
@@ -56,7 +65,7 @@ async def catch_all(full_path: str):
         raise HTTPException(status_code=404, detail="API Endpoint not found")
 
     if not frontend_path.exists():
-        return {"error": "Frontend not found"}
+        return HTMLResponse(NO_DASHBOARD, status_code=503)
 
     # a real file in the build — the favicon, the icon the sidebar shows — must
     # not be answered with index.html just because it lives outside /assets

@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { useUpdate } from '../../state/UpdateProvider';
+import { usePower } from '../../state/power';
 import { useAuth } from '../../state/AuthProvider';
 import { useToast } from '../../state/ToastProvider';
 import { Glass } from '../glass/Glass';
@@ -226,19 +227,18 @@ function InDocker({ title, detail, command, offer }) {
 function WhatIsNew({ status }) {
     return (
         <div>
-            <div className="flex items-center gap-2.5">
-                <Badge color="var(--vital)" dot>
-                    {status.behind} new commit{status.behind === 1 ? '' : 's'}
-                </Badge>
-                <span className="font-mono text-[11px] text-faint">→ {status.latest}</span>
-            </div>
+            <Badge color="var(--vital)" dot>A new version is ready</Badge>
 
             <p className="mt-3 text-[12px] leading-relaxed text-dim">
-                Your config, your memory and the prompts you have edited are backed up first and put
-                back afterwards. Nothing you wrote is overwritten.
+                It takes a minute or two. Her memory, your settings and everything you wrote are backed
+                up first, and stay as they are.
             </p>
 
-            <ul className="mt-4 max-h-56 space-y-1 overflow-y-auto pr-1">
+            <details className="mt-3 text-[12px] text-dim">
+                <summary className="cursor-pointer">
+                    What changed: {status.behind} commit{status.behind === 1 ? '' : 's'}, up to {status.latest}
+                </summary>
+            <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto pr-1">
                 {status.commits.map((commit) => (
                     <li key={commit.sha} className="flex gap-2.5 text-[12px] leading-relaxed">
                         <span className="shrink-0 font-mono text-[11px] text-faint">{commit.sha}</span>
@@ -246,6 +246,7 @@ function WhatIsNew({ status }) {
                     </li>
                 ))}
             </ul>
+            </details>
         </div>
     );
 }
@@ -349,6 +350,7 @@ function StepRow({ step }) {
 
 /** She keeps running the code she was started with until somebody restarts her. */
 function RestartNotice({ dependencies }) {
+    const { canRestart, busy, restart } = usePower();
     return (
         <div
             className="mt-4 flex items-start gap-2.5 rounded-b2 border px-3 py-2.5"
@@ -358,16 +360,23 @@ function RestartNotice({ dependencies }) {
             }}
         >
             <RotateCw size={14} className="mt-0.5 shrink-0" style={{ color: 'var(--vital)' }} />
-            <p className="text-[12px] leading-relaxed text-dim">
-                The new version is on disk. She is still running the old one until you restart her:
-                {' '}<code className="font-mono text-text">uv run bea --web</code>
-                {dependencies && (
-                    <>
-                        . Close her first: this version needs new packages, and Windows only lets them be
-                        installed while she is not running. Starting her with that command installs them.
-                    </>
+            <div className="min-w-0 flex-1 text-[12px] leading-relaxed text-dim">
+                <p>
+                    {busy === 'restart' ? 'She is coming back. This page reloads by itself.'
+                        : 'The new version is ready. She goes on with the old one until she restarts.'}
+                </p>
+                {!canRestart && (
+                    <p>
+                        Close her and start her again with <code className="font-mono text-text">uv run bea --web</code>
+                        {dependencies && ', which also installs the new packages this version needs'}.
+                    </p>
                 )}
-            </p>
+                {canRestart && (
+                    <Button size="sm" variant="primary" className="mt-2" loading={busy === 'restart'} onClick={restart}>
+                        Restart her now
+                    </Button>
+                )}
+            </div>
         </div>
     );
 }

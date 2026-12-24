@@ -31,8 +31,18 @@ LAST_NIGHT_KEY = "dream.last_night"
 # Kept apart from the nightly guard, which a nap at 00:30 must not satisfy
 LAST_DREAM_KEY = "dream.last_dream"
 
+# a night the computer was off for is made up once nobody has said or done a thing
+# for this long
+QUIET_SECONDS = 600
+
 # sittings a dream cut short had consolidated and not yet written a page for
 PAGES_OWED_KEY = "dream.pages_owed"
+
+# a dream that stopped halfway, until another one gets to the end
+CUT_SHORT_KEY = "dream.cut_short"
+
+# which dreams end when somebody speaks to her
+WOKEN_NEVER, WOKEN_BY_DAY, WOKEN_ALWAYS = "never", "daytime", "always"
 
 
 class DreamSkill(Skill):
@@ -49,6 +59,9 @@ class DreamSkill(Skill):
     # the part of a dream that can be cut short, while one is going
     _work: Optional[asyncio.Task] = None
     _woken = False
+    # the first person who speaks to her ends the dream she is in
+    light = False
+    _woken_at = 0.0
 
     def initialize(self) -> None:
         memory = self.brain.memory
@@ -104,14 +117,21 @@ class DreamSkill(Skill):
         """Dreams once a night, on its own.
 
         The hour is checked rather than a timer set, so a restart neither skips
-        a night nor doubles one.
+        a night nor doubles one. A night she was switched off for is made up
+        later: a home computer is off at four, and she would never dream at all.
         """
-        hour = int(self.config.skills.get("dream", {}).get("hour", 4))
+        settings = self.config.skills.get("dream", {})
+        hour = int(settings.get("hour", 4))
         timezone = str(getattr(self.config, "timezone", "") or "")
+        started = time.time()
         while self.active:
             await asyncio.sleep(300)
             now = now_in_timezone(timezone)
-            if now.hour != hour or self._dreamed_tonight(now.date()):
+            if now.hour != hour:
+                if settings.get("catch_up", True):
+                    await self._make_up(now, hour, started)
+                continue
+            if self._dreamed_tonight(now.date()):
                 continue
             self._mark_dreamed_tonight(now.date())
             logger.info("DreamSkill: nightly consolidation starting.")
@@ -121,6 +141,51 @@ class DreamSkill(Skill):
                 raise
             except Exception as e:
                 logger.error(f"DreamSkill: nightly dream failed: {e}")
+
+    async def _make_up(self, now: datetime.datetime, hour: int, started: float) -> None:
+        """The night she missed, if there is one and nobody is around to mind."""
+        try:
+            night = self._missed_night(now, hour)
+            if night is None or not self._quiet_since(started):
+                return
+            logger.info("DreamSkill: making up for the night she missed.")
+            result = await self.run_dream(trigger="late")
+            # woken by somebody: the rest of it waits for the next quiet moment
+            if not result.get("woken"):
+                self._mark_dreamed_tonight(night)
+        except Exception as e:
+            logger.error(f"DreamSkill: could not make up for a missed night: {e}")
+
+    def _missed_night(self, now: datetime.datetime, hour: int) -> Optional[datetime.date]:
+        """The last night that went by without a dream, or with half of one."""
+        last = now.replace(hour=hour, minute=0, second=0, microsecond=0)
+        if last > now:
+            last -= datetime.timedelta(days=1)
+        cut_short = self._cut_short_before()
+        if not cut_short and self._last_night() >= last.date().isoformat():
+            return None
+        # with no key yet a dream would only use up the attempts these sittings have
+        mind = getattr(getattr(self.context, "consciousness", None), "llm", None)
+        if self.dreamer is None or getattr(mind, "missing", False):
+            return None
+        # what it still owes may be pages alone, with every sitting already read
+        if cut_short:
+            return last.date()
+        oldest = self.brain.memory.conversations.oldest_undreamt()
+        return last.date() if oldest is not None and oldest < last.timestamp() else None
+
+    def _quiet_since(self, started: float) -> bool:
+        """Nobody has spoken, and she has done nothing, for a while."""
+        last = self.brain.memory.conversations.last_at() or 0.0
+        return time.time() - max(started, last, self._woken_at) >= QUIET_SECONDS
+
+    def _is_light(self, trigger: str) -> bool:
+        """Whether a word is enough to end a dream that began this way."""
+        woken_by = self.config.skills.get("dream", {}).get("interrupt", WOKEN_BY_DAY)
+        return woken_by == WOKEN_ALWAYS or (woken_by != WOKEN_NEVER and trigger == "late")
+
+    def _cut_short_before(self) -> bool:
+        return self.brain.memory.db.get_setting(CUT_SHORT_KEY) == "1"
 
     def _social(self):
         reg = getattr(self.context, "skill_registry", None)
@@ -269,7 +334,7 @@ class DreamSkill(Skill):
         if self._dreaming:
             return {"ok": False, "error": "already dreaming"}
         before = self.sessions.dreamed()
-        self._dreaming, self._woken = True, False
+        self._dreaming, self._woken, self.light = True, False, self._is_light(trigger)
         consc = getattr(self.context, "consciousness", None)
         if consc:
             consc.sleep(reason)
@@ -296,7 +361,7 @@ class DreamSkill(Skill):
             status, trouble = FAILED, f"{type(e).__name__}: {e}"
         finally:
             journal.close(status, trouble)
-            self._dreaming, self._work = False, None
+            self._dreaming, self._work, self.light = False, None, False
             if consc:
                 consc.wake()
         return summary
@@ -306,6 +371,7 @@ class DreamSkill(Skill):
         # false once the work is over: that dream ended by itself
         if self._work is not None and self._work.cancel():
             self._woken = True
+            self._woken_at = time.time()
 
     async def _consolidate(self, journal: Journal) -> Tuple[dict, str]:
         """The dream itself: what it came to, and what went wrong with it."""
@@ -327,7 +393,14 @@ class DreamSkill(Skill):
         # something below may have swallowed the cancel: she is awake all the same
         if self._woken:
             raise asyncio.CancelledError
-        self._start_over(str(summary.get("carry_over") or ""))
+        carry_over = str(summary.get("carry_over") or "")
+        # the rest of a dream cut short has nothing new to hand over: emptying the
+        # window would only lose what was said since she was woken
+        if self._cut_short_before() and not carry_over:
+            self._rotate()
+        else:
+            self._start_over(carry_over)
+        self.brain.memory.db.put_setting(CUT_SHORT_KEY, "")
         journal.note("fresh", "Closed the day and started a new conversation.")
         self.morning_pass()
         self._note_morning(journal)
@@ -373,6 +446,7 @@ class DreamSkill(Skill):
     def _cut_short(self, consolidated: set, journal: Journal) -> None:
         """What a dream that will not finish still owes the sittings it did consolidate."""
         try:
+            self.brain.memory.db.put_setting(CUT_SHORT_KEY, "1")
             self._owe_pages(self._pages_owed() | consolidated)
             current = getattr(getattr(self.context, "history_manager", None), "session_id", None)
             # a dreamed sitting is never read again: going on in it, whatever is

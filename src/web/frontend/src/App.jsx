@@ -1,7 +1,8 @@
-import React, { lazy } from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import AppShell from './layouts/AppShell';
 import BootPage from './pages/BootPage';
+const WelcomePage = lazy(() => import('./pages/WelcomePage'));
 const HomePage = lazy(() => import('./pages/HomePage'));
 const CompanionPage = lazy(() => import('./pages/CompanionPage'));
 const ConversationPage = lazy(() => import('./pages/ConversationPage'));
@@ -12,6 +13,7 @@ const MemoryPage = lazy(() => import('./pages/MemoryPage'));
 const PersonPage = lazy(() => import('./pages/PersonPage'));
 const DreamsPage = lazy(() => import('./pages/DreamsPage'));
 const SkillsPage = lazy(() => import('./pages/SkillsPage'));
+const DiscordPage = lazy(() => import('./pages/DiscordPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
@@ -20,6 +22,7 @@ export default function App() {
     return (
         <Routes>
             <Route path="/" element={<BootPage />} />
+            <Route path="/welcome" element={<Suspense fallback={null}><WelcomePage /></Suspense>} />
             <Route path="/dashboard" element={<AppShell />}>
                 <Route index element={<HomePage />} />
                 <Route path="companion" element={<CompanionPage />} />
@@ -34,12 +37,13 @@ export default function App() {
                 <Route path="dreams" element={<DreamsPage />} />
                 <Route path="dreams/:dreamId" element={<DreamsPage />} />
                 <Route path="skills" element={<SkillsPage />} />
+                <Route path="skills/discord" element={<DiscordPage />} />
                 <Route path="maintenance" element={<MaintenancePage />} />
                 <Route path="onboarding" element={<OnboardingPage />} />
                 <Route path="settings" element={<SettingsPage />} />
                 <Route path="settings/:section" element={<SettingsPage />} />
             </Route>
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            <Route path="*" element={<Navigate to="/dashboard/companion" replace />} />
         </Routes>
     );
 }

@@ -1,5 +1,6 @@
 import React from 'react';
 import { UpdatePanel } from '../components/maintenance/UpdatePanel';
+import { PowerPanel } from '../components/maintenance/PowerPanel';
 import { DoctorPanel } from '../components/maintenance/DoctorPanel';
 
 /**
@@ -16,6 +17,7 @@ export default function MaintenancePage() {
             <div className="mx-auto flex max-w-3xl flex-col gap-2.5">
                 <UpdatePanel />
                 <DoctorPanel />
+                <PowerPanel />
             </div>
         </div>
     );

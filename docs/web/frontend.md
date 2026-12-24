@@ -60,8 +60,10 @@ Design decisions worth knowing before changing anything:
 
 `AuthProvider` sits above every provider that talks to the brain. It asks
 `/auth/session` once and draws the app, the sign-in screen (username and
-password) or the first-run screen, which creates the account and asks for the
-setup code only when the server is exposed. A `401` from any request, other than a
+password), or, on an exposed server with no owner, the screen that creates the
+account and asks for the setup code. On a server only this machine can reach there
+is no account at first: an `#open=` link is traded for a session, and a browser
+without one is told to click her icon (`TicketPage`). A `401` from any request, other than a
 refused sign-in, sends it back to ask again; the app below is unmounted, which
 closes the event stream and stops every timer. A `403` never signs anybody out:
 it is how a wrong password is answered where the session is still good.
@@ -172,7 +174,8 @@ src/web/frontend/
 
 | Path | Screen |
 |---|---|
-| `/` | Boot screen — probes the brain, then enters on its own |
+| `/` | Waits for the brain, then enters on its own: the companion screen, or `/welcome` while she has no model to think with |
+| `/welcome` | The first run, in two steps: her language and your name, then what she thinks with. A key is tried by using it the moment it is pasted. Also the way back when a key stops working |
 | `/dashboard` | Overview (bento) |
 | `/dashboard/companion` | Her and your private line to her; `/dashboard/chat` redirects here |
 | `/dashboard/conversations/:sessionId` | A saved conversation, read-only, dated and timed, to copy whole or continue. The sidebar lists them under their day, with a search once there are many |
@@ -183,7 +186,8 @@ src/web/frontend/
 | `/dashboard/memory/people/:personId` | One person, all of it: the card's facts, how she feels about them, every name and account, every note and diary line that names them, what they said to her, what she means to do with them. Merge another card in, add or remove a name, take a wrong account off |
 | `/dashboard/dreams` · `/dashboard/dreams/:dreamId` | Every dream: what she went over, what she concluded, and each step of it, live while she sleeps. Without an id, the latest |
 | `/dashboard/skills` | What she is for, and her abilities on and off |
-| `/dashboard/maintenance` | The updater, and the `--doctor` checks |
+| `/dashboard/skills/discord` | One paste, the bot's token, brings her to Discord: it shows where the token is, what she is doing meanwhile, and the link that invites her |
+| `/dashboard/maintenance` | The updater, restarting her and turning her off, her icon for an install that has none, and the `--doctor` checks |
 | `/dashboard/onboarding` | The open questions that draft her persona, one at a time; only the name is required. The draft can be refined by asking for a change, and is saved only when you accept it |
 | `/dashboard/settings` | Every settings section with its icon, and a search that knows what each is about |
 | `/dashboard/settings/:section` | `personality · mind · memory · dream · affect · engine · models · consciousness · attention · rhythm · speak · voice · hearing · stream · discord · telegram · twitch · youtube · world · screen · director · donations · web · access · appearance` |
@@ -233,7 +237,9 @@ hides the conversation altogether.
   frame is replaced by a picker that can download the sample model and put it on
   stage ([what counts as a body](../modules/avatar.md)). In a frame narrower than
   it is tall the camera steps back instead of cropping her (`stage/framing.js`);
-  the stream view is not affected. The frame keeps the stage page's colour scheme,
+  the stream view is not affected. Here, and only here, it also draws less often and at a
+  lower resolution on a computer that cannot keep up (`stage/pace.js`), so typing stays
+  quick. The frame keeps the stage page's colour scheme,
   or the browser paints an opaque white backdrop behind her.
 - **Text** appears while she writes it. A line that was interrupted shows what was
   heard and fades the rest; a line that produced no sound says so. Tools she ran

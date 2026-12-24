@@ -7,8 +7,8 @@ game server: the fastest way to lose a new user is to make them configure five
 services before they hear her speak.
 """
 
+import asyncio
 import os
-import shutil
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -30,6 +30,7 @@ from src.core import language as language_module
 from src.core import paths
 from src.core.config import SECRET_ENV_VARS
 from src.core.presets import PRESETS, VOICE_LABELS, find
+from src.modules.llm import keycheck
 
 # which transcribers need no account, asked of the one place that builds them
 from src.modules.STT.factory import LOCAL as STT_LOCAL
@@ -38,7 +39,7 @@ from src.modules.STT.faster_whisper_stt import WEIGHTS_MB
 from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
 from src.modules.STT.providers import hears
 from src.modules.tts import providers
-from src.setup import banner, tui
+from src.setup import banner, toolchain, tui
 from src.setup.config_plan import (
     LOCAL_URLS,
     PLATFORM_SKILLS,
@@ -121,14 +122,6 @@ def _language_options() -> List[Tuple[str, str, str]]:
     return out
 
 
-KEY_TEST_URLS = {
-    "openrouter": "https://openrouter.ai/api/v1/models",
-    "openai": "https://api.openai.com/v1/models",
-    "groq": "https://api.groq.com/openai/v1/models",
-    "google": "https://generativelanguage.googleapis.com/v1beta/openai/models",
-}
-
-
 # --- small terminal helpers -------------------------------------------------
 
 
@@ -155,49 +148,66 @@ def _confirm(console: Console, question: str, default: bool = True) -> bool:
 
 
 def _ask_key(console: Console, label: str, env_var: str) -> str:
-    """Asks for a secret, offering whatever is already in the environment."""
+    """Asks for a secret, offering whatever is already in the environment.
+
+    A hidden prompt gives no sign that a paste arrived, so what came in is said
+    afterwards: how long it is and how it starts, which is enough to recognize.
+    """
     existing = os.getenv(env_var, "")
     if existing:
         console.print(f"  [dim]{env_var} is already set ({existing[:6]}…). "
                       f"Press enter to keep it.[/dim]")
-        entered = Prompt.ask(f"  {label}", password=True, default="", show_default=False)
-        return entered or existing
-    return Prompt.ask(f"  {label}", password=True, default="", show_default=False)
+    else:
+        console.print("  [dim]Paste it and press enter. It stays hidden.[/dim]")
+    entered = keycheck.clean(Prompt.ask(f"  {label}", password=True, default="", show_default=False))
+    if entered:
+        console.print(f"  [dim]Got it: {len(entered)} characters, starting with {entered[:6]}…[/dim]")
+    return entered or existing
 
 
-def _test_key(console: Console, provider: str, key: str, base_url: str = "") -> None:
-    """Best effort: a failed check is a warning, never a reason to stop."""
-    if provider in PROVIDER_URLS and not key:
-        if not _confirm(console, "  No key given. Check the endpoint answers instead?"):
-            return
-    elif not key or not _confirm(console, "  Test the key now?"):
-        return
-    try:
-        import requests
+def _try_key(console: Console, provider: str, key: str, model: str, base_url: str = "") -> bool:
+    """One word from the model, with this key. False when another key would help.
 
-        if provider == "claude":
-            url = "https://api.anthropic.com/v1/models"
-        elif provider in PROVIDER_URLS:
-            url = f"{base_url.rstrip('/')}/models"
-        else:
-            url = KEY_TEST_URLS[provider]
-        with console.status("  [dim]calling the provider…[/dim]"):
-            response = requests.get(url, headers=_key_headers(provider, key),
-                                    timeout=15)
-        if response.ok:
-            console.print("  [green]✓[/green] The endpoint answers.")
-        elif response.status_code in (401, 403):
-            console.print("  [red]✗[/red] The endpoint rejected the key. "
-                          "Setup continues — fix it in .env when you have the right one.")
-        elif response.status_code == 404 and provider in PROVIDER_URLS:
-            console.print("  [yellow]?[/yellow] Nothing serves the models list there. "
-                          "Check the URL — it should end in /v1, without /chat/completions.")
-        else:
-            console.print(f"  [yellow]?[/yellow] Endpoint answered {response.status_code}. "
-                          "Probably fine, but worth checking later.")
-    except Exception as error:
-        console.print(f"  [yellow]?[/yellow] Could not reach the endpoint ({error}). "
-                      "Setup continues — check the URL and whether it is running.")
+    Best effort: nothing found here is a reason to stop the setup.
+    """
+    if not _confirm(console, "  Try it now?" if key else "  No key given. Try it without one?"):
+        return True
+    from src.core.config import BrainConfig
+    from src.modules.llm.base import close_sessions
+
+    async def ask() -> keycheck.Verdict:
+        try:
+            return await keycheck.check(BrainConfig(), provider, key, model, base_url)
+        finally:
+            await close_sessions()
+
+    with console.status("  [dim]asking for one word…[/dim]"):
+        verdict = asyncio.run(ask())
+    if verdict.outcome == keycheck.OK:
+        console.print("  [green]✓[/green] It works.")
+        return True
+    mark = "[yellow]![/yellow]" if verdict.usable else "[red]✗[/red]"
+    console.print(f"  {mark} {verdict.message}")
+    if verdict.detail:
+        console.print(f"    {verdict.detail[:200]}", style="dim", markup=False)
+    return verdict.outcome not in (keycheck.WRONG_KEY, keycheck.EMPTY)
+
+
+def _ask_working_key(console: Console, provider: str, label: str, model: str, base_url: str = "") -> str:
+    """A key, asked again for as long as it is refused and whoever is here wants to go on."""
+    _, env_var = PROVIDER_KEYS[provider]
+    while True:
+        key = _ask_key(console, label, env_var)
+        if not key and provider not in PROVIDER_URLS:
+            console.print("  [yellow]No key for now: she cannot think without one.[/yellow] "
+                          "[dim]Her page asks for it when you open her.[/dim]")
+            return key
+        if _try_key(console, provider, key, model, base_url):
+            return key
+        if not _confirm(console, "  Paste it again?"):
+            console.print("  [dim]Kept as it is. It can be changed on her page, or in .env.[/dim]")
+            return key
+        os.environ.pop(env_var, None)
 
 
 def _output_devices() -> List[str]:
@@ -224,15 +234,17 @@ def _preflight(console: Console) -> None:
     table.add_column()
 
     version = sys.version_info
-    python_ok = (3, 11) <= (version.major, version.minor) < (3, 13)
+    python_ok = (3, 11) <= (version.major, version.minor) < (3, 14)
     table.add_row("Python", f"[{'green' if python_ok else 'red'}]"
                             f"{version.major}.{version.minor}.{version.micro}"
-                            f"{'' if python_ok else '  (needs >=3.11, <3.13)'}[/]")
+                            f"{'' if python_ok else '  (needs >=3.11, <3.14)'}[/]")
 
-    for name, needed_for in (("uv", "dependencies"), ("node", "the dashboard and the Discord bot")):
-        found = shutil.which(name)
-        table.add_row(name, f"[green]{found}[/green]" if found
-                      else f"[yellow]not found[/yellow] [dim]— needed for {needed_for}[/dim]")
+    found = toolchain.uv()
+    table.add_row("uv", f"[green]{found}[/green]" if found
+                  else "[yellow]not found[/yellow] [dim]— needed for dependencies[/dim]")
+    found = toolchain.node()
+    table.add_row("node", f"[green]{found}[/green]" if found
+                  else "[dim]she downloads her own when something needs it[/dim]")
 
     for path in (ENV_FILE, CONFIG_FILE):
         table.add_row(str(path), "[cyan]exists, will be updated[/cyan]" if path.exists()
@@ -246,42 +258,33 @@ def _ask_llm(console: Console, answers: Dict[str, Any]) -> None:
     console.print("  Which service should she think with?\n")
 
     provider = _choose(console, "Provider", PROVIDERS, "openrouter")
-    _, env_var = PROVIDER_KEYS[provider]
     _, default_model = PROVIDER_MODELS[provider]
     answers["llm_provider"] = provider
 
     url_field = PROVIDER_URLS.get(provider)
-    if url_field:
+    if not url_field:
         console.print()
-        answers["llm_base_url"] = _ask_endpoint(
-            console, provider, PROVIDER_URL_DEFAULTS.get(provider, ""))
-        if provider == "local":
-            console.print()
-            key = _ask_key(console, "API key (almost never needed locally)", env_var)
-            _test_key(console, provider, key, answers["llm_base_url"])
-            answers["llm_key"] = key
-            console.print()
-            answers["llm_model"] = Prompt.ask("  Model", default=default_model)
-            return
+        answers["llm_key"] = _ask_working_key(console, provider, "API key", default_model)
         console.print()
-        answers["llm_key"] = _ask_key(console, "API key (empty if the endpoint wants none)",
-                                      env_var)
-        _test_key(console, provider, answers["llm_key"], answers["llm_base_url"])
-
-    else:
-        console.print()
-        key = _ask_key(console, "API key", env_var)
-        _test_key(console, provider, key)
-        answers["llm_key"] = key
+        answers["llm_model"] = Prompt.ask("  Model", default=default_model) or default_model
+        return
 
     console.print()
+    url = _ask_endpoint(console, provider, PROVIDER_URL_DEFAULTS.get(provider, ""))
+    answers["llm_base_url"] = url
+    console.print()
+    # the model first: an endpoint of one's own is tried with the model it serves
     while True:
-        model = Prompt.ask("  Model", default=default_model or None)
-        if (model or "").strip() or default_model:
-            answers["llm_model"] = model or default_model
-            return
+        model = (Prompt.ask("  Model", default=default_model or None) or default_model or "").strip()
+        if model:
+            break
         console.print("  [yellow]The model cannot be empty: only you know what "
                       "this endpoint serves.[/yellow]")
+    answers["llm_model"] = model
+    console.print()
+    answers["llm_key"] = _ask_working_key(
+        console, provider, "API key (almost never needed locally)" if provider == "local"
+        else "API key (empty if the endpoint wants none)", model, url)
 
 
 def _ask_endpoint(console: Console, provider: str, default: str) -> str:
@@ -299,12 +302,6 @@ def _ask_endpoint(console: Console, provider: str, default: str) -> str:
         if cleaned:
             return cleaned
         console.print("  [yellow]The endpoint URL cannot be empty.[/yellow]")
-
-
-def _key_headers(provider: str, key: str) -> Dict[str, str]:
-    if provider == "claude":
-        return {"x-api-key": key, "anthropic-version": "2023-06-01"}
-    return {"Authorization": f"Bearer {key}"}
 
 
 def _ask_language(console: Console, answers: Dict[str, Any]) -> None:
@@ -477,43 +474,6 @@ def _download(console: Console, job: Job) -> bool:
     return False
 
 
-def _ask_hf_token(console: Console) -> None:
-    """Offers to use a Hugging Face token, and is clear that it is not needed.
-
-    The weights are public and no account is involved. A token does exactly
-    one thing here: it lifts the per-IP rate limit, which is what makes a
-    download crawl on a shared or office connection. Saying "optional" without
-    saying what it buys is how a person ends up making an account they did not
-    need — or skipping the one line that would have made this take a minute.
-    """
-    if os.getenv("HF_TOKEN"):
-        console.print("  [green]✓[/green] Using the HF_TOKEN already in your environment.")
-        console.print()
-        return
-
-    console.print("  [dim]Optional: a Hugging Face token. Nothing here needs an account — "
-                  "the weights\n  are public and download fine without one. A token only "
-                  "raises the rate limit,\n  which makes this faster on a shared or office "
-                  "connection. Enter to skip.[/dim]")
-    console.print("  [dim]https://huggingface.co/settings/tokens[/dim]\n")
-
-    token = Prompt.ask("  Hugging Face token [dim](optional)[/dim]", password=True,
-                       default="", show_default=False).strip()
-    console.print()
-    if not token:
-        return
-
-    # in this process too, not only in .env: the downloads below are about to
-    # read it, and nothing reloads the file between here and there
-    try:
-        update_env(ENV_FILE, {"HF_TOKEN": token})
-    except UnwritableValue as e:
-        console.print(f"  [red]✗[/red] Not saved: {e}.\n")
-        return
-    os.environ["HF_TOKEN"] = token
-    console.print("  [green]✓[/green] Saved to .env, and used for the downloads below.\n")
-
-
 def _ask_downloads(console: Console, answers: Dict[str, Any]) -> None:
     """Fetches the two models that would otherwise arrive mid-conversation.
 
@@ -539,7 +499,6 @@ def _ask_downloads(console: Console, answers: Dict[str, Any]) -> None:
         return
 
     console.print()
-    _ask_hf_token(console)
     done = [_download(console, job) for job in jobs]
     if not all(done):
         console.print("  [dim]Setup is finished either way — she fetches whatever is still "

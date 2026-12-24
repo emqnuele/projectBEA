@@ -11,8 +11,8 @@ section 8 is what is not covered. To deploy her, read
 relative to the repository root and `routers/` means `src/web/routers/`.
 
 In this document **exposed** means reachable from another machine, published, or
-`auth: on`. A local install differs from an exposed one in four ways: the account
-is created on the first visit without a setup code, the OBS stage is readable
+`auth: on`. A local install differs from an exposed one in four ways: it is entered
+with a ticket until its owner chooses a password (6.2), the OBS stage is readable
 without a key, the donation secret is optional, and updating asks for no second
 password. The rules per route are in the [web API](../web/api.md#who-may-call).
 
@@ -253,6 +253,15 @@ per-tenant quotas. Running one instance per person already gives all of that.
   only, and `POST /auth/setup` requires it. It is kept in memory, dies on
   success or restart, and is throttled like a login. Without the code, no one on
   the internet can claim the instance.
+- **On a loopback-only server there is a third way in, a ticket.** What starts her
+  (her icon, `bea open`, the console) writes the SHA-256 of a random token to
+  `data/auth/tickets.json` (`0600`) and opens the browser on `/#open=<token>`;
+  `POST /auth/open` trades it for a session. Being able to write that file is
+  already being able to reset the password. A ticket works once, for ten minutes (a
+  day for the one printed in the console), travels in the fragment, which is never
+  sent or logged, and is refused as soon as an owner exists or the server is
+  exposed. After the first one, `POST /auth/setup` needs a session, so nobody else
+  on the machine can claim the account. `src/web/security/tickets.py`.
 - Password rule: 12 to 128 characters, not made of one repeated character, not on
   a short built-in list of common passwords, not the persona or product name. No
   composition rules; length does the work.

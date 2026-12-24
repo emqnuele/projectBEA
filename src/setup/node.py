@@ -9,14 +9,17 @@ enabled and simply never came online.
 
 Listed in one place so that anything which installs, updates or checks her
 covers all of it — and so adding a third is one line rather than three.
+
+Neither asks for anything beforehand: the dashboard is downloaded built, and
+whatever does need Node.js gets it from `toolchain`.
 """
 
-import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional, Tuple
 
+from src.setup import dashboard, toolchain
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.setup.node")
@@ -46,27 +49,20 @@ PROJECTS: Tuple[NodeProject, ...] = (
 )
 
 
-def executable(name: str) -> Optional[str]:
-    """The program to actually run, under the name this machine gave it.
-
-    Windows ships npm as `npm.cmd`, and `CreateProcess` — which is what
-    subprocess uses without a shell — only ever looks for an `.exe` under a bare
-    name. It runs a `.cmd` quite happily once told the full name, which is what
-    `which` returns. Without this every npm step failed on windows saying npm
-    was not installed, on machines where it plainly was.
-    """
-    return shutil.which(name)
+def named(name: str) -> NodeProject:
+    return next(project for project in PROJECTS if project.name == name)
 
 
 def run(project: NodeProject, args: List[str], root: Optional[Path] = None) -> Tuple[bool, str]:
     """One npm command. Returns (ok, what it said when it did not work)."""
-    npm = executable("npm")
+    npm = toolchain.npm()
     if npm is None:
         return False, "npm is not installed"
     try:
         result = subprocess.run(
-            [npm, *args], cwd=str(project.directory(root)), capture_output=True,
+            [*npm, *args], cwd=str(project.directory(root)), capture_output=True,
             text=True, encoding="utf-8", errors="replace", timeout=TIMEOUT,
+            env=toolchain.environment(),
         )
     except FileNotFoundError:
         return False, "npm is not installed"
@@ -78,32 +74,45 @@ def run(project: NodeProject, args: List[str], root: Optional[Path] = None) -> T
     return False, last[-1] if last else f"npm exited with {result.returncode}"
 
 
+def install(project: NodeProject, root: Optional[Path] = None) -> Tuple[bool, str]:
+    """Installs one of them, and builds it if it is built. Returns (ok, why not)."""
+    if project.builds:
+        if dashboard.current(root):
+            return True, ""
+        ok, why = dashboard.download(root)
+        if ok:
+            return True, ""
+        logger.info(f"Building the {project.name} here: {why}.")
+
+    ok, detail = toolchain.fetch_node()
+    if not ok:
+        return False, detail
+    # ci, not install: the lockfile is committed, so this installs exactly
+    # what shipped and leaves the lockfile untouched — an `install` here
+    # rewrites it (newer ^-range versions, another npm or platform), and
+    # the next update then reads it as local changes to the engine
+    ok, detail = run(project, ["ci", "--no-audit", "--no-fund"], root)
+    if not ok and not (project.directory(root) / "package-lock.json").is_file():
+        # no lockfile to be clean about (someone deleted it): fall back to
+        # resolving from the ranges in package.json, which writes a fresh one
+        ok, detail = run(project, ["install", "--no-audit", "--no-fund"], root)
+    if ok and project.builds:
+        ok, detail = run(project, ["run", "build"], root)
+        if ok:
+            dashboard.mark(root)
+    return ok, detail
+
+
 def install_all(root: Optional[Path] = None) -> int:
     """Installs (and builds) every node project. Returns a process exit code.
 
     Written for the people who have no `make`: every target in the Makefile is
     a one-line command underneath, and this is the one that was not.
     """
-    if shutil.which("npm") is None:
-        logger.error("Node.js is not installed. Get Node 20 or newer from https://nodejs.org, "
-                     "then run this again.")
-        return 1
-
     failed = False
     for project in PROJECTS:
         logger.info(f"Installing the {project.name}…")
-        # ci, not install: the lockfile is committed, so this installs exactly
-        # what shipped and leaves the lockfile untouched — an `install` here
-        # rewrites it (newer ^-range versions, another npm or platform), and
-        # the next update then reads it as local changes to the engine
-        ok, detail = run(project, ["ci", "--no-audit", "--no-fund"], root)
-        if not ok and not (project.directory(root) / "package-lock.json").is_file():
-            # no lockfile to be clean about (someone deleted it): fall back to
-            # resolving from the ranges in package.json, which writes a fresh one
-            ok, detail = run(project, ["install", "--no-audit", "--no-fund"], root)
-        if ok and project.builds:
-            logger.info(f"Building the {project.name}…")
-            ok, detail = run(project, ["run", "build"], root)
+        ok, detail = install(project, root)
         if ok:
             logger.info(f"The {project.name} is ready.")
         else:

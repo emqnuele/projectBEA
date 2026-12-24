@@ -16,6 +16,7 @@ from src.core.skills.voice.echo import is_echo
 from src.core.skills.voice.latency import TRANSPORT, VoiceLatency
 from src.core.skills.voice.phantom import is_phantom
 from src.core.skills.voice.transport import DiscordTransport
+from src.setup import node, toolchain
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.skills.voice")
@@ -99,6 +100,7 @@ class VoiceSurface(PlatformSkill):
             events=getattr(self.context, "event_manager", None),
         )
         self._floor_task: Optional[asyncio.Task] = None
+        self._preparing: Optional[asyncio.Task] = None
         # a batch from the call waits while somebody in it is still talking
         if self.bus is not None and self.holds not in self.bus.holds:
             self.bus.holds.append(self.holds)
@@ -177,13 +179,50 @@ class VoiceSurface(PlatformSkill):
             await self.transport.leave_voice()
             self._forget_call()
 
+    @property
+    def standing(self) -> str:
+        """Where the bot is on its way to being in a server, for whoever turned it on."""
+        if self._preparing is not None and not self._preparing.done():
+            return "preparing"
+        if not self.active:
+            return "failed" if self.enabled and self.trouble else "off"
+        return "online" if self.channel.connected else "starting"
+
+    @property
+    def trouble(self) -> str:
+        return self.transport.trouble
+
+    async def _prepare(self) -> None:
+        """Fetches the bot's packages, and node for a machine without one, then starts it.
+
+        In the background: whoever flipped the switch should not hold the
+        dashboard, or her whole start, for a download of a few minutes.
+        """
+        self.transport.trouble = ""
+        logger.info("Getting what the discord bot runs on. She comes online when it is here.")
+        ok, why = await asyncio.to_thread(node.install, node.named("discord bot"), toolchain.ROOT)
+        if not self.enabled or self._shutting_down:
+            return
+        if not ok:
+            self.transport.trouble = f"What the discord bot runs on could not be downloaded: {why}"
+            logger.error(self.transport.trouble)
+            return
+        await self._go_online()
+
     async def start(self) -> None:
         if not self.enabled:
             logger.info("VoiceSurface inactive (discord skill disabled).")
             return
+        self._shutting_down = False
+        if self.transport.has_token and not self.transport.installed:
+            if self._preparing is None or self._preparing.done():
+                self._preparing = asyncio.create_task(self._prepare())
+            return
+        await self._go_online()
+
+    async def _go_online(self) -> None:
         if self.transport.start():
             self.active = True
-            self._shutting_down = False
             self._started_at = time.time()
             self._failed_starts = 0
             self._monitor = asyncio.create_task(self._watch_transport())
@@ -210,6 +249,7 @@ class VoiceSurface(PlatformSkill):
     async def stop(self) -> None:
         self.begin_shutdown()
         self.channel.detach()
+        # not the preparing: a download already on its way is what the next start needs
         pending = [t for t in (self._monitor, self._floor_task) if t is not None]
         # both are set in `initialize`, so there is nothing here `getattr` was
         # protecting against — and reading them straight says what they are
@@ -260,8 +300,10 @@ class VoiceSurface(PlatformSkill):
     def _give_up(self) -> None:
         """Says the thing the restart loop was drowning out, once, and stops."""
         reason = ("The discord bot has quit immediately every time it was started. "
-                  "Its own output above says why — an invalid DISCORD_TOKEN is the "
-                  "usual answer. Discord is off until that is fixed.")
+                  "An invalid bot token (DISCORD_TOKEN) is the usual answer, and its own "
+                  "output, in the console or in data/run/discord.log, says for sure. "
+                  "Discord is off until that is fixed.")
+        self.transport.trouble = reason
         logger.error(reason)
         events = getattr(self.context, "event_manager", None)
         if events is not None:
