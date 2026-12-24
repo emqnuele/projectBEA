@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { api } from '../api';
-import { offered, putOff } from '../lib/updates';
+import { offered, putOff } from '../lib/update';
 
 const UpdateContext = createContext(null);
 
@@ -79,8 +79,8 @@ export function UpdateProvider({ children }) {
         return result;
     }, []);
 
-    const dismiss = useCallback((sha) => {
-        setDismissed((prev) => putOff(prev, sha));
+    const dismiss = useCallback((id) => {
+        setDismissed((prev) => putOff(prev, id));
     }, []);
 
     const value = useMemo(() => {

@@ -531,8 +531,10 @@ file by rename. A value injected into the container's environment wins over the
 saved one at the next start, which is why the shipped compose files inject no
 keys.
 
-The image has no `.git` and no git binary, so the updater does not work in a
-container; update by rebuilding.
+The image has no `.git` and no git binary, so nothing in the container can update
+it. `make docker-update` runs on the host, and the dashboard only shows that
+command: starting it from there would take the Docker socket, which is root on the
+host.
 
 ## 7. Threats
 

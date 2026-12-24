@@ -88,7 +88,7 @@ def update_status(force: bool = False) -> Dict[str, Any]:
     status = runner.check(root=ROOT, force=force)
     return {
         **status.describe(),
-        "can_apply": status.supported and _config_flag("allow_web_apply") and allowed,
+        "can_apply": status.supported and not status.command and _config_flag("allow_web_apply") and allowed,
         "needs_password": needs_password,
         "reviews": _reviews(),
         "run": _snapshot_run(),
@@ -108,6 +108,8 @@ async def start_update(request: Request,
                        confirmation: Optional[Confirmation] = None) -> Dict[str, Any]:
     await asyncio.to_thread(may_change_code, request,
                             confirmation.password if confirmation else "")
+    if runner.in_docker():
+        raise HTTPException(status_code=403, detail=runner.supported(ROOT))
     if not _config_flag("allow_web_apply"):
         raise HTTPException(
             status_code=403,

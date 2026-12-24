@@ -692,11 +692,11 @@ back to `neutral`. `png_dir` (`data/pngs`) is where they live.
 
 | Key | Default | Description |
 |---|---|---|
-| `check` | `true` | Ask `origin` whether there is a newer commit. The only outbound call, and only to the remote this copy was cloned from. Off means the dashboard never asks and never shows the pill |
+| `check` | `true` | Ask `origin` whether there is a newer commit. The only outbound call, and only to the remote this copy was cloned from (in Docker, to this project on GitHub). Off means the dashboard never asks and never shows the pill |
 | `allow_web_apply` | `true` | Whether `POST /update/apply` is open. Off leaves `make update` working and closes the button — the endpoint runs `git pull`, `uv sync` and `npm install`, so it is separately revocable |
 
-Neither affects the CLI. Docker installs are refused regardless: the source tree
-is the image.
+Neither affects the CLI. In Docker the button is never there: the update is
+`make docker-update` on the host.
 
 **[The updater →](updating.md)**
 

@@ -65,7 +65,7 @@ ProjectBEA/
 ├── install.sh / .ps1       # one-command bootstrap for a fresh machine
 ├── Dockerfile              # engine + dashboard + discord bot in one image
 ├── docker-compose.yml      # `setup` runs the wizard, `bea` runs the engine
-├── Makefile                # setup · docker · run · web · test · lint · migrate
+├── Makefile                # setup · docker · docker-update · run · web · test · lint · migrate
 ├── assets/                 # the images the README renders
 ├── data/                   # everything local; only prompts/ is shipped
 │   ├── bea.db              # everything she remembers
@@ -76,7 +76,7 @@ ProjectBEA/
 │   └── prompts/            # soul · operating · speak · chat · monologue · minecraft · diary · dreamer
 ├── docs/                   # this documentation, rendered by the docs site
 ├── tests/                  # the pytest suite, no network
-├── tools/                  # benchmarks, migration, model download, release checks
+├── tools/                  # benchmarks, migration, model download, release checks, the docker updater's launcher
 └── src/
     ├── cli.py              # argument parsing and composition
     ├── commands/           # the `bea` subcommands
@@ -96,7 +96,7 @@ ProjectBEA/
     │   ├── social/         # reach, agenda, the initiative clock
     │   ├── expression/     # the output sink, players, humanizer, the face
     │   ├── agent/          # LLMClient, role pools, tools
-    │   ├── update/         # the in-place updater: git, three-way merge, backups
+    │   ├── update/         # the updater: git, three-way merge, backups, docker
     │   └── skills/         # one module or package per capability
     ├── interfaces/         # the TTS · STT · OBS · avatar · caption contracts
     ├── modules/            # llm · tts · stt · obs · avatar · caption implementations
@@ -902,6 +902,7 @@ make node           # uv run bea --install-node (dashboard + discord bot)
 make run            # CLI
 make web            # build the javascript + dashboard on :8000
 make update         # fast-forward, preserving edited prompts (see updating.md)
+make docker-update  # the same for an install in Docker, run on the host
 uv run bea --doctor # or: make doctor (diagnose and fix issues)
 make test           # pytest
 make lint           # ruff

@@ -1201,6 +1201,7 @@ minutes; `?force=true` refetches.
 {
   "supported": true, "available": true, "reason": "",
   "behind": 3, "current": "4523164a", "latest": "96f7125b", "version": "2.6.0",
+  "latest_version": "", "command": "",
   "commits": [ { "sha": "96f7125b", "subject": "…", "author": "…", "date": "2026-09-10" } ],
   "reviews": [ { "name": "operating.md", "path": "data/prompts/operating.md" } ],
   "can_apply": true, "needs_password": false, "busy": false, "run": null
@@ -1208,7 +1209,14 @@ minutes; `?force=true` refetches.
 ```
 
 `supported` is false with a populated `reason` for a zip download, a missing
-`origin`, a detached HEAD, a Docker container, or `updates.check` switched off.
+`origin`, a detached HEAD, or `updates.check` switched off.
+
+In a Docker container there is no git to ask. The version published on `main` is
+compared with the running one: `latest_version` holds it, `command` is what to run
+[on the host](../updating.md#in-docker), `available` says whether it is newer, and
+`can_apply` is always false. `behind`, `current`, `latest` and `commits` stay
+empty. When the check fails, `latest_version` is empty and `reason` says why.
+
 `reviews` lists prompts carrying a `.new` — an unresolved conflict from an
 earlier run.
 
@@ -1217,7 +1225,8 @@ Forces a fetch and returns the same payload.
 
 #### `POST /update/apply` → `202`
 Starts the run on a worker thread and returns the initial step list. `409` while
-one is in flight, `403` when `updates.allow_web_apply` is false.
+one is in flight, `403` when `updates.allow_web_apply` is false or she runs in
+Docker.
 
 > This endpoint runs `git`, `uv sync` and `npm ci`, which is to say it
 > executes code. On an exposed server it answers `403` unless the machine's

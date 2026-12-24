@@ -2,6 +2,7 @@
 #
 #   make docker        # build, then answer five questions
 #   make docker-up     # http://127.0.0.1:8000, sign-in required
+#   make docker-update # the new version, on the host, keeping what is yours
 #
 # To put her on the internet behind https, see docs/security/online.md.
 #

@@ -2,7 +2,10 @@ import logging
 import os
 from typing import Optional
 
-from rich.logging import RichHandler
+try:
+    from rich.logging import RichHandler
+except ImportError:  # the docker updater runs on the host's own python, with nothing installed
+    RichHandler = None
 
 _loggers = {}
 
@@ -52,7 +55,8 @@ def get_logger(name: str) -> logging.Logger:
         if _screen is not None:
             logger.addHandler(_screen)
         else:
-            handler = RichHandler(rich_tracebacks=True, markup=False, show_path=False)
+            handler: logging.Handler = (RichHandler(rich_tracebacks=True, markup=False, show_path=False)
+                                        if RichHandler else logging.StreamHandler())
             handler.setLevel(level)
             logger.addHandler(handler)
 

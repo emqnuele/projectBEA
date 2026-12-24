@@ -1015,7 +1015,7 @@ async def check_updates(config: BrainConfig) -> Finding:
         return passed("`uv run bea --update` will work here")
 
     if "Docker" in reason:
-        return passed("in Docker — updating means rebuilding the image")
+        return passed("in Docker: `make docker-update` on the host updates her")
 
     if "git is not installed" in reason:
         return warned(reason, "Install git, then `uv run bea --update` keeps your "
