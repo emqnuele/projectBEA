@@ -286,4 +286,4 @@ jobs:
       - name: What she said
         if: always()
         shell: bash
-        run: tail -50 projectBEA/data/run/bea.log projectBEA/install.log || true
+        run: tail -n 50 projectBEA/data/run/bea.log || cat projectBEA/install.log || true

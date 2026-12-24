@@ -52,7 +52,7 @@ def run_quietly(args: Any, engine_main: Callable[[Any], Any]) -> int:
         _say(f"  She is on:  {url}")
         _say()
         _say("  Keep this window open while you use her.")
-        _say("  To turn her off, close it, or use Settings in her page.")
+        _say("  To turn her off, close it, or press “Turn her off” in her page.")
         _say()
 
     _say()

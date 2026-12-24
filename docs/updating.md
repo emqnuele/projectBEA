@@ -115,24 +115,24 @@ rendered by both the terminal and the dashboard.
 
 | Step | Does | Refuses when |
 |---|---|---|
-| `preflight` | recovers an interrupted run, classifies local changes | not a git checkout, no `origin`, detached HEAD, Docker, git missing, **any modified tracked file outside `data/prompts/` — except the generated lockfiles and the legacy whitelist, which are handled, not refused** |
+| `preflight` | recovers an interrupted run, classifies local changes | not a git checkout, no `origin`, detached HEAD, Docker, **any modified tracked file outside `data/prompts/` — except the generated lockfiles and the legacy whitelist, which are handled, not refused** |
 | `download` | `fetch` (un-shallowing a `--depth 1` clone first), resolves the target | the target is not a descendant of `HEAD` — a diverged checkout is reported, never rewritten |
 | `backup` | snapshots edited prompts, `config.json`, `.env` and the database; opens the journal | — |
 | `apply` | re-reads the prompts, `checkout HEAD -- data/prompts`, `merge --ff-only` | a prompt changed between the first read and this one |
 | `reconcile` | three-way merge per file, writes the base map, closes the journal | — |
 | `dependencies` | `uv sync`, when `uv.lock` or `pyproject.toml` changed | `uv` not on PATH — reported, run continues |
-| `dashboard`, `discord bot` | `npm ci` (+ `npm run build` for the dashboard), when that project changed | `npm` not on PATH — reported, run continues |
+| `dashboard`, `discord bot` | the dashboard: downloads the build of the new sources, or builds it here; the bot: `npm ci`; each when it changed | nothing to download and no Node.js to be had — reported, run continues |
 
 The target is the tracking branch (`@{u}`), falling back to `origin/main`. The
 merge is `--ff-only`: there is no scenario in which the updater creates a merge
 commit in somebody's install.
 
 The last two steps can fail without failing the run. Rolling back a successful
-fast-forward because `npm` is missing would trade a small problem for a large
+fast-forward because a page could not be built would trade a small problem for a large
 one, so the report says which steps ran and the exit code is non-zero.
 `src/web/frontend/dist/` is gitignored, so **skipping the rebuild leaves the old
-dashboard on screen** — that is why a missing `npm` is reported loudly rather
-than ignored.
+dashboard on screen** — that is why a failure there is reported loudly rather
+than ignored, and why `bea --web` tries again when she starts.
 
 On Windows, `uv sync` reinstalling the project has to replace
 `.venv\Scripts\bea.exe` — the launcher the update itself is running from, which
@@ -267,30 +267,25 @@ the log.
 
 ## Without git
 
-Only the updater uses git. `src/core/update/gitrepo.py` is the
-only module that runs it, so on a machine without git she starts, thinks,
-speaks, remembers and serves the dashboard as anywhere else. The updater's own
-tests, which build real repositories, are the ones skipped there.
+Most people who install her have no git, so the updater does not need it.
+`open_repo` in `src/core/update/gitrepo.py` returns the git binary when there is
+one and `src/core/update/gitless.py` when there is not. That answers the same
+questions and performs the same two writes through
+[dulwich](https://www.dulwich.io/), a library installed with her. The checkout is
+an ordinary one either way: installing git later changes nothing.
 
-What is lost is updating in place. `runner.supported()` returns the reason,
-`GET /update` reports `supported: false` with it, the Maintenance screen
-explains instead of going blank, and `bea --doctor`'s **Updates** check says so
-non-blockingly with the install command for the platform.
-
-git is not installed for the user by anything here. Every package manager that
-could do it wants root, there is no portable way to do it across macOS, Linux
-and Windows, and `install.sh` is a script people pipe from `curl` — one that
-silently escalates to `sudo` is not one worth trusting. The installers refuse
-with the exact command instead.
+On macOS `/usr/bin/git` exists even when git does not, and running it opens a
+window that asks to install a gigabyte of tools. It counts as missing until
+`xcode-select -p` answers.
 
 ---
 
 ## What it does not do
 
-* **Restart her.** The new code is on disk; the running process keeps the old
-  one until someone restarts it. A self-`exec` from inside the request that
-  triggered it races the memory flush in `cli.main`'s `finally` block, which is
-  worse than a banner saying "restart to finish".
+* **Restart her by itself.** The new code is on disk; the running process keeps
+  the old one until someone presses *Restart her now*. That leaves through the
+  ordinary shutdown, memory flush included, with exit code 75, on which the
+  script behind her icon starts her again.
 * **Merge anything outside `data/prompts/`.**
 * **Rewrite history, stash, or create merge commits.** `git stash pop` writes
   conflict markers on collision, which is the one outcome forbidden here.

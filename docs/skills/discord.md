@@ -476,10 +476,26 @@ dashboard writes it there, never into `config.json`.
 
 ## Setup
 
-1. Create a bot at [discord.com/developers](https://discord.com/developers/applications).
-2. Enable **Message Content Intent**, **Server Members Intent**, and voice permissions.
-3. Put `DISCORD_TOKEN` in `.env`, or enter it in the dashboard.
-4. Install the bot's dependencies (Node 22.12+): `uv run bea --install-node`.
-5. Toggle the skill on in the dashboard.
+**Abilities → Discord → Bring her there** in the dashboard asks for one thing, the
+bot's token, and shows where it is. It then:
+
+- checks the token with Discord, and says what is wrong with it;
+- turns on **Message Content Intent**, without which she reads empty messages;
+- makes the account that owns the bot her admin (`admin_id`), and sets
+  `access_mode` to `boost` when nothing else was chosen;
+- installs the bot's packages, and Node.js if there is none;
+- turns the skill on and gives you the link that invites her to a server.
+
+By hand:
+
+1. Create a bot at [discord.com/developers](https://discord.com/developers/applications)
+   and turn on **Message Content Intent** on its *Bot* page.
+2. Put `DISCORD_TOKEN` in `.env`.
+3. Invite it with the `bot` scope and permission to read and write messages, connect
+   and speak.
+4. Turn the skill on. The bot's packages are installed the first time.
+
+What the bot process prints is in `data/run/discord.log` when she was started from
+her icon.
 
 [Setup Guide →](../setup.md)

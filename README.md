@@ -47,8 +47,8 @@ to do, and acts.
 
 ## Quick start
 
-The installer gets `uv` if it is missing, installs the dependencies, builds the
-dashboard and runs the setup wizard.
+One command, and she opens in your browser. Nothing has to be installed first:
+no git, no Node.js, no Python. **Never used a terminal? [Start here](docs/start.md).**
 
 **macOS / Linux**
 
@@ -62,13 +62,13 @@ curl -LsSf https://raw.githubusercontent.com/emqnuele/projectBEA/main/install.sh
 irm https://raw.githubusercontent.com/emqnuele/projectBEA/main/install.ps1 | iex
 ```
 
-The wizard asks what the install is for: a companion, a friend on Discord, a
-Minecraft player or a streamer. The default, **Companion**, is the dashboard and
-her voice with one API key: no OBS, Discord bot or Minecraft server. Abilities
-and the voice can be switched on and off later.
+The page asks for the language, your name and what she should think with, and
+then you are talking. From then on her icon opens her. Discord, Minecraft,
+streaming and everything else are switched on later, from **Abilities**.
 
-In a cloned repository, `uv run bea --setup` (or `make setup`) runs the same
-wizard. Every `make` target is one `uv run` command, so Make is optional.
+Rather the terminal? Put `BEA_SETUP=terminal` before `bash`, or run
+`uv run bea --setup` (`make setup`) in a clone: that wizard walks through every
+choice. Every `make` target is one `uv run` command, so Make is optional.
 
 > [!NOTE]
 > A model key from OpenRouter, OpenAI, Groq, Google AI Studio or Anthropic is
@@ -92,12 +92,9 @@ into your edits the way git merges a branch: you keep the character you wrote
 and still get the changes to the engine's own instructions. Where both touched
 the same lines, yours stays and the incoming version is written beside it.
 
-The dashboard's Maintenance screen does the same, shows when there is a new
-version, and shows the two versions side by side when a file needs your call.
-
-Updating in place is the only thing here that needs `git` installed. Without it
-she runs exactly the same, and `uv run bea --doctor` tells you what you are
-missing.
+The dashboard does the same: **New version** appears at the top when there is
+one, and the Maintenance screen shows the two versions side by side when a file
+needs your call. It works without `git` installed.
 
 **[What it does, and what it refuses to do →](docs/updating.md)**
 
@@ -155,7 +152,7 @@ ordinary packets. The server sees a normal player. Nothing is needed server-side
 
 ## Talk to her
 
-`uv run bea --web`, open **Companion**, and she is there.
+Click her icon, or run `uv run bea --web`, and she is there.
 
 - **See her.** Her model or her pictures beside the conversation, with her
   current expression and a moving mouth. OBS is not needed.
@@ -340,8 +337,7 @@ https://github.com/user-attachments/assets/00991f61-5eed-48cc-aefb-f2f6460120d7
 
 `⌘K` opens the command palette from anywhere.
 
-The dashboard is behind a sign-in: one owner account, created on the first
-visit. The server binds to `127.0.0.1` unless `--host` says otherwise; see
+Her icon signs you in, and a password can be added in Settings. The server binds to `127.0.0.1` unless `--host` says otherwise; see
 [Putting her online](docs/security/online.md) before exposing it.
 
 On stream, the avatar and a text bubble are driven over the OBS WebSocket or a
@@ -495,7 +491,7 @@ and publishes nothing else. **[Putting her online →](docs/security/online.md)*
 `uv run bea --setup` covers all of this. Here it is by hand.
 
 **Prerequisites:** [uv](https://docs.astral.sh/uv/) (it installs Python for
-you), Node.js (20.19+ or 22.12+ for the dashboard, 22.12+ for the Discord bot), OBS Studio with the
+you), Node.js 22.12+ if you want your own (she downloads one when she needs it), OBS Studio with the
 WebSocket server enabled if you are streaming (*Tools -> WebSocket Server
 Settings*), and a virtual audio cable such as
 [VB-Audio Cable](https://vb-audio.com/Cable/) if you want her voice on a
@@ -503,12 +499,12 @@ separate track.
 
 ```bash
 uv sync                    # or: make install
-uv run bea --install-node  # or: make node   (the dashboard and the discord bot)
+uv run bea --install-node  # or: make node   (the dashboard, and the discord bot when it is on)
 uv run bea --setup         # or: make setup  (writes config.json and .env for you)
 ```
 
-The Discord bot is a separate Node program: with the skill on and the bot not
-installed, she never comes online.
+The Discord bot is a separate Node program, installed the first time Discord is
+turned on.
 
 Or by hand, copy `.env.example` to `.env`:
 
@@ -590,6 +586,7 @@ same source.
 | | |
 |---|---|
 | [Architecture](docs/architecture.md) | System design, data flow, the event system |
+| [Start here](docs/start.md) | Installing her and talking to her, for somebody who has never opened a terminal |
 | [Setup & Install](docs/setup.md) | Installation, OBS setup, audio routing |
 | [Configuration](docs/configuration.md) | Every config field, CLI arg and `.env` var |
 | [Command line](docs/cli.md) | `bea config`, `bea skills`, `bea chat`, `bea logs`...: everything the dashboard does, from a terminal |

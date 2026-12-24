@@ -728,6 +728,7 @@ there, [in your own words](skills/overview.md#your-own-instructions).
 
 `discord.access_mode` is `strict`, `boost` or `open`. A config without the key
 runs in `strict`, although the settings screen shows `boost` until it is saved.
+Connecting her from **Abilities → Discord** writes `boost`.
 
 Trigger words are shared by every platform: they are `attention.trigger_words`
 plus her name.
@@ -785,8 +786,10 @@ uv run bea --web --llm-provider openrouter --tts-provider kokoro --device-id 22
 | `--setup` / `--doctor` | Run the setup wizard, or check this machine, and exit |
 | `--update` / `--no-rebuild` | [Update](updating.md) and exit; `--no-rebuild` skips `uv sync` and the dashboard build |
 | `--install-node` | Install the dashboard and the Discord bot, and exit |
+| `--install-launcher` | Put her icon on this computer and the `bea` command on the `PATH`, and exit |
 | `--reset-password` | Forget the dashboard account, sign every browser out, and exit |
 | `--web` | Serve the dashboard instead of the terminal loop |
+| `--open` | With `--web`: open it in the browser once she is up, or open the one already running |
 | `--host` / `--port` | Default `127.0.0.1:8000`. See below before changing the host |
 | `--no-tui` | Plain log lines instead of the [console screen](setup.md#the-console-screen). Without a terminal it is off anyway |
 | `--llm-provider` | `openrouter`, `openai`, `groq`, `google`, `claude`, `openai_compat`, `anthropic_compat`, `local`. Only affects roles with an empty pool |

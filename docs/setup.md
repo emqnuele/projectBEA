@@ -4,33 +4,53 @@
 
 ---
 
-## Recommended: automatic install
+New to this? **[Start here](start.md)** is the same thing without the details.
 
-> **macOS / Linux**
-> ```bash
-> curl -LsSf https://raw.githubusercontent.com/emqnuele/projectBEA/main/install.sh | bash
-> ```
->
-> **Windows (PowerShell)**
-> ```powershell
-> irm https://raw.githubusercontent.com/emqnuele/projectBEA/main/install.ps1 | iex
-> ```
+## The installer
 
-The script clones the repo if needed, installs `uv` if you don't have it, runs
-`uv sync`, builds the dashboard and installs the Discord bot when `npm` is
-available, and starts the setup wizard.
-
-What you need beforehand: `git` (to download the repo) and Node.js 22.12 or
-newer for the dashboard and the Discord bot. You do **not** need to install
-Python: `uv` reads `requires-python` from `pyproject.toml` and downloads a
-matching interpreter. `BEA_DIR` changes the folder the script clones into.
-
-Already cloned the repo? Run the script from inside it, or run the wizard alone:
+**macOS / Linux**
 
 ```bash
-./install.sh       # macOS / Linux, from inside the repo
-.\install.ps1      # Windows, from inside the repo
-# or just the wizard:
+curl -LsSf https://raw.githubusercontent.com/emqnuele/projectBEA/main/install.sh | bash
+```
+
+**Windows (PowerShell)**
+
+```powershell
+irm https://raw.githubusercontent.com/emqnuele/projectBEA/main/install.ps1 | iex
+```
+
+Nothing is needed beforehand, administrator rights included. It installs
+[`uv`](https://docs.astral.sh/uv/) if it is missing, which brings Python along,
+and hands over to `tools/bootstrap.py`. That downloads her into `projectBEA` in
+the folder you are in, installs her packages, downloads the built dashboard, puts
+her icon on the desktop and the `bea` command on the `PATH`, starts her and opens
+the browser on her first page. Running it again finds the same folder and
+finishes what is missing.
+
+What she leaves is an ordinary git checkout, with git or without it. Node.js is
+downloaded into `data/tools` when something needs it and the machine has none new
+enough: the Discord bot, or the dashboard of a version nobody has published.
+
+| Variable | Effect |
+|---|---|
+| `BEA_DIR` | the folder to put her in |
+| `BEA_REPO`, `BEA_BRANCH` | where she comes from, for forks |
+| `BEA_SETUP=terminal` | asks the questions in the terminal, with every choice, instead of in the browser |
+| `BEA_START=no` | installs her and stops there |
+
+```bash
+curl -LsSf https://raw.githubusercontent.com/emqnuele/projectBEA/main/install.sh | BEA_SETUP=terminal bash
+```
+
+On a machine with no browser, such as a server over ssh, the questions are asked
+in the terminal by themselves.
+
+From inside a clone, `./install.sh` or `.\install.ps1` does the same to that clone.
+
+### The setup in the terminal
+
+```bash
 uv run bea --setup # make setup
 ```
 
@@ -38,7 +58,7 @@ The wizard asks what you want her for: **Companion**, **Friend on Discord**,
 **Minecraft player**, **Discord and Minecraft**, **Streamer**, or **Something
 else**, which walks through every choice. It then asks for:
 
-1. the provider of her mind, its key and the model;
+1. the provider of her mind, its key, which is tried on the spot, and the model;
 2. the language she speaks first;
 3. whether she talks, and if so the voice engine, the voice, the output device
    and whether she hears voice input, with which transcriber;
@@ -46,13 +66,11 @@ else**, which walks through every choice. It then asks for:
 5. the platforms the chosen use needs (Something else asks which ones).
 
 It writes `.env` and `config.json`, then offers to download the models that run
-on your machine. The default choice is Companion: the dashboard and her voice,
-with no OBS, Discord bot or Minecraft server. Every answer can be changed later
-in Settings; a use can be applied again from the
-[Abilities screen](skills/speak.md#presets) or with `bea presets`.
+on your machine. Every answer can be changed later in Settings; a use can be
+applied again from the [Abilities screen](skills/speak.md#presets) or with
+`bea presets`.
 
-If the script worked, skip to [Running the Engine](#running-the-engine). The
-rest of this page is the same steps by hand.
+The rest of this page is the same steps by hand, and what each extra needs.
 
 ---
 
@@ -61,7 +79,7 @@ rest of this page is the same steps by hand.
 | Requirement | Version | Notes |
 |---|---|---|
 | [uv](https://docs.astral.sh/uv/) | latest | Python toolchain & dependency manager — installs Python for you |
-| Node.js | 22.12+ | Only for the web dashboard and the Discord bot |
+| Node.js | 22.12+ | Optional: for the dashboard and the Discord bot she downloads her own when there is none |
 | OBS Studio | 28+ | Only to show her on stream; obs-websocket 5.x is built in |
 | Virtual Audio Cable | any | Optional, to give OBS her voice on its own track, e.g. [VB-Audio CABLE](https://vb-audio.com/Cable/) |
 
@@ -93,7 +111,7 @@ If you have `make` available, the same is wrapped in convenient targets:
 
 ```bash
 make install        # uv sync
-make node           # uv run bea --install-node (dashboard and discord bot)
+make node           # uv run bea --install-node (the dashboard, and the discord bot when it is on)
 make help           # list every target
 ```
 
@@ -255,17 +273,14 @@ pick another microphone in the browser, or a wired output.
 
 ## 6. Discord Bot Setup (optional)
 
-The bot is a Node program:
+In the dashboard, **Abilities → Discord → Bring her there** needs one paste, the
+bot's token. It checks it, sets the bot up, installs what it needs and gives you
+the link that invites her.
 
-```bash
-uv run bea --install-node
-```
-
-Set `DISCORD_TOKEN` in `.env`, or enter the token in Settings → Discord.
-
-Then turn Discord on from the dashboard's Abilities page, with
-`bea skills enable discord`, or set
-`skills.discord.enabled: true` before starting.
+By hand: put `DISCORD_TOKEN` in `.env`, turn on **Message Content Intent** in
+Discord's developer portal, then run `bea skills enable discord`. The bot is a
+Node program; its packages are installed the first time it is turned on, or with
+`uv run bea --install-node`.
 
 [Discord Skill Details →](skills/discord.md)
 
@@ -373,7 +388,7 @@ way and will not call it a failure.
 Nothing here needs a Hugging Face account. A token is worth having only for the
 rate limit — on a shared or office IP it is the difference between a download
 that crawls and one that does not, and a refused download says the same thing.
-`bea --setup` asks for one, optionally, and writes it to `.env`.
+Put it in `.env` as `HF_TOKEN`.
 
 On a machine with an NVIDIA GPU, set `faster_whisper_device` to `cuda` — this
 needs the CUDA and cuDNN runtimes on the system, which `uv sync` does not
@@ -444,17 +459,20 @@ Then in `config.json` set `tts_provider` to `orpheus` and `orpheus_voice` to one
 
 ---
 
-## 8. Build the Frontend (required for Web Dashboard)
+## 8. The dashboard's pages
 
 The server serves the dashboard from `src/web/frontend/dist/`, which is built,
-not committed:
+not committed. `bea --web` gets it ready by itself when it is missing or older than
+its sources; ahead of time it is:
 
 ```bash
 uv run bea --install-node     # or: make node
 ```
 
-It runs `npm ci` and `npm run build` for the dashboard and `npm ci` for the
-Discord bot.
+It downloads the build of exactly the sources on disk, which
+`.github/workflows/dashboard.yml` publishes for every version. When there is none,
+as after you changed them, it builds them here with `npm ci` and `npm run build`.
+The Discord bot gets its `npm ci`.
 
 ---
 
@@ -478,10 +496,11 @@ uv run bea --web    # or: make web  (installs and builds the javascript first)
 
 Serves the API and the dashboard at `http://127.0.0.1:8000`.
 
-> The dashboard asks you to sign in, on `127.0.0.1` too. The first visit creates
-> the owner account (password of at least 12 characters). Binding anything else,
-> or setting a public URL, also asks for the setup code printed in the console to
-> create it, and she refuses to take a password over plain http unless you allow it.
+> On `127.0.0.1` she is entered from her icon, with `bea open`, or with the link the
+> console prints: each signs the browser in, once. A password is yours to add in
+> **Settings → Access**, and from then on it is asked. Binding anything else,
+> or setting a public URL, always needs an account, and the setup code printed in
+> the console to create it, and she refuses to take a password over plain http unless you allow it.
 > `uv run bea --reset-password` forgets the account. See
 > [putting her online](security/online.md).
 
@@ -491,8 +510,8 @@ In a terminal, `uv run bea` and `uv run bea --web` open a full-screen console
 instead of a stream of log lines:
 
 - **Dashboard**: the address, an *Open dashboard* button (or press `D`) and
-  *Copy link* (`C`). The first time, it also shows the setup code or tells you to
-  create your account, and warns when the dashboard pages were never built.
+  *Copy link* (`C`). The first time, it also shows the setup code when she is
+  exposed, and warns when the dashboard pages were never built.
 - **Starting up**: each step of the start ticked off as it happens, so a first
   start that is downloading models does not look like a hang. If she cannot
   start, the reason stays on screen with what to run to fix it.

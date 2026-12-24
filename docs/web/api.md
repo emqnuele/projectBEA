@@ -37,7 +37,9 @@ can write them.
 
 A server is **exposed** when it binds beyond loopback, has a public URL, has
 `auth: on`, or cannot read its config. Without a password in the environment the
-account is created from the dashboard on the first visit; an exposed server
+a server only this machine can reach is entered with a ticket, a link that works
+once: her icon, `bea open` and the console make one. An account can be added to it
+in Settings and then replaces the tickets. An exposed server
 prints a one-time setup code to the console and `POST /auth/setup` needs it.
 `bea --reset-password` forgets the account, every session and the stage key.
 
@@ -49,7 +51,7 @@ prints a one-time setup code to the console and `POST /auth/setup` needs it.
 | Discord bot | `Authorization: Bearer <per-process token>` | `POST /discord/chat`, `/discord/audio`, `/voice/transcript`, `/voice/early`, `/interrupt`, `WS /voice/ws` |
 | OBS stage | the cookie `POST /stage/session` gives for the stage key | `GET /stage/config`, `/stage/model`, `/stage/clips`, `/stage/clips/{name}`, `/stage/stream`, `/stage/preview` |
 | Donation provider | the donation secret | `POST /webhook/donation` |
-| Anyone | nothing | `GET /health`, `/auth/session`, `/stage`, `/assets/*`, the dashboard shell; `POST /auth/login`, `/auth/setup`, `/stage/session` |
+| Anyone | nothing | `GET /health`, `/auth/session`, `/stage`, `/assets/*`, the dashboard shell; `POST /auth/login`, `/auth/setup`, `/auth/open`, `/stage/session` |
 
 With sign-in off, the owner rows are open to local callers. A server that is not
 exposed also serves the OBS stage rows without a key. Bot routes ask for the
@@ -126,8 +128,9 @@ upload runs at a time (`409`).
 
 | Route | Body | Does |
 |---|---|---|
-| `GET /auth/session` | | `{auth_required, exposed, session: {idle_s, lifetime_s}, authenticated, setup_required, setup_code_required, username, managed_by_environment}`; the last two only to a signed-in caller |
+| `GET /auth/session` | | `{auth_required, exposed, session: {idle_s, lifetime_s}, authenticated, setup_required, setup_code_required, ticket_required, username, has_password, managed_by_environment}`; the last two only to a signed-in caller |
 | `POST /auth/setup` | `{username, password, code?}` | creates the account, then signs in; `code` only when exposed |
+| `POST /auth/open` | `{ticket}` | trades the ticket in an `#open=` link for a session, once; `409` when there is a password or the server is exposed |
 | `POST /auth/login` | `{username, password}` | sets the session cookie |
 | `POST /auth/logout` | | revokes it |
 | `POST /auth/password` | `{current, new}` | ends every session and replaces the stage key; `409` when the environment owns the password |
@@ -779,6 +782,55 @@ unusable.
 Marks onboarding as done.
 
 ---
+
+### The first run
+
+What the welcome page calls. `src/web/routers/welcome.py`.
+
+#### `GET /welcome`
+`{ needed, provider, language, owner, languages, providers, local_models }`.
+`needed` is true while she has no model to think with. `local_models` lists what an
+Ollama on this machine offers, `null` without one.
+
+#### `GET /welcome/local`
+`{ models }`: the same list, asked again.
+
+#### `POST /welcome/you`
+`{ language, owner? }`. Sets the language of her voice and ears with it, and starts
+downloading a body when she has none.
+
+#### `POST /welcome/mind`
+`{ provider, key?, model?, base_url? }`. Tries the key by using it, and keeps it only
+if it works: `{ ok, message, ... }`, with a reason written for the person who typed it.
+
+#### `GET /welcome/ears` · `POST /welcome/ears`
+The transcriber that would run on this machine for her language and its size, and
+downloading it and switching to it (`202`).
+
+### Her process
+
+#### `GET /system`
+What this installation can do: whether she can restart herself, and whether she has
+an icon or could make one.
+
+#### `POST /system/restart` · `POST /system/stop`
+`202`, then she leaves through her ordinary shutdown. A restart answers `409` where
+nothing would start her again.
+
+#### `POST /system/icon`
+Makes her icon and the `bea` command, for an install older than them.
+
+### Connecting Discord
+
+#### `GET /discord/setup`
+`{ has_token, enabled, state, trouble, bot, servers, can_hear }`. `state` is `off`,
+`preparing`, `starting`, `online` or `failed`; `trouble` says why in plain words.
+`bot` carries her name there and the link that invites her.
+
+#### `POST /discord/setup`
+`{ token }`. Checks it with Discord, turns on **Message Content Intent** if it is
+off, stores the token in `.env`, makes the bot's owner her admin when there is none
+and turns the skill on. `{ ok: false, message }` when Discord refuses it.
 
 ### Presets
 

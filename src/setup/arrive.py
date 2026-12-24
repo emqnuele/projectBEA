@@ -61,6 +61,11 @@ class _Working:
             self.over(kind is None)
 
 
+# where her icon opens one of its own, and two are on the screen now
+_HER_WINDOW = (" Keep the other one, called Bea: she lives in it."
+               if sys.platform in ("win32", "darwin") else "")
+
+
 def start(icon: Optional[Path]) -> bool:
     """Starts her as her icon does, in a life of her own: this window may be closed."""
     script = launcher.script_path()
@@ -152,7 +157,7 @@ def main(argv: Optional[List[str]] = None) -> int:
              f"\n  What happened is in {(toolchain.ROOT / 'data/run/bea.log')}\n")
         return 1
     _say(f"\n  Bea is {'still ' if already else ''}open in your browser. If you do not see her, run:  {_command()} open"
-         "\n\n  You can close this window. Next time, click her icon.\n")
+         "\n\n  You can close this window." + _HER_WINDOW + " Next time, click her icon.\n")
     return 0
 
 
