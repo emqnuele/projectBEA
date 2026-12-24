@@ -85,7 +85,7 @@ async def test_the_status_says_where_her_next_line_will_be_heard(silent_audio):
     e, _ = expression()
     brain = SimpleNamespace(
         expression=e, skill_registry=None, is_speaking=False, is_sleeping=False,
-        history_manager=SimpleNamespace(session_id="s1"))
+        history_manager=SimpleNamespace(session_id="s1"), config=SimpleNamespace())
 
     assert _status(brain)["voice"] == {"output": "device"}
     await listening(e)

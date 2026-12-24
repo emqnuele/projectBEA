@@ -30,11 +30,11 @@ from src.core import language as language_module
 from src.core import paths
 from src.core.config import SECRET_ENV_VARS
 from src.core.presets import PRESETS, VOICE_LABELS, find
+from src.modules.llm import keycheck
 
 # which transcribers need no account, asked of the one place that builds them
 from src.modules.STT.factory import LOCAL as STT_LOCAL
 from src.modules.STT.factory import OWN_ENDPOINT as STT_OWN_ENDPOINT
-from src.modules.llm import keycheck
 from src.modules.STT.faster_whisper_stt import WEIGHTS_MB
 from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
 from src.modules.STT.providers import hears
