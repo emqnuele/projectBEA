@@ -244,6 +244,7 @@ class AIVtuberBrain:
                 read_ahead()
             for picker in self._pickers:
                 picker.warm()
+            logger.info(f"perf: {self._perf_line()}")
 
         threading.Thread(target=work, daemon=True, name="warm-up").start()
 
@@ -297,7 +298,6 @@ class AIVtuberBrain:
         self.history_manager.create_session()
         self.memory.sessions.record(self.history_manager.session_id)
         logger.info(f"Brain Initialized. Session ID: {self.history_manager.session_id}")
-        logger.info(f"perf: {self._perf_line()}")
 
         self._build_consciousness()
         usage.listen(self.memory.usage.record)

@@ -79,8 +79,20 @@ Selector = Union[str, int, None]
 MME_NAME_LENGTH = 31
 
 
+# a machine with no portaudio looks for it by running a compiler: not at every piece of a line
+LOOK_AGAIN_S = 60.0
+_missing: Optional[Tuple[float, OSError]] = None
+
+
 def _backend():
-    import sounddevice as sd
+    global _missing
+    if _missing is not None and time.monotonic() - _missing[0] < LOOK_AGAIN_S:
+        raise _missing[1]
+    try:
+        import sounddevice as sd
+    except OSError as e:
+        _missing = (time.monotonic(), e)
+        raise
     return sd
 
 
