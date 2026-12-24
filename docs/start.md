@@ -39,9 +39,10 @@ She asks for no administrator password, and takes about 1.5 GB of disk.
 The page asks three things: the language, your name, and what she should think
 with.
 
-- **A key for an online service.** This is what most people choose, and the best
-  she can be. The page links to where a key is made, and tells you if it does not
-  work and why. A key is like a password: do not show it to anyone.
+- **A key for an online service.** What most people choose, and the best she can
+  be. Google gives one for free. The page takes you to where a key is made, and
+  tells you if it does not work and why. A key is like a password: do not show it
+  to anyone.
 - **This computer.** Free and private, if you have
   [Ollama](https://ollama.com) and a strong enough computer.
 
@@ -52,8 +53,8 @@ Then you write to her, or press one of the first lines she suggests.
 Click **her icon**. It is on your desktop and among your programs, and it opens
 her page wherever she is.
 
-To turn her off, press **Turn her off** at the bottom of the menu. Closing the browser does
-not: she is still there when you come back.
+To turn her off, press **Turn her off** at the bottom of the menu. Closing the
+browser does not: she is still there when you come back.
 
 ## What else she can do
 

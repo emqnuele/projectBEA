@@ -16,7 +16,7 @@ import { Button, IconButton } from './ui/controls';
 import { AnimatedIcon, CountUp } from './motion/effects';
 import { UpdatePill } from './maintenance/UpdatePill';
 
-/** Sleeping · Speaking · Thinking · Listening — derived once, shown everywhere. */
+/** Sleeping · Speaking · Thinking · Awake — derived once, shown everywhere. */
 export function usePresence() {
     const { events, isSpeaking, isSleeping, now } = useBrain();
 
@@ -29,7 +29,7 @@ export function usePresence() {
         if (fresh && (latest.category === 'thought' || latest.category === 'input')) {
             return { key: 'thinking', label: 'Thinking', detail: latest.message?.slice(0, 60) || '', color: 'var(--flux-think)', icon: Zap, motion: 'pulse' };
         }
-        return { key: 'listening', label: 'Listening', detail: 'Waiting for something worth a thought', color: 'var(--flux-in)', icon: Radio, motion: 'breathe' };
+        return { key: 'listening', label: 'Awake', detail: 'Say something, or let her be', color: 'var(--flux-in)', icon: Radio, motion: 'breathe' };
     }, [events, isSpeaking, isSleeping, now]);
 }
 
