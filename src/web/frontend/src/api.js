@@ -1,4 +1,8 @@
 // The dashboard is served by the brain itself, so calls go to its own origin.
+
+import { said } from './i18n/engine.js';
+import { t } from './i18n/index.js';
+
 // In `npm run dev` there is no backend on the vite origin, so point at the default.
 // no vite env under the test runner
 const env = import.meta.env || {};
@@ -42,7 +46,7 @@ async function failure(res, path, url) {
     } catch { /* a non-JSON error body is still an error */ }
     if (res.status === 401 && !SIGN_IN.has(path)) signedOut?.();
     const retryAfter = Number(res.headers.get('Retry-After')) || 0;
-    return new ApiError(detail, { status: res.status, url, retryAfter });
+    return new ApiError(said(detail), { status: res.status, url, retryAfter });
 }
 
 // Every failure used to end in console.error and a screen that kept lying.
@@ -62,7 +66,7 @@ export async function request(path, { method = 'GET', body, signal, raw } = {}) 
         });
     } catch (e) {
         if (e.name === 'AbortError') throw e;
-        throw new ApiError('The brain is not answering', { url });
+        throw new ApiError(t('api.theBrainIsNotAnswering'), { url });
     }
 
     if (!res.ok) throw await failure(res, path, url);
@@ -94,7 +98,7 @@ async function upload(path, file) {
             body: file,
         });
     } catch {
-        throw new ApiError('The brain is not answering', { url });
+        throw new ApiError(t('api.theBrainIsNotAnswering'), { url });
     }
     if (!res.ok) throw await failure(res, path, url);
     return res.json();

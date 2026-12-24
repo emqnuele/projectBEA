@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.js';
+
 /** What the sign-in answers mean, kept apart from the screens so it can be tested. */
 
 export const MASK = '********';
@@ -27,24 +29,24 @@ export function isExposed(session) {
 }
 
 const span = (seconds) => (seconds < 48 * 3600
-    ? `${Math.round(seconds / 3600)} hours`
-    : `${Math.round(seconds / 86400)} days`);
+    ? t('access.hours', { count: Math.round(seconds / 3600) })
+    : t('access.days', { count: Math.round(seconds / 86400) }));
 
 /** How long this browser stays signed in, as the engine reports it. */
 export function sessionNote(session) {
     if (!session?.lifetime_s) return '';
     const { idle_s: idle, lifetime_s: lifetime } = session;
     return idle < lifetime
-        ? `Sessions end after ${span(idle)} unused, or ${span(lifetime)}.`
-        : `Sessions end after ${span(lifetime)}.`;
+        ? t('access.sessionsEndAfterUnusedOr', { idle: span(idle), lifetime: span(lifetime) })
+        : t('access.sessionsEndAfter', { lifetime: span(lifetime) });
 }
 
 export function signInProblem(error, mode) {
-    if (error.status === 429) return 'Too many attempts.';
+    if (error.status === 429) return t('access.tooManyAttempts');
     if (error.status === 401) {
         return mode === 'setup'
-            ? 'That setup code was not accepted. It is printed in the console she was started from.'
-            : 'That username and password do not match.';
+            ? t('access.thatSetupCodeWasNot')
+            : t('access.thatUsernameAndPasswordDo');
     }
     return error.message;
 }

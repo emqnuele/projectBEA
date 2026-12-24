@@ -48,6 +48,10 @@ Design decisions worth knowing before changing anything:
   while she thinks, speaks, sleeps or cannot be reached.
 - **Nothing fails quietly.** Every request goes through `src/api.js`, which turns a
   failure into an `ApiError` that reaches a toast or an inline error.
+- **No text lives in a component.** Each is a key in `i18n/en.json`, drawn with
+  `t('screen.key')`, or `<Rich>` when a link or bold sits inside the sentence.
+  Lists of labels outside a component use getters, so they follow a change of
+  language. See [Languages](../languages.md#the-dashboard).
 - **A model failure is said in plain words.** `lib/modelError.js` turns the
   provider's status and body into what happened, what to do and where to do it.
   The companion, the overview, the activity log and the checklist read from it,
@@ -119,6 +123,7 @@ src/web/frontend/
     ├── api.js                  fetch wrapper + every endpoint, one place
     ├── index.css               tokens, themes, the liquid-glass material
     ├── stage/                  the OBS browser source, no React
+    ├── i18n/                   every text of the interface, one file per language
     ├── lib/
     │   ├── nav.js              every page and settings section: icon, docs page, related screens
     │   ├── wayfinding.js       where a path is: breadcrumb, one level up, settings search

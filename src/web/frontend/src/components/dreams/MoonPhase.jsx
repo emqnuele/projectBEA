@@ -1,6 +1,7 @@
 import React from 'react';
 import { cn } from '../../lib/cn';
 import { fullness, kept } from '../../lib/dreams';
+import { t } from '../../i18n/index.js';
 
 const R = 9;
 
@@ -10,7 +11,7 @@ export function MoonPhase({ dream, size = 22, className }) {
     const broken = dream.status === 'failed';
     const lit = running ? 0.5 : fullness(dream);
     const n = kept(dream);
-    const label = running ? 'Dreaming' : broken ? 'Failed' : n === 1 ? '1 thing kept' : `${n} things kept`;
+    const label = running ? t('common.dreaming') : broken ? t('moonPhase.failed') : t('moonPhase.thingsKept', { count: n });
     return (
         <svg
             viewBox="-12 -12 24 24"

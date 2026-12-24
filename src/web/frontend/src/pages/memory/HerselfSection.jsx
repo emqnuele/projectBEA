@@ -8,13 +8,14 @@ import { Badge } from '../../components/ui/feedback';
 import { Select, TextInput } from '../../components/ui/fields';
 import { fromNow } from '../../lib/memory';
 import { AddRow, EditableRow, Panel, SectionSkeleton } from './parts';
+import { t } from '../../i18n/index.js';
 
 const LIFETIMES = [
-    { hours: 1, label: '1 hour' },
-    { hours: 6, label: '6 hours' },
-    { hours: 24, label: '1 day' },
-    { hours: 72, label: '3 days' },
-    { hours: 168, label: '1 week' },
+    { hours: 1, get label() { return t('memoryHerself.n1Hour'); } },
+    { hours: 6, get label() { return t('memoryHerself.n6Hours'); } },
+    { hours: 24, get label() { return t('memoryHerself.n1Day'); } },
+    { hours: 72, get label() { return t('memoryHerself.n3Days'); } },
+    { hours: 168, get label() { return t('memoryHerself.n1Week'); } },
 ];
 
 export default function HerselfSection({ onChanged }) {
@@ -24,7 +25,7 @@ export default function HerselfSection({ onChanged }) {
 
     const load = useCallback(() => api.selfLore().then(setSelf).catch((e) => {
         setSelf({ facts: [], profile: {}, hot_facts: [] });
-        toast.error('Could not read what she knows about herself', e.message);
+        toast.error(t('memoryHerself.couldNotReadWhatShe'), e.message);
     }), [toast]);
 
     useEffect(() => { load(); }, [load]);
@@ -41,13 +42,13 @@ export default function HerselfSection({ onChanged }) {
             <Panel
                 icon={Sparkles}
                 tone="var(--cognition)"
-                title="What she has worked out about herself"
-                hint="Written by the dream pass. Her soul file never moves; this grows. The latest 15 go into every prompt."
+                title={t('memoryHerself.whatSheHasWorkedOut')}
+                hint={t('memoryHerself.writtenByTheDreamPass')}
                 count={self.facts.length}
                 bodyClassName="space-y-1"
             >
                 {self.facts.length === 0 && (
-                    <p className="py-4 text-center text-[12px] text-faint">Nothing yet: a dream only keeps what is new and concrete about her.</p>
+                    <p className="py-4 text-center text-[12px] text-faint">{t('memoryHerself.nothingYetADreamOnly')}</p>
                 )}
                 {self.facts.map((fact, index) => (
                     <EditableRow
@@ -59,25 +60,25 @@ export default function HerselfSection({ onChanged }) {
                             <>
                                 <span className="tnum">#{String(index + 1).padStart(2, '0')}</span>
                                 <span>{relativeTime(fact.created_at)}</span>
-                                {index < self.facts.length - 15 && <span>not in the prompt</span>}
+                                {index < self.facts.length - 15 && <span>{t('memoryHerself.notInThePrompt')}</span>}
                             </>
                         )}
                     />
                 ))}
-                <AddRow className="pt-2" placeholder="Something true about her" onAdd={(text) => apply(api.addSelfFact(text))} />
+                <AddRow className="pt-2" placeholder={t('memoryHerself.somethingTrueAboutHer')} onAdd={(text) => apply(api.addSelfFact(text))} />
             </Panel>
 
             <div className="space-y-2.5">
                 <Panel
                     icon={Flame}
                     tone="var(--vital)"
-                    title="True right now"
-                    hint="Short-lived facts that fade on their own. Always in her head while they last."
+                    title={t('memoryHerself.trueRightNow')}
+                    hint={t('memoryHerself.shortLivedFactsThatFade')}
                     count={self.hot_facts.length}
                     bodyClassName="space-y-1"
                 >
                     {self.hot_facts.length === 0 && (
-                        <p className="py-3 text-center text-[12px] text-faint">Nothing volatile in her head at the moment.</p>
+                        <p className="py-3 text-center text-[12px] text-faint">{t('memoryHerself.nothingVolatileInHerHead')}</p>
                     )}
                     {self.hot_facts.map((fact) => (
                         <EditableRow
@@ -86,19 +87,19 @@ export default function HerselfSection({ onChanged }) {
                             onDelete={() => apply(api.deleteHotFact(fact.id))}
                             meta={(
                                 <>
-                                    <Badge>{fact.source === 'owner' ? 'you' : fact.source.replace('_', ' ')}</Badge>
-                                    <span>fades {fromNow(fact.expires_at)}</span>
+                                    <Badge>{fact.source === 'owner' ? t('memoryHerself.you') : fact.source.replace('_', ' ')}</Badge>
+                                    <span>{t('memoryHerself.fades', { expires_at: fromNow(fact.expires_at) })}</span>
                                 </>
                             )}
                         />
                     ))}
                     <AddRow
                         className="pt-2"
-                        placeholder="e.g. today is the server's anniversary"
+                        placeholder={t('memoryHerself.eGTodayIsThe')}
                         onAdd={(text) => apply(api.addHotFact(text, hours))}
                         extra={(
                             <div className="w-24 shrink-0">
-                                <Select value={hours} onChange={(e) => setHours(Number(e.target.value))} className="h-8 py-0! text-[12px]" aria-label="How long it stays true">
+                                <Select value={hours} onChange={(e) => setHours(Number(e.target.value))} className="h-8 py-0! text-[12px]" aria-label={t('memoryHerself.howLongItStaysTrue')}>
                                     {LIFETIMES.map((l) => <option key={l.hours} value={l.hours}>{l.label}</option>)}
                                 </Select>
                             </div>
@@ -106,7 +107,7 @@ export default function HerselfSection({ onChanged }) {
                     />
                 </Panel>
 
-                <Panel icon={IdCard} title="Her profile" hint="The few structured bits the morning pass reads, like her birthday." count={profile.length} bodyClassName="space-y-1">
+                <Panel icon={IdCard} title={t('memoryHerself.herProfile')} hint={t('memoryHerself.theFewStructuredBitsThe')} count={profile.length} bodyClassName="space-y-1">
                     {profile.map(([key, value]) => (
                         <EditableRow
                             key={key}
@@ -138,18 +139,18 @@ function ProfileAdd({ onAdd }) {
             setKey('');
             setValue('');
         } catch (err) {
-            toast.error('Could not add it', err.message);
+            toast.error(t('common.couldNotAddIt'), err.message);
         }
     };
     return (
         <form onSubmit={submit} className="flex gap-1.5 pt-2">
             <div className="w-28 shrink-0">
-                <TextInput value={key} onChange={(e) => setKey(e.target.value)} placeholder="name" className="h-8 py-0! text-[12px]" />
+                <TextInput value={key} onChange={(e) => setKey(e.target.value)} placeholder={t('memoryHerself.name')} className="h-8 py-0! text-[12px]" />
             </div>
             <div className="min-w-0 flex-1">
-                <TextInput value={value} onChange={(e) => setValue(e.target.value)} placeholder="value" className="h-8 py-0! text-[12px]" />
+                <TextInput value={value} onChange={(e) => setValue(e.target.value)} placeholder={t('memoryHerself.value')} className="h-8 py-0! text-[12px]" />
             </div>
-            <Button size="sm" variant="outline" type="submit" disabled={!key.trim() || !value.trim()}>Add</Button>
+            <Button size="sm" variant="outline" type="submit" disabled={!key.trim() || !value.trim()}>{t('common.add')}</Button>
         </form>
     );
 }

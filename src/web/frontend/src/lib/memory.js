@@ -1,3 +1,5 @@
+import { language, t } from '../i18n/index.js';
+
 /**
  * The memory screens' logic that can be wrong without a browser: how a person
  * is found by any of their names, how the roster sorts, what a warmth reads as
@@ -9,11 +11,11 @@ export const PLATFORMS = {
     discord: 'Discord',
     twitch: 'Twitch',
     minecraft: 'Minecraft',
-    chat: 'Dashboard',
-    ui: 'Dashboard',
-    voice: 'Voice',
+    get chat() { return t('memory.dashboard'); },
+    get ui() { return t('memory.dashboard'); },
+    get voice() { return t('common.voice'); },
     youtube: 'YouTube',
-    named: 'Alias',
+    get named() { return t('memory.alias'); },
 };
 
 export function platformOf(identity = '') {
@@ -22,7 +24,7 @@ export function platformOf(identity = '') {
 }
 
 export function platformLabel(platform = '') {
-    return PLATFORMS[platform] || (platform ? platform[0].toUpperCase() + platform.slice(1) : 'Unknown');
+    return PLATFORMS[platform] || (platform ? platform[0].toUpperCase() + platform.slice(1) : t('memory.unknown'));
 }
 
 /** The platforms a card covers, each once, in the order first met. */
@@ -37,11 +39,11 @@ export function platformsOf(identities = []) {
 }
 
 export const SCOPES = {
-    diary: { label: 'Diary', one: 'diary page', hint: 'One page per session, written while she dreams' },
-    conversation: { label: 'Recaps', one: 'recap', hint: 'One recap per conversation' },
-    person: { label: 'Notes on people', one: 'note', hint: 'What she learned about someone, card or not' },
-    note: { label: 'Her own notes', one: 'note of hers', hint: 'What she wrote down on purpose, or you did for her' },
-    matter: { label: 'How it ended', one: 'ending', hint: 'What was open with somebody, and how it was settled' },
+    diary: { get label() { return t('memory.diary'); }, get one() { return t('memory.diaryPage'); }, get hint() { return t('memory.onePagePerSessionWritten'); } },
+    conversation: { get label() { return t('memory.recaps'); }, get one() { return t('memory.recap'); }, get hint() { return t('memory.oneRecapPerConversation'); } },
+    person: { get label() { return t('memory.notesOnPeople'); }, get one() { return t('memory.note'); }, get hint() { return t('memory.whatSheLearnedAboutSomeone'); } },
+    note: { get label() { return t('memory.herOwnNotes'); }, get one() { return t('memory.noteOfHers'); }, get hint() { return t('memory.whatSheWroteDownOn'); } },
+    matter: { get label() { return t('memory.howItEnded'); }, get one() { return t('memory.ending'); }, get hint() { return t('memory.whatWasOpenWithSomebody'); } },
 };
 
 /** The kinds you can write by hand: an ending is only ever hers. */
@@ -49,10 +51,10 @@ export const WRITABLE_SCOPES = Object.fromEntries(Object.entries(SCOPES).filter(
 
 /** How often something she means to do comes round again, in the engine's own words. */
 export const REPEATS = [
-    { value: '', label: 'once' },
-    { value: 'daily', label: 'every day' },
-    { value: 'weekdays', label: 'every weekday' },
-    { value: 'weekly', label: 'every week' },
+    { value: '', get label() { return t('memory.once'); } },
+    { value: 'daily', get label() { return t('memory.everyDay'); } },
+    { value: 'weekdays', get label() { return t('memory.everyWeekday'); } },
+    { value: 'weekly', get label() { return t('memory.everyWeek'); } },
 ];
 
 export function repeatLabel(value) {
@@ -60,7 +62,7 @@ export function repeatLabel(value) {
 }
 
 export function scopeLabel(scope) {
-    return SCOPES[scope]?.one || scope || 'memory';
+    return SCOPES[scope]?.one || scope || t('memory.oneMemory');
 }
 
 /**
@@ -68,11 +70,11 @@ export function scopeLabel(scope) {
  * the number, only words, so the dashboard sets it in words too.
  */
 export const WARMTH_CHOICES = [
-    { label: 'Cold', value: -0.8 },
-    { label: 'Cool', value: -0.4 },
-    { label: 'Neutral', value: 0 },
-    { label: 'Warm', value: 0.4 },
-    { label: 'Very warm', value: 0.8 },
+    { get label() { return t('memory.cold'); }, value: -0.8 },
+    { get label() { return t('memory.cool'); }, value: -0.4 },
+    { get label() { return t('memory.neutral'); }, value: 0 },
+    { get label() { return t('memory.warm'); }, value: 0.4 },
+    { get label() { return t('memory.veryWarm'); }, value: 0.8 },
 ];
 
 /** Every word must be found in a name, an account, the attitude or a fact. */
@@ -87,9 +89,9 @@ export function matchesPerson(person, query) {
 }
 
 export const PEOPLE_SORTS = {
-    recent: { label: 'Recently updated', compare: (a, b) => (b.last_updated || 0) - (a.last_updated || 0) },
-    name: { label: 'Name', compare: (a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' }) },
-    facts: { label: 'Most known', compare: (a, b) => (b.facts?.length || 0) - (a.facts?.length || 0) },
+    recent: { get label() { return t('memory.recentlyUpdated'); }, compare: (a, b) => (b.last_updated || 0) - (a.last_updated || 0) },
+    name: { get label() { return t('common.name'); }, compare: (a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: 'base' }) },
+    facts: { get label() { return t('memory.mostKnown'); }, compare: (a, b) => (b.facts?.length || 0) - (a.facts?.length || 0) },
 };
 
 export function sortPeople(people, by = 'recent') {
@@ -149,7 +151,7 @@ export function byDay(items, key = 'created_at') {
     const groups = new Map();
     for (const item of items) {
         const seconds = item[key];
-        const day = seconds ? new Date(seconds * 1000).toDateString() : 'Undated';
+        const day = seconds ? new Date(seconds * 1000).toDateString() : t('memory.undated');
         if (!groups.has(day)) groups.set(day, []);
         groups.get(day).push(item);
     }
@@ -176,8 +178,8 @@ export function fromNow(seconds, now = Date.now() / 1000) {
     if (!seconds) return '';
     const delta = seconds - now;
     const size = Math.abs(delta);
-    if (size < 45) return 'now';
-    const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+    if (size < 45) return t('format.now');
+    const rtf = new Intl.RelativeTimeFormat(language(), { numeric: 'auto' });
     for (const [limit, unit, divisor] of RELATIVE) {
         if (size < limit) return rtf.format(Math.round(delta / divisor), unit);
     }

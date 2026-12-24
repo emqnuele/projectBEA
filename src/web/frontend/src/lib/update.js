@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.js';
+
 /** What an update is called: its version in docker, where she cannot see commits. */
 export function updateId(status) {
     return status?.latest || status?.latest_version || '';
@@ -10,7 +12,7 @@ export const offered = (status, dismissed) => Boolean(status?.available) && !dis
 export const putOff = (dismissed, id) => new Set(dismissed).add(id);
 
 export function updateLabel(status) {
-    return `Update · ${status?.command ? status.latest_version : status?.behind}`;
+    return t('update.update', { value: status?.command ? status.latest_version : status?.behind });
 }
 
 /**
@@ -20,14 +22,12 @@ export function updateLabel(status) {
 export function dockerUpdate(status) {
     if (!status?.command) return null;
     const { command, latest_version: latest, reason, busy } = status;
-    if (busy) return { command, title: 'An update is running', detail: 'She restarts by herself when it is ready.' };
-    if (!latest) return { command, title: 'Could not look for a new version', detail: reason || '' };
-    if (!status.available) return { command, title: 'She is up to date', detail: '' };
+    if (busy) return { command, title: t('update.anUpdateIsRunning'), detail: t('update.sheRestartsByHerselfWhen') };
+    if (!latest) return { command, title: t('update.couldNotLookForA'), detail: reason || '' };
+    if (!status.available) return { command, title: t('update.sheIsUpToDate'), detail: '' };
     return {
         command,
-        title: `Version ${latest} is out`,
-        detail: 'She runs in Docker, so the update starts on the machine that runs her, in her folder. '
-            + 'It keeps the prompts you edited, her settings and her memory, and goes back by itself '
-            + 'if the new version does not start.',
+        title: t('update.versionIsOut', { latest }),
+        detail: t('update.sheRunsInDockerSo'),
     };
 }

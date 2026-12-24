@@ -6,6 +6,7 @@ import { useAuth } from '../../state/AuthProvider';
 import { useDialog } from '../../state/DialogProvider';
 import { useToast } from '../../state/ToastProvider';
 import { CopyField } from './parts';
+import { t } from '../../i18n/index.js';
 
 /**
  * The address OBS draws her from.
@@ -26,22 +27,22 @@ export function StageLink() {
     }, [exposed]);
 
     if (!exposed) return <CopyField value={`${window.location.origin}/stage`} />;
-    if (problem) return <p className="text-[12px] text-dim">The link could not be read: {problem}</p>;
-    if (!url) return <p className="text-[12px] text-faint">Reading the link…</p>;
+    if (problem) return <p className="text-[12px] text-dim">{t('settingsStageLink.theLinkCouldNotBe', { problem })}</p>;
+    if (!url) return <p className="text-[12px] text-faint">{t('settingsStageLink.readingTheLink')}</p>;
 
     const replace = async () => {
         const ok = await dialog.confirm({
-            title: 'Replace the stage link?',
-            message: 'The current one stops working at once, and OBS needs the new one pasted in.',
-            confirmLabel: 'Replace the link',
+            title: t('settingsStageLink.replaceTheStageLink'),
+            message: t('settingsStageLink.theCurrentOneStopsWorking'),
+            confirmLabel: t('settingsStageLink.replaceTheLink'),
             danger: true,
         });
         if (!ok) return;
         try {
             setUrl((await api.rotateStageKey()).url);
-            toast.success('Link replaced', 'Paste the new one into OBS.');
+            toast.success(t('settingsStageLink.linkReplaced'), t('settingsStageLink.pasteTheNewOneInto'));
         } catch (e) {
-            toast.error('The link was not replaced', e.message);
+            toast.error(t('settingsStageLink.theLinkWasNotReplaced'), e.message);
         }
     };
 
@@ -50,9 +51,9 @@ export function StageLink() {
             <CopyField
                 value={url}
                 masked={maskStageUrl(url)}
-                help="Treat it like a password: whoever has it can watch her stage. It cannot change anything."
+                help={t('settingsStageLink.treatItLikeAPassword')}
             />
-            <Button size="sm" variant="ghost" onClick={replace}>Replace the link</Button>
+            <Button size="sm" variant="ghost" onClick={replace}>{t('settingsStageLink.replaceTheLink')}</Button>
         </div>
     );
 }

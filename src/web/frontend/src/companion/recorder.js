@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.js';
+
 /** The browser half of recording a take: MediaRecorder does not produce WAV, so send what it made. */
 
 const PREFERRED = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
@@ -13,9 +15,9 @@ export function extensionFor(mimeType) {
 /** Why this page cannot record, or null when it can try. */
 export function micBlocked() {
     if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-        return 'This page cannot reach a microphone. Open the dashboard on localhost or over https.';
+        return t('recorder.thisPageCannotReachA');
     }
-    return typeof MediaRecorder === 'undefined' ? 'This browser cannot record audio.' : null;
+    return typeof MediaRecorder === 'undefined' ? t('recorder.thisBrowserCannotRecordAudio') : null;
 }
 
 export async function openRecorder() {

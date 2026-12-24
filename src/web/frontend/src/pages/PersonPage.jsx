@@ -15,6 +15,7 @@ import { Modal } from '../components/ui/Modal';
 import { AddRow, Chips, EditableRow, Panel } from './memory/parts';
 import { MemoryRow } from './memory/NotebookSection';
 import AgendaSection from './memory/AgendaSection';
+import { locale, t } from '../i18n/index.js';
 
 // a card keeps its most recent facts and lets older ones go, so the prompt never fills up
 const FACTS_KEPT = 12;
@@ -39,7 +40,7 @@ export default function PersonPage() {
         } catch (e) {
             if (e.name === 'AbortError') return;
             if (e.status === 404) setMissing(true);
-            else toast.error('Could not read this card', e.message);
+            else toast.error(t('person.couldNotReadThisCard'), e.message);
         }
     }, [personId, toast]);
 
@@ -56,19 +57,18 @@ export default function PersonPage() {
 
     const deleteCard = async () => {
         const ok = await dialog.confirm({
-            title: `Delete ${person.name}'s card?`,
-            message: 'Her facts and feelings about them go. Their accounts stay on the roster with their tallies, '
-                + 'and the notes in her notebook stay too, so she may write a new card later.',
-            confirmLabel: 'Delete card',
+            title: t('person.deleteSCard', { name: person.name }),
+            message: t('person.herFactsAndFeelingsAbout'),
+            confirmLabel: t('person.deleteCard'),
             danger: true,
         });
         if (!ok) return;
         try {
             await api.deletePerson(person.person_id);
-            toast.success(`${person.name}'s card is gone`);
+            toast.success(t('person.sCardIsGone', { name: person.name }));
             navigate('/dashboard/memory');
         } catch (e) {
-            toast.error('Could not delete the card', e.message);
+            toast.error(t('person.couldNotDeleteTheCard'), e.message);
         }
     };
 
@@ -76,10 +76,10 @@ export default function PersonPage() {
         return (
             <EmptyState
                 icon={User}
-                title="This card is not there any more"
-                action={<Button variant="outline" onClick={() => navigate('/dashboard/memory')}><ArrowLeft size={13} /> Everyone she knows</Button>}
+                title={t('person.thisCardIsNotThere')}
+                action={<Button variant="outline" onClick={() => navigate('/dashboard/memory')}><ArrowLeft size={13} /> {t('person.everyoneSheKnows')}</Button>}
             >
-                It was deleted, or merged into another card.
+                {t('person.itWasDeletedOrMerged')}
             </EmptyState>
         );
     }
@@ -98,12 +98,12 @@ export default function PersonPage() {
 
     const aliases = (person.names || []).filter((n) => n && n !== person.name);
     const jumps = [
-        { id: 'facts', label: 'Facts', count: person.fact_rows.length },
-        { id: 'notes', label: 'Notes', count: person.notes.length },
-        { id: 'mentions', label: 'Mentions', count: person.mentions.length },
-        { id: 'said', label: 'What they said', count: person.messages.length },
-        { id: 'accounts', label: 'Accounts', count: person.accounts.filter((a) => a.platform !== 'named').length },
-        { id: 'plans', label: 'Intentions', count: person.agenda.filter((a) => !a.done).length },
+        { id: 'facts', label: t('person.facts'), count: person.fact_rows.length },
+        { id: 'notes', label: t('person.notes'), count: person.notes.length },
+        { id: 'mentions', label: t('person.mentions'), count: person.mentions.length },
+        { id: 'said', label: t('person.whatTheySaid'), count: person.messages.length },
+        { id: 'accounts', label: t('person.accounts'), count: person.accounts.filter((a) => a.platform !== 'named').length },
+        { id: 'plans', label: t('common.intentions'), count: person.agenda.filter((a) => !a.done).length },
     ];
 
     return (
@@ -111,7 +111,7 @@ export default function PersonPage() {
             <div className="space-y-2.5 pb-6">
                 <Glass className="rounded-b3 p-5">
                     <Link to="/dashboard/memory" className="mb-3 inline-flex items-center gap-1.5 text-[11px] font-medium text-faint hover:text-text">
-                        <ArrowLeft size={12} /> Everyone she knows
+                        <ArrowLeft size={12} /> {t('person.everyoneSheKnows')}
                     </Link>
                     <div className="flex flex-wrap items-start gap-4">
                         <span
@@ -123,24 +123,24 @@ export default function PersonPage() {
                         <div className="min-w-0 flex-1">
                             <NameEditor person={person} onSave={(name) => apply(api.updatePerson(person.person_id, { name }))} />
                             {aliases.length > 0 && (
-                                <p className="mt-0.5 text-[12px] text-dim">also known as {aliases.join(', ')}</p>
+                                <p className="mt-0.5 text-[12px] text-dim">{t('person.alsoKnownAs', { value: aliases.join(', ') })}</p>
                             )}
                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                 {platformsOf(person.identities).map((p) => <Badge key={p}>{platformLabel(p)}</Badge>)}
                                 <span className="font-mono text-[10px] text-faint">
-                                    card since {dayAndTime(person.created_at)} · updated {relativeTime(person.last_updated)}
+                                    {t('person.cardSinceUpdated', { created_at: dayAndTime(person.created_at), last_updated: relativeTime(person.last_updated) })}
                                 </span>
                             </div>
                         </div>
                         <div className="flex gap-1.5">
-                            <Button size="sm" variant="outline" onClick={() => setMerging(true)} title="Another card is the same person: fold it into this one">
-                                <Combine size={12} /> Merge a card in
+                            <Button size="sm" variant="outline" onClick={() => setMerging(true)} title={t('person.anotherCardIsTheSame')}>
+                                <Combine size={12} /> {t('person.mergeACardIn')}
                             </Button>
-                            <Button size="sm" variant="danger" onClick={deleteCard}><Trash2 size={12} /> Delete card</Button>
+                            <Button size="sm" variant="danger" onClick={deleteCard}><Trash2 size={12} /> {t('person.deleteCard')}</Button>
                         </div>
                     </div>
 
-                    <nav className="mt-4 flex flex-wrap gap-1" aria-label="On this page">
+                    <nav className="mt-4 flex flex-wrap gap-1" aria-label={t('person.onThisPage')}>
                         {jumps.map((j) => (
                             <a
                                 key={j.id}
@@ -162,13 +162,13 @@ export default function PersonPage() {
                         <Panel
                             icon={ListChecks}
                             tone="var(--cognition)"
-                            title="What she knows about them"
-                            hint={`The card she reads every time they speak. She keeps the ${FACTS_KEPT} most recent facts.`}
+                            title={t('person.whatSheKnowsAboutThem')}
+                            hint={t('person.theCardSheReadsEvery', { FACTS_KEPT })}
                             count={person.fact_rows.length}
                             bodyClassName="space-y-0.5"
                         >
                             <span id="facts" className="block scroll-mt-4" />
-                            {person.fact_rows.length === 0 && <p className="py-3 text-center text-[12px] text-faint">No facts yet.</p>}
+                            {person.fact_rows.length === 0 && <p className="py-3 text-center text-[12px] text-faint">{t('person.noFactsYet')}</p>}
                             {person.fact_rows.map((fact) => (
                                 <EditableRow
                                     key={fact.id}
@@ -183,38 +183,38 @@ export default function PersonPage() {
                                     )}
                                 />
                             ))}
-                            <AddRow className="pt-2" placeholder={`Something true about ${person.name}`} onAdd={(text) => apply(api.addPersonFact(person.person_id, text))} />
+                            <AddRow className="pt-2" placeholder={t('person.somethingTrueAbout', { name: person.name })} onAdd={(text) => apply(api.addPersonFact(person.person_id, text))} />
                         </Panel>
 
                         <MemoryList
                             id="notes"
                             icon={StickyNote}
-                            title="Notes about them"
-                            hint="What the dream pass wrote about them in her notebook, one note per night they came up."
+                            title={t('person.notesAboutThem')}
+                            hint={t('person.whatTheDreamPassWrote')}
                             items={person.notes}
-                            empty="No notes in her notebook yet."
+                            empty={t('person.noNotesInHerNotebook')}
                             reload={() => load()}
                         />
 
                         <MemoryList
                             id="mentions"
                             icon={BookOpen}
-                            title="Where they come up"
-                            hint={`Diary pages and recaps that name them (${person.names.join(', ')}).`}
+                            title={t('person.whereTheyComeUp')}
+                            hint={t('person.diaryPagesAndRecapsThat', { value: person.names.join(', ') })}
                             items={person.mentions}
-                            empty="No diary page or recap names them yet."
+                            empty={t('person.noDiaryPageOrRecap')}
                             reload={() => load()}
                         />
 
                         <Panel
                             icon={MessageSquareQuote}
-                            title="What they said to her"
-                            hint="Their latest lines, from every account on this card."
+                            title={t('person.whatTheySaidToHer')}
+                            hint={t('person.theirLatestLinesFromEvery')}
                             count={person.messages.length}
                             bodyClassName="space-y-3"
                         >
                             <span id="said" className="block scroll-mt-4" />
-                            {person.messages.length === 0 && <p className="py-3 text-center text-[12px] text-faint">Nothing on record.</p>}
+                            {person.messages.length === 0 && <p className="py-3 text-center text-[12px] text-faint">{t('person.nothingOnRecord')}</p>}
                             {byDay([...person.messages].reverse(), 'ts').map((group) => (
                                 <div key={group.day}>
                                     <p className="mb-1 font-mono text-[10px] uppercase tracking-wider text-faint">{group.day}</p>
@@ -225,8 +225,8 @@ export default function PersonPage() {
                                                 <div className="min-w-0 flex-1">
                                                     <p className="whitespace-pre-wrap break-words text-[12.5px] leading-snug text-text">{m.content}</p>
                                                     <p className="mt-0.5 font-mono text-[10px] text-faint">
-                                                        {new Date(m.ts * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                                                        {' · '}{platformLabel(m.platform)}{m.name ? ` as ${m.name}` : ''}
+                                                        {new Date(m.ts * 1000).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}
+                                                        {' · '}{platformLabel(m.platform)}{m.name ? ` ${t('person.as', { name: m.name })}` : ''}
                                                     </p>
                                                 </div>
                                             </li>
@@ -253,7 +253,7 @@ export default function PersonPage() {
 }
 
 function sourceLabel(source) {
-    return { owner: 'written by you', seed: 'from when she met them', bea: 'she noted it', dreamer: 'from a dream' }[source] || source;
+    return { owner: t('person.writtenByYou'), seed: t('person.fromWhenSheMetThem'), bea: t('person.sheNotedIt'), dreamer: t('person.fromADream') }[source] || source;
 }
 
 function NameEditor({ person, onSave }) {
@@ -274,7 +274,7 @@ function MemoryList({ id, icon, title, hint, items, empty, reload }) {
                 <MemoryRow
                     key={item.id}
                     item={item}
-                    onSave={async (text) => { await api.editEntry(item.id, text); toast.success('Rewritten'); reload(); }}
+                    onSave={async (text) => { await api.editEntry(item.id, text); toast.success(t('common.rewritten')); reload(); }}
                     onDelete={async () => { await api.deleteEntry(item.id); reload(); }}
                 />
             ))}
@@ -287,21 +287,21 @@ function FeelingPanel({ person, apply }) {
     const save = (patch) => apply(api.updatePerson(person.person_id, patch));
 
     return (
-        <Panel icon={Heart} tone="var(--vital)" title="How she feels about them" bodyClassName="space-y-3">
+        <Panel icon={Heart} tone="var(--vital)" title={t('person.howSheFeelsAboutThem')} bodyClassName="space-y-3">
             <div>
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-faint">Her settled opinion</p>
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-faint">{t('person.herSettledOpinion')}</p>
                 <EditableRow text={person.attitude || ''} multiline onSave={(attitude) => save({ attitude })} className="-mx-2.5">
                     {person.attitude
                         ? <p className="text-[12.5px] italic leading-snug text-text">“{person.attitude}”</p>
-                        : <p className="text-[12px] text-faint">No opinion yet. Hover to write one.</p>}
+                        : <p className="text-[12px] text-faint">{t('person.noOpinionYetHoverTo')}</p>}
                 </EditableRow>
             </div>
             <div>
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-faint">Lately</p>
-                <p className="text-[12.5px] italic text-dim">{person.mood || 'Nothing in particular: neutral.'}</p>
-                {person.mood_why && <p className="mt-0.5 text-[11.5px] text-faint">Over “{person.mood_why}”</p>}
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-faint">{t('person.lately')}</p>
+                <p className="text-[12.5px] italic text-dim">{person.mood || t('person.nothingInParticularNeutral')}</p>
+                {person.mood_why && <p className="mt-0.5 text-[11.5px] text-faint">{t('person.over', { mood_why: person.mood_why })}</p>}
                 <div className="mt-2.5 rounded-b2 border border-line bg-fill p-2.5">
-                    <p className="mb-2 text-[11px] text-dim">Set how she stands with them now</p>
+                    <p className="mb-2 text-[11px] text-dim">{t('person.setHowSheStandsWith')}</p>
                     <Chips
                         value={chosen}
                         onChange={async (value) => {
@@ -310,13 +310,13 @@ function FeelingPanel({ person, apply }) {
                         }}
                         options={WARMTH_CHOICES.map((c) => ({ value: c.value, label: c.label }))}
                     />
-                    <p className="mt-2 text-[10.5px] leading-snug text-faint">It fades back toward neutral over the following days, as it does on its own.</p>
+                    <p className="mt-2 text-[10.5px] leading-snug text-faint">{t('person.itFadesBackTowardNeutral')}</p>
                 </div>
             </div>
             <div>
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-faint">Why she keeps a card</p>
+                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-faint">{t('person.whySheKeepsACard')}</p>
                 <EditableRow text={person.reason || ''} onSave={(reason) => save({ reason })} className="-mx-2.5">
-                    <p className="text-[12px] text-dim">{person.reason || 'No reason written.'}</p>
+                    <p className="text-[12px] text-dim">{person.reason || t('person.noReasonWritten')}</p>
                 </EditableRow>
             </div>
         </Panel>
@@ -330,41 +330,40 @@ function AccountsPanel({ person, apply }) {
 
     const unlink = async (account) => {
         const ok = await dialog.confirm({
-            title: `Take ${account.name || account.identity} off this card?`,
-            message: 'Use this when two different people were put on one card. The account stays on the roster as '
-                + 'someone she has met, with its tally, and can earn a card of its own.',
-            confirmLabel: 'Take it off',
+            title: t('person.takeOffThisCard', { value: account.name || account.identity }),
+            message: t('person.useThisWhenTwoDifferent'),
+            confirmLabel: t('person.takeItOff'),
             danger: true,
         });
         if (!ok) return;
         try {
             await apply(api.unlinkAccount(person.person_id, account.identity));
         } catch (e) {
-            toast.error('Could not take it off', e.message);
+            toast.error(t('person.couldNotTakeItOff'), e.message);
         }
     };
 
     return (
-        <Panel icon={AtSign} title="Accounts" hint="Every account she knows is this person, on any platform." count={accounts.length} bodyClassName="space-y-1">
+        <Panel icon={AtSign} title={t('person.accounts')} hint={t('person.everyAccountSheKnowsIs')} count={accounts.length} bodyClassName="space-y-1">
             <span id="accounts" className="block scroll-mt-4" />
-            {accounts.length === 0 && <p className="py-3 text-center text-[12px] text-faint">No account is linked: she knows them by name only.</p>}
+            {accounts.length === 0 && <p className="py-3 text-center text-[12px] text-faint">{t('person.noAccountIsLinkedShe')}</p>}
             {accounts.map((a) => (
                 <div key={a.identity} className="group flex items-start gap-2.5 rounded-b2 border border-line bg-fill px-2.5 py-2">
                     <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-2 text-[12.5px] text-text">
                             <span className="truncate">{a.name || a.identity}</span>
                             <Badge>{platformLabel(a.platform)}</Badge>
-                            {a.marked && <Badge color="var(--vital)">noticed</Badge>}
+                            {a.marked && <Badge color="var(--vital)">{t('person.noticed')}</Badge>}
                         </p>
                         <p className="truncate font-mono text-[10px] text-faint">{a.identity}</p>
                         <p className="mt-1 font-mono text-[10px] text-faint">
-                            {compact(a.message_count)} messages
-                            {a.donation_total > 0 && ` · ${a.donation_total.toFixed(2)} donated`}
-                            {' · '}first {relativeTime(a.first_seen)} · last {relativeTime(a.last_seen)}
+                            {t('person.messages', { count: a.message_count, messages: compact(a.message_count) })}
+                            {a.donation_total > 0 && ` · ${t('person.donated', { value: a.donation_total.toFixed(2) })}`}
+                            {' · '}{t('person.firstLast', { first_seen: relativeTime(a.first_seen), last_seen: relativeTime(a.last_seen) })}
                         </p>
                     </div>
                     {accounts.length > 1 && (
-                        <IconButton size="sm" label="Not the same person: take it off" onClick={() => unlink(a)}>
+                        <IconButton size="sm" label={t('person.notTheSamePersonTake')} onClick={() => unlink(a)}>
                             <Unlink size={12} />
                         </IconButton>
                     )}
@@ -381,10 +380,10 @@ function AliasPanel({ person, apply, reload }) {
     const accountNames = person.accounts.filter((a) => a.platform !== 'named' && a.name && a.name !== person.name);
 
     return (
-        <Panel icon={Tag} title="Names she knows them by" hint="Any of these, said in chat, lands on this card." count={aliases.length + accountNames.length} bodyClassName="space-y-2">
+        <Panel icon={Tag} title={t('person.namesSheKnowsThemBy')} hint={t('person.anyOfTheseSaidIn')} count={aliases.length + accountNames.length} bodyClassName="space-y-2">
             <div className="flex flex-wrap gap-1.5">
                 {accountNames.map((a) => (
-                    <span key={a.identity} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[11.5px] text-dim" title={`${platformLabel(a.platform)} account`}>
+                    <span key={a.identity} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[11.5px] text-dim" title={t('person.account', { platform: platformLabel(a.platform) })}>
                         {a.name} <span className="font-mono text-[9px] uppercase text-faint">{platformLabel(a.platform)}</span>
                     </span>
                 ))}
@@ -393,19 +392,19 @@ function AliasPanel({ person, apply, reload }) {
                         {a.name}
                         <button
                             type="button"
-                            aria-label={`Forget the name ${a.name}`}
-                            title="Forget this name"
-                            onClick={() => apply(api.unlinkAccount(person.person_id, a.identity)).catch((e) => toast.error('Could not remove it', e.message))}
+                            aria-label={t('person.forgetTheName', { name: a.name })}
+                            title={t('person.forgetThisName')}
+                            onClick={() => apply(api.unlinkAccount(person.person_id, a.identity)).catch((e) => toast.error(t('person.couldNotRemoveIt'), e.message))}
                             className="grid h-5 w-5 place-items-center rounded-full text-faint hover:bg-fill-3 hover:text-text"
                         >
                             <X size={10} />
                         </button>
                     </span>
                 ))}
-                {aliases.length + accountNames.length === 0 && <p className="text-[12px] text-faint">Only {person.name}.</p>}
+                {aliases.length + accountNames.length === 0 && <p className="text-[12px] text-faint">{t('person.only', { name: person.name })}</p>}
             </div>
             <AddRow
-                placeholder="Another name they go by"
+                placeholder={t('person.anotherNameTheyGoBy')}
                 onAdd={async (name) => {
                     await api.mergePeople(person.person_id, [], [name]);
                     reload();
@@ -427,7 +426,7 @@ function MergeDialog({ open, person, onClose, onMerged }) {
         if (!open) return;
         setChosen([]);
         setQuery('');
-        api.people().then(setPeople).catch((e) => toast.error('Could not read her cards', e.message));
+        api.people().then(setPeople).catch((e) => toast.error(t('person.couldNotReadHerCards'), e.message));
     }, [open, toast]);
 
     const others = people.filter((p) => p.person_id !== person.person_id && matchesPerson(p, query));
@@ -437,10 +436,10 @@ function MergeDialog({ open, person, onClose, onMerged }) {
         setBusy(true);
         try {
             await api.mergePeople(person.person_id, chosen, []);
-            toast.success(`Merged into ${person.name}`, 'Their facts, accounts and names are on this card now.');
+            toast.success(t('person.mergedInto', { name: person.name }), t('person.theirFactsAccountsAndNames'));
             onMerged();
         } catch (e) {
-            toast.error('Could not merge', e.message);
+            toast.error(t('person.couldNotMerge'), e.message);
         } finally {
             setBusy(false);
         }
@@ -450,13 +449,13 @@ function MergeDialog({ open, person, onClose, onMerged }) {
         <Modal
             open={open}
             onClose={onClose}
-            title={`Merge cards into ${person.name}`}
-            description="Pick the cards that are the same person. Their facts, accounts and names move here; the other cards go away."
+            title={t('person.mergeCardsInto', { name: person.name })}
+            description={t('person.pickTheCardsThatAre')}
             footer={(
                 <>
-                    <Button variant="ghost" onClick={onClose}>Cancel</Button>
+                    <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
                     <Button variant="primary" onClick={merge} loading={busy} disabled={chosen.length === 0}>
-                        <Combine size={13} /> Merge {chosen.length || ''}
+                        <Combine size={13} /> {t('person.merge', { count: chosen.length || '' })}
                     </Button>
                 </>
             )}
@@ -464,12 +463,12 @@ function MergeDialog({ open, person, onClose, onMerged }) {
             <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Find a card"
-                aria-label="Find a card"
+                placeholder={t('person.findACard')}
+                aria-label={t('person.findACard')}
                 className="mb-2 w-full rounded-b2 border border-line bg-fill px-3 py-2 text-[13px] text-text outline-none placeholder:text-faint"
             />
             <div className="max-h-72 space-y-1 overflow-y-auto">
-                {others.length === 0 && <p className="py-6 text-center text-[12px] text-faint">No other card matches.</p>}
+                {others.length === 0 && <p className="py-6 text-center text-[12px] text-faint">{t('person.noOtherCardMatches')}</p>}
                 {others.map((p) => {
                     const on = chosen.includes(p.person_id);
                     return (
@@ -486,7 +485,7 @@ function MergeDialog({ open, person, onClose, onMerged }) {
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate text-[12.5px] text-text">{p.name}</span>
                                 <span className="block truncate font-mono text-[10px] text-faint">
-                                    {[...(p.names || []).slice(1), ...platformsOf(p.identities).map(platformLabel)].join(' · ') || 'no account'} · {p.facts.length} facts
+                                    {[...(p.names || []).slice(1), ...platformsOf(p.identities).map(platformLabel)].join(' · ') || t('person.noAccount')} · {t('memoryPeople.facts', { count: p.facts.length })}
                                 </span>
                             </span>
                             <span className={`h-4 w-4 shrink-0 rounded-full border ${on ? 'border-transparent' : 'border-line-strong'}`} style={on ? { background: 'var(--vital)' } : undefined} />

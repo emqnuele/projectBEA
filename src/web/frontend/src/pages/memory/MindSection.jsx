@@ -8,12 +8,13 @@ import { Glass } from '../../components/glass/Glass';
 import { Switch } from '../../components/ui/controls';
 import { Badge, EmptyState } from '../../components/ui/feedback';
 import { Chips, Panel, SectionSkeleton } from './parts';
+import { t } from '../../i18n/index.js';
 
 const ROLE = {
-    user: { label: 'heard', color: 'var(--flux-in)' },
-    assistant: { label: 'she said', color: 'var(--vital)' },
-    tool: { label: 'did', color: 'var(--flux-tool)' },
-    system: { label: 'note', color: 'var(--text-faint)' },
+    user: { get label() { return t('memoryMind.heard'); }, color: 'var(--flux-in)' },
+    assistant: { get label() { return t('memoryMind.sheSaid'); }, color: 'var(--vital)' },
+    tool: { get label() { return t('memoryMind.did'); }, color: 'var(--flux-tool)' },
+    system: { get label() { return t('memoryMind.note'); }, color: 'var(--text-faint)' },
 };
 
 /**
@@ -29,7 +30,7 @@ export default function MindSection() {
 
     const load = useCallback(() => api.memoryWindow().then(setData).catch((e) => {
         setData({ enabled: false, rows: [], status: {}, continuity: '' });
-        toast.error('Could not read her working memory', e.message);
+        toast.error(t('memoryMind.couldNotReadHerWorking'), e.message);
     }), [toast]);
 
     useEffect(() => { load(); }, [load]);
@@ -59,20 +60,20 @@ export default function MindSection() {
                 <div className="flex flex-wrap items-center gap-3">
                     <Brain size={15} style={{ color: 'var(--vital)' }} />
                     <div className="mr-auto">
-                        <p className="font-display text-[13px] font-semibold text-text">What is in her head right now</p>
+                        <p className="font-display text-[13px] font-semibold text-text">{t('memoryMind.whatIsInHerHead')}</p>
                         <p className="text-[11px] text-faint">
-                            {data.rows.length} lines · {compact(used)} tokens
-                            {max ? ` of ${compact(max)}` : ''}
-                            {status.handoff_running ? ' · handing over to a fresh window' : ''}
+                            {t('memoryMind.linesTokens', { count: data.rows.length, used: compact(used) })}
+                            {max ? ` ${t('memoryMind.of', { max: compact(max) })}` : ''}
+                            {status.handoff_running ? ` · ${t('memoryMind.handingOverToAFresh')}` : ''}
                         </p>
                     </div>
                     <label className="flex items-center gap-2 text-[11px] text-dim">
-                        <RefreshCw size={11} className={cn(live && 'animate-spin [animation-duration:3s]')} /> Live
-                        <Switch checked={live} onChange={setLive} label="Refresh on its own" />
+                        <RefreshCw size={11} className={cn(live && 'animate-spin [animation-duration:3s]')} /> {t('memoryMind.live')}
+                        <Switch checked={live} onChange={setLive} label={t('memoryMind.refreshOnItsOwn')} />
                     </label>
                 </div>
                 {max > 0 && (
-                    <div className="relative mt-3 h-2 overflow-hidden rounded-full bg-fill-3" title="How full the window is; at the mark she hands over to a fresh one">
+                    <div className="relative mt-3 h-2 overflow-hidden rounded-full bg-fill-3" title={t('memoryMind.howFullTheWindowIs')}>
                         <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${Math.min(100, (used / max) * 100)}%`, background: 'var(--vital)' }} />
                         {trigger > 0 && <span className="absolute inset-y-0 w-0.5 bg-[color:var(--text)]" style={{ left: `${(trigger / max) * 100}%` }} />}
                     </div>
@@ -80,7 +81,7 @@ export default function MindSection() {
             </Glass>
 
             {data.continuity && (
-                <Panel icon={History} title="Carried over from before" hint="When the window fills she sums it up and starts a fresh one with this.">
+                <Panel icon={History} title={t('memoryMind.carriedOverFromBefore')} hint={t('memoryMind.whenTheWindowFillsShe')}>
                     <p className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-dim">{data.continuity}</p>
                 </Panel>
             )}
@@ -89,14 +90,14 @@ export default function MindSection() {
                 <Chips
                     value={room}
                     onChange={setRoom}
-                    options={[{ value: 'all', label: 'Every room', count: data.rows.length },
+                    options={[{ value: 'all', label: t('memoryMind.everyRoom'), count: data.rows.length },
                         ...Object.entries(rooms).map(([key, n]) => ({ value: key, label: key, count: n }))]}
                 />
             )}
 
             {rows.length === 0 ? (
-                <EmptyState icon={Brain} title="Her head is empty">
-                    {data.enabled ? 'Nothing has happened since she last slept.' : 'The mind is not running.'}
+                <EmptyState icon={Brain} title={t('memoryMind.herHeadIsEmpty')}>
+                    {data.enabled ? t('memoryMind.nothingHasHappenedSinceShe') : t('memoryMind.theMindIsNotRunning')}
                 </EmptyState>
             ) : (
                 <Glass quiet className="divide-y divide-[color:var(--line)] rounded-b3">
@@ -107,12 +108,12 @@ export default function MindSection() {
                                 <span className="w-12 shrink-0 pt-0.5 font-mono text-[10px] text-faint">{timeOfDay(row.ts)}</span>
                                 <div className="min-w-0 flex-1">
                                     <p className="mb-1 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-faint">
-                                        <Badge color={role.color}>{row.tool ? `did ${row.tool}` : role.label}</Badge>
+                                        <Badge color={role.color}>{row.tool ? t('memoryMind.did2', { tool: row.tool }) : role.label}</Badge>
                                         {row.author && <span className="text-dim">{row.author}</span>}
                                         {row.addressee && <span>→ {row.addressee}</span>}
                                         <span>{row.key}</span>
                                         {row.mood && <span>· {row.mood}</span>}
-                                        <span className="ml-auto">{row.tokens} tok</span>
+                                        <span className="ml-auto">{t('memoryMind.tok', { tokens: row.tokens })}</span>
                                     </p>
                                     <p className="whitespace-pre-wrap break-words text-[12.5px] leading-snug text-text">{row.content}</p>
                                 </div>

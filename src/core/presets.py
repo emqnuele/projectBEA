@@ -184,7 +184,8 @@ def whereabouts(config: Any) -> List[Dict[str, str]]:
     aloud, calls = outlets.aloud(config), outlets.in_calls(config)
     discord = _on(config, DISCORD)
     if aloud:
-        voice = "Talks on this computer" + (" and in Discord calls" if calls and discord else "")
+        voice = ("Talks on this computer and in Discord calls" if calls and discord
+                 else "Talks on this computer")
     elif calls and discord:
         voice = "Only talks in Discord calls"
     else:
@@ -202,14 +203,15 @@ def whereabouts(config: Any) -> List[Dict[str, str]]:
         out.append({"key": TELEGRAM, "where": "Telegram", "what": "Writes"})
     if _on(config, MINECRAFT):
         out.append({"key": MINECRAFT, "where": "Minecraft",
-                    "what": "Plays, and talks in the game chat"
-                    + (" and out loud" if aloud else "")})
+                    "what": "Plays, and talks in the game chat and out loud" if aloud
+                    else "Plays, and talks in the game chat"})
     for chat, name in STREAM_CHATS:
         if _on(config, chat):
-            ways = [w for w, yes in (("out loud", aloud), ("in the chat", _writes_in(config, chat)))
-                    if yes]
+            writes = _writes_in(config, chat)
             out.append({"key": chat, "where": name,
-                        "what": f"Answers {' and '.join(ways)}" if ways
+                        "what": "Answers out loud and in the chat" if aloud and writes
+                        else "Answers out loud" if aloud
+                        else "Answers in the chat" if writes
                         else "Reads the chat, and cannot answer"})
     if _on(config, SCREEN):
         comments = _comments_on_the_screen(config) and (aloud or (calls and discord))

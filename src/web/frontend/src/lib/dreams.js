@@ -1,14 +1,9 @@
 import { modelError } from './modelError.js';
+import { listed, t } from '../i18n/index.js';
 
 const PLACES = {
-    discord: 'Discord', telegram: 'Telegram', twitch: 'Twitch', youtube: 'YouTube', minecraft: 'Minecraft', donation: 'Donations',
+    discord: 'Discord', telegram: 'Telegram', twitch: 'Twitch', youtube: 'YouTube', minecraft: 'Minecraft', get donation() { return t('common.donations'); },
 };
-
-const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-const listed = (parts) => (parts.length < 2
-    ? parts.join('')
-    : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`);
 
 /** How many things a dream left her with. */
 export function kept({ counts }) {
@@ -31,61 +26,61 @@ export function trouble(error = '') {
 }
 
 /** What a dream did with something open between her and somebody. */
-const MATTER_WORDS = { opened: 'left open', moved: 'still open', closed: 'settled', lapsed: 'let go' };
+const MATTER_WORDS = { get opened() { return t('dreams.leftOpen'); }, get moved() { return t('dreams.stillOpen'); }, get closed() { return t('dreams.settled'); }, get lapsed() { return t('dreams.letGo'); } };
 
 /** The name a dream goes by in a list. */
 export function titleOf(dream) {
-    if (dream.status === 'running') return 'Dreaming now';
+    if (dream.status === 'running') return t('dreams.dreamingNow');
     if (dream.titles.length) {
         const more = dream.titles.length - 1;
-        return more ? `${dream.titles[0]}, and ${more} more` : dream.titles[0];
+        return more ? t('dreams.andMore', { title: dream.titles[0], more }) : dream.titles[0];
     }
-    if (dream.status === 'failed') return 'She could not dream';
-    if (dream.status === 'woken') return 'Woken up early';
-    if (dream.status === 'interrupted') return 'Cut short';
-    return dream.counts.failed ? 'Nothing she could make sense of' : 'Nothing new';
+    if (dream.status === 'failed') return t('dreams.sheCouldNotDream');
+    if (dream.status === 'woken') return t('dreams.wokenUpEarly');
+    if (dream.status === 'interrupted') return t('dreams.cutShort');
+    return dream.counts.failed ? t('dreams.nothingSheCouldMakeSense') : t('dreams.nothingNew');
 }
 
 /** One or two sentences on what it came to. */
 export function summaryOf(dream) {
     const { counts } = dream;
-    const read = counts.sittings ? `She went back over ${plural(counts.sittings, 'conversation')}` : '';
+    const read = counts.sittings ? t('dreams.wentBackOver', { count: counts.sittings }) : '';
     const things = [
-        counts.facts && plural(counts.facts, 'thing about people', 'things about people'),
-        counts.self_facts && plural(counts.self_facts, 'thing about herself', 'things about herself'),
-        counts.hot_facts && plural(counts.hot_facts, 'thing for the next few days', 'things for the next few days'),
-        counts.matters && plural(counts.matters, 'change to what is open with people', 'changes to what is open with people'),
-        counts.recaps && `where ${plural(counts.recaps, 'chat')} left off`,
-        counts.pages && plural(counts.pages, 'diary page'),
+        counts.facts && t('dreams.thingsAboutPeople', { count: counts.facts }),
+        counts.self_facts && t('dreams.thingsAboutHerself', { count: counts.self_facts }),
+        counts.hot_facts && t('dreams.thingsForTheNextFew', { count: counts.hot_facts }),
+        counts.matters && t('dreams.changesToWhatIsOpen', { count: counts.matters }),
+        counts.recaps && t('dreams.whereChatsLeftOff', { count: counts.recaps }),
+        counts.pages && t('dreams.diaryPages', { count: counts.pages }),
     ].filter(Boolean);
-    const came = things.length ? `kept ${listed(things)}` : '';
+    const came = listed(things);
 
-    if (dream.status === 'running') return read ? `${read} so far.` : 'She has just fallen asleep.';
-    if (dream.status === 'failed') return `The dream did not finish: ${trouble(dream.error) || 'no reason was given'}.`;
+    if (dream.status === 'running') return read ? t('dreams.soFar', { read }) : t('dreams.sheHasJustFallenAsleep');
+    if (dream.status === 'failed') return t('dreams.didNotFinish', { why: trouble(dream.error) || t('dreams.noReasonGiven') });
 
     if (dream.status === 'woken' || dream.status === 'interrupted') {
         return [
-            dream.status === 'woken' ? 'You woke her before she finished.' : 'The dream was cut short.',
-            came && `She had already ${came}.`,
-            'Whatever she had not got to waits for her next dream.',
+            dream.status === 'woken' ? t('dreams.youWokeHerBeforeShe') : t('dreams.theDreamWasCutShort'),
+            came && t('dreams.sheHadAlready', { things: came }),
+            t('dreams.whateverSheHadNotGot'),
         ].filter(Boolean).join(' ');
     }
 
     let said;
-    if (!read) said = 'Nothing had been said since her last dream, so there was nothing to go back over.';
-    else if (came) said = `${read} and ${came}.`;
-    else if (counts.failed === counts.sittings) said = `${read} but could not make sense of it.`;
-    else said = `${read} and found nothing worth keeping.`;
+    if (!read) said = t('dreams.nothingHadBeenSaidSince');
+    else if (came) said = t('dreams.and', { read, things: came });
+    else if (counts.failed === counts.sittings) said = t('dreams.butCouldNotMakeSense', { read });
+    else said = t('dreams.andFoundNothingWorthKeeping', { read });
 
-    if (counts.failed && counts.failed < counts.sittings) said += ` ${counts.failed} of them did not go through.`;
+    if (counts.failed && counts.failed < counts.sittings) said += ` ${t('dreams.ofThemDidNotGo', { count: counts.failed })}`;
     return said;
 }
 
 const WHY = {
-    night: 'It was her usual hour',
-    asked: 'You put her to sleep',
-    herself: 'She went to sleep on her own',
-    late: 'She made up for a night this computer was off',
+    get night() { return t('dreams.itWasHerUsualHour'); },
+    get asked() { return t('dreams.youPutHerToSleep'); },
+    get herself() { return t('dreams.sheWentToSleepOn'); },
+    get late() { return t('dreams.sheMadeUpForA'); },
 };
 
 export function whyOf({ trigger, reason }) {
@@ -96,8 +91,8 @@ export function whyOf({ trigger, reason }) {
 /** "telegram:55" and who was in it, as a person would name the place. */
 export function placeName(key, people = []) {
     const platform = key.split(':')[0];
-    const place = platform === 'stage' ? 'The live room' : PLACES[platform] || key;
-    return people.length ? `${place} with ${listed(people.slice(0, 4))}` : place;
+    const place = platform === 'stage' ? t('dreams.theLiveRoom') : PLACES[platform] || key;
+    return people.length ? t('dreams.placeWith', { place, people: listed(people.slice(0, 4)) }) : place;
 }
 
 /** The steps of one dream, gathered into what she concluded. */

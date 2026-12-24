@@ -5,6 +5,7 @@ import { LINKS } from '../lib/links';
 import { Glass, MotionGlass } from './glass/Glass';
 import { Button } from './ui/controls';
 import { SURFACE } from '../lib/springs';
+import { t } from '../i18n/index.js';
 
 const KEY = {
     visits: 'bea.star.visits',
@@ -82,15 +83,15 @@ export function StarNudge() {
                     </span>
                     <div className="min-w-0">
                         <h2 className="font-display text-[13px] font-semibold text-text">
-                            Enjoying her? Star the repo
+                            {t('starNudge.enjoyingHerStarTheRepo')}
                         </h2>
                         <p className="mt-0.5 text-[11px] leading-snug text-faint">
-                            It is free, it takes a second, and it is how other people find this.
+                            {t('starNudge.itIsFreeItTakes')}
                         </p>
                     </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                    <Button variant="ghost" size="sm" onClick={close(true)}>Don&apos;t ask again</Button>
+                    <Button variant="ghost" size="sm" onClick={close(true)}>{t('starNudge.dontAskAgain')}</Button>
                     {/* an anchor, not a button: the star happens on GitHub, and
                         this is the one control on the dashboard that leaves it */}
                     <a
@@ -102,7 +103,7 @@ export function StarNudge() {
                                    bg-text px-3 text-xs font-semibold text-bg transition-all duration-150
                                    hover:opacity-90 active:scale-[0.98]"
                     >
-                        <Star size={13} /> Star on GitHub
+                        <Star size={13} /> {t('starNudge.starOnGithub')}
                     </a>
                 </div>
             </MotionGlass>

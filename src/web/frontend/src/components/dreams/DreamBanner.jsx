@@ -6,6 +6,7 @@ import { useLatestDream } from '../../hooks/useDreams';
 import { Glass } from '../glass/Glass';
 import { Button } from '../ui/controls';
 import { MoonPhase } from './MoonPhase';
+import { t } from '../../i18n/index.js';
 
 /** The first thing on the overview after she has slept, until it is read or put away. */
 export function DreamBanner() {
@@ -24,17 +25,17 @@ export function DreamBanner() {
             <MoonPhase dream={dream} size={36} />
             <div className="min-w-0 flex-1 basis-64">
                 <h2 className="font-display text-[15px] font-semibold text-text">
-                    While she slept, {relativeTime(dream.ended_at)}
+                    {t('dreamBanner.whileSheSlept', { ended_at: relativeTime(dream.ended_at) })}
                 </h2>
                 <p className="mt-0.5 max-w-[75ch] text-[13px] leading-snug text-dim">{summaryOf(dream)}</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-                <Button variant="ghost" size="sm" onClick={dismiss}>Dismiss</Button>
+                <Button variant="ghost" size="sm" onClick={dismiss}>{t('dreamBanner.dismiss')}</Button>
                 <Link
                     to={`/dashboard/dreams/${dream.id}`}
                     className="inline-flex h-8 items-center rounded-b1 bg-text px-3 text-xs font-semibold text-bg hover:opacity-90"
                 >
-                    Read the dream
+                    {t('dreamBanner.readTheDream')}
                 </Link>
             </div>
         </Glass>

@@ -13,6 +13,8 @@ import { EngineAccess, EngineCards, PairRows } from './engines';
 import { HearButton, VoiceStudio } from './VoiceStudio';
 import { useStudio } from './useStudio';
 import { useVoiceCatalogue } from './useVoiceCatalogue';
+import { t } from '../../i18n/index.js';
+import { optionText, sectionText } from '../../i18n/engine.js';
 
 /**
  * How she sounds: who makes the voice, which one it is, and what makes it hers.
@@ -34,21 +36,20 @@ export function VoiceSection({ config, update, secrets, devices }) {
         <>
             <VoiceStudio studio={studio} line={line} config={config} providers={providers} update={update} />
 
-            <Group title="Engine" description="Who makes the sound. She keeps talking with the one she has until the new one is ready.">
+            <Group title={t('common.engine')} description={t('settingsVoice.whoMakesTheSoundShe')}>
                 <EngineCards
-                    icon={Cpu} title="On this machine" note="Free, and nothing leaves the room."
+                    icon={Cpu} title={t('settingsVoice.onThisMachine')} note={t('settingsVoice.freeAndNothingLeavesThe')}
                     engines={providers.filter((p) => p.local)}
                     value={config.tts_provider} onChange={(id) => update('tts_provider', id)}
                 />
                 <EngineCards
-                    icon={Cloud} title="Over the internet" note="Nothing to compute here; her words are sent out."
+                    icon={Cloud} title={t('settingsVoice.overTheInternet')} note={t('settingsVoice.nothingToComputeHereHer')}
                     engines={providers.filter((p) => !p.local)}
                     value={config.tts_provider} onChange={(id) => update('tts_provider', id)}
                 />
                 {mute && (
                     <p className="text-[12px] leading-snug" style={{ color: 'var(--flux-err)' }}>
-                        {engine.label} has no voice in the language she is set to, so she will be silent whenever she
-                        answers in it.
+                        {t('settingsVoice.hasNoVoiceInThe', { label: engine.label })}
                     </p>
                 )}
             </Group>
@@ -68,8 +69,8 @@ export function VoiceSection({ config, update, secrets, devices }) {
             <StylePanel config={config} update={update} presets={presets} providers={providers} />
 
             <Group
-                title="Where the audio goes"
-                description="Point this at the virtual cable OBS is listening to, not at your speakers."
+                title={t('settingsVoice.whereTheAudioGoes')}
+                description={t('settingsVoice.pointThisAtTheVirtual')}
             >
                 <OutputDevice config={config} update={update} devices={devices} />
                 <AudioTuning config={config} update={update} />
@@ -83,7 +84,7 @@ export function VoiceSection({ config, update, secrets, devices }) {
 /** The chosen engine: its key, its address, its voice, and whatever else it can be set to. */
 function EnginePanel({ engine, language, languages, config, update, secrets, studio, line }) {
     return (
-        <Group title={engine.label} description={engine.licence ? `Licence of the voices: ${engine.licence}.` : null}>
+        <Group title={engine.label} description={engine.licence ? t('settingsVoice.licenceOfTheVoices', { licence: engine.licence }) : null}>
             <EngineAccess
                 engine={engine} config={config} update={update} secrets={secrets}
                 urlPlaceholder="http://localhost:8880/v1"
@@ -97,7 +98,7 @@ function EnginePanel({ engine, language, languages, config, update, secrets, stu
             />
 
             <Knobs knobs={engine.knobs} config={config} update={update} />
-            <TestButton label="Test the voice she has now" run={api.testTts} />
+            <TestButton label={t('settingsVoice.testTheVoiceSheHas')} run={api.testTts} />
         </Group>
     );
 }
@@ -136,23 +137,23 @@ function VoiceChoice({ engine, value, onChange, language, languages, stored, stu
     return (
         <>
             <Field
-                label="Voice"
-                help={account.error || (engine.open_catalogue ? 'Pick one, or write the id of any other.' : undefined)}
+                label={t('common.voice')}
+                help={account.error || (engine.open_catalogue ? t('settingsVoice.pickOneOrWriteThe') : undefined)}
                 action={engine.has_catalogue && stored ? (
                     <Button size="sm" variant="ghost" onClick={ask} loading={account.loading}>
-                        <RefreshCw size={12} /> Ask again
+                        <RefreshCw size={12} /> {t('settingsVoice.askAgain')}
                     </Button>
                 ) : null}
             >
                 {voices.length > 0 && (
-                    <Select aria-label="Voice" value={value} onChange={(e) => onChange(e.target.value)}>
+                    <Select aria-label={t('common.voice')} value={value} onChange={(e) => onChange(e.target.value)}>
                         <VoiceOptions voices={offered} current={value} languages={languages} named={voices} />
                     </Select>
                 )}
                 {engine.open_catalogue && (
                     <TextInput
-                        aria-label="Voice id" value={value} className="font-mono"
-                        placeholder={engine.any_language && !voices.length ? 'the voice id' : 'any other id'}
+                        aria-label={t('settingsVoice.voiceId')} value={value} className="font-mono"
+                        placeholder={engine.any_language && !voices.length ? t('settingsVoice.theVoiceId') : t('settingsVoice.anyOtherId')}
                         onChange={(e) => onChange(e.target.value)}
                     />
                 )}
@@ -169,7 +170,7 @@ function VoiceBrowser({ engine, voices, value, onChange, studio, line }) {
     return (
         <div>
             <Button size="sm" variant="ghost" aria-expanded={open} onClick={() => setOpen(!open)}>
-                <Headphones size={13} /> {open ? 'Close the list' : `Listen to the ${voices.length} voices`}
+                <Headphones size={13} /> {open ? t('settingsVoice.closeTheList') : t('settingsVoice.listenToTheVoices', { count: voices.length })}
             </Button>
             {open && (
                 <ul className="mt-2 grid max-h-80 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
@@ -181,7 +182,7 @@ function VoiceBrowser({ engine, voices, value, onChange, studio, line }) {
                                 className={cn('flex items-center gap-1.5 rounded-b2 border p-1.5', chosen ? 'border-line-strong bg-fill-2' : 'border-line bg-fill')}
                             >
                                 <HearButton
-                                    studio={studio} line={line} id={`voice:${voice.id}`} label={`Hear ${voice.label}`}
+                                    studio={studio} line={line} id={`voice:${voice.id}`} label={t('settingsVoice.hear', { label: voice.label })}
                                     changes={{ [engine.voice_field]: voice.id }}
                                 />
                                 <button
@@ -217,7 +218,7 @@ function VoiceOptions({ voices, current, languages, named }) {
             )}
             {spoken.length > 1
                 ? spoken.map((code) => (
-                    <optgroup key={code} label={code === 'auto' ? 'Every language' : nameOf(code)}>
+                    <optgroup key={code} label={code === 'auto' ? t('settingsVoice.everyLanguage') : nameOf(code)}>
                         {voices.filter((v) => v.language === code).map(option)}
                     </optgroup>
                 ))
@@ -240,17 +241,17 @@ function BlendMixer({ voices, all, value, onChange, languages }) {
 
     return (
         <Field
-            label="Voice"
+            label={t('common.voice')}
             help={mixed
-                ? 'The accent is that of the voice there is most of. Voices of the same language blend best.'
-                : 'Add a second one and she speaks with a voice that is somewhere between them.'}
+                ? t('settingsVoice.theAccentIsThatOf')
+                : t('settingsVoice.addASecondOneAnd')}
         >
             <ul className="space-y-2">
                 {shown.map((part, index) => (
                     <li key={part.id || index} className={cn(mixed && 'rounded-b2 border border-line bg-fill p-2')}>
                         <div className="flex items-center gap-2">
                             <Select
-                                aria-label={mixed ? `Voice ${index + 1}` : 'Voice'} value={part.id}
+                                aria-label={mixed ? t('settingsVoice.voice', { value: index + 1 }) : t('common.voice')} value={part.id}
                                 onChange={(e) => change(shown.map((p, i) => (i === index ? { ...p, id: e.target.value } : p)))}
                             >
                                 <VoiceOptions
@@ -260,14 +261,14 @@ function BlendMixer({ voices, all, value, onChange, languages }) {
                                 />
                             </Select>
                             {mixed && (
-                                <IconButton size="sm" label="Take this voice out" onClick={() => change(shown.filter((_, i) => i !== index))}>
+                                <IconButton size="sm" label={t('settingsVoice.takeThisVoiceOut')} onClick={() => change(shown.filter((_, i) => i !== index))}>
                                     <X size={13} />
                                 </IconButton>
                             )}
                         </div>
                         {mixed && (
                             <Slider
-                                className="mt-2 px-1" label="Share" min={1} max={99} step={1} value={Math.round(part.share)}
+                                className="mt-2 px-1" label={t('settingsVoice.share')} min={1} max={99} step={1} value={Math.round(part.share)}
                                 format={(v) => `${v}%`} onChange={(v) => change(shiftShare(shown, index, v))}
                             />
                         )}
@@ -275,7 +276,7 @@ function BlendMixer({ voices, all, value, onChange, languages }) {
                 ))}
             </ul>
             {spare && shown.length < MAX_PARTS && (
-                <Button size="sm" variant="ghost" onClick={add}><Plus size={13} /> Blend in another voice</Button>
+                <Button size="sm" variant="ghost" onClick={add}><Plus size={13} /> {t('settingsVoice.blendInAnotherVoice')}</Button>
             )}
         </Field>
     );
@@ -343,8 +344,8 @@ function Languages({ config, update, providers, languages, lines, studio }) {
     if (!providers.length) return null;
     return (
         <Group
-            title="A voice for each language"
-            description="She answers in the language she was written to. Give one its own voice, and her usual one says the rest."
+            title={t('settingsVoice.aVoiceForEachLanguage')}
+            description={t('settingsVoice.sheAnswersInTheLanguage')}
         >
             {rows.length > 0 && (
                 <ul className="space-y-2">
@@ -357,7 +358,7 @@ function Languages({ config, update, providers, languages, lines, studio }) {
                                 <span className="px-1 text-[13px] font-semibold text-text">{name}</span>
                                 <span className="order-last col-span-3 sm:order-none sm:col-span-1">
                                     <Select
-                                        aria-label={`Engine for ${name}`} value={row.engine}
+                                        aria-label={t('settingsVoice.engineFor', { name })} value={row.engine}
                                         onChange={(e) => edit(index, {
                                             engine: e.target.value,
                                             voice: voicesFor(providers.find((p) => p.id === e.target.value), row.language)[0]?.id || '',
@@ -368,21 +369,21 @@ function Languages({ config, update, providers, languages, lines, studio }) {
                                 </span>
                                 <span className="order-last col-span-3 sm:order-none sm:col-span-1">
                                     {voices.length > 0 ? (
-                                        <Select aria-label={`Voice for ${name}`} value={row.voice} onChange={(e) => edit(index, { voice: e.target.value })}>
+                                        <Select aria-label={t('settingsVoice.voiceFor', { name })} value={row.voice} onChange={(e) => edit(index, { voice: e.target.value })}>
                                             <VoiceOptions voices={voices} current={row.voice} languages={languages} named={engine.voices} />
                                         </Select>
                                     ) : (
                                         <TextInput
-                                            aria-label={`Voice for ${name}`} value={row.voice} placeholder="the voice id" className="font-mono"
+                                            aria-label={t('settingsVoice.voiceFor', { name })} value={row.voice} placeholder={t('settingsVoice.theVoiceId')} className="font-mono"
                                             onChange={(e) => edit(index, { voice: e.target.value })}
                                         />
                                     )}
                                 </span>
                                 <HearButton
-                                    studio={studio} line={lines[row.language] || lines.en} own id={`language:${row.language}`} label={`Hear ${name}`}
+                                    studio={studio} line={lines[row.language] || lines.en} own id={`language:${row.language}`} label={t('settingsVoice.hear2', { name })}
                                     changes={{ tts_provider: row.engine, language: row.language, ...(row.voice && engine ? { [engine.voice_field]: row.voice } : {}) }}
                                 />
-                                <IconButton size="sm" label={`Remove ${name}`} onClick={() => write(rows.filter((_, i) => i !== index))}>
+                                <IconButton size="sm" label={t('settingsVoice.remove', { name })} onClick={() => write(rows.filter((_, i) => i !== index))}>
                                     <X size={13} />
                                 </IconButton>
                             </li>
@@ -391,8 +392,8 @@ function Languages({ config, update, providers, languages, lines, studio }) {
                 </ul>
             )}
             {free.length > 0 && (
-                <Select aria-label="Add a language" value="" onChange={(e) => write([...rows, casting(e.target.value)])}>
-                    <option value="">Add a language…</option>
+                <Select aria-label={t('settingsVoice.addALanguage')} value="" onChange={(e) => write([...rows, casting(e.target.value)])}>
+                    <option value="">{t('settingsVoice.addALanguage2')}</option>
                     {free.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
                 </Select>
             )}
@@ -403,11 +404,12 @@ function Languages({ config, update, providers, languages, lines, studio }) {
 // --- what makes it hers -----------------------------------------------------------
 
 function StylePanel({ config, update, presets, providers }) {
-    const [settings, setSettings] = useState([]);
+    const [described, setDescribed] = useState(null);
     useEffect(() => {
-        api.settingsSection('voice').then((data) => setSettings(data.settings)).catch(() => { });
+        api.settingsSection('voice').then(setDescribed).catch(() => { });
     }, []);
-    if (!settings.length) return null;
+    if (!described) return null;
+    const { settings } = sectionText(described);
 
     const style = config.voice || {};
     const change = (patch) => update('voice', { ...style, ...patch });
@@ -418,8 +420,8 @@ function StylePanel({ config, update, presets, providers }) {
 
     return (
         <>
-            <Group title="Style" description="On top of whichever engine speaks, so it stays hers when you change it.">
-                <div role="group" aria-label="Presets" className="flex flex-wrap gap-1.5">
+            <Group title={t('settingsVoice.style')} description={t('settingsVoice.onTopOfWhicheverEngine')}>
+                <div role="group" aria-label={t('settingsVoice.presets')} className="flex flex-wrap gap-1.5">
                     {Object.keys(presets).map((name) => (
                         <button
                             key={name} type="button" aria-pressed={name === current}
@@ -429,11 +431,11 @@ function StylePanel({ config, update, presets, providers }) {
                                 name === current ? 'border-transparent bg-text text-bg' : 'border-line text-dim hover:border-line-strong hover:text-text',
                             )}
                         >
-                            {name}
+                            {optionText(name)}
                         </button>
                     ))}
                     {current === null && (
-                        <span className="self-center px-1 text-[11px] text-faint">Your own</span>
+                        <span className="self-center px-1 text-[11px] text-faint">{t('settingsVoice.yourOwn')}</span>
                     )}
                 </div>
                 <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
@@ -463,7 +465,7 @@ function StylePanel({ config, update, presets, providers }) {
                 <Select aria-label={at('backup').label} value={valueOf('backup')} onChange={(e) => change({ backup: e.target.value })}>
                     {(at('backup').options || []).filter((id) => id !== config.tts_provider).map((id) => (
                         <option key={id} value={id}>
-                            {id === 'off' ? 'Nobody: the line is lost' : providers.find((p) => p.id === id)?.label || id}
+                            {id === 'off' ? t('settingsVoice.nobodyTheLineIsLost') : providers.find((p) => p.id === id)?.label || id}
                         </option>
                     ))}
                 </Select>
@@ -474,11 +476,11 @@ function StylePanel({ config, update, presets, providers }) {
 
 function Pronunciations({ value, onChange }) {
     return (
-        <Group title="How to say it" description="Names and acronyms an engine gets wrong. She still writes them the normal way.">
+        <Group title={t('settingsVoice.howToSayIt')} description={t('settingsVoice.namesAndAcronymsAnEngine')}>
             <PairRows
                 rows={readPairs(value)} onChange={(rows) => onChange(writePairs(rows))}
-                left={{ label: 'Written', example: 'written: GG' }} right={{ label: 'Said', example: 'gi gi' }}
-                between="is said" add="Add a word"
+                left={{ label: t('settingsVoice.written'), example: t('settingsVoice.writtenGg') }} right={{ label: t('settingsVoice.said'), example: t('settingsVoice.giGi') }}
+                between={t('settingsVoice.isSaid')} add={t('settingsVoice.addAWord')}
             />
         </Group>
     );

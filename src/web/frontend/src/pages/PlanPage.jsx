@@ -11,12 +11,13 @@ import { Glass } from '../components/glass/Glass';
 import { Button, IconButton } from '../components/ui/controls';
 import { EmptyState, Skeleton } from '../components/ui/feedback';
 import { ProgressRing } from '../components/motion/effects';
+import { t } from '../i18n/index.js';
 
 const STATUS = {
-    todo: { label: 'To do', color: 'var(--text-faint)' },
-    doing: { label: 'Doing', color: 'var(--vital)' },
-    done: { label: 'Done', color: 'var(--flux-act)' },
-    dropped: { label: 'Dropped', color: 'var(--flux-mute)' },
+    todo: { get label() { return t('plan.toDo'); }, color: 'var(--text-faint)' },
+    doing: { get label() { return t('plan.doing'); }, color: 'var(--vital)' },
+    done: { get label() { return t('plan.done'); }, color: 'var(--flux-act)' },
+    dropped: { get label() { return t('plan.dropped'); }, color: 'var(--flux-mute)' },
 };
 
 export default function PlanPage() {
@@ -43,7 +44,7 @@ export default function PlanPage() {
             apply(await api.plan());
         } catch (e) {
             setPlan({ directive: '', objectives: [] });
-            toast.error('Could not load the plan', e.message);
+            toast.error(t('plan.couldNotLoadThePlan'), e.message);
         }
         // asking what she is doing only means anything while she has a body in there
         try {
@@ -72,19 +73,19 @@ export default function PlanPage() {
     const saveDirective = async () => {
         if (!dirty.current) return;
         setSavingDirective(true);
-        const ok = await call(api.setDirective(directive), 'The orders were not saved');
+        const ok = await call(api.setDirective(directive), t('plan.theOrdersWereNotSaved'));
         setSavingDirective(false);
         // only forget the local edit once the server has it
-        if (ok) { dirty.current = false; toast.success('Orders saved'); }
+        if (ok) { dirty.current = false; toast.success(t('plan.ordersSaved')); }
     };
 
     const askWhatSheIsDoing = async () => {
         setAsking(true);
         try {
             await api.askMinecraft();
-            toast.success('Asked her');
+            toast.success(t('plan.askedHer'));
         } catch (e) {
-            toast.error('She did not hear that', e.message);
+            toast.error(t('plan.sheDidNotHearThat'), e.message);
         }
         setAsking(false);
     };
@@ -93,41 +94,41 @@ export default function PlanPage() {
         const text = newObjective.trim();
         if (!text) return;
         setNewObjective('');
-        await call(api.addObjective(text), 'The objective was not added');
+        await call(api.addObjective(text), t('plan.theObjectiveWasNotAdded'));
     };
 
     const setStatus = (id, status) =>
-        call(api.updateObjective(id, { status }), 'That objective did not change');
+        call(api.updateObjective(id, { status }), t('plan.thatObjectiveDidNotChange'));
 
     const editText = (id, text) =>
-        call(api.updateObjective(id, { text }), 'The wording did not save');
+        call(api.updateObjective(id, { text }), t('plan.theWordingDidNotSave'));
 
     const remove = async (objective) => {
         const ok = await dialog.confirm({
-            title: 'Remove this objective?',
+            title: t('plan.removeThisObjective'),
             message: objective.text,
-            confirmLabel: 'Remove',
+            confirmLabel: t('plan.remove'),
             danger: true,
         });
-        if (ok) await call(api.deleteObjective(objective.id), 'It could not be removed');
+        if (ok) await call(api.deleteObjective(objective.id), t('plan.itCouldNotBeRemoved'));
     };
 
     const commitOrder = async (next) => {
         setOrder(next);
-        await call(api.reorderPlan(next.map((o) => o.id)), 'The new order did not stick');
+        await call(api.reorderPlan(next.map((o) => o.id)), t('plan.theNewOrderDidNot'));
     };
 
     const clearPlan = async () => {
         const ok = await dialog.confirm({
-            title: 'Clear today',
-            message: 'The orders and every objective go away. This starts a new stream from nothing.',
-            confirmLabel: 'Clear it',
+            title: t('plan.clearToday'),
+            message: t('plan.theOrdersAndEveryObjective'),
+            confirmLabel: t('plan.clearIt'),
             danger: true,
         });
         if (!ok) return;
         dirty.current = false;
         setDirective('');
-        if (await call(api.resetPlan(), 'The plan was not cleared')) toast.success('Plan cleared');
+        if (await call(api.resetPlan(), t('plan.thePlanWasNotCleared'))) toast.success(t('plan.planCleared'));
     };
 
     if (plan === null) {
@@ -150,20 +151,20 @@ export default function PlanPage() {
                 <Glass className="rounded-b3 p-5 sm:p-6">
                     <div className="mb-3 flex items-center gap-3">
                         <span className="font-mono text-[10px] uppercase tracking-widest text-faint">
-                            Today, in her own context
+                            {t('plan.todayInHerOwnContext')}
                         </span>
-                        {savingDirective && <span className="text-[10px] text-faint">saving…</span>}
+                        {savingDirective && <span className="text-[10px] text-faint">{t('plan.saving')}</span>}
                         <span className="ml-auto flex items-center gap-3">
                             {inGame && (
                                 <Button size="sm" onClick={askWhatSheIsDoing} loading={asking}>
-                                    <Megaphone size={13} /> What are you doing?
+                                    <Megaphone size={13} /> {t('plan.whatAreYouDoing')}
                                 </Button>
                             )}
                             {objectives.length > 0 && (
                                 <ProgressRing value={progress} size={30} thickness={2.5} />
                             )}
                             <span className="tnum font-mono text-[11px] text-faint">
-                                {closed}/{objectives.length} closed
+                                {t('plan.closed', { closed, count: objectives.length })}
                             </span>
                         </span>
                     </div>
@@ -173,33 +174,33 @@ export default function PlanPage() {
                         onChange={(e) => { dirty.current = true; setDirective(e.target.value); }}
                         onBlur={saveDirective}
                         rows={2}
-                        placeholder="What is today about?"
-                        aria-label="Today's orders"
+                        placeholder={t('plan.whatIsTodayAbout')}
+                        aria-label={t('plan.todaysOrders')}
                         className="bare w-full resize-none bg-transparent font-display text-2xl font-bold leading-snug
                                    tracking-tight text-text outline-none placeholder:text-faint sm:text-3xl"
                     />
                     <p className="mt-2 text-[11px] text-faint">
-                        She reads this every single turn. It saves when you click away.
+                        {t('plan.sheReadsThisEverySingle')}
                     </p>
                 </Glass>
 
                 <Glass quiet className="rounded-b3 p-4 sm:p-5">
                     <div className="mb-3 flex items-center gap-3">
-                        <h2 className="font-display text-[13px] font-semibold text-text">Objectives</h2>
+                        <h2 className="font-display text-[13px] font-semibold text-text">{t('plan.objectives')}</h2>
                         <span className="h-px flex-1 bg-[color:var(--line)]" />
                         {(objectives.length > 0 || plan.directive) && (
                             <button
                                 onClick={clearPlan}
                                 className="flex items-center gap-1.5 text-[11px] text-faint transition-colors hover:text-text"
                             >
-                                <RotateCcw size={11} /> Clear today
+                                <RotateCcw size={11} /> {t('plan.clearToday')}
                             </button>
                         )}
                     </div>
 
                     {objectives.length === 0 ? (
-                        <EmptyState icon={Check} title="Nothing on the list">
-                            She will still react to whatever happens — she just will not set out to do anything.
+                        <EmptyState icon={Check} title={t('plan.nothingOnTheList')}>
+                            {t('plan.sheWillStillReactTo')}
                         </EmptyState>
                     ) : (
                         <Reorder.Group axis="y" values={objectives} onReorder={commitOrder} className="space-y-1">
@@ -222,14 +223,14 @@ export default function PlanPage() {
                             value={newObjective}
                             onChange={(e) => setNewObjective(e.target.value)}
                             onKeyDown={(e) => e.key === 'Enter' && addObjective()}
-                            placeholder="Build a base before dark"
-                            aria-label="New objective"
+                            placeholder={t('plan.buildABaseBeforeDark')}
+                            aria-label={t('plan.newObjective')}
                             className="min-w-0 flex-1 rounded-b2 border border-line bg-fill px-3 py-2
                                        text-[13px] text-text outline-none transition-colors
                                        placeholder:text-faint"
                         />
                         <Button variant="primary" onClick={addObjective} disabled={!newObjective.trim()}>
-                            <Plus size={14} /> Add
+                            <Plus size={14} /> {t('common.add')}
                         </Button>
                     </div>
                 </Glass>
@@ -265,7 +266,7 @@ function ObjectiveRow({ objective, onStatus, onEdit, onRemove }) {
         >
             <button
                 onPointerDown={(e) => controls.start(e)}
-                aria-label="Reorder"
+                aria-label={t('plan.reorder')}
                 className="mt-0.5 cursor-grab touch-none text-faint opacity-0 transition-opacity
                            group-hover:opacity-100 active:cursor-grabbing"
             >
@@ -324,25 +325,25 @@ function ObjectiveRow({ objective, onStatus, onEdit, onRemove }) {
 
             <span className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
                 {objective.status === 'todo' && (
-                    <IconButton label="Start it" size="sm" onClick={() => onStatus(objective.id, 'doing')}>
+                    <IconButton label={t('plan.startIt')} size="sm" onClick={() => onStatus(objective.id, 'doing')}>
                         <Play size={12} />
                     </IconButton>
                 )}
                 {objective.status !== 'done' && (
-                    <IconButton label="Mark done" size="sm" onClick={() => onStatus(objective.id, 'done')}>
+                    <IconButton label={t('plan.markDone')} size="sm" onClick={() => onStatus(objective.id, 'done')}>
                         <Check size={12} />
                     </IconButton>
                 )}
                 {closed ? (
-                    <IconButton label="Reopen" size="sm" onClick={() => onStatus(objective.id, 'todo')}>
+                    <IconButton label={t('plan.reopen')} size="sm" onClick={() => onStatus(objective.id, 'todo')}>
                         <Undo2 size={12} />
                     </IconButton>
                 ) : (
-                    <IconButton label="Drop it" size="sm" onClick={() => onStatus(objective.id, 'dropped')}>
+                    <IconButton label={t('plan.dropIt')} size="sm" onClick={() => onStatus(objective.id, 'dropped')}>
                         <Ban size={12} />
                     </IconButton>
                 )}
-                <IconButton label="Remove" size="sm" onClick={() => onRemove(objective)}>
+                <IconButton label={t('plan.remove')} size="sm" onClick={() => onRemove(objective)}>
                     <Trash2 size={12} />
                 </IconButton>
             </span>

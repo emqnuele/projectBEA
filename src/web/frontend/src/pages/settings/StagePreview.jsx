@@ -5,6 +5,8 @@ import { testEnvelope } from '../../lib/testLine';
 import { Group } from './parts';
 import { Button, IconButton, Segmented } from '../../components/ui/controls';
 import { STAGE_FRAME } from '../../lib/stageFrame';
+import { t } from '../../i18n/index.js';
+import { Rich } from '../../i18n/Rich';
 
 /**
  * What the audience will actually see, without opening OBS.
@@ -15,8 +17,8 @@ import { STAGE_FRAME } from '../../lib/stageFrame';
  */
 
 const STATES = [
-    { value: 'idle', label: 'Idle' },
-    { value: 'talking', label: 'Talking' },
+    { value: 'idle', get label() { return t('settingsStagePreview.idle'); } },
+    { value: 'talking', get label() { return t('common.talking'); } },
 ];
 
 // the alpha checkerboard: whatever is drawn over this is what OBS composites,
@@ -87,8 +89,7 @@ function PngPreview({ map }) {
             <Frame>
                 {missing ? (
                     <Empty icon={AlertTriangle}>
-                        Nothing is mapped for <span className="font-mono text-text">{mood} / {state}</span>,
-                        or the file is not on disk.
+                        <Rich id="settingsStagePreview.nothingIsMappedForOr" values={{ mood, state }} tags={{ span: (text) => <span className="font-mono text-text">{text}</span> }} />
                     </Empty>
                 ) : (
                     <img
@@ -105,11 +106,11 @@ function PngPreview({ map }) {
 }
 
 const TRY_STATES = [
-    { value: 'idle', label: 'Idle' },
-    { value: 'listening', label: 'Listening' },
-    { value: 'thinking', label: 'Thinking' },
-    { value: 'talking', label: 'Talking' },
-    { value: 'sleeping', label: 'Asleep' },
+    { value: 'idle', get label() { return t('settingsStagePreview.idle'); } },
+    { value: 'listening', get label() { return t('common.listening'); } },
+    { value: 'thinking', get label() { return t('common.thinking'); } },
+    { value: 'talking', get label() { return t('common.talking'); } },
+    { value: 'sleeping', get label() { return t('settingsStagePreview.asleep'); } },
 ];
 
 // the settings the preview wears before they are saved, so a slider can be judged by eye
@@ -162,13 +163,13 @@ function TryPanel({ frame, stage, gestures }) {
         lineTimer.current = setTimeout(() => post({ patch: { state } }), (frames.length / fps) * 1000);
     };
 
-    if (!ready) return <p className="text-[11px] text-faint">Loading the model into the preview…</p>;
+    if (!ready) return <p className="text-[11px] text-faint">{t('settingsStagePreview.loadingTheModelIntoThe')}</p>;
     return (
         <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
                 <Segmented value={state} onChange={become} options={TRY_STATES} size="sm" />
                 <Button size="sm" variant="outline" onClick={sayTestLine}>
-                    <MessageCircle size={13} /> Say a test line
+                    <MessageCircle size={13} /> {t('settingsStagePreview.sayATestLine')}
                 </Button>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -188,8 +189,7 @@ function TryPanel({ frame, stage, gestures }) {
                 </div>
             )}
             <p className="text-[11px] leading-snug text-faint">
-                Only this preview changes: the stream keeps what the engine sends. Unsaved face and framing
-                settings show here as you move them.
+                {t('settingsStagePreview.onlyThisPreviewChangesThe')}
             </p>
         </div>
     );
@@ -204,8 +204,7 @@ function ModelPreview({ hasModel, modelPath, previewId, onStopPreview, stage, ge
         return (
             <Frame>
                 <Empty>
-                    Choose a model in the library below, or get the free one. No model ships with
-                    projectBEA, and <span className="font-mono text-text">make model</span> fetches the same free one.
+                    <Rich id="settingsStagePreview.chooseAModelInThe" tags={{ span: (text) => <span className="font-mono text-text">{text}</span> }} />
                 </Empty>
             </Frame>
         );
@@ -216,15 +215,15 @@ function ModelPreview({ hasModel, modelPath, previewId, onStopPreview, stage, ge
                 {previewId ? (
                     <>
                         <p className="min-w-0 flex-1 truncate text-[12px] text-dim">
-                            Previewing <span className="font-mono text-text">{previewId}</span>, not on stage
+                            <Rich id="settingsStagePreview.previewingNotOnStage" values={{ previewId }} tags={{ span: (text) => <span className="font-mono text-text">{text}</span> }} />
                         </p>
-                        <IconButton size="sm" label="Close the preview" onClick={onStopPreview}><X size={14} /></IconButton>
+                        <IconButton size="sm" label={t('settingsStagePreview.closeThePreview')} onClick={onStopPreview}><X size={14} /></IconButton>
                     </>
                 ) : (
                     <Segmented
                         value={trying ? 'try' : 'live'}
                         onChange={(v) => setTrying(v === 'try')}
-                        options={[{ value: 'live', label: 'What the stream sees' }, { value: 'try', label: 'Try things on' }]}
+                        options={[{ value: 'live', label: t('settingsStagePreview.whatTheStreamSees') }, { value: 'try', label: t('settingsStagePreview.tryThingsOn') }]}
                         size="sm"
                     />
                 )}
@@ -234,7 +233,7 @@ function ModelPreview({ hasModel, modelPath, previewId, onStopPreview, stage, ge
                 <iframe
                     ref={frame}
                     key={`${target || 'live'}:${modelPath}`}
-                    title={target ? 'Model preview' : 'The browser source'}
+                    title={target ? t('settingsStagePreview.modelPreview') : t('settingsStagePreview.theBrowserSource')}
                     src={target ? `/stage?hud=0&preview=${encodeURIComponent(target)}` : '/stage?hud=0'}
                     className="block h-[420px] w-full border-0"
                     style={STAGE_FRAME}
@@ -244,9 +243,7 @@ function ModelPreview({ hasModel, modelPath, previewId, onStopPreview, stage, ge
                 <TryPanel key={target} frame={frame} stage={stage} gestures={gestures} />
             ) : (
                 <p className="text-[11px] leading-snug text-faint">
-                    This is the browser source itself, not a mock-up. The chequerboard is this
-                    panel showing through — OBS composites her over your scene instead.
-                    Saving a change here updates it live.
+                    {t('settingsStagePreview.thisIsTheBrowserSource')}
                 </p>
             )}
         </>
@@ -258,10 +255,8 @@ function VtsPreview({ status }) {
         <Frame>
             <Empty>
                 {status?.ok
-                    ? <>Connected to <span className="font-mono text-text">{status.model || 'VTube Studio'}</span>. The
-                        model is drawn by VTube Studio itself, so preview it in its own window.</>
-                    : <>VTube Studio renders in its own window, so there is nothing to show here.
-                        Use <span className="font-mono text-text">Test the connection</span> below to check she can reach it.</>}
+                    ? <Rich id="settingsStagePreview.connectedTo" values={{ model: status.model || 'VTube Studio' }} tags={{ span: (text) => <span className="font-mono text-text">{text}</span> }} />
+                    : <><Rich id="settingsStagePreview.vtubeStudioRendersInIts" tags={{ span: (text) => <span className="font-mono text-text">{text}</span> }} /></>}
             </Empty>
         </Frame>
     );
@@ -272,7 +267,7 @@ export function StagePreview({ config, vtsStatus, previewId, onStopPreview, gest
     const backend = stage.avatar_backend || 'png';
 
     return (
-        <Group title="Preview" description="What the stream sees, before you go looking in OBS.">
+        <Group title={t('settingsStagePreview.preview')} description={t('settingsStagePreview.whatTheStreamSeesBefore')}>
             {backend === 'png' && <PngPreview map={config.avatar_map || {}} />}
             {backend === 'model' && (
                 <ModelPreview

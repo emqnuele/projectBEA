@@ -6,6 +6,8 @@ import { useBrain } from '../../state/BrainProvider';
 import { useToast } from '../../state/ToastProvider';
 import { Glass } from '../glass/Glass';
 import { Button } from '../ui/controls';
+import { t } from '../../i18n/index.js';
+import { Rich } from '../../i18n/Rich';
 
 /** A prediction she has named the winner of. On every page: the viewers are waiting for it. */
 export function PayoutBanner() {
@@ -26,7 +28,7 @@ export function PayoutBanner() {
             await call({ prediction_id: payout.prediction_id, outcome_id: payout.outcome_id });
             toast.success(...done);
         } catch (e) {
-            toast.error(how === 'confirm' ? 'Not confirmed' : 'Not refused', e.message);
+            toast.error(how === 'confirm' ? t('payoutBanner.notConfirmed') : t('payoutBanner.notRefused'), e.message);
         }
         await refreshOverview();
         setBusy('');
@@ -34,33 +36,32 @@ export function PayoutBanner() {
     const ready = payout.active && payout.points != null;
 
     return (
-        <Glass quiet role="region" aria-label="A payout to confirm" className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 rounded-b3 p-4">
+        <Glass quiet role="region" aria-label={t('payoutBanner.aPayoutToConfirm')} className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-3 rounded-b3 p-4">
             <Coins size={20} className="shrink-0" style={{ color: 'var(--flux-in)' }} />
             <div className="min-w-0 flex-1 basis-64">
                 <h2 className="break-words font-display text-[15px] font-semibold text-text">{payout.question}</h2>
                 <p className="mt-0.5 break-words text-[13px] text-dim">
-                    She says <strong className="text-text">{payout.outcome}</strong> won. {stakes(payout)}
+                    <Rich id="payoutBanner.sheSaysWon" values={{ outcome: payout.outcome, payout: stakes(payout) }} tags={{ b: (text) => <strong className="text-text">{text}</strong> }} />
                 </p>
                 <p className="mt-1 max-w-[80ch] text-[11px] leading-snug text-faint">
-                    {!payout.active && 'The director is off: turn it on to confirm, or settle this on Twitch. '}
-                    A payout cannot be undone. Until you answer the points stay held and no other prediction
-                    can start. If no winner is chosen within 24 hours, Twitch gives everybody their points back.
+                    {!payout.active && `${t('payoutBanner.theDirectorIsOffTurn')} `}
+                    {t('payoutBanner.aPayoutCannotBeUndone')}
                 </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
                 <Button
                     variant="ghost" size="sm" disabled={Boolean(busy)} loading={busy === 'refuse'}
                     onClick={() => answer('refuse', api.refusePayout,
-                        ['Refused', 'Nobody was paid. The points are still held on Twitch.'])}
+                        [t('payoutBanner.refused'), t('payoutBanner.nobodyWasPaidThePoints')])}
                 >
-                    Refuse
+                    {t('payoutBanner.refuse')}
                 </Button>
                 <Button
                     variant="primary" size="sm" disabled={!ready || Boolean(busy)} loading={busy === 'confirm'}
                     onClick={() => answer('confirm', api.confirmPayout,
-                        ['Paid out', `The points went to "${payout.outcome}".`])}
+                        [t('payoutBanner.paidOut'), t('payoutBanner.thePointsWentTo', { outcome: payout.outcome })])}
                 >
-                    Confirm and pay
+                    {t('payoutBanner.confirmAndPay')}
                 </Button>
             </div>
         </Glass>

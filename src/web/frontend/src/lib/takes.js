@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.js';
+
 /** The voice studio's bookkeeping: what a take was made of, and what it looks like. Pure, so node can test it. */
 
 export const MAX_TAKES = 8;
@@ -50,6 +52,6 @@ export function paceOf({ seconds, ms }) {
     const times = ms > 0 ? (seconds * 1000) / ms : 0;
     const spent = ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
     return times >= 1.05
-        ? `${spent} for ${seconds.toFixed(1)} s of voice, ${times < 10 ? times.toFixed(1) : Math.round(times)}× faster than she talks`
-        : `${spent} for ${seconds.toFixed(1)} s of voice: too slow to keep up with herself`;
+        ? t('takes.forSOfVoiceFaster', { spent, value: seconds.toFixed(1), value2: times < 10 ? times.toFixed(1) : Math.round(times) })
+        : t('takes.forSOfVoiceToo', { spent, value: seconds.toFixed(1) });
 }

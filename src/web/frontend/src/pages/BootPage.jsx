@@ -5,6 +5,7 @@ import { Glass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
 import { Spinner } from '../components/ui/feedback';
 import { HowToStart } from '../components/HowToStart';
+import { t } from '../i18n/index.js';
 
 const KNOCK_EVERY = 3000;
 
@@ -45,11 +46,11 @@ export default function BootPage() {
         <main className="grid h-full place-items-center overflow-y-auto p-5">
             <Glass className="w-full max-w-md rounded-b4 p-8 text-center">
                 <img src="/bea.png" alt="" width="96" height="96" className="mx-auto rounded-b3" />
-                <h1 className="mt-5 font-display text-[26px] font-extrabold leading-tight tracking-tight text-text">Bea is off</h1>
+                <h1 className="mt-5 font-display text-[26px] font-extrabold leading-tight tracking-tight text-text">{t('boot.beaIsOff')}</h1>
                 <p className="mt-3 text-[14px] leading-relaxed text-dim"><HowToStart /></p>
                 <div className="mt-5 flex justify-center gap-2">
-                    <Button variant="outline" onClick={probe} loading={probing}>Look again</Button>
-                    <Button variant="ghost" onClick={() => navigate('/dashboard')}>Go in anyway</Button>
+                    <Button variant="outline" onClick={probe} loading={probing}>{t('boot.lookAgain')}</Button>
+                    <Button variant="ghost" onClick={() => navigate('/dashboard')}>{t('boot.goInAnyway')}</Button>
                 </div>
             </Glass>
         </main>

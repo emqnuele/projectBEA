@@ -12,6 +12,7 @@ import { useToast } from '../state/ToastProvider';
 import { Glass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
 import { SectionSkeleton } from './memory/parts';
+import { t } from '../i18n/index.js';
 
 const PeopleSection = lazy(() => import('./memory/PeopleSection'));
 const RosterSection = lazy(() => import('./memory/RosterSection'));
@@ -30,13 +31,13 @@ const MindSection = lazy(() => import('./memory/MindSection'));
  * in her head right now. Every line she wrote can be edited or taken back.
  */
 const SECTIONS = [
-    { id: 'people', label: 'People', icon: User, count: (o) => o.people, hint: 'The people she keeps a card for' },
-    { id: 'roster', label: 'Everyone met', icon: Users, count: (o) => o.roster, hint: 'Every account that ever spoke to her' },
-    { id: 'notebook', label: 'Notebook', icon: BookOpen, count: (o) => o.memories, hint: 'Diary pages, recaps and notes, line by line' },
-    { id: 'recall', label: 'Recall', icon: Search, hint: 'Search her memory the way she does' },
-    { id: 'herself', label: 'Herself', icon: Sparkles, count: (o) => o.self_facts + o.hot_facts, hint: 'Her self-lore, her profile, what is true right now' },
-    { id: 'agenda', label: 'Intentions', icon: CalendarClock, count: (o) => o.agenda, hint: 'What she means to do later' },
-    { id: 'mind', label: 'Right now', icon: Brain, hint: 'Her working memory: the live context window' },
+    { id: 'people', get label() { return t('common.people'); }, icon: User, count: (o) => o.people, get hint() { return t('memory.thePeopleSheKeepsA'); } },
+    { id: 'roster', get label() { return t('memory.everyoneMet'); }, icon: Users, count: (o) => o.roster, get hint() { return t('memory.everyAccountThatEverSpoke'); } },
+    { id: 'notebook', get label() { return t('memory.notebook'); }, icon: BookOpen, count: (o) => o.memories, get hint() { return t('memory.diaryPagesRecapsAndNotes'); } },
+    { id: 'recall', get label() { return t('common.recall'); }, icon: Search, get hint() { return t('memory.searchHerMemoryTheWay'); } },
+    { id: 'herself', get label() { return t('memory.herself'); }, icon: Sparkles, count: (o) => o.self_facts + o.hot_facts, get hint() { return t('memory.herSelfLoreHerProfile'); } },
+    { id: 'agenda', get label() { return t('common.intentions'); }, icon: CalendarClock, count: (o) => o.agenda, get hint() { return t('memory.whatSheMeansToDo'); } },
+    { id: 'mind', get label() { return t('common.rightNow'); }, icon: Brain, get hint() { return t('memory.herWorkingMemoryTheLive'); } },
 ];
 
 export default function MemoryPage() {
@@ -64,13 +65,13 @@ export default function MemoryPage() {
         try {
             const result = await api.saveMemory();
             if (result.status === 'success') {
-                toast.success('This conversation went into long-term memory');
+                toast.success(t('memory.thisConversationWentIntoLong'));
                 refresh();
             } else {
-                toast.error('Nothing was saved', result.message);
+                toast.error(t('common.nothingWasSaved'), result.message);
             }
         } catch (e) {
-            toast.error('Nothing was saved', e.message);
+            toast.error(t('common.nothingWasSaved'), e.message);
         } finally {
             setSaving(false);
         }
@@ -86,17 +87,17 @@ export default function MemoryPage() {
             <Glass quiet className="rounded-b3">
                 <div className="flex flex-wrap items-center gap-3 px-4 pb-2 pt-3.5">
                     <div className="mr-auto min-w-0">
-                        <h1 className="font-display text-[15px] font-semibold text-text">Memory</h1>
+                        <h1 className="font-display text-[15px] font-semibold text-text">{t('common.memory')}</h1>
                         <p className="text-[11.5px] text-faint">
-                            Everything she has written down. Click any line to correct it; nothing here is read-only.
+                            {t('memory.everythingSheHasWrittenDown')}
                         </p>
                     </div>
-                    <Button size="sm" variant="outline" onClick={saveNow} loading={saving} title="Write the current conversation to long-term memory now, without waiting for her to sleep">
-                        <Save size={13} /> Save this chat now
+                    <Button size="sm" variant="outline" onClick={saveNow} loading={saving} title={t('memory.writeTheCurrentConversation')}>
+                        <Save size={13} /> {t('memory.saveThisChatNow')}
                     </Button>
                 </div>
 
-                <nav className="flex gap-1 overflow-x-auto px-2.5 pb-2.5 pt-1" aria-label="Memory sections">
+                <nav className="flex gap-1 overflow-x-auto px-2.5 pb-2.5 pt-1" aria-label={t('memory.memorySections')}>
                     {SECTIONS.map((s) => {
                         const active = s.id === section.id;
                         const count = overview && s.count ? s.count(overview) : null;
@@ -134,7 +135,7 @@ export default function MemoryPage() {
 
             {overview && !overview.rag_ready && ['notebook', 'recall'].includes(section.id) && (
                 <Glass quiet className="rounded-b3 px-4 py-3 text-[12px] text-dim">
-                    Long-term memory is off. Turn on the memory ability in Skills to let her keep and search a notebook.
+                    {t('memory.longTermMemoryIsOff')}
                 </Glass>
             )}
 

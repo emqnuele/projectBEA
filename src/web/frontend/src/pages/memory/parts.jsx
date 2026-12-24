@@ -6,6 +6,7 @@ import { Skeleton } from '../../components/ui/feedback';
 import { cn } from '../../lib/cn';
 import { useDialog } from '../../state/DialogProvider';
 import { useToast } from '../../state/ToastProvider';
+import { t } from '../../i18n/index.js';
 
 /** A titled pane: icon, title, what it is, a count and one action. */
 export function Panel({ icon: Icon, title, hint, count, action, tone, className, children, bodyClassName }) {
@@ -63,7 +64,7 @@ export function EditableRow({ text, meta, onSave, onDelete, confirmDelete, multi
             await onSave(next);
             setEditing(false);
         } catch (e) {
-            toast.error('Could not save the change', e.message);
+            toast.error(t('memoryParts.couldNotSaveTheChange'), e.message);
         } finally {
             setBusy(false);
         }
@@ -71,14 +72,14 @@ export function EditableRow({ text, meta, onSave, onDelete, confirmDelete, multi
 
     const remove = async () => {
         if (confirmDelete) {
-            const ok = await dialog.confirm({ danger: true, confirmLabel: 'Delete', ...confirmDelete });
+            const ok = await dialog.confirm({ danger: true, confirmLabel: t('memoryParts.delete'), ...confirmDelete });
             if (!ok) return;
         }
         setBusy(true);
         try {
             await onDelete();
         } catch (e) {
-            toast.error('Could not delete it', e.message);
+            toast.error(t('memoryParts.couldNotDeleteIt'), e.message);
             setBusy(false);
         }
     };
@@ -96,15 +97,15 @@ export function EditableRow({ text, meta, onSave, onDelete, confirmDelete, multi
                         if (e.key === 'Enter' && !e.shiftKey && !multiline) { e.preventDefault(); save(); }
                         if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); }
                     }}
-                    aria-label="Edit"
+                    aria-label={t('memoryParts.edit')}
                     className="bare w-full resize-y bg-transparent text-[12.5px] leading-relaxed text-text outline-none"
                 />
                 <div className="mt-1.5 flex items-center justify-end gap-1.5">
                     <span className="mr-auto font-mono text-[10px] text-faint">
-                        {multiline ? 'Ctrl+Enter to save' : 'Enter to save'} · Esc to cancel
+                        {multiline ? t('memoryParts.ctrlEnterToSave') : t('memoryParts.enterToSave')} · {t('memoryParts.escToCancel')}
                     </span>
-                    <Button size="sm" variant="ghost" onClick={() => setEditing(false)}><X size={12} /> Cancel</Button>
-                    <Button size="sm" variant="primary" onClick={save} loading={busy}><Check size={12} /> Save</Button>
+                    <Button size="sm" variant="ghost" onClick={() => setEditing(false)}><X size={12} /> {t('common.cancel')}</Button>
+                    <Button size="sm" variant="primary" onClick={save} loading={busy}><Check size={12} /> {t('common.save')}</Button>
                 </div>
             </div>
         );
@@ -124,10 +125,10 @@ export function EditableRow({ text, meta, onSave, onDelete, confirmDelete, multi
             </div>
             <div className="absolute right-1.5 top-1.5 flex gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
                 {onSave && (
-                    <IconButton size="sm" label="Edit" onClick={() => setEditing(true)}><Pencil size={12} /></IconButton>
+                    <IconButton size="sm" label={t('memoryParts.edit')} onClick={() => setEditing(true)}><Pencil size={12} /></IconButton>
                 )}
                 {onDelete && (
-                    <IconButton size="sm" label="Delete" onClick={remove} className="hover:text-[color:var(--flux-err)]">
+                    <IconButton size="sm" label={t('memoryParts.delete')} onClick={remove} className="hover:text-[color:var(--flux-err)]">
                         <Trash2 size={12} />
                     </IconButton>
                 )}
@@ -137,7 +138,7 @@ export function EditableRow({ text, meta, onSave, onDelete, confirmDelete, multi
 }
 
 /** A single line that adds something: type, Enter. */
-export function AddRow({ placeholder, onAdd, label = 'Add', className, extra }) {
+export function AddRow({ placeholder, onAdd, label = t('common.add'), className, extra }) {
     const [text, setText] = useState('');
     const [busy, setBusy] = useState(false);
     const toast = useToast();
@@ -151,7 +152,7 @@ export function AddRow({ placeholder, onAdd, label = 'Add', className, extra }) 
             await onAdd(value);
             setText('');
         } catch (e) {
-            toast.error('Could not add it', e.message);
+            toast.error(t('common.couldNotAddIt'), e.message);
         } finally {
             setBusy(false);
         }
@@ -189,7 +190,7 @@ export function SearchBox({ value, onChange, placeholder, icon: Icon, className,
                 className="bare min-w-0 flex-1 bg-transparent text-[12.5px] text-text outline-none placeholder:text-faint"
             />
             {value && (
-                <button type="button" onClick={() => onChange('')} className="text-faint hover:text-text" aria-label="Clear">
+                <button type="button" onClick={() => onChange('')} className="text-faint hover:text-text" aria-label={t('memoryParts.clear')}>
                     <X size={12} />
                 </button>
             )}

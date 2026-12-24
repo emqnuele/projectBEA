@@ -6,13 +6,14 @@ import { cn } from '../lib/cn';
 import { Button } from '../components/ui/controls';
 import { Spinner } from '../components/ui/feedback';
 import { readiness } from './readiness';
+import { t } from '../i18n/index.js';
 
 const TESTS = { mind: api.testLlm, voice: api.testTts };
 
 const MARK = {
-    ready: <Check size={15} style={{ color: 'var(--vital)' }} aria-label="Ready" />,
-    broken: <TriangleAlert size={15} style={{ color: 'var(--flux-err)' }} aria-label="Not ready" />,
-    unknown: <CircleDashed size={15} className="text-faint" aria-label="Not checked" />,
+    get ready() { return <Check size={15} style={{ color: 'var(--vital)' }} aria-label={t('checklist.ready')} />; },
+    get broken() { return <TriangleAlert size={15} style={{ color: 'var(--flux-err)' }} aria-label={t('checklist.notReady')} />; },
+    get unknown() { return <CircleDashed size={15} className="text-faint" aria-label={t('checklist.notChecked')} />; },
     checking: <Spinner size={14} />,
 };
 
@@ -33,8 +34,8 @@ export default function Checklist({ name, items, blocked, companionBody, voiceOf
     };
 
     return (
-        <section aria-label={`What ${name} needs`} className={cn('min-h-0 border-line py-3', className)}>
-            <h3 className="text-[12px] font-semibold">Is everything working?</h3>
+        <section aria-label={t('checklist.whatNeeds', { name })} className={cn('min-h-0 border-line py-3', className)}>
+            <h3 className="text-[12px] font-semibold">{t('checklist.isEverythingWorking')}</h3>
             <ul className="mt-2 flex flex-col">
                 {readiness({ results, busy, items, blocked, companionBody, voiceOff }).map((row) => (
                     <li key={row.id} className="flex items-start gap-2.5 border-t border-line py-2 first:border-t-0">
@@ -49,7 +50,7 @@ export default function Checklist({ name, items, blocked, companionBody, voiceOf
                             </Button>
                         )}
                         <Link to={`/dashboard/settings/${row.settings}`} className="shrink-0 py-1.5 text-[11px] text-dim underline underline-offset-2 hover:text-text">
-                            Settings
+                            {t('common.settings')}
                         </Link>
                     </li>
                 ))}

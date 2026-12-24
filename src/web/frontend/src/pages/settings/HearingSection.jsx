@@ -10,6 +10,9 @@ import { useToast } from '../../state/ToastProvider';
 import { Group } from './parts';
 import { EngineAccess, EngineCards, PairRows } from './engines';
 import { useVoiceCatalogue } from './useVoiceCatalogue';
+import { t } from '../../i18n/index.js';
+import { enginesText } from '../../i18n/engine.js';
+import { Rich } from '../../i18n/Rich';
 
 const NOTHING = { providers: [], status: null, known: [] };
 
@@ -27,20 +30,20 @@ export function HearingSection({ config, update, secrets }) {
 
     return (
         <>
-            <Group title="Engine" description="What turns speech into text. She keeps listening with the one she has until the new one is ready.">
+            <Group title={t('common.engine')} description={t('settingsHearing.whatTurnsSpeechIntoText')}>
                 <EngineCards
-                    icon={Cpu} title="On this machine" note="Free, and no voice leaves the room."
+                    icon={Cpu} title={t('settingsHearing.onThisMachine')} note={t('settingsHearing.freeAndNoVoiceLeaves')}
                     engines={ears.providers.filter((p) => p.local)} traits={earTraits}
                     value={config.stt_provider} onChange={pick}
                 />
                 <EngineCards
-                    icon={Cloud} title="Over the internet" note="Nothing to compute here; what people say is sent out."
+                    icon={Cloud} title={t('settingsHearing.overTheInternet')} note={t('settingsHearing.nothingToComputeHereWhat')}
                     engines={ears.providers.filter((p) => !p.local)} traits={earTraits}
                     value={config.stt_provider} onChange={pick}
                 />
                 {deaf && (
                     <p className="text-[12px] leading-snug" style={{ color: 'var(--flux-err)' }}>
-                        {engine.label} does not understand {nameOf(languages, spoken)}: it would write nonsense.
+                        {t('settingsHearing.doesNotUnderstandItWould', { label: engine.label, languages: nameOf(languages, spoken) })}
                     </p>
                 )}
             </Group>
@@ -48,18 +51,18 @@ export function HearingSection({ config, update, secrets }) {
             <EarsTest ears={ears} chosen={config.stt_provider} onDone={refresh} />
 
             {engine && (
-                <Group title={engine.label} description={engine.licence ? `Licence of the model: ${engine.licence}.` : null}>
+                <Group title={engine.label} description={engine.licence ? t('settingsHearing.licenceOfTheModel', { licence: engine.licence }) : null}>
                     <EngineAccess
                         engine={engine} config={config} update={update} secrets={secrets}
                         urlPlaceholder="http://localhost:8000/v1"
                     />
                     <ModelChoice engine={engine} value={config.stt_model || ''} onChange={(next) => update('stt_model', next)} />
                     <Field
-                        label="Language"
+                        label={t('common.language')}
                         htmlFor="stt_language"
                         help={engine.id === 'parakeet'
-                            ? 'Parakeet always works it out from the sound. What you pick here is for the others, and for the one that listens if it fails.'
-                            : 'Auto guesses on every turn and often gets short ones wrong. If everyone in the call speaks one language, pick it.'}
+                            ? t('settingsHearing.parakeetAlwaysWorksItOut')
+                            : t('settingsHearing.autoGuessesOnEveryTurn')}
                     >
                         <Select id="stt_language" value={config.stt_language || 'auto'} onChange={(e) => update('stt_language', e.target.value)}>
                             {languages.map(({ code, label }) => <option key={code} value={code}>{label}</option>)}
@@ -84,7 +87,7 @@ function useEars() {
         refresh();
         return pollWhileVisible(refresh, 4000);
     }, [refresh]);
-    return [ears, refresh];
+    return [{ ...ears, providers: enginesText('ears', ears.providers) }, refresh];
 }
 
 // --- does it work ---------------------------------------------------------------
@@ -112,7 +115,7 @@ function EarsTest({ ears, chosen, onDone }) {
             const heard = await api.testEars(recording.blob, `take.${recording.extension}`);
             setResults((was) => [{ ...heard, at: Date.now() }, ...was].slice(0, KEPT));
         } catch (e) {
-            toast.error('The test could not run', e.message);
+            toast.error(t('settingsHearing.theTestCouldNotRun'), e.message);
         } finally {
             setPhase('idle');
             onDone();
@@ -124,7 +127,7 @@ function EarsTest({ ears, chosen, onDone }) {
             recorder.current = await openRecorder();
             setPhase('recording');
         } catch (e) {
-            toast.error('The microphone would not open', e.message);
+            toast.error(t('settingsHearing.theMicrophoneWouldNotOpen'), e.message);
         }
     };
 
@@ -137,18 +140,18 @@ function EarsTest({ ears, chosen, onDone }) {
     };
 
     return (
-        <Group title="Try it" description="Say a sentence with a name in it. She is not told about it, it only shows what she would have heard.">
+        <Group title={t('settingsHearing.tryIt')} description={t('settingsHearing.sayASentenceWithA')}>
             <div className="flex flex-wrap items-center gap-2.5">
                 {phase === 'recording' ? (
-                    <Button onClick={stop}><Square size={13} /> Stop, and read it</Button>
+                    <Button onClick={stop}><Square size={13} /> {t('settingsHearing.stopAndReadIt')}</Button>
                 ) : (
                     <Button onClick={start} loading={phase === 'reading'} disabled={Boolean(blocked) || !state.ready}>
-                        <Mic size={14} /> Record
+                        <Mic size={14} /> {t('settingsHearing.record')}
                     </Button>
                 )}
                 {take && phase === 'idle' && (
                     <Button variant="ghost" onClick={() => listen(take)} disabled={!state.ready}>
-                        <RotateCcw size={13} /> Same words again
+                        <RotateCcw size={13} /> {t('settingsHearing.sameWordsAgain')}
                     </Button>
                 )}
                 <span role="status" className="flex items-center gap-1.5 text-[11px] text-faint">
@@ -156,7 +159,7 @@ function EarsTest({ ears, chosen, onDone }) {
                         className={phase === 'recording' || state.tone === 'busy' ? 'h-1.5 w-1.5 animate-pulse rounded-full' : 'h-1.5 w-1.5 rounded-full'}
                         style={{ background: TONES[phase === 'recording' ? 'live' : state.tone] }}
                     />
-                    {phase === 'recording' ? 'Listening to you' : blocked || state.text(labelOf)}
+                    {phase === 'recording' ? t('settingsHearing.listeningToYou') : blocked || state.text(labelOf)}
                 </span>
             </div>
             {results.length > 0 && (
@@ -165,10 +168,10 @@ function EarsTest({ ears, chosen, onDone }) {
                         <li key={result.at} className="rounded-b2 border border-line bg-fill px-3 py-2.5">
                             <p className="flex items-baseline justify-between gap-3 text-[11px] text-faint">
                                 <span className="font-semibold text-dim">{labelOf(result.provider)}</span>
-                                <span className="font-mono tabular-nums">{result.ms} ms</span>
+                                <span className="font-mono tabular-nums">{t('common.ms2', { ms: result.ms })}</span>
                             </p>
                             <p className="mt-1 text-[13px] leading-snug text-text" style={result.error ? { color: 'var(--flux-err)' } : undefined}>
-                                {result.transcript || result.error || <span className="text-faint">Nothing that sounded like speech</span>}
+                                {result.transcript || result.error || <span className="text-faint">{t('settingsHearing.nothingThatSoundedLikeSpeech')}</span>}
                             </p>
                         </li>
                     ))}
@@ -189,20 +192,20 @@ function ModelChoice({ engine, value, onChange }) {
     const known = engine.models.includes(value);
     return (
         <Field
-            label="Model"
+            label={t('common.model')}
             help={engine.local
-                ? 'Downloaded on first use. Any faster-whisper model on Hugging Face works too.'
-                : 'Left empty, or with the name of another service’s model, it uses the first of these.'}
+                ? t('settingsHearing.downloadedOnFirstUseAny')
+                : t('settingsHearing.leftEmptyOrWithThe')}
         >
             {engine.models.length > 1 && (
-                <Select aria-label="Model" value={known ? value : ''} onChange={(e) => onChange(e.target.value)}>
-                    {!known && <option value="">{value || `${engine.models[0]} (default)`}</option>}
+                <Select aria-label={t('common.model')} value={known ? value : ''} onChange={(e) => onChange(e.target.value)}>
+                    {!known && <option value="">{value || t('settingsHearing.default', { value: engine.models[0] })}</option>}
                     {engine.models.map((model) => <option key={model} value={model}>{model}</option>)}
                 </Select>
             )}
             {engine.open_models && (
                 <TextInput
-                    aria-label="Model id" value={value} placeholder={engine.models[0]} className="font-mono"
+                    aria-label={t('settingsHearing.modelId')} value={value} placeholder={engine.models[0]} className="font-mono"
                     onChange={(e) => onChange(e.target.value)}
                 />
             )}
@@ -214,18 +217,18 @@ function WhisperTuning({ config, update }) {
     return (
         <>
             <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Device" help="Auto uses the GPU when there is one; on an Apple Silicon Mac only for medium and large-v3-turbo, since smaller models make more mistakes on its GPU.">
+                <Field label={t('settingsHearing.device')} help={t('settingsHearing.autoUsesTheGpuWhen')}>
                     <Select value={config.faster_whisper_device || 'auto'} onChange={(e) => update('faster_whisper_device', e.target.value)}>
-                        <option value="auto">Auto</option>
+                        <option value="auto">{t('settingsHearing.auto')}</option>
                         <option value="cpu">CPU</option>
                         <option value="cuda">CUDA</option>
                         <option value="mlx">Apple GPU (MLX)</option>
                     </Select>
                 </Field>
-                <Field label="Precision" help="Auto means int8 on a CPU and float16 on a GPU. Choosing one keeps a Mac on the CPU.">
+                <Field label={t('settingsHearing.precision')} help={t('settingsHearing.autoMeansInt8OnA')}>
                     <Select value={config.faster_whisper_compute_type || 'auto'} onChange={(e) => update('faster_whisper_compute_type', e.target.value)}>
                         {['auto', 'int8', 'int8_float16', 'float16', 'float32'].map((type) => (
-                            <option key={type} value={type}>{type === 'auto' ? 'Auto' : type}</option>
+                            <option key={type} value={type}>{type === 'auto' ? t('settingsHearing.auto') : type}</option>
                         ))}
                     </Select>
                 </Field>
@@ -233,8 +236,8 @@ function WhisperTuning({ config, update }) {
             <CheckRow
                 checked={config.faster_whisper_vad ?? true}
                 onChange={(value) => update('faster_whisper_vad', value)}
-                title="Drop silence before transcribing"
-                help="Whisper invents words for silence. Leave this on unless it is clipping quiet speech."
+                title={t('settingsHearing.dropSilenceBeforeTranscribing')}
+                help={t('settingsHearing.whisperInventsWordsForSilence')}
             />
         </>
     );
@@ -252,31 +255,31 @@ function Names({ ears, engine, config, update }) {
     return (
         <>
             <Group
-                title="Names she should get right"
+                title={t('settingsHearing.namesSheShouldGetRight')}
                 description={engine?.vocabulary
-                    ? `${engine.label} listens for these, and what it writes is checked against them once more.`
-                    : 'What was heard is checked against these: a word that sounds the same becomes the right one.'}
+                    ? t('settingsHearing.listensForTheseAndWhat', { label: engine.label })
+                    : t('settingsHearing.whatWasHeardIsChecked')}
             >
                 <WordList words={words} onChange={(vocabulary) => change({ vocabulary })} />
                 {given.length > 0 && (
                     <p className="text-[11px] leading-snug text-faint">
-                        She already knows <span className="text-dim">{given.join(', ')}</span>.
+                        <Rich id="settingsHearing.sheAlreadyKnows" values={{ value: given.join(', ') }} tags={{ span: (text) => <span className="text-dim">{text}</span> }} />
                     </p>
                 )}
             </Group>
 
-            <Group title="Always a mistake" description="When she keeps hearing one thing for another. This is the last word, whichever engine listens.">
+            <Group title={t('settingsHearing.alwaysAMistake')} description={t('settingsHearing.whenSheKeepsHearingOne')}>
                 <PairRows
                     rows={readPairs(hearing.corrections || [])}
                     onChange={(rows) => change({ corrections: writePairs(rows) })}
-                    left={{ label: 'Heard', example: 'heard: bae' }} right={{ label: 'Meant', example: 'Bea' }}
-                    between="means" add="Add a correction"
+                    left={{ label: t('settingsHearing.heard'), example: t('settingsHearing.heardBae') }} right={{ label: t('settingsHearing.meant'), example: 'Bea' }}
+                    between={t('settingsHearing.means')} add={t('settingsHearing.addACorrection')}
                 />
             </Group>
 
-            <Group title="If her ears fail" description="Who listens when hers cannot: no internet, no credit. It is loaded ahead, so it takes its memory all the time.">
-                <Select aria-label="If her ears fail" value={hearing.backup || 'off'} onChange={(e) => change({ backup: e.target.value })}>
-                    <option value="off">Nobody: the words are lost</option>
+            <Group title={t('settingsHearing.ifHerEarsFail')} description={t('settingsHearing.whoListensWhenHersCannot')}>
+                <Select aria-label={t('settingsHearing.ifHerEarsFail')} value={hearing.backup || 'off'} onChange={(e) => change({ backup: e.target.value })}>
+                    <option value="off">{t('settingsHearing.nobodyTheWordsAreLost')}</option>
                     {local.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                 </Select>
             </Group>
@@ -300,7 +303,7 @@ function WordList({ words, onChange }) {
                     {words.map((word) => (
                         <li key={word}>
                             <button
-                                type="button" aria-label={`Remove ${word}`} onClick={() => onChange(words.filter((w) => w !== word))}
+                                type="button" aria-label={t('settingsHearing.remove', { word })} onClick={() => onChange(words.filter((w) => w !== word))}
                                 className="group flex items-center gap-1.5 rounded-full border border-line bg-fill px-3 py-1 text-[12px] text-text transition-colors hover:border-line-strong"
                             >
                                 {word}
@@ -311,7 +314,7 @@ function WordList({ words, onChange }) {
                 </ul>
             )}
             <TextInput
-                aria-label="Add a name" placeholder="Kaelthas, Factorio, Zorblax" value={typed}
+                aria-label={t('settingsHearing.addAName')} placeholder="Kaelthas, Factorio, Zorblax" value={typed}
                 onChange={(e) => (e.target.value.endsWith(',') ? add(e.target.value) : setTyped(e.target.value))}
                 onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(typed); } }}
                 onBlur={() => add(typed)}

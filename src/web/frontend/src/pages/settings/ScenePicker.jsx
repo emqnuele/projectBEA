@@ -4,6 +4,7 @@ import { api } from '../../api';
 import { Button } from '../../components/ui/controls';
 import { CheckRow, TextInput } from '../../components/ui/fields';
 import { sceneRows, withScene } from '../../lib/director';
+import { t } from '../../i18n/index.js';
 
 /** The scenes OBS has, to tick. Without OBS, the ones already chosen and a box to type a name in. */
 export function ScenePicker({ id, value, onChange }) {
@@ -31,11 +32,11 @@ export function ScenePicker({ id, value, onChange }) {
     };
 
     return (
-        <div id={id} role="group" aria-label="Scenes she may use" className="space-y-1.5">
+        <div id={id} role="group" aria-label={t('settingsScenePicker.scenesSheMayUse')} className="space-y-1.5">
             {chosen.length === 0 && (
                 <p className="flex items-start gap-1.5 text-[12px] leading-snug text-dim">
                     <AlertTriangle size={13} className="mt-0.5 shrink-0" style={{ color: 'var(--flux-err)' }} />
-                    No scene is chosen, so she cannot change scene. Choose the ones she may put on air.
+                    {t('settingsScenePicker.noSceneIsChosenSo')}
                 </p>
             )}
             {sceneRows(chosen, obs?.scenes).map((row) => (
@@ -44,24 +45,23 @@ export function ScenePicker({ id, value, onChange }) {
                     checked={row.chosen}
                     onChange={(wanted) => onChange(withScene(chosen, row.name, wanted))}
                     title={row.name}
-                    help={row.missing && obs?.connected ? 'OBS has no scene with this name now.' : undefined}
+                    help={row.missing && obs?.connected ? t('settingsScenePicker.obsHasNoSceneWith') : undefined}
                 />
             ))}
             {obs && !obs.connected && (
                 <>
                     <div className="flex items-center justify-between gap-3">
                         <p className="text-[11px] leading-snug text-faint">
-                            OBS is not connected, so its scenes cannot be listed. Open it and read them again,
-                            or type a name exactly as OBS has it.
+                            {t('settingsScenePicker.obsIsNotConnectedSo')}
                         </p>
                         <Button size="sm" variant="outline" onClick={() => read()}>
-                            <RotateCcw size={13} /> Read again
+                            <RotateCcw size={13} /> {t('settingsScenePicker.readAgain')}
                         </Button>
                     </div>
                     <TextInput
-                        aria-label="Scene name"
+                        aria-label={t('settingsScenePicker.sceneName')}
                         value={typed}
-                        placeholder="A scene name, then Enter"
+                        placeholder={t('settingsScenePicker.aSceneNameThenEnter')}
                         onChange={(e) => setTyped(e.target.value)}
                         onBlur={add}
                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } }}

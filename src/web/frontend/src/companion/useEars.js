@@ -3,6 +3,7 @@ import { api } from '../api';
 import { useBrain } from '../state/BrainProvider';
 import { useDialog } from '../state/DialogProvider';
 import { useToast } from '../state/ToastProvider';
+import { t } from '../i18n/index.js';
 
 const LOOK_EVERY = 1500;
 
@@ -25,8 +26,8 @@ export function useEars(name) {
             const ears = await api.canHear().catch(() => null);
             if (!ears || ears.loading) return;
             setPreparing(false);
-            if (ears.ready && !ears.error) toast.success(`${name} can hear you now`, 'Hold the microphone button and talk.');
-            else toast.error(`${name} still cannot hear you`, ears.error || 'The download did not finish. Try again.');
+            if (ears.ready && !ears.error) toast.success(t('useEars.canHearYouNow', { name }), t('useEars.holdTheMicrophoneButtonAnd'));
+            else toast.error(t('useEars.stillCannotHearYou', { name }), ears.error || t('useEars.theDownloadDidNotFinish'));
         }, LOOK_EVERY);
         return () => clearInterval(timer);
     }, [preparing, name, toast]);
@@ -38,16 +39,16 @@ export function useEars(name) {
         try {
             const { megabytes } = await api.canHear();
             const ok = await dialog.confirm({
-                title: `Let ${name} hear you?`,
-                message: `To turn your voice into words, ${name} needs one download of about ${megabytes} MB. It happens once, and nothing you say leaves this computer. You can go on writing meanwhile.`,
-                confirmLabel: 'Download it',
+                title: t('useEars.letHearYou', { name }),
+                message: t('useEars.toTurnYourVoiceInto', { name, megabytes }),
+                confirmLabel: t('useEars.downloadIt'),
             });
             if (!ok) return;
             await api.giveEars();
             setPreparing(true);
             await refreshStatus();
         } catch (e) {
-            toast.error(`${name} cannot hear you yet`, e.message);
+            toast.error(t('useEars.cannotHearYouYet', { name }), e.message);
         }
     }, [deaf, preparing, dialog, toast, name, refreshStatus]);
 

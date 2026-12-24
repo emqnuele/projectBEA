@@ -10,10 +10,11 @@ import { Select } from '../../components/ui/fields';
 import { useToast } from '../../state/ToastProvider';
 import { Group } from './parts';
 import { useVoiceCatalogue } from './useVoiceCatalogue';
+import { listed, t } from '../../i18n/index.js';
 
 const KINDS = [
-    { id: 'voice', title: 'Her voice', icon: AudioLines, field: 'tts_provider', timed: 'to start talking' },
-    { id: 'ears', title: 'Her ears', icon: Ear, field: 'stt_provider', timed: 'to hear a sentence' },
+    { id: 'voice', get title() { return t('settingsTune.herVoice'); }, icon: AudioLines, field: 'tts_provider', get timed() { return t('settingsTune.toStartTalking'); } },
+    { id: 'ears', get title() { return t('settingsTune.herEars'); }, icon: Ear, field: 'stt_provider', get timed() { return t('settingsTune.toHearASentence'); } },
 ];
 const keyOf = ({ kind, id }) => `${kind}:${id}`;
 
@@ -58,38 +59,38 @@ export function TuneSection({ config, update }) {
             // the answer to the start does not carry the candidates
             await refresh();
         } catch (e) {
-            toast.error('It could not start', e.message);
+            toast.error(t('settingsTune.itCouldNotStart'), e.message);
         }
     };
 
     return (
         <>
             <Group
-                title="Fit to this PC"
-                description={`The engines that run here say a line and hear it back, one at a time, on this machine's ${state.cores} ${state.cores === 1 ? 'core' : 'cores'}. Try it with the game and the stream open: that is when it matters.`}
+                title={t('settingsTune.fitToThisPc')}
+                description={t('settingsTune.whatItDoes', { count: state.cores })}
             >
                 <div className="flex flex-wrap items-center gap-3">
                     {running ? (
                         <Button size="lg" onClick={() => api.stopTuning().then(refresh)}>
-                            <Loader2 size={15} className="animate-spin" /> Stop after this one
+                            <Loader2 size={15} className="animate-spin" /> {t('settingsTune.stopAfterThisOne')}
                         </Button>
                     ) : (
                         <Button size="lg" variant="primary" onClick={start} disabled={!chosen.length}>
-                            <Gauge size={16} /> {state.results.length ? 'Try them again' : 'Find the best for this PC'}
+                            <Gauge size={16} /> {state.results.length ? t('settingsTune.tryThemAgain') : t('settingsTune.findTheBestForThis')}
                         </Button>
                     )}
                     <div className="w-36">
                         <Select
-                            aria-label="Language" value={language || state.tried_in} disabled={running}
+                            aria-label={t('common.language')} value={language || state.tried_in} disabled={running}
                             onChange={(e) => { setLanguage(e.target.value); setSkipped(null); }}
                         >
-                            {languages.filter((l) => l.code !== 'auto').map((l) => <option key={l.code} value={l.code}>in {l.label}</option>)}
+                            {languages.filter((l) => l.code !== 'auto').map((l) => <option key={l.code} value={l.code}>{t('settingsTune.in', { label: l.label })}</option>)}
                         </Select>
                     </div>
                     <p role="status" className="text-[11px] text-faint">
                         {running
-                            ? `Trying ${state.now} · ${state.done + 1} of ${state.total}`
-                            : state.error || (toDownload ? `Downloads ${toDownload} MB first.` : `${chosen.length} engines, already on this machine.`)}
+                            ? t('settingsTune.tryingOf', { now: state.now, value: state.done + 1, total: state.total })
+                            : state.error || (toDownload ? t('settingsTune.downloadsMbFirst', { toDownload }) : t('settingsTune.enginesAlreadyOnThisMachine', { count: chosen.length }))}
                     </p>
                 </div>
                 {running && (
@@ -125,27 +126,27 @@ function Best({ state, config, update }) {
         .filter((c) => c?.languages.length);
     const tight = found.filter((kind) => !state.picks[kind.id].comfortable);
     return (
-        <Group title="Best for this PC">
+        <Group title={t('settingsTune.bestForThisPc')}>
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <p className="font-display text-[22px] font-semibold leading-tight text-text">
                     {found.map((kind) => labelOf(kind.id, state.picks[kind.id].id)).join(' + ')}
                 </p>
                 {already
-                    ? <span className="flex items-center gap-1.5 text-[12px] text-dim"><Check size={14} /> On this page already</span>
+                    ? <span className="flex items-center gap-1.5 text-[12px] text-dim"><Check size={14} /> {t('settingsTune.onThisPageAlready')}</span>
                     : (
                         <Button variant="primary" onClick={() => found.forEach((kind) => update(kind.field, state.picks[kind.id].id))}>
-                            Use {found.length > 1 ? 'them' : 'it'}
+                            {t('settingsTune.useThese', { count: found.length })}
                         </Button>
                     )}
             </div>
             {limited.map((c) => (
                 <p key={c.kind} className="text-[12px] leading-snug text-dim">
-                    She has no fixed language, and {c.label} {c.kind === 'voice' ? 'speaks' : 'understands'} only {c.languages.join(', ')}.
+                    {t(c.kind === 'voice' ? 'settingsTune.speaksOnly' : 'settingsTune.understandsOnly', { label: c.label, languages: c.languages.join(', ') })}
                 </p>
             ))}
             {tight.length > 0 && (
                 <p className="text-[12px] leading-snug text-dim">
-                    {tight.map((kind) => kind.title).join(' and ')} would still be slow here. An online engine takes the work off this machine.
+                    {t('settingsTune.wouldStillBeSlowHere', { count: tight.length, which: listed(tight.map((kind) => kind.title)) })}
                 </p>
             )}
         </Group>
@@ -161,14 +162,14 @@ function KindResults({ kind, state, out, onToggle, best, inUse }) {
     if (!rows.length) {
         return (
             <Group title={kind.title}>
-                <p className="text-[12px] text-faint">No engine that runs here speaks her language.</p>
+                <p className="text-[12px] text-faint">{t('settingsTune.noEngineThatRunsHere')}</p>
             </Group>
         );
     }
     return (
         <Group
             title={<span className="flex items-center gap-1.5"><Icon size={14} /> {kind.title}</span>}
-            description={`How long it takes ${kind.timed}. Shorter is better.`}
+            description={t('settingsTune.howLongItTakesShorter', { timed: kind.timed })}
         >
             <ul className="space-y-3.5">
                 {rows.map(({ candidate, result }) => (
@@ -181,19 +182,19 @@ function KindResults({ kind, state, out, onToggle, best, inUse }) {
                                 />
                                 <span className={cn('truncate text-[13px] font-medium', result ? 'text-text' : 'text-dim')}>{candidate.label}</span>
                             </label>
-                            {best === candidate.id && <Tag strong>best here</Tag>}
-                            {inUse === candidate.id && <Tag>on the page</Tag>}
+                            {best === candidate.id && <Tag strong>{t('settingsTune.bestHere')}</Tag>}
+                            {inUse === candidate.id && <Tag>{t('settingsTune.onThePage')}</Tag>}
                             {!candidate.here && (
-                                <span className="flex items-center gap-1 text-[10px] text-faint"><Download size={11} /> {candidate.megabytes} MB</span>
+                                <span className="flex items-center gap-1 text-[10px] text-faint"><Download size={11} /> {t('settingsTune.mb', { megabytes: candidate.megabytes })}</span>
                             )}
                             {result && !result.error && (
-                                <span className="ml-auto shrink-0 font-mono text-[12px] tabular-nums text-text">{result.ms} ms</span>
+                                <span className="ml-auto shrink-0 font-mono text-[12px] tabular-nums text-text">{t('common.ms2', { ms: result.ms })}</span>
                             )}
                         </div>
                         {result && (
                             <div className="mt-1.5 pl-[1.625rem]">
                                 {!result.error && (
-                                    <div className="h-1.5 rounded-[4px] bg-fill-2" title={`${candidate.label}: ${result.ms} ms, ${verdictOf(result)}`}>
+                                    <div className="h-1.5 rounded-[4px] bg-fill-2" title={t('settingsTune.ms', { label: candidate.label, ms: result.ms, result: verdictOf(result) })}>
                                         <motion.div
                                             className="h-full rounded-[4px] bg-[color:var(--vital)]" transition={SETTLE}
                                             initial={{ width: 0 }} animate={{ width: `${barOf(result, state.results) * 100}%` }}

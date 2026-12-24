@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.js';
+
 /** Joins class names, dropping anything falsy. */
 export function cn(...parts) {
     return parts.filter(Boolean).join(' ');
@@ -5,24 +7,24 @@ export function cn(...parts) {
 
 /** The colour and label every event category carries, wherever it is shown. */
 export const FLUX = {
-    input: { label: 'IN', color: 'var(--flux-in)', name: 'Perception' },
-    thought: { label: 'THINK', color: 'var(--flux-think)', name: 'Thought' },
-    output: { label: 'OUT', color: 'var(--flux-out)', name: 'Speech' },
-    skill: { label: 'ACT', color: 'var(--flux-act)', name: 'Action' },
-    tool: { label: 'TOOL', color: 'var(--flux-tool)', name: 'Tool call' },
-    error: { label: 'FAIL', color: 'var(--flux-err)', name: 'Error' },
-    system: { label: 'SYS', color: 'var(--flux-mute)', name: 'System' },
+    input: { get label() { return t('cn.in'); }, color: 'var(--flux-in)', get name() { return t('cn.perception'); } },
+    thought: { get label() { return t('cn.think'); }, color: 'var(--flux-think)', get name() { return t('cn.thought'); } },
+    output: { get label() { return t('cn.out'); }, color: 'var(--flux-out)', get name() { return t('cn.speech'); } },
+    skill: { get label() { return t('cn.act'); }, color: 'var(--flux-act)', get name() { return t('cn.action'); } },
+    tool: { get label() { return t('cn.tool'); }, color: 'var(--flux-tool)', get name() { return t('cn.toolCall'); } },
+    error: { get label() { return t('cn.fail'); }, color: 'var(--flux-err)', get name() { return t('cn.error'); } },
+    system: { get label() { return t('cn.sys'); }, color: 'var(--flux-mute)', get name() { return t('cn.system'); } },
 };
 
 export function fluxOf(event) {
     if (!event) return FLUX.system;
-    if (event.source === 'cost') return { label: 'COST', color: 'var(--flux-cost)', name: 'Cost' };
-    if (event.source === 'dream') return { label: 'DREAM', color: 'var(--flux-think)', name: 'Dream' };
+    if (event.source === 'cost') return { label: t('cn.cost'), color: 'var(--flux-cost)', name: t('common.cost') };
+    if (event.source === 'dream') return { label: t('cn.dream'), color: 'var(--flux-think)', name: t('cn.dream2') };
     if (event.source === 'attention') {
         const reaction = event.metadata?.reaction;
-        if (reaction === 'react') return { label: 'WAKE', color: 'var(--flux-out)', name: 'Woke her' };
-        if (reaction === 'note') return { label: 'NOTE', color: 'var(--flux-in)', name: 'Noted' };
-        return { label: 'DROP', color: 'var(--flux-mute)', name: 'Ignored' };
+        if (reaction === 'react') return { label: t('cn.wake'), color: 'var(--flux-out)', name: t('cn.wokeHer') };
+        if (reaction === 'note') return { label: t('cn.note'), color: 'var(--flux-in)', name: t('cn.noted') };
+        return { label: t('cn.drop'), color: 'var(--flux-mute)', name: t('cn.ignored') };
     }
     return FLUX[event.category] || FLUX.system;
 }

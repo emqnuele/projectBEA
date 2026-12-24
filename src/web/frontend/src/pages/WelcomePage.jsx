@@ -10,6 +10,9 @@ import { Field, SecretInput, Select, TextInput } from '../components/ui/fields';
 import { Spinner } from '../components/ui/feedback';
 import { OpenSite, Problem, Step } from '../components/ui/steps';
 import { useBrain } from '../state/BrainProvider';
+import { chooseLanguage, t, tryLanguage } from '../i18n/index.js';
+import { said } from '../i18n/engine.js';
+import { Rich } from '../i18n/Rich';
 
 /**
  * The first run, and the way back when a key stops working.
@@ -33,6 +36,7 @@ export default function WelcomePage() {
         }).catch((e) => setFailed(e.message));
     }, []);
     useEffect(load, [load]);
+    useEffect(() => () => tryLanguage(''), []);
 
     return (
         <main className="h-full overflow-y-auto p-4 sm:p-6">
@@ -42,10 +46,10 @@ export default function WelcomePage() {
                     {failed && (
                         <div role="alert" className="py-8 text-center">
                             <p className="text-[15px] text-text">{failed}</p>
-                            <Button className="mt-4" variant="outline" onClick={load}>Try again</Button>
+                            <Button className="mt-4" variant="outline" onClick={load}>{t('common.tryAgain')}</Button>
                         </div>
                     )}
-                    {state && step === 'you' && <You state={state} onDone={(you) => { setState({ ...state, ...you }); setStep('mind'); }} />}
+                    {state && step === 'you' && <You state={state} onDone={(you) => { chooseLanguage(you.language); setState({ ...state, ...you }); setStep('mind'); }} />}
                     {state && step === 'mind' && <Mind state={state} onBack={state.needed ? () => setStep('you') : null} />}
                 </Glass>
             </div>
@@ -58,7 +62,7 @@ function Title({ step, children, text }) {
         <header className="flex items-center gap-4">
             <img src="/bea.png" alt="" width="72" height="72" className="h-[72px] w-[72px] shrink-0 rounded-b3" />
             <div className="min-w-0">
-                {step && <p className="text-[12px] text-dim">Step {step} of 2</p>}
+                {step && <p className="text-[12px] text-dim">{t('welcome.stepOf2', { step })}</p>}
                 <h1 className="font-display text-[26px] font-extrabold leading-tight tracking-tight text-text">{children}</h1>
                 {text && <p className="mt-1 text-[14px] leading-snug text-dim">{text}</p>}
             </div>
@@ -72,6 +76,8 @@ function You({ state, onDone }) {
     const [owner, setOwner] = useState(state.owner);
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState('');
+    // the page speaks the language being picked, before it is saved
+    useEffect(() => { tryLanguage(language); }, [language]);
 
     const submit = async (event) => {
         event.preventDefault();
@@ -88,14 +94,14 @@ function You({ state, onDone }) {
 
     return (
         <form onSubmit={submit}>
-            <Title step={1} text="Two short steps and you can talk to her.">This is Bea</Title>
+            <Title step={1} text={t('welcome.twoShortStepsAndYou')}>{t('welcome.thisIsBea')}</Title>
             <div className="mt-7 space-y-5">
-                <Field label="Your language" htmlFor="language">
+                <Field label={t('welcome.yourLanguage')} htmlFor="language">
                     <Select id="language" value={language} onChange={(e) => setLanguage(e.target.value)} className="h-11 text-[15px]">
                         {state.languages.map((entry) => <option key={entry.code} value={entry.code}>{entry.label}</option>)}
                     </Select>
                 </Field>
-                <Field label="What should she call you?" htmlFor="owner" help="A name or a nickname. You can leave it empty.">
+                <Field label={t('welcome.whatShouldSheCallYou')} htmlFor="owner" help={t('welcome.aNameOrANickname')}>
                     <TextInput
                         id="owner" autoFocus maxLength={60} autoComplete="given-name" className="h-11 text-[15px]"
                         value={owner} onChange={(e) => setOwner(e.target.value)}
@@ -104,7 +110,7 @@ function You({ state, onDone }) {
             </div>
             <Problem>{problem}</Problem>
             <Button type="submit" variant="primary" size="lg" className="mt-6 w-full" loading={busy}>
-                Next <ArrowRight size={16} />
+                {t('common.next')} <ArrowRight size={16} />
             </Button>
         </form>
     );
@@ -129,25 +135,25 @@ function Mind({ state, onBack }) {
             <Title
                 step={state.needed ? 2 : null}
                 text={state.needed
-                    ? 'She thinks with an AI service on the internet. It gives you a key, a long code that works like a password, and you paste it here.'
-                    : 'Paste a new key and she goes on from where she was.'}
+                    ? t('welcome.sheThinksWithAnAi')
+                    : t('welcome.pasteANewKeyAnd')}
             >
-                {state.needed ? 'Give her a mind' : 'A new key for her'}
+                {state.needed ? t('welcome.giveHerAMind') : t('welcome.aNewKeyForHer')}
             </Title>
 
-            <div role="radiogroup" aria-label="Where the key comes from" className="mt-6 grid gap-2 sm:grid-cols-2">
+            <div role="radiogroup" aria-label={t('welcome.whereTheKeyComesFrom')} className="mt-6 grid gap-2 sm:grid-cols-2">
                 {shown.map((entry) => (
                     <Choice key={entry.id} name={entry.name} price={entry.price} note={entry.note}
                         chosen={service === entry.id} onChoose={() => setService(entry.id)} />
                 ))}
                 {more && (
-                    <Choice name="This computer" price="Free, private" note="Uses Ollama. Needs a powerful computer."
+                    <Choice name="This computer" price={t('welcome.freePrivate')} note={t('welcome.usesOllamaNeedsAPowerful')}
                         chosen={service === 'local'} onChoose={() => setService('local')} />
                 )}
             </div>
             {!more && (
                 <button type="button" onClick={() => setMore(true)} className="mt-2.5 text-[13px] text-dim underline underline-offset-2 hover:text-text">
-                    I use something else
+                    {t('welcome.iUseSomethingElse')}
                 </button>
             )}
 
@@ -157,9 +163,9 @@ function Mind({ state, onBack }) {
 
             <footer className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-4 text-[13px] text-dim">
                 {onBack
-                    ? <button type="button" onClick={onBack} className="hover:text-text">Back</button>
-                    : <Link to="/dashboard/companion" className="hover:text-text">Not now</Link>}
-                <Link to="/dashboard/settings/engine" className="hover:text-text">Set everything up by hand</Link>
+                    ? <button type="button" onClick={onBack} className="hover:text-text">{t('common.back')}</button>
+                    : <Link to="/dashboard/companion" className="hover:text-text">{t('common.notNow')}</Link>}
+                <Link to="/dashboard/settings/engine" className="hover:text-text">{t('welcome.setEverythingUpByHand')}</Link>
             </footer>
         </div>
     );
@@ -218,11 +224,11 @@ function Key({ service, onOther, onDone }) {
         >
             <ol className="space-y-3 text-[14px] leading-snug text-text">
                 <Step n={1}>
-                    <OpenSite href={service.page}>Open {service.pageName}</OpenSite>
+                    <OpenSite href={service.page}>{t('welcome.open', { pageName: service.pageName })}</OpenSite>
                 </Step>
                 {service.steps.map((text, index) => <Step key={text} n={index + 2}>{text}</Step>)}
                 <Step n={service.steps.length + 2}>
-                    <label htmlFor="key">Come back here and paste it:</label>
+                    <label htmlFor="key">{t('welcome.comeBackHereAndPaste')}</label>
                     <SecretInput
                         id="key" value={key} placeholder={service.prefix} disabled={busy}
                         className="mt-2 h-11 text-[14px]"
@@ -237,21 +243,21 @@ function Key({ service, onOther, onDone }) {
                         }}
                     />
                     <p aria-live="polite" className="mt-1.5 text-[12px] text-dim empty:hidden">
-                        {busy ? 'Trying it. A few seconds.' : keyNote(key)}
+                        {busy ? t('welcome.tryingItAFewSeconds') : keyNote(key)}
                     </p>
                 </Step>
             </ol>
             <Problem detail={answer?.detail}>
-                {answer?.message}
+                {said(answer?.message)}
                 {answer?.outcome === 'no_credit' && payer.credits && (
-                    <>{' '}<a href={payer.credits} target="_blank" rel="noreferrer" className="font-semibold text-text underline underline-offset-2">Open their credit page</a></>
+                    <>{' '}<a href={payer.credits} target="_blank" rel="noreferrer" className="font-semibold text-text underline underline-offset-2">{t('welcome.openTheirCreditPage')}</a></>
                 )}
                 {answer?.provider && answer.provider !== service.id && (
-                    <>{' '}<button type="button" onClick={() => onOther(answer.provider)} className="font-semibold text-text underline underline-offset-2">Show the steps for {payer.name}</button></>
+                    <>{' '}<button type="button" onClick={() => onOther(answer.provider)} className="font-semibold text-text underline underline-offset-2">{t('welcome.showTheStepsFor', { name: payer.name })}</button></>
                 )}
             </Problem>
             <Button type="submit" variant="primary" size="lg" className="mt-5 w-full" loading={busy} disabled={!key.trim()}>
-                {busy ? 'Trying the key' : 'Start talking'}
+                {busy ? t('welcome.tryingTheKey') : t('welcome.startTalking')}
             </Button>
         </form>
     );
@@ -299,27 +305,27 @@ function Local({ state, onDone }) {
             <div className="mt-5 text-[14px] leading-snug text-text">
                 <ol className="space-y-3">
                     <Step n={1}>
-                        <OpenSite href="https://ollama.com/download">Get Ollama</OpenSite>
-                        <span className="mt-1.5 block text-[12px] text-dim">{models ? 'It is running here already.' : 'Install it and leave it open.'}</span>
+                        <OpenSite href="https://ollama.com/download">{t('welcome.getOllama')}</OpenSite>
+                        <span className="mt-1.5 block text-[12px] text-dim">{models ? t('welcome.itIsRunningHereAlready') : t('welcome.installItAndLeaveIt')}</span>
                     </Step>
-                    <Step n={2}>In Ollama, pick the model <strong>qwen3:8b</strong> and send it one message. It downloads about 5 GB.</Step>
+                    <Step n={2}><Rich id="welcome.inOllamaPickTheModel" tags={{ b: (text) => <strong>{text}</strong> }} /></Step>
                 </ol>
-                <Problem>{answer?.message}</Problem>
-                <Button variant="outline" size="lg" className="mt-5 w-full" loading={busy} onClick={look}>I did it, look again</Button>
+                <Problem>{said(answer?.message)}</Problem>
+                <Button variant="outline" size="lg" className="mt-5 w-full" loading={busy} onClick={look}>{t('welcome.iDidItLookAgain')}</Button>
             </div>
         );
     }
 
     return (
         <form onSubmit={submit} className="mt-5">
-            <Field label="Model" htmlFor="model" help="She answers as well as this model does, and as fast as this computer runs it.">
+            <Field label={t('common.model')} htmlFor="model" help={t('welcome.sheAnswersAsWellAs')}>
                 <Select id="model" value={model} onChange={(e) => setModel(e.target.value)} className="h-11 text-[15px]">
                     {models.map((name) => <option key={name} value={name}>{name}</option>)}
                 </Select>
             </Field>
-            <Problem detail={answer?.detail}>{answer?.message}</Problem>
+            <Problem detail={answer?.detail}>{said(answer?.message)}</Problem>
             <Button type="submit" variant="primary" size="lg" className="mt-5 w-full" loading={busy}>
-                {busy ? 'Waking the model. The first time takes a minute' : 'Start talking'}
+                {busy ? t('welcome.wakingTheModelTheFirst') : t('welcome.startTalking')}
             </Button>
         </form>
     );

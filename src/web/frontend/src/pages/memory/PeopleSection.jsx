@@ -11,6 +11,7 @@ import { useToast } from '../../state/ToastProvider';
 import { Glass } from '../../components/glass/Glass';
 import { Badge, EmptyState } from '../../components/ui/feedback';
 import { Chips, SearchBox, SectionSkeleton } from './parts';
+import { t } from '../../i18n/index.js';
 
 export default function PeopleSection() {
     const [people, setPeople] = useState(null);
@@ -21,7 +22,7 @@ export default function PeopleSection() {
     useEffect(() => {
         api.people().then(setPeople).catch((e) => {
             setPeople([]);
-            toast.error('Could not read her cards', e.message);
+            toast.error(t('memoryPeople.couldNotReadHerCards'), e.message);
         });
     }, [toast]);
 
@@ -34,9 +35,8 @@ export default function PeopleSection() {
 
     if (people.length === 0) {
         return (
-            <EmptyState icon={User} title="She has not written anyone down yet">
-                A card appears once someone has been around long enough to be worth remembering:
-                a regular, a donor, someone she talked to one on one. The dream pass writes them.
+            <EmptyState icon={User} title={t('memoryPeople.sheHasNotWrittenAnyone')}>
+                {t('memoryPeople.aCardAppearsOnceSomeone')}
             </EmptyState>
         );
     }
@@ -48,7 +48,7 @@ export default function PeopleSection() {
                     value={query}
                     onChange={setQuery}
                     icon={Search}
-                    placeholder="Find by any name, account or fact"
+                    placeholder={t('memoryPeople.findByAnyNameAccount')}
                     className="w-full sm:w-80"
                 />
                 <Chips
@@ -56,11 +56,11 @@ export default function PeopleSection() {
                     onChange={setSort}
                     options={Object.entries(PEOPLE_SORTS).map(([value, s]) => ({ value, label: s.label }))}
                 />
-                <span className="ml-auto font-mono text-[10px] text-faint">{shown.length} of {people.length}</span>
+                <span className="ml-auto font-mono text-[10px] text-faint">{t('memoryPeople.of', { count: shown.length, total: people.length })}</span>
             </div>
 
             {shown.length === 0 ? (
-                <EmptyState icon={Search} title="Nobody matches">Try another name: every alias and account on a card is searched.</EmptyState>
+                <EmptyState icon={Search} title={t('memoryPeople.nobodyMatches')}>{t('memoryPeople.tryAnotherNameEveryAlias')}</EmptyState>
             ) : (
                 <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
                     {shown.map((person, index) => (
@@ -97,12 +97,12 @@ function PersonTile({ person }) {
                         <p className="truncate font-display text-[14px] font-semibold text-text">{person.name}</p>
                         {aliases.length > 0 && (
                             <p className="truncate text-[11px] text-dim" title={aliases.join(', ')}>
-                                also {aliases.join(', ')}
+                                {t('memoryPeople.also', { value: aliases.join(', ') })}
                             </p>
                         )}
                         <div className="mt-1.5 flex flex-wrap gap-1">
                             {platforms.map((p) => <Badge key={p}>{platformLabel(p)}</Badge>)}
-                            {platforms.length === 0 && <Badge>no account</Badge>}
+                            {platforms.length === 0 && <Badge>{t('memoryPeople.noAccount')}</Badge>}
                         </div>
                     </div>
                     <ArrowRight size={14} className="mt-1 shrink-0 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-text" />
@@ -133,7 +133,7 @@ function PersonTile({ person }) {
                         </p>
                     )}
                     <p className="flex justify-between font-mono text-[10px] text-faint">
-                        <span>{person.facts.length} {person.facts.length === 1 ? 'fact' : 'facts'} · {person.identities.length} {person.identities.length === 1 ? 'account' : 'accounts'}</span>
+                        <span>{t('memoryPeople.facts', { count: person.facts.length })} · {t('memoryPeople.accounts', { count: person.identities.length })}</span>
                         <span>{relativeTime(person.last_updated)}</span>
                     </p>
                 </div>

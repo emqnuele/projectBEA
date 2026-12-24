@@ -11,17 +11,18 @@ import { SM, useMediaQuery } from '../hooks/useMediaQuery';
 import { Glass } from '../components/glass/Glass';
 import { Button, Segmented } from '../components/ui/controls';
 import { EmptyState, Skeleton } from '../components/ui/feedback';
+import { locale, t } from '../i18n/index.js';
 
 const REFRESH_MS = 60_000;
 
 // stacked bottom to top, and always in this order: the cheap part first
 const PARTS = [
-    { key: 'cached', label: 'Read from cache', color: 'color-mix(in oklab, var(--text-faint) 55%, transparent)' },
-    { key: 'fresh', label: 'Read', color: 'var(--flux-act)' },
-    { key: 'written', label: 'Written', color: 'var(--text)' },
+    { key: 'cached', get label() { return t('usage.readFromCache'); }, color: 'color-mix(in oklab, var(--text-faint) 55%, transparent)' },
+    { key: 'fresh', get label() { return t('usage.read'); }, color: 'var(--flux-act)' },
+    { key: 'written', get label() { return t('usage.written'); }, color: 'var(--text)' },
 ];
 
-const exact = (n) => n.toLocaleString();
+const exact = (n) => n.toLocaleString(locale());
 
 export default function UsagePage() {
     const [rangeName, setRangeName] = useState('day');
@@ -56,7 +57,7 @@ export default function UsagePage() {
     const slots = useMemo(
         () => (answer ? slotsOf(shown, range, answer.now) : []), [shown, range, answer]);
     const models = useMemo(() => groupBy(shown, 'model'), [shown]);
-    const contents = useMemo(() => contentsOf(shown), [shown]);
+    const contents = contentsOf(shown);
     const total = useMemo(() => totalOf(shown), [shown]);
 
     return (
@@ -65,12 +66,12 @@ export default function UsagePage() {
                 <Segmented value={rangeName} onChange={setRangeName} options={RANGES} />
                 {purpose && (
                     <Button variant="outline" size="sm" onClick={() => setPurpose(null)}>
-                        Only {purposeLabel(purpose)} <X size={12} aria-label="Show everything" />
+                        {t('usage.only', { purpose: purposeLabel(purpose) })} <X size={12} aria-label={t('usage.showEverything')} />
                     </Button>
                 )}
                 {error && answer && (
                     <span className="text-[11px] text-faint" role="status">
-                        Could not refresh: {error}
+                        {t('usage.couldNotRefresh', { error })}
                     </span>
                 )}
             </div>
@@ -81,8 +82,8 @@ export default function UsagePage() {
                 <Glass quiet className="rounded-b3">
                     <EmptyState
                         icon={Coins}
-                        title="Could not read what she spent"
-                        action={<Button variant="outline" size="sm" onClick={() => load(rangeName)}>Try again</Button>}
+                        title={t('usage.couldNotReadWhatShe')}
+                        action={<Button variant="outline" size="sm" onClick={() => load(rangeName)}>{t('common.tryAgain')}</Button>}
                     >
                         {error}
                     </EmptyState>
@@ -91,8 +92,8 @@ export default function UsagePage() {
 
             {answer && rows.length === 0 && (
                 <Glass quiet className="rounded-b3">
-                    <EmptyState icon={Coins} title="Nothing spent in this time">
-                        Every time she thinks, what it cost shows up here. Talk to her, or pick a longer time.
+                    <EmptyState icon={Coins} title={t('usage.nothingSpentInThisTime')}>
+                        {t('usage.everyTimeSheThinksWhat')}
                     </EmptyState>
                 </Glass>
             )}
@@ -106,8 +107,8 @@ export default function UsagePage() {
                     </Glass>
 
                     <Glass quiet className="rounded-b3 p-4 xl:col-span-8">
-                        <h2 className="font-display text-[13px] font-semibold text-text">What it went on</h2>
-                        <p className="mb-3 text-[11px] text-faint">Pick one to see only that in the chart</p>
+                        <h2 className="font-display text-[13px] font-semibold text-text">{t('usage.whatItWentOn')}</h2>
+                        <p className="mb-3 text-[11px] text-faint">{t('usage.pickOneToSeeOnly')}</p>
                         <Ranking
                             groups={purposes}
                             label={purposeLabel}
@@ -118,13 +119,13 @@ export default function UsagePage() {
 
                     <div className="grid content-start gap-2.5 xl:col-span-4">
                         <Glass quiet className="rounded-b3 p-4">
-                            <h2 className="font-display text-[13px] font-semibold text-text">What she reads each time</h2>
-                            <p className="mb-3 text-[11px] text-faint">How the tokens she reads split up, estimated</p>
+                            <h2 className="font-display text-[13px] font-semibold text-text">{t('usage.whatSheReadsEachTime')}</h2>
+                            <p className="mb-3 text-[11px] text-faint">{t('usage.howTheTokensSheReads')}</p>
                             <Ranking groups={contents} />
                         </Glass>
                         <Glass quiet className="rounded-b3 p-4">
-                            <h2 className="mb-3 font-display text-[13px] font-semibold text-text">Which model</h2>
-                            <Ranking groups={models} label={(name) => name || 'Unknown model'} />
+                            <h2 className="mb-3 font-display text-[13px] font-semibold text-text">{t('usage.whichModel')}</h2>
+                            <Ranking groups={models} label={(name) => name || t('usage.unknownModel')} />
                         </Glass>
                     </div>
 
@@ -146,23 +147,22 @@ function Headline({ total, purpose }) {
                 <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
                     <p className="font-display text-3xl font-bold leading-none text-text" title={exact(total.total)}>
                         {compact(total.total)}
-                        <span className="ml-1.5 font-sans text-xs font-medium text-faint">tokens</span>
+                        <span className="ml-1.5 font-sans text-xs font-medium text-faint">{t('usage.tokens')}</span>
                     </p>
                     {total.priced > 0 && (
                         <p className="tnum font-display text-3xl font-bold leading-none text-text">
                             {money(total.cost)}
-                            <span className="ml-1.5 font-sans text-xs font-medium text-faint">on OpenRouter</span>
+                            <span className="ml-1.5 font-sans text-xs font-medium text-faint">{t('usage.onOpenrouter')}</span>
                         </p>
                     )}
                 </div>
                 <p className="mt-2 text-[11px] text-dim">
                     {purpose ? `${purposeLabel(purpose)}: ` : ''}
-                    {exact(total.calls)} {total.calls === 1 ? 'call' : 'calls'} to the model
-                    {hit > 0 && `, ${hit}% of what she read came from the cache`}
+                    {t(hit > 0 ? 'usage.callsAndCache' : 'usage.callsToTheModel', { count: total.calls, calls: exact(total.calls), hit })}
                 </p>
                 {total.priced > 0 && total.priced < total.calls && (
                     <p className="mt-1 text-[11px] text-faint">
-                        The price is known for {exact(total.priced)} of those calls
+                        {t('usage.thePriceIsKnownFor', { count: total.priced, priced: exact(total.priced) })}
                     </p>
                 )}
             </div>
@@ -205,7 +205,11 @@ function TokenChart({ slots, range }) {
                             <button
                                 key={slot.start}
                                 type="button"
-                                aria-label={`${slotLabel(slot.start, range, true)}: ${exact(slot.total)} tokens, ${exact(slot.calls)} calls${slot.priced > 0 ? `, ${money(slot.cost)}` : ''}`}
+                                aria-label={[
+                                    `${slotLabel(slot.start, range, true)}: ${t('usage.tokens2', { total: exact(slot.total) })}`,
+                                    t('usage.callCount', { count: slot.calls, calls: exact(slot.calls) }),
+                                    slot.priced > 0 ? money(slot.cost) : '',
+                                ].filter(Boolean).join(', ')}
                                 onPointerEnter={() => setOver(i)}
                                 onFocus={() => setOver(i)}
                                 onBlur={() => setOver(null)}
@@ -262,7 +266,7 @@ function Tooltip({ slot, range, at }) {
             style={{ left: `${at * 100}%`, transform: `translateX(-${at * 100}%)` }}
         >
             <p className="text-[11px] text-dim">{slotLabel(slot.start, range, true)}</p>
-            <p className="tnum font-display text-sm font-semibold text-text">{exact(slot.total)} tokens</p>
+            <p className="tnum font-display text-sm font-semibold text-text">{t('usage.tokens2', { total: exact(slot.total) })}</p>
             <dl className="mt-1.5 space-y-0.5">
                 {[...PARTS].reverse().map((part) => (
                     <div key={part.key} className="flex items-center gap-1.5 text-[11px]">
@@ -272,12 +276,12 @@ function Tooltip({ slot, range, at }) {
                     </div>
                 ))}
                 <div className="flex text-[11px]">
-                    <dt className="text-dim">Calls</dt>
+                    <dt className="text-dim">{t('usage.calls2')}</dt>
                     <dd className="tnum ml-auto font-mono text-text">{exact(slot.calls)}</dd>
                 </div>
                 {slot.priced > 0 && (
                     <div className="flex text-[11px]">
-                        <dt className="text-dim">Cost</dt>
+                        <dt className="text-dim">{t('common.cost')}</dt>
                         <dd className="tnum ml-auto font-mono text-text">{money(slot.cost)}</dd>
                     </div>
                 )}
@@ -287,8 +291,8 @@ function Tooltip({ slot, range, at }) {
 }
 
 const ORDERS = [
-    { value: 'cost', label: 'Most expensive' },
-    { value: 'latest', label: 'Latest' },
+    { value: 'cost', get label() { return t('usage.mostExpensive'); } },
+    { value: 'latest', get label() { return t('usage.latest'); } },
 ];
 
 // `asOf` only says when to ask again: it moves each time the page refreshes
@@ -309,14 +313,14 @@ function Jobs({ since, purpose, asOf }) {
         <>
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
                 <div>
-                    <h2 className="font-display text-[13px] font-semibold text-text">One by one</h2>
-                    <p className="text-[11px] text-faint">Open one to see what it was made of</p>
+                    <h2 className="font-display text-[13px] font-semibold text-text">{t('usage.oneByOne')}</h2>
+                    <p className="text-[11px] text-faint">{t('usage.openOneToSeeWhat')}</p>
                 </div>
                 <Segmented size="sm" value={order} onChange={setOrder} options={ORDERS} />
             </div>
-            {error && <p className="text-[11px] text-faint" role="status">Could not read the list: {error}</p>}
+            {error && <p className="text-[11px] text-faint" role="status">{t('usage.couldNotReadTheList', { error })}</p>}
             {!jobs && !error && <Skeleton className="h-40" />}
-            {jobs?.length === 0 && <p className="text-[13px] text-dim">Nothing to list in this time.</p>}
+            {jobs?.length === 0 && <p className="text-[13px] text-dim">{t('usage.nothingToListInThis')}</p>}
             <ul className="divide-y divide-line">
                 {jobs?.map((job) => <li key={job.id}><JobRow job={job} /></li>)}
             </ul>
@@ -325,14 +329,14 @@ function Jobs({ since, purpose, asOf }) {
 }
 
 function JobRow({ job }) {
-    const when = new Date(job.at * 1000).toLocaleString([], {
+    const when = new Date(job.at * 1000).toLocaleString(locale(), {
         day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
     });
     const did = didLabel(job.did);
     const total = job.prompt_tokens + job.completion_tokens;
     const split = [
-        ...contentsOf([job]).map((part) => ({ ...part, name: `Read: ${part.name.toLowerCase()}` })),
-        { name: 'Written', total: job.completion_tokens },
+        ...contentsOf([job]).map((part) => ({ ...part, name: t('usage.read2', { value: part.name.toLowerCase() }) })),
+        { name: t('usage.written'), total: job.completion_tokens },
     ];
     return (
         <details className="group">
@@ -347,7 +351,7 @@ function JobRow({ job }) {
                 {job.priced_calls > 0 && (
                     <span className="tnum shrink-0 font-mono text-[11px] text-text">{money(job.cost)}</span>
                 )}
-                <span className="tnum shrink-0 font-mono text-[11px] text-dim" title={`${exact(total)} tokens`}>
+                <span className="tnum shrink-0 font-mono text-[11px] text-dim" title={t('usage.tokens2', { total: exact(total) })}>
                     {compact(total)}
                 </span>
             </summary>
@@ -362,9 +366,11 @@ function JobRow({ job }) {
                     ))}
                 </dl>
                 <p className="mt-2 text-[11px] text-faint">
-                    {exact(job.calls)} {job.calls === 1 ? 'call' : 'calls'} to {job.model || 'an unknown model'}
-                    {job.cached_tokens > 0 && `, ${exact(job.cached_tokens)} tokens read from the cache`}
-                    {did && `. What she did: ${did}`}
+                    {t(job.cached_tokens > 0 ? 'usage.jobCallsAndCache' : 'usage.jobCalls', {
+                        count: job.calls, calls: exact(job.calls), cached: exact(job.cached_tokens),
+                        model: job.model || t('usage.anUnknownModel'),
+                    })}
+                    {did && ` ${t('usage.whatSheDid', { did })}`}
                 </p>
             </div>
         </details>
@@ -423,17 +429,17 @@ function SlotTable({ slots, range }) {
     const priced = slots.some((slot) => slot.priced > 0);
     return (
         <details className="mt-4">
-            <summary className="cursor-pointer text-[11px] text-faint hover:text-dim">Show the numbers</summary>
+            <summary className="cursor-pointer text-[11px] text-faint hover:text-dim">{t('usage.showTheNumbers')}</summary>
             <div className="mt-2 max-h-64 overflow-auto">
                 <table className="tnum w-full text-right font-mono text-[11px] text-dim">
                     <thead className="text-faint">
                         <tr>
-                            <th scope="col" className="py-1 text-left font-normal">When</th>
+                            <th scope="col" className="py-1 text-left font-normal">{t('usage.when')}</th>
                             {PARTS.map((part) => (
                                 <th key={part.key} scope="col" className="py-1 pl-3 font-normal">{part.label}</th>
                             ))}
-                            <th scope="col" className="py-1 pl-3 font-normal">Calls</th>
-                            {priced && <th scope="col" className="py-1 pl-3 font-normal">Cost</th>}
+                            <th scope="col" className="py-1 pl-3 font-normal">{t('usage.calls2')}</th>
+                            {priced && <th scope="col" className="py-1 pl-3 font-normal">{t('common.cost')}</th>}
                         </tr>
                     </thead>
                     <tbody>

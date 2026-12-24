@@ -15,6 +15,8 @@ import { TuneSection } from './TuneSection';
 import { VoiceSection } from './VoiceSection';
 import { useVoiceCatalogue } from './useVoiceCatalogue';
 import { StageLink } from './StageLink';
+import { t } from '../../i18n/index.js';
+import { Rich } from '../../i18n/Rich';
 
 // --- who she is -------------------------------------------------------------
 
@@ -23,16 +25,14 @@ function MindSection({ config, update }) {
     return (
         <>
             <Group
-                title="Language"
+                title={t('common.language')}
                 description={(
                     <>
-                        She always answers in the language she was written to. This is the one she reaches for when she
-                        speaks first. What she hears is set under{' '}
-                        <Link to="/dashboard/settings/hearing" className="underline hover:text-text">Hearing</Link>.
+                        <Rich id="settingsSections.sheAlwaysAnswersInThe" tags={{ link: (text) => <Link to="/dashboard/settings/hearing" className="underline hover:text-text">{text}</Link> }} />
                     </>
                 )}
             >
-                <Field label="Speaks first in" htmlFor="language">
+                <Field label={t('settingsSections.speaksFirstIn')} htmlFor="language">
                     <Select id="language" value={config.language || 'auto'} onChange={(e) => update('language', e.target.value)}>
                         {languages.map(({ code, label }) => (
                             <option key={code} value={code}>{label}</option>
@@ -42,12 +42,12 @@ function MindSection({ config, update }) {
             </Group>
 
             <Group
-                title="The files behind her"
-                description="Her persona is a file on disk, not a text box. These point at which files."
+                title={t('settingsSections.theFilesBehindHer')}
+                description={t('settingsSections.herPersonaIsAFile')}
             >
                 <Field
-                    label="Soul"
-                    help="Who she is. Prepended to every context — chat, game, monologue."
+                    label={t('settingsSections.soul')}
+                    help={t('settingsSections.whoSheIsPrependedTo')}
                 >
                     <TextInput
                         value={config.soul_path || ''}
@@ -57,8 +57,8 @@ function MindSection({ config, update }) {
                     />
                 </Field>
                 <Field
-                    label="Operating manual"
-                    help="How she works: how perceptions read, how she answers."
+                    label={t('settingsSections.operatingManual')}
+                    help={t('settingsSections.howSheWorksHowPerceptions')}
                 >
                     <TextInput
                         value={config.operating_prompt_path || ''}
@@ -68,8 +68,8 @@ function MindSection({ config, update }) {
                     />
                 </Field>
                 <Field
-                    label="Chat rules"
-                    help="Only used when the operating manual is missing."
+                    label={t('settingsSections.chatRules')}
+                    help={t('settingsSections.onlyUsedWhenTheOperating')}
                 >
                     <TextInput
                         value={config.system_prompt_path || ''}
@@ -86,14 +86,14 @@ function MindSection({ config, update }) {
 // --- what thinks for her ----------------------------------------------------
 
 const LLM_PROVIDERS = [
-    { id: 'openrouter', label: 'OpenRouter', blurb: 'One endpoint, almost any model.' },
-    { id: 'openai', label: 'OpenAI', blurb: 'GPT models, called directly.' },
-    { id: 'groq', label: 'Groq', blurb: 'Fastest inference, fewer models.' },
-    { id: 'google', label: 'Google AI Studio', blurb: 'Gemini, with a free tier.' },
-    { id: 'claude', label: 'Claude', blurb: 'Anthropic, called directly.' },
-    { id: 'local', label: 'Local models', blurb: 'Ollama or LM Studio. No key, all offline.' },
-    { id: 'openai_compat', label: 'Custom OpenAI', blurb: 'Any OpenAI-protocol server.' },
-    { id: 'anthropic_compat', label: 'Custom Anthropic', blurb: 'Any Messages-protocol server.' },
+    { id: 'openrouter', label: 'OpenRouter', get blurb() { return t('settingsSections.oneEndpointAlmostAnyModel'); } },
+    { id: 'openai', label: 'OpenAI', get blurb() { return t('settingsSections.gptModelsCalledDirectly'); } },
+    { id: 'groq', label: 'Groq', get blurb() { return t('settingsSections.fastestInferenceFewerModels'); } },
+    { id: 'google', label: 'Google AI Studio', get blurb() { return t('settingsSections.geminiWithAFreeTier'); } },
+    { id: 'claude', label: 'Claude', get blurb() { return t('settingsSections.anthropicCalledDirectly'); } },
+    { id: 'local', get label() { return t('settingsSections.localModels'); }, get blurb() { return t('settingsSections.ollamaOrLmStudioNo'); } },
+    { id: 'openai_compat', get label() { return t('settingsSections.customOpenai'); }, get blurb() { return t('settingsSections.anyOpenaiProtocolServer'); } },
+    { id: 'anthropic_compat', get label() { return t('settingsSections.customAnthropic'); }, get blurb() { return t('settingsSections.anyMessagesProtocolServer'); } },
 ];
 
 const LLM_KEY_FIELDS = {
@@ -116,15 +116,15 @@ const LLM_URL_FIELDS = {
 
 const LLM_KEY_PLACEHOLDERS = {
     openrouter: 'sk-or-…', openai: 'sk-…', groq: 'gsk-…', google: 'AIza…',
-    claude: 'sk-ant-…', local: 'usually empty', openai_compat: 'if the endpoint wants one',
-    anthropic_compat: 'if the endpoint wants one',
+    claude: 'sk-ant-…', get local() { return t('settingsSections.usuallyEmpty'); }, get openai_compat() { return t('settingsSections.ifTheEndpointWantsOne'); },
+    get anthropic_compat() { return t('settingsSections.ifTheEndpointWantsOne'); },
 };
 
 const LLM_MODEL_PLACEHOLDERS = {
     openrouter: 'deepseek/deepseek-v4-flash', openai: 'gpt-5', groq: 'openai/gpt-oss-120b',
     google: 'gemini-3.8-flash', claude: 'claude-sonnet-5', local: 'qwen3:8b',
-    openai_compat: 'the model id the endpoint serves',
-    anthropic_compat: 'the model id the endpoint serves',
+    get openai_compat() { return t('settingsSections.theModelIdTheEndpoint'); },
+    get anthropic_compat() { return t('settingsSections.theModelIdTheEndpoint'); },
 };
 
 function EngineSection({ config, update, secrets }) {
@@ -135,7 +135,7 @@ function EngineSection({ config, update, secrets }) {
 
     return (
         <>
-            <Group title="Provider" description="Where her thinking is done.">
+            <Group title={t('settingsSections.provider')} description={t('settingsSections.whereHerThinkingIsDone')}>
                 <ProviderChoice
                     value={provider}
                     onChange={(id) => update('llm_provider', id)}
@@ -144,13 +144,13 @@ function EngineSection({ config, update, secrets }) {
                 />
             </Group>
 
-            <Group title="Credentials">
+            <Group title={t('settingsSections.credentials')}>
                 {urlField && (
                     <Field
-                        label="Endpoint URL"
+                        label={t('settingsSections.endpointUrl')}
                         help={provider === 'local'
-                            ? 'Ollama answers at :11434, LM Studio at :1234. No key, no account.'
-                            : 'The base URL, ending in /v1 — without /chat/completions.'}
+                            ? t('settingsSections.ollamaAnswersAt11434Lm')
+                            : t('settingsSections.theBaseUrlEndingIn')}
                     >
                         <TextInput
                             value={config[urlField] || ''}
@@ -162,9 +162,9 @@ function EngineSection({ config, update, secrets }) {
                 )}
 
                 <Field
-                    label={provider === 'local' || urlField ? 'API key (optional)' : 'API key'}
-                    action={<SecretState configured={secrets[keyField]} envHint="saved to .env" />}
-                    help="Saved to .env, the only file keys are kept in. It is never sent back to this page."
+                    label={provider === 'local' || urlField ? t('settingsSections.apiKeyOptional') : t('settingsSections.apiKey')}
+                    action={<SecretState configured={secrets[keyField]} envHint={t('settingsSections.savedToEnv')} />}
+                    help={t('settingsSections.savedToEnvTheOnly')}
                 >
                     <StoredSecret
                         key={keyField}
@@ -175,7 +175,7 @@ function EngineSection({ config, update, secrets }) {
                     />
                 </Field>
 
-                <Field label="Model" help="The exact identifier the provider expects.">
+                <Field label={t('common.model')} help={t('settingsSections.theExactIdentifierTheProvider')}>
                     <TextInput
                         value={config[modelField] || ''}
                         onChange={(e) => update(modelField, e.target.value)}
@@ -184,7 +184,7 @@ function EngineSection({ config, update, secrets }) {
                     />
                 </Field>
 
-                <TestButton label="Ask the model something" run={api.testLlm} />
+                <TestButton label={t('settingsSections.askTheModelSomething')} run={api.testLlm} />
             </Group>
         </>
     );
@@ -194,7 +194,7 @@ function EngineSection({ config, update, secrets }) {
 
 /** One row per mood, so a map is edited where the moods actually are. */
 function MoodMap({ moods, values, onChange, placeholder, options }) {
-    if (!moods.length) return <p className="text-[12px] text-faint">No moods are configured.</p>;
+    if (!moods.length) return <p className="text-[12px] text-faint">{t('settingsSections.noMoodsAreConfigured')}</p>;
     return (
         <div className="grid gap-2">
             {moods.map((mood) => (
@@ -202,7 +202,7 @@ function MoodMap({ moods, values, onChange, placeholder, options }) {
                     <span className="font-mono text-[10px] uppercase tracking-wider text-dim">{mood}</span>
                     {options ? (
                         <Select value={values[mood] || ''} onChange={(e) => onChange(mood, e.target.value)}>
-                            <option value="">— none —</option>
+                            <option value="">{t('settingsSections.none')}</option>
                             {options.map((o) => (
                                 <option key={o.id} value={o.id}>{o.label}</option>
                             ))}
@@ -230,36 +230,35 @@ function VTubeStudioGroups({ stage, moods, updateStage, updateStageMap, model, s
             ok: found.ok,
             message: found.message,
             detail: found.ok
-                ? `${found.expressions.length} expressions, ${found.hotkeys.length} hotkeys`
+                ? t('settingsSections.expressionsHotkeys', { count: found.expressions.length, count2: found.hotkeys.length })
                 : null,
         };
     };
 
     return (
         <>
-            <Group title="VTube Studio" description="Not bundled and not required: if you run it, she can drive it. Your model stays yours.">
+            <Group title="VTube Studio" description={t('settingsSections.notBundledAndNotRequired')}>
                 <div className="grid gap-3 sm:grid-cols-[1fr_7rem]">
-                    <Field label="Host">
+                    <Field label={t('settingsSections.host')}>
                         <TextInput value={stage.vts_host || ''} onChange={(e) => updateStage('vts_host', e.target.value)} className="font-mono" />
                     </Field>
-                    <Field label="Port" help="8001 by default.">
+                    <Field label={t('settingsSections.port')} help={t('settingsSections.n8001ByDefault')}>
                         <TextInput type="number" value={stage.vts_port ?? 8001} onChange={(e) => updateStage('vts_port', parseInt(e.target.value, 10) || 0)} />
                     </Field>
                 </div>
                 <p className="text-[11px] leading-snug text-faint">
-                    The first time she connects, VTube Studio asks you to allow the plugin. Say yes in its window;
-                    the token is stored under <span className="font-mono">data/</span> and never leaves this machine.
+                    <Rich id="settingsSections.theFirstTimeSheConnects" tags={{ span: (text) => <span className="font-mono">{text}</span> }} />
                 </p>
-                <TestButton label="Test the connection" run={load} />
+                <TestButton label={t('settingsSections.testTheConnection')} run={load} />
                 <CheckRow
                     checked={Boolean(stage.vts_life)}
                     onChange={(v) => updateStage('vts_life', v)}
-                    title="Keep her alive without a webcam"
-                    help="She moves her head, eyes and eyelids on her own, the way the 3D body does, and tells VTube Studio a face is found. Leave it off if you drive the model with face tracking."
+                    title={t('settingsSections.keepHerAliveWithoutA')}
+                    help={t('settingsSections.sheMovesHerHeadEyes')}
                 />
             </Group>
 
-            <Group title="A face per mood" description="Expressions come from your model, so pick from what it actually has.">
+            <Group title={t('settingsSections.aFacePerMood')} description={t('settingsSections.expressionsComeFromYourModel')}>
                 <MoodMap
                     moods={moods}
                     values={stage.vts_expressions || {}}
@@ -269,12 +268,12 @@ function VTubeStudioGroups({ stage, moods, updateStage, updateStageMap, model, s
                 />
             </Group>
 
-            <Group title="A behaviour per mood" description="Hotkeys as your model defines them.">
+            <Group title={t('settingsSections.aBehaviourPerMood')} description={t('settingsSections.hotkeysAsYourModelDefines')}>
                 <MoodMap
                     moods={moods}
                     values={stage.vts_clips || {}}
                     onChange={(mood, value) => updateStageMap('vts_clips', mood, value)}
-                    placeholder="hotkey id"
+                    placeholder={t('settingsSections.hotkeyId')}
                     options={model?.hotkeys?.map((h) => ({ id: h.id, label: h.name || h.id }))}
                 />
             </Group>
@@ -283,15 +282,15 @@ function VTubeStudioGroups({ stage, moods, updateStage, updateStageMap, model, s
 }
 
 const AVATAR_BACKENDS = [
-    { id: 'png', label: 'Images', blurb: 'One picture per mood, swapped in OBS.' },
-    { id: 'model', label: '3D model', blurb: 'A VRM you bring, rendered in a browser source.' },
-    { id: 'vtube_studio', label: 'VTube Studio', blurb: 'Your own Live2D model, driven over its API.' },
+    { id: 'png', get label() { return t('settingsSections.images'); }, get blurb() { return t('settingsSections.onePicturePerMoodSwapped'); } },
+    { id: 'model', get label() { return t('settingsSections.n3dModel'); }, get blurb() { return t('settingsSections.aVrmYouBringRendered'); } },
+    { id: 'vtube_studio', label: 'VTube Studio', get blurb() { return t('settingsSections.yourOwnLive2dModelDriven'); } },
 ];
 
 const CAPTION_BACKENDS = [
-    { id: 'obs', label: 'OBS text', blurb: 'Typed into a text source.' },
-    { id: 'stage', label: 'Browser source', blurb: 'Typed in the page, one message instead of one per letter.' },
-    { id: 'off', label: 'Off', blurb: 'She speaks, nothing is written.' },
+    { id: 'obs', get label() { return t('settingsSections.obsText'); }, get blurb() { return t('settingsSections.typedIntoATextSource'); } },
+    { id: 'stage', get label() { return t('settingsSections.browserSource'); }, get blurb() { return t('settingsSections.typedInThePageOne'); } },
+    { id: 'off', get label() { return t('settingsSections.off'); }, get blurb() { return t('settingsSections.sheSpeaksNothingIsWritten'); } },
 ];
 
 function StreamSection({ config, update, secrets, setConfig, adoptSaved }) {
@@ -336,8 +335,8 @@ function StreamSection({ config, update, secrets, setConfig, adoptSaved }) {
 
     return (
         <>
-            <Group title="How she appears" description="Two independent choices: the body, and the words on screen.">
-                <Field label="Avatar" help="What the audience actually sees of her.">
+            <Group title={t('settingsSections.howSheAppears')} description={t('settingsSections.twoIndependentChoicesTheBody')}>
+                <Field label={t('settingsSections.avatar')} help={t('settingsSections.whatTheAudienceActuallySees')}>
                     <ProviderChoice
                         value={avatarBackend}
                         onChange={(id) => updateStage('avatar_backend', id)}
@@ -346,10 +345,10 @@ function StreamSection({ config, update, secrets, setConfig, adoptSaved }) {
                     />
                 </Field>
                 <Field
-                    label="Speech bubble"
+                    label={t('settingsSections.speechBubble')}
                     help={(avatarBackend === 'model' || pngInPage) && captionBackend === 'obs'
-                        ? 'She is already in the browser source: typing her words there too sends one message per line instead of one OBS request per letter.'
-                        : 'How her words are shown while she talks.'}
+                        ? t('settingsSections.sheIsAlreadyInThe')
+                        : t('settingsSections.howHerWordsAreShown')}
                 >
                     <ProviderChoice
                         value={captionBackend}
@@ -369,16 +368,16 @@ function StreamSection({ config, update, secrets, setConfig, adoptSaved }) {
             />
 
             {(avatarBackend === 'model' || pngInPage || captionBackend === 'stage') && (
-                <Group title="The browser source" description="Add this URL to OBS as a Browser Source. Tick 'Shutdown source when not visible' off, so she keeps her pose.">
+                <Group title={t('settingsSections.theBrowserSource')} description={t('settingsSections.addThisUrlToObs')}>
                     <StageLink />
                 </Group>
             )}
 
             {needsObs && (
-                <Group title="OBS" description="She swaps the avatar and types into a text source over WebSocket.">
+                <Group title="OBS" description={t('settingsSections.sheSwapsTheAvatarAnd')}>
                     <div className="grid gap-3 sm:grid-cols-[1fr_7rem]">
-                        <Field label="Host"><TextInput value={config.obs_host || ''} onChange={(e) => update('obs_host', e.target.value)} className="font-mono" /></Field>
-                        <Field label="Port">
+                        <Field label={t('settingsSections.host')}><TextInput value={config.obs_host || ''} onChange={(e) => update('obs_host', e.target.value)} className="font-mono" /></Field>
+                        <Field label={t('settingsSections.port')}>
                             <TextInput
                                 type="number"
                                 value={config.obs_port ?? 4455}
@@ -386,32 +385,32 @@ function StreamSection({ config, update, secrets, setConfig, adoptSaved }) {
                             />
                         </Field>
                     </div>
-                    <Field label="Password" action={<SecretState configured={secrets.obs_password} />}>
+                    <Field label={t('common.password')} action={<SecretState configured={secrets.obs_password} />}>
                         <StoredSecret value={config.obs_password} stored={secrets.obs_password} onChange={(next) => update('obs_password', next)} />
                     </Field>
-                    <TestButton label="Connect to OBS" run={api.testObs} />
+                    <TestButton label={t('settingsSections.connectToObs')} run={api.testObs} />
                 </Group>
             )}
 
             {((avatarBackend === 'png' && !pngInPage) || captionBackend === 'obs') && (
-                <Group title="Sources" description="The names exactly as they appear in your OBS scene.">
+                <Group title={t('settingsSections.sources')} description={t('settingsSections.theNamesExactlyAsThey')}>
                     {avatarBackend === 'png' && !pngInPage && (
                         <>
                             <ProviderChoice
                                 value={config.obs_source_type}
                                 onChange={(id) => update('obs_source_type', id)}
                                 options={[
-                                    { id: 'image', label: 'Image source', blurb: 'Static PNG avatars.' },
-                                    { id: 'media', label: 'Media source', blurb: 'Video or animated files.' },
+                                    { id: 'image', label: t('settingsSections.imageSource'), blurb: t('settingsSections.staticPngAvatars') },
+                                    { id: 'media', label: t('settingsSections.mediaSource'), blurb: t('settingsSections.videoOrAnimatedFiles') },
                                 ]}
                             />
-                            <Field label="Avatar source">
+                            <Field label={t('settingsSections.avatarSource')}>
                                 <TextInput value={config.obs_avatar_source || ''} onChange={(e) => update('obs_avatar_source', e.target.value)} className="font-mono" />
                             </Field>
                         </>
                     )}
                     {captionBackend === 'obs' && (
-                        <Field label="Text source">
+                        <Field label={t('settingsSections.textSource')}>
                             <TextInput value={config.obs_text_source || ''} onChange={(e) => update('obs_text_source', e.target.value)} className="font-mono" />
                         </Field>
                     )}
@@ -419,18 +418,18 @@ function StreamSection({ config, update, secrets, setConfig, adoptSaved }) {
             )}
 
             {captionBackend !== 'off' && (
-                <Group title="The text bubble" description="How her words appear on screen while she talks.">
+                <Group title={t('settingsSections.theTextBubble')} description={t('settingsSections.howHerWordsAppearOn')}>
                     <div className="grid gap-3 sm:grid-cols-2">
-                        <Field label="Line width">
+                        <Field label={t('settingsSections.lineWidth')}>
                             <TextInput type="number" value={config.text_line_width ?? 0} onChange={(e) => update('text_line_width', parseInt(e.target.value, 10) || 0)} />
                         </Field>
-                        <Field label="Font size">
+                        <Field label={t('settingsSections.fontSize')}>
                             <TextInput type="number" value={config.text_font_size ?? 0} onChange={(e) => update('text_font_size', parseInt(e.target.value, 10) || 0)} />
                         </Field>
-                        <Field label="Typing delay" help="Seconds between characters.">
+                        <Field label={t('settingsSections.typingDelay')} help={t('settingsSections.secondsBetweenCharacters')}>
                             <TextInput type="number" step="0.01" value={config.typing_delay ?? 0} onChange={(e) => update('typing_delay', parseFloat(e.target.value))} />
                         </Field>
-                        <Field label="Minimum time on screen" help="Seconds a short line stays up.">
+                        <Field label={t('settingsSections.minimumTimeOnScreen')} help={t('settingsSections.secondsAShortLineStays')}>
                             <TextInput type="number" step="0.1" value={config.text_min_duration ?? 2} onChange={(e) => update('text_min_duration', parseFloat(e.target.value))} />
                         </Field>
                     </div>
@@ -438,36 +437,36 @@ function StreamSection({ config, update, secrets, setConfig, adoptSaved }) {
             )}
 
             {avatarBackend === 'png' && (
-                <Group title="Avatar" description="One image per mood, one for idle and one for talking.">
-                    <Field label="Drawn in" help="In the browser source the mouth follows her voice and nothing waits on OBS.">
+                <Group title={t('settingsSections.avatar')} description={t('settingsSections.oneImagePerMoodOne')}>
+                    <Field label={t('settingsSections.drawnIn')} help={t('settingsSections.inTheBrowserSourceThe')}>
                         <ProviderChoice
                             value={stage.png_render || 'obs'}
                             onChange={(id) => updateStage('png_render', id)}
                             options={[
-                                { id: 'obs', label: 'OBS source', blurb: 'The picture is swapped in an image or media source.' },
-                                { id: 'stage', label: 'Browser source', blurb: 'The page draws her: the mouth flaps with her voice, she breathes and blinks.' },
+                                { id: 'obs', label: t('settingsSections.obsSource'), blurb: t('settingsSections.thePictureIsSwappedIn') },
+                                { id: 'stage', label: t('settingsSections.browserSource'), blurb: t('settingsSections.thePageDrawsHerThe') },
                             ]}
                         />
                     </Field>
-                    <Field label="Image folder">
+                    <Field label={t('settingsSections.imageFolder')}>
                         <TextInput value={config.png_dir || ''} onChange={(e) => update('png_dir', e.target.value)} className="font-mono" />
                     </Field>
                     {Object.entries(config.avatar_map || {}).map(([mood, paths]) => (
                         <div key={mood} className="rounded-b2 border border-line bg-fill p-3">
                             <p className="mb-2.5 font-mono text-[10px] uppercase tracking-wider text-dim">{mood}</p>
                             <div className="grid gap-2.5 sm:grid-cols-2">
-                                <Field label="Idle">
+                                <Field label={t('settingsSections.idle')}>
                                     <TextInput value={paths.idle || ''} onChange={(e) => updateAvatar(mood, 'idle', e.target.value)} className="font-mono text-[11px]" />
                                 </Field>
-                                <Field label="Talking">
+                                <Field label={t('common.talking')}>
                                     <TextInput value={paths.talking || ''} onChange={(e) => updateAvatar(mood, 'talking', e.target.value)} className="font-mono text-[11px]" />
                                 </Field>
                                 {pngInPage && (
                                     <>
-                                        <Field label="Mouth shut, mid-line" help="Optional. Without it the mouth flaps between idle and talking.">
+                                        <Field label={t('settingsSections.mouthShutMidLine')} help={t('settingsSections.optionalWithoutItTheMouth')}>
                                             <TextInput value={paths.talking_closed || ''} onChange={(e) => updateAvatar(mood, 'talking_closed', e.target.value)} className="font-mono text-[11px]" />
                                         </Field>
-                                        <Field label="Blinking" help="Optional. Shown for a moment every few seconds.">
+                                        <Field label={t('settingsSections.blinking')} help={t('settingsSections.optionalShownForAMoment')}>
                                             <TextInput value={paths.blink || ''} onChange={(e) => updateAvatar(mood, 'blink', e.target.value)} className="font-mono text-[11px]" />
                                         </Field>
                                     </>
@@ -488,47 +487,47 @@ function StreamSection({ config, update, secrets, setConfig, adoptSaved }) {
                         onClipsChanged={() => setClipsVersion((v) => v + 1)}
                     />
 
-                    <Group title="How she is shown" description="Framing, motion and the clips folder.">
-                        <Field label="Model file" help="Set by choosing a model above. Type a path only for a .vrm kept outside the library.">
+                    <Group title={t('settingsSections.howSheIsShown')} description={t('settingsSections.framingMotionAndTheClips')}>
+                        <Field label={t('settingsSections.modelFile')} help={t('settingsSections.setByChoosingAModel')}>
                             <TextInput value={stage.model_path || ''} onChange={(e) => updateStage('model_path', e.target.value)} placeholder="data/models/AvatarSample_B.vrm" className="font-mono" />
                         </Field>
-                        <Field label="Light" help="Judge it in the preview: saving applies it to the browser source live.">
+                        <Field label={t('settingsSections.light')} help={t('settingsSections.judgeItInThePreview')}>
                             <ProviderChoice
                                 value={stage.light_preset || 'flat'}
                                 onChange={(id) => updateStage('light_preset', id)}
                                 options={[
-                                    { id: 'flat', label: 'Flat', blurb: 'One light from the camera side and an even fill. The original look.' },
-                                    { id: 'soft', label: 'Soft', blurb: 'A warm key, a cool fill and sky light: gentler shadows.' },
-                                    { id: 'studio', label: 'Studio', blurb: 'Key, fill and a light from behind that outlines her.' },
+                                    { id: 'flat', label: t('settingsSections.flat'), blurb: t('settingsSections.oneLightFromTheCamera') },
+                                    { id: 'soft', label: t('settingsSections.soft'), blurb: t('settingsSections.aWarmKeyACool') },
+                                    { id: 'studio', label: t('settingsSections.studio'), blurb: t('settingsSections.keyFillAndALight') },
                                 ]}
                                 columns={3}
                             />
                         </Field>
-                        <Field label="Framing" help="Computed from the head bone, so any model is framed the same way.">
+                        <Field label={t('settingsSections.framing')} help={t('settingsSections.computedFromTheHeadBone')}>
                             <ProviderChoice
                                 value={stage.shot || 'bust'}
                                 onChange={(id) => updateStage('shot', id)}
                                 options={[
-                                    { id: 'bust', label: 'Bust', blurb: 'Head and shoulders.' },
-                                    { id: 'half', label: 'Half', blurb: 'From the hips up.' },
-                                    { id: 'full', label: 'Full', blurb: 'All of her.' },
+                                    { id: 'bust', label: t('settingsSections.bust'), blurb: t('settingsSections.headAndShoulders') },
+                                    { id: 'half', label: t('settingsSections.half'), blurb: t('settingsSections.fromTheHipsUp') },
+                                    { id: 'full', label: t('settingsSections.full'), blurb: t('settingsSections.allOfHer') },
                                 ]}
                                 columns={3}
                             />
                         </Field>
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <Field label="Behaviours folder" help="The .vrma clips she can play.">
+                            <Field label={t('settingsSections.behavioursFolder')} help={t('settingsSections.theVrmaClipsSheCan')}>
                                 <TextInput value={stage.clips_dir || ''} onChange={(e) => updateStage('clips_dir', e.target.value)} className="font-mono" />
                             </Field>
-                            <Field label="Lip sync rate" help="Mouth updates per second.">
+                            <Field label={t('settingsSections.lipSyncRate')} help={t('settingsSections.mouthUpdatesPerSecond')}>
                                 <TextInput type="number" value={stage.lipsync_fps ?? 30} onChange={(e) => updateStage('lipsync_fps', parseInt(e.target.value, 10) || 30)} />
                             </Field>
                         </div>
-                        <Field label="Idle motion" help="The clip always playing under her, so she never stands in a T-pose. Without one she holds a still pose with her arms down.">
+                        <Field label={t('settingsSections.idleMotion')} help={t('settingsSections.theClipAlwaysPlayingUnder')}>
                             <Select value={stage.idle_clip || ''} onChange={(e) => updateStage('idle_clip', e.target.value)}>
-                                <option value="">— still pose —</option>
+                                <option value="">{t('settingsSections.stillPose')}</option>
                                 {stage.idle_clip && !clips.some((c) => c.name === stage.idle_clip) && (
-                                    <option value={stage.idle_clip}>{stage.idle_clip} (not installed)</option>
+                                    <option value={stage.idle_clip}>{t('settingsSections.notInstalled', { idle_clip: stage.idle_clip })}</option>
                                 )}
                                 {clips.map((c) => (
                                     <option key={c.name} value={c.name}>{c.name}</option>
@@ -537,16 +536,16 @@ function StreamSection({ config, update, secrets, setConfig, adoptSaved }) {
                         </Field>
                     </Group>
 
-                    <Group title="Her face" description="How strongly a mood reads on this model. Saving applies it to the browser source live.">
+                    <Group title={t('settingsSections.herFace')} description={t('settingsSections.howStronglyAMoodReads')}>
                         <Slider
-                            label="Expression strength"
+                            label={t('settingsSections.expressionStrength')}
                             value={Number(stage.expression_intensity ?? 0.7)}
                             onChange={(v) => updateStage('expression_intensity', v)}
                             step={0.05}
                             format={(v) => `${Math.round(v * 100)}%`}
                         />
                         <Slider
-                            label="Lip sync under a strong emotion"
+                            label={t('settingsSections.lipSyncUnderAStrong')}
                             value={Number(stage.mouth_under_emotion ?? 0.5)}
                             onChange={(v) => updateStage('mouth_under_emotion', v)}
                             step={0.05}
@@ -555,17 +554,17 @@ function StreamSection({ config, update, secrets, setConfig, adoptSaved }) {
                         <CheckRow
                             checked={stage.face_blend_blink ?? true}
                             onChange={(v) => updateStage('face_blend_blink', v)}
-                            title="Soften blinks under a smile"
-                            help="A face whose eyes are already shut does not close them a second time when she blinks."
+                            title={t('settingsSections.softenBlinksUnderASmile')}
+                            help={t('settingsSections.aFaceWhoseEyesAre')}
                         />
                     </Group>
 
-                    <Group title="A behaviour per mood" description="Optional. Leave one empty and she just changes expression.">
+                    <Group title={t('settingsSections.aBehaviourPerMood')} description={t('settingsSections.optionalLeaveOneEmptyAnd')}>
                         <MoodMap
                             moods={moods}
                             values={stage.mood_clips || {}}
                             onChange={(mood, value) => updateStageMap('mood_clips', mood, value)}
-                            placeholder="wave"
+                            placeholder={t('settingsSections.wave')}
                             options={clips.filter((c) => !baseClips.has(c.name)).map((c) => ({ id: c.name, label: c.name }))}
                         />
                     </Group>
@@ -599,8 +598,8 @@ function WorldSection({ config, updateSkill }) {
     const prompts = [
         {
             key: 'system_prompt',
-            title: 'How she plays',
-            blurb: 'Playing and talking at once, the people around her, the survival guide.',
+            title: t('settingsSections.howShePlays'),
+            blurb: t('settingsSections.playingAndTalkingAtOnce'),
         },
     ];
 
@@ -610,16 +609,16 @@ function WorldSection({ config, updateSkill }) {
 
             <MinecraftSettings />
 
-            <Group title="Instructions" description="Leave one empty and she uses the shipped file.">
+            <Group title={t('settingsSections.instructions')} description={t('settingsSections.leaveOneEmptyAndShe')}>
                 {prompts.map(({ key, title, blurb }) => (
                     <div key={key} className="flex items-center justify-between gap-3 rounded-b2 border border-line bg-fill p-3">
                         <div className="min-w-0">
                             <p className="text-[12px] text-text">{title}</p>
                             <p className="mt-0.5 text-[11px] leading-snug text-faint">
-                                {minecraft[key] ? `Rewritten — ${minecraft[key].length} characters` : blurb}
+                                {minecraft[key] ? t('settingsSections.rewrittenCharacters', { count: minecraft[key].length }) : blurb}
                             </p>
                         </div>
-                        <Button size="sm" variant="outline" onClick={() => setEditing(key)}>Edit</Button>
+                        <Button size="sm" variant="outline" onClick={() => setEditing(key)}>{t('settingsSections.edit')}</Button>
                     </div>
                 ))}
                 <PromptEditor

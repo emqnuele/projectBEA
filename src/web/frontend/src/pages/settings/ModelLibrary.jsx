@@ -5,6 +5,8 @@ import { cn } from '../../lib/cn';
 import { Button, IconButton } from '../../components/ui/controls';
 import { useToast } from '../../state/ToastProvider';
 import { Group } from './parts';
+import { listed, t } from '../../i18n/index.js';
+import { Rich } from '../../i18n/Rich';
 
 /**
  * The models on this machine, the free ones that can be fetched, and the clips.
@@ -13,16 +15,16 @@ import { Group } from './parts';
  * stage; the page's copy of the settings adopts it so a later save cannot undo it.
  */
 
-const mb = (bytes) => `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`;
+const mb = (bytes) => t('settingsModelLibrary.mb', { value: (bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0) });
 
 // what a vrm's licence fields allow, in the words someone streaming needs
 function terms(licence) {
     if (!licence) return [];
     const out = [];
-    const commercial = ['corporation', 'personalProfit', 'Allow'].includes(licence.commercial);
-    out.push({ text: commercial ? 'Commercial use' : 'Non-commercial', warn: !commercial });
-    if (licence.redistribution === true) out.push({ text: 'Redistributable' });
-    if (licence.credit_required) out.push({ text: 'Credit required', warn: true });
+    const commercial = ['corporation', 'personalProfit', t('settingsModelLibrary.allow')].includes(licence.commercial);
+    out.push({ text: commercial ? t('settingsModelLibrary.commercialUse') : t('settingsModelLibrary.nonCommercial'), warn: !commercial });
+    if (licence.redistribution === true) out.push({ text: t('settingsModelLibrary.redistributable') });
+    if (licence.credit_required) out.push({ text: t('settingsModelLibrary.creditRequired'), warn: true });
     return out;
 }
 
@@ -80,7 +82,7 @@ function ModelCard({ model, busy, onUse, onPreview, onDelete, previewing }) {
                         className="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold text-text"
                         style={{ background: 'var(--vital-soft)', backdropFilter: 'blur(6px)' }}
                     >
-                        On stage
+                        {t('settingsModelLibrary.onStage')}
                     </span>
                 )}
             </div>
@@ -89,12 +91,12 @@ function ModelCard({ model, busy, onUse, onPreview, onDelete, previewing }) {
                     <p className="truncate text-[13px] font-semibold text-text" title={model.name}>{model.name}</p>
                     <p className="truncate text-[11px] text-faint" title={model.file}>
                         {model.authors?.length ? `${model.authors.join(', ')}, ` : ''}
-                        {model.vrm ? `VRM ${model.vrm}` : 'not a VRM'}, {mb(model.size)}
-                        {model.external ? ', outside the library' : ''}
+                        {model.vrm ? t('settingsModelLibrary.vrm', { vrm: model.vrm }) : t('settingsModelLibrary.notAVrm')}, {mb(model.size)}
+                        {model.external ? `, ${t('settingsModelLibrary.outsideTheLibrary')}` : ''}
                     </p>
                 </div>
                 <Terms items={terms(model.licence)} />
-                {model.credit && <p className="text-[11px] leading-snug text-dim">Credit on stream: {model.credit}</p>}
+                {model.credit && <p className="text-[11px] leading-snug text-dim">{t('settingsModelLibrary.creditOnStream', { credit: model.credit })}</p>}
                 {model.warnings?.map((w) => (
                     <p key={w} className="flex gap-1.5 text-[11px] leading-snug text-dim">
                         <AlertTriangle size={12} className="mt-0.5 shrink-0" style={{ color: 'var(--flux-err)' }} />
@@ -104,18 +106,18 @@ function ModelCard({ model, busy, onUse, onPreview, onDelete, previewing }) {
                 <div className="mt-auto flex items-center gap-1.5 pt-1">
                     {!model.active && (
                         <Button size="sm" variant="primary" loading={busy} disabled={!model.vrm} onClick={() => onUse(model)}>
-                            Use
+                            {t('common.use')}
                         </Button>
                     )}
                     <Button size="sm" variant={previewing ? 'vital' : 'outline'} onClick={() => onPreview(model)} disabled={!model.vrm}>
-                        <Eye size={13} /> Preview
+                        <Eye size={13} /> {t('settingsModelLibrary.preview')}
                     </Button>
                     {canDelete && (confirming ? (
                         <Button size="sm" variant="danger" className="ml-auto" onClick={() => onDelete(model)} onBlur={() => setConfirming(false)}>
-                            Delete file
+                            {t('settingsModelLibrary.deleteFile')}
                         </Button>
                     ) : (
-                        <IconButton size="sm" label={`Delete ${model.file}`} className="ml-auto" onClick={() => setConfirming(true)}>
+                        <IconButton size="sm" label={t('settingsModelLibrary.delete', { file: model.file })} className="ml-auto" onClick={() => setConfirming(true)}>
                             <Trash2 size={13} />
                         </IconButton>
                     ))}
@@ -135,16 +137,16 @@ function DropTile({ accept, kind, onUploaded, title, help, compact }) {
         if (!file) return;
         const kinds = accept.split(',');
         if (!kinds.some((suffix) => file.name.toLowerCase().endsWith(suffix))) {
-            toast.error('That file was not added', `The library takes ${kinds.join(' and ')} files.`);
+            toast.error(t('settingsModelLibrary.thatFileWasNotAdded'), t('settingsModelLibrary.theLibraryTakes', { kinds: listed(kinds) }));
             return;
         }
         setSending(file.name);
         try {
             const result = await api.libraryUpload(kind, file);
-            toast.success(`${result.file} added`);
+            toast.success(t('settingsModelLibrary.added', { file: result.file }));
             onUploaded(result.file);
         } catch (e) {
-            toast.error(`${file.name} was not added`, e.message);
+            toast.error(t('settingsModelLibrary.wasNotAdded', { name: file.name }), e.message);
         } finally {
             setSending(null);
             if (input.current) input.current.value = '';
@@ -168,7 +170,7 @@ function DropTile({ accept, kind, onUploaded, title, help, compact }) {
             {sending
                 ? <Loader2 size={18} className="animate-spin text-dim" />
                 : (compact ? <Upload size={16} className="text-dim" /> : <Plus size={20} className="text-dim" />)}
-            <span className="text-[12px] font-semibold text-text">{sending ? `Adding ${sending}` : title}</span>
+            <span className="text-[12px] font-semibold text-text">{sending ? t('settingsModelLibrary.adding', { sending }) : title}</span>
             {!sending && <span className="max-w-[16rem] text-[11px] leading-snug text-faint">{help}</span>}
         </label>
     );
@@ -185,7 +187,7 @@ function CatalogCard({ asset, onDownload }) {
                 <span className="shrink-0 text-[11px] text-faint">{mb(asset.size)}</span>
             </div>
             <p className="text-[11px] leading-snug text-dim">{asset.licence}</p>
-            {asset.credit && <p className="text-[11px] leading-snug text-text">You must credit: {asset.credit}</p>}
+            {asset.credit && <p className="text-[11px] leading-snug text-text">{t('settingsModelLibrary.youMustCredit', { credit: asset.credit })}</p>}
             {job?.state === 'failed' && (
                 <p className="text-[11px] leading-snug" style={{ color: 'var(--flux-err)' }}>{job.error}</p>
             )}
@@ -194,11 +196,11 @@ function CatalogCard({ asset, onDownload }) {
                     <div className="h-1 overflow-hidden rounded-full bg-fill-3">
                         <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${share * 100}%`, background: 'var(--vital)' }} />
                     </div>
-                    <p className="text-[11px] text-faint">{mb(job.written)} of {mb(job.total)}</p>
+                    <p className="text-[11px] text-faint">{t('settingsModelLibrary.of', { written: mb(job.written), total: mb(job.total) })}</p>
                 </div>
             ) : (
                 <Button size="sm" variant="outline" className="mt-auto self-start" onClick={() => onDownload(asset)}>
-                    <Download size={13} /> {job?.state === 'failed' ? 'Try again' : 'Download'}
+                    <Download size={13} /> {job?.state === 'failed' ? t('common.tryAgain') : t('settingsModelLibrary.download')}
                 </Button>
             )}
         </li>
@@ -210,15 +212,15 @@ function ClipRow({ clip }) {
         <li className="flex items-center gap-3 border-b border-line py-2 last:border-b-0">
             <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-text" title={clip.file}>{clip.name}</span>
             <span className="shrink-0 text-[11px] text-faint">
-                {clip.error ? 'unreadable'
-                    : clip.format === 'mixamo' ? 'Mixamo, retargeted when it plays'
-                        : `${clip.duration?.toFixed(1)} s, ${clip.bones} bones${clip.drives_gaze ? ', moves her eyes' : ''}`}
+                {clip.error ? t('settingsModelLibrary.unreadable')
+                    : clip.format === 'mixamo' ? t('settingsModelLibrary.mixamoRetargetedWhenItPlays')
+                        : t(clip.drives_gaze ? 'settingsModelLibrary.clipWithGaze' : 'settingsModelLibrary.clip', { seconds: clip.duration?.toFixed(1), count: clip.bones })}
             </span>
             <span
                 className={cn('shrink-0 rounded-full border px-2 py-0.5 text-[10px]', clip.role === 'base' ? 'text-text' : 'border-line text-dim')}
                 style={clip.role === 'base' ? { borderColor: 'color-mix(in srgb, var(--vital) 40%, transparent)' } : undefined}
             >
-                {clip.role === 'base' ? 'Idle motion' : 'Gesture'}
+                {clip.role === 'base' ? t('settingsModelLibrary.idleMotion') : t('settingsModelLibrary.gesture')}
             </span>
         </li>
     );
@@ -235,7 +237,7 @@ export function ModelLibrary({ stage, adoptSaved, onPreview, previewId, onClipsC
         try {
             setData(await api.library());
         } catch (e) {
-            toast.error('Could not read the model library', e.message);
+            toast.error(t('settingsModelLibrary.couldNotReadTheModel'), e.message);
         }
     }, [toast]);
 
@@ -246,9 +248,9 @@ export function ModelLibrary({ stage, adoptSaved, onPreview, previewId, onClipsC
         try {
             const { model_path: path } = await api.librarySelect(model.id);
             adoptSaved((prev) => ({ ...prev, stage: { ...(prev.stage || {}), model_path: path } }));
-            toast.success(`${model.name} is on stage`);
+            toast.success(t('settingsModelLibrary.isOnStage', { name: model.name }));
         } catch (e) {
-            toast.error(`${model.name} was not put on stage`, e.message);
+            toast.error(t('settingsModelLibrary.wasNotPutOnStage', { name: model.name }), e.message);
         } finally {
             setUsing(null);
         }
@@ -285,7 +287,7 @@ export function ModelLibrary({ stage, adoptSaved, onPreview, previewId, onClipsC
             await api.libraryDownload(asset.id);
             await load();
         } catch (e) {
-            toast.error(`${asset.name} did not start downloading`, e.message);
+            toast.error(t('settingsModelLibrary.didNotStartDownloading', { name: asset.name }), e.message);
         }
     };
 
@@ -300,17 +302,17 @@ export function ModelLibrary({ stage, adoptSaved, onPreview, previewId, onClipsC
     const remove = async (model) => {
         try {
             await api.libraryDelete(model.id);
-            toast.success(`${model.file} deleted`);
+            toast.success(t('settingsModelLibrary.deleted', { file: model.file }));
             load();
         } catch (e) {
-            toast.error(`${model.file} was not deleted`, e.message);
+            toast.error(t('settingsModelLibrary.wasNotDeleted', { file: model.file }), e.message);
         }
     };
 
     if (!data) {
         return (
-            <Group title="Models">
-                <p className="flex items-center gap-2 text-[12px] text-faint"><Loader2 size={13} className="animate-spin" /> Reading the library</p>
+            <Group title={t('settingsModelLibrary.models')}>
+                <p className="flex items-center gap-2 text-[12px] text-faint"><Loader2 size={13} className="animate-spin" /> {t('settingsModelLibrary.readingTheLibrary')}</p>
             </Group>
         );
     }
@@ -322,17 +324,17 @@ export function ModelLibrary({ stage, adoptSaved, onPreview, previewId, onClipsC
 
     return (
         <>
-            <Group title="Models" description={`The .vrm files in ${data.models_dir}. Choosing one swaps her body on stage without restarting anything.`}>
+            <Group title={t('settingsModelLibrary.models')} description={t('settingsModelLibrary.theVrmFilesInChoosing', { models_dir: data.models_dir })}>
                 {!data.models.length && defaultModel && (
                     <div className="flex flex-wrap items-center gap-3 rounded-b2 border border-line bg-fill p-3">
                         <div className="min-w-0 flex-1">
-                            <p className="text-[13px] font-semibold text-text">No model yet</p>
+                            <p className="text-[13px] font-semibold text-text">{t('settingsModelLibrary.noModelYet')}</p>
                             <p className="text-[11px] leading-snug text-dim">
-                                Get {defaultModel.name} and her idle motion ({mb(defaultsSize)}). {defaultModel.licence}
+                                {t('settingsModelLibrary.getAndHerIdleMotion', { name: defaultModel.name, defaultsSize: mb(defaultsSize), licence: defaultModel.licence })}
                             </p>
                         </div>
                         <Button size="sm" variant="primary" loading={fetchingDefaults} onClick={getDefaults}>
-                            <Download size={13} /> Get the free model
+                            <Download size={13} /> {t('settingsModelLibrary.getTheFreeModel')}
                         </Button>
                     </div>
                 )}
@@ -353,44 +355,40 @@ export function ModelLibrary({ stage, adoptSaved, onPreview, previewId, onClipsC
                             accept=".vrm"
                             kind="models"
                             onUploaded={() => load()}
-                            title="Add your own model"
-                            help="Drop a .vrm here or choose one. VRoid Studio exports work, 1.0 or 0.x. Its licence is read from the file."
+                            title={t('settingsModelLibrary.addYourOwnModel')}
+                            help={t('settingsModelLibrary.dropAVrmHereOr')}
                         />
                     </li>
                 </ul>
             </Group>
 
             {free.length > 0 && (
-                <Group title="Free models" description="Pinned to an exact file and checked before they land. The licence is shown before you download.">
+                <Group title={t('settingsModelLibrary.freeModels')} description={t('settingsModelLibrary.pinnedToAnExactFile')}>
                     <ul className="grid gap-2.5 sm:grid-cols-2">
                         {free.map((asset) => <CatalogCard key={asset.id} asset={asset} onDownload={download} />)}
                     </ul>
                 </Group>
             )}
 
-            <Group title="Motions" description={`The .vrma clips in ${data.clips_dir}. The idle motion loops under her; a gesture plays when she writes <do:…> or when a mood asks for it.`}>
+            <Group title={t('settingsModelLibrary.motions')} description={t('settingsModelLibrary.theVrmaClipsInThe', { clips_dir: data.clips_dir })}>
                 {data.clips.length ? (
                     <ul>{data.clips.map((clip) => <ClipRow key={clip.file} clip={clip} />)}</ul>
                 ) : (
-                    <p className="text-[12px] text-faint">No clips yet. The free model download includes the idle motion.</p>
+                    <p className="text-[12px] text-faint">{t('settingsModelLibrary.noClipsYetTheFree')}</p>
                 )}
                 <DropTile
                     compact
                     accept=".vrma,.fbx"
                     kind="clips"
                     onUploaded={() => { load(); onClipsChanged?.(); }}
-                    title="Add a motion"
-                    help="Drop a .vrma or a Mixamo .fbx. Name it for what it does: the name is what she matches when she picks a gesture."
+                    title={t('settingsModelLibrary.addAMotion')}
+                    help={t('settingsModelLibrary.dropAVrmaOrA')}
                 />
                 <p className="text-[11px] leading-snug text-faint">
-                    From <a className="underline hover:text-dim" href="https://www.mixamo.com" target="_blank" rel="noreferrer">Mixamo</a>,
-                    download FBX Binary, Without Skin, and keep the file to yourself: Adobe&apos;s terms do not allow sharing it.
-                    An idle from Mixamo works as the idle motion too.
+                    <Rich id="settingsModelLibrary.fromMixamoDownloadFbxBinary" tags={{ link: (text) => <a className="underline hover:text-dim" href="https://www.mixamo.com" target="_blank" rel="noreferrer">{text}</a> }} />
                 </p>
                 <p className="text-[11px] leading-snug text-faint">
-                    VRoid&apos;s free motion pack (<a className="underline hover:text-dim" href="https://booth.pm/ja/items/5512385" target="_blank" rel="noreferrer">booth.pm</a>)
-                    has seven clips. Its licence does not allow sharing the files, and a stream using them must credit
-                    &quot;Character animation credits to pixiv Inc.&apos;s VRoid Project&quot;.
+                    <Rich id="settingsModelLibrary.vroidsFreeMotionPackBooth" tags={{ link: (text) => <a className="underline hover:text-dim" href="https://booth.pm/ja/items/5512385" target="_blank" rel="noreferrer">{text}</a> }} />
                 </p>
             </Group>
         </>

@@ -2,6 +2,7 @@ import React, { forwardRef, useId } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { secretDraft, typedSecret } from '../../lib/access';
 import { cn } from '../../lib/cn';
+import { t } from '../../i18n/index.js';
 
 const BASE =
     'w-full rounded-b2 border border-line bg-fill px-3 py-2 text-[13px] text-text ' +
@@ -71,7 +72,7 @@ export function SecretInput({ value, onChange, placeholder, id, className, ...pr
             <button
                 type="button"
                 onClick={() => setRevealed((v) => !v)}
-                aria-label={revealed ? 'Hide' : 'Show'}
+                aria-label={revealed ? t('common.hide') : t('common.show')}
                 className="absolute right-1 top-1/2 -translate-y-1/2 rounded-b1 p-2 text-faint transition-colors hover:text-text"
             >
                 {revealed ? <EyeOff size={14} /> : <Eye size={14} />}
@@ -93,8 +94,8 @@ export function StoredSecret({ value, onChange, stored, placeholder, ...props })
                 {...props}
                 value={draft ?? ''}
                 onChange={(e) => onChange(typedSecret(e.target.value))}
-                placeholder={forgetting ? 'Forgotten when you save'
-                    : stored ? 'Stored. Type to replace it' : placeholder}
+                placeholder={forgetting ? t('fields.forgottenWhenYouSave')
+                    : stored ? t('fields.storedTypeToReplaceIt') : placeholder}
             />
             {stored && (
                 <button
@@ -102,7 +103,7 @@ export function StoredSecret({ value, onChange, stored, placeholder, ...props })
                     onClick={() => onChange(forgetting ? undefined : '')}
                     className="mt-1.5 text-[11px] font-semibold text-faint transition-colors hover:text-text"
                 >
-                    {forgetting ? 'Keep the stored one' : 'Forget the stored one'}
+                    {forgetting ? t('fields.keepTheStoredOne') : t('fields.forgetTheStoredOne')}
                 </button>
             )}
         </div>

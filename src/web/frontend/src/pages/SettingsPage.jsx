@@ -20,6 +20,9 @@ import { SECTIONS } from './settings/sections';
 import { AccessSection } from './settings/AccessSection';
 import { AppearanceSection } from './settings/AppearanceSection';
 import { SURFACE } from '../lib/springs';
+import { chooseLanguage, t } from '../i18n/index.js';
+import { said } from '../i18n/engine.js';
+import { Rich } from '../i18n/Rich';
 
 /**
  * One page, one config object, one save.
@@ -56,7 +59,7 @@ export default function SettingsPage() {
             setSaved(JSON.stringify(data));
             loaded.current = true;
         } catch (e) {
-            toast.error('Could not read the settings', e.message);
+            toast.error(t('settings.couldNotReadTheSettings'), e.message);
             setConfig({});
             setSaved('{}');
         }
@@ -95,12 +98,14 @@ export default function SettingsPage() {
         setSaving(true);
         try {
             const result = await api.saveConfig(config);
+            // before the note about it, which is then in the new language already
+            chooseLanguage(config.language);
             if (result.restart_required) {
-                toast.info('Saved — restart to apply', 'Switching provider needs the engine restarted.');
+                toast.info(t('settings.savedRestartToApply'), t('settings.switchingProviderNeedsThe'));
             } else {
-                toast.success('Settings saved', 'She is already using them.');
+                toast.success(t('settings.settingsSaved'), t('settings.sheIsAlreadyUsingThem'));
             }
-            (result.warnings || []).forEach((warning) => toast.info('Worth checking', warning));
+            (result.warnings || []).forEach((warning) => toast.info(t('settings.worthChecking'), said(warning)));
             loadSecrets();
             await refreshOverview();
             // the page holds one object while embedded sections save their own:
@@ -112,7 +117,7 @@ export default function SettingsPage() {
                 setSaved(JSON.stringify(fresh));
             } catch { /* the save itself succeeded; this is just hygiene */ }
         } catch (e) {
-            toast.error('Nothing was saved', e.message);
+            toast.error(t('common.nothingWasSaved'), e.message);
         } finally {
             setSaving(false);
         }
@@ -127,7 +132,7 @@ export default function SettingsPage() {
 
     const discard = () => {
         setConfig(JSON.parse(saved));
-        toast.info('Changes discarded');
+        toast.info(t('settings.changesDiscarded'));
     };
 
     // ctrl/cmd+s saves, as anywhere else something is being edited
@@ -139,7 +144,7 @@ export default function SettingsPage() {
     }, []);
 
     const current = section ? SETTINGS_SECTIONS.find((s) => s.id === section) || null : null;
-    const matches = useMemo(() => new Set(searchSettings(filter).map((s) => s.id)), [filter]);
+    const matches = new Set(searchSettings(filter).map((s) => s.id));
     // the two that save nothing into the config
     const own = { access: AccessSection, appearance: AppearanceSection };
     const Section = current ? own[current.id] || SECTIONS[current.id] : null;
@@ -153,7 +158,7 @@ export default function SettingsPage() {
                         if (first) { navigate(`/dashboard/settings/${first.id}`); setFilter(''); }
                     }} />
                 </div>
-                <nav aria-label="Settings" className="min-h-0 flex-1 overflow-y-auto p-2">
+                <nav aria-label={t('common.settings')} className="min-h-0 flex-1 overflow-y-auto p-2">
                     <NavLink
                         to="/dashboard/settings"
                         end
@@ -163,7 +168,7 @@ export default function SettingsPage() {
                         )}
                     >
                         <span className="grid h-6 w-6 place-items-center rounded-b1 bg-fill-2"><Search size={13} /></span>
-                        All settings
+                        {t('settings.allSettings')}
                     </NavLink>
                     {SETTINGS_GROUPS.map((group) => {
                         const shown = group.sections.filter((item) => matches.has(item.id));
@@ -206,7 +211,7 @@ export default function SettingsPage() {
                     })}
                     {matches.size === 0 && (
                         <p className="px-2.5 py-3 text-[12px] leading-snug text-faint">
-                            No setting is about “{filter}”. Try fewer words, or <button type="button" className="underline hover:text-text" onClick={() => setFilter('')}>see them all</button>.
+                            <Rich id="settings.noSettingIsAboutTry" values={{ filter }} tags={{ action: (text) => <button type="button" className="underline hover:text-text" onClick={() => setFilter('')}>{text}</button> }} />
                         </p>
                     )}
                 </nav>
@@ -215,11 +220,11 @@ export default function SettingsPage() {
             <div className="flex min-w-0 flex-1 flex-col gap-2.5">
                 <Glass quiet className="shrink-0 rounded-b3 p-2 lg:hidden">
                     <Select
-                        aria-label="Settings section"
+                        aria-label={t('settings.settingsSection')}
                         value={current?.id || ''}
                         onChange={(e) => navigate(`/dashboard/settings/${e.target.value}`)}
                     >
-                        <option value="">All settings</option>
+                        <option value="">{t('settings.allSettings')}</option>
                         {SETTINGS_GROUPS.map((group) => (
                             <optgroup key={group.label} label={group.label}>
                                 {group.sections.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
@@ -270,12 +275,12 @@ export default function SettingsPage() {
                             transition={SURFACE}
                             className="pointer-events-auto flex items-center gap-3 rounded-full py-2 pl-5 pr-2"
                         >
-                            <span className="text-[13px] text-dim">Unsaved changes</span>
+                            <span className="text-[13px] text-dim">{t('common.unsavedChanges')}</span>
                             <Button variant="ghost" size="sm" onClick={discard}>
-                                <RotateCcw size={13} /> Discard
+                                <RotateCcw size={13} /> {t('common.discard')}
                             </Button>
                             <Button variant="primary" size="sm" onClick={save} loading={saving}>
-                                <Save size={13} /> Save
+                                <Save size={13} /> {t('common.save')}
                             </Button>
                         </MotionGlass>
                     </div>
@@ -302,12 +307,12 @@ function SearchBox({ value, onChange, onEnter, autoFocus, large }) {
                     if (e.key === 'Enter') onEnter?.();
                     if (e.key === 'Escape') onChange('');
                 }}
-                placeholder={large ? 'What do you want to change? Try “voice”, “api key”, “obs”…' : 'Find a setting'}
-                aria-label="Find a setting"
+                placeholder={large ? t('settings.whatDoYouWantTo') : t('settings.findASetting')}
+                aria-label={t('settings.findASetting')}
                 className={cn('bare w-full bg-transparent text-text outline-none placeholder:text-faint', large ? 'text-sm' : 'text-[12px]')}
             />
             {value && (
-                <button type="button" aria-label="Clear" onClick={() => onChange('')} className="text-faint hover:text-text">
+                <button type="button" aria-label={t('settings.clear')} onClick={() => onChange('')} className="text-faint hover:text-text">
                     <X size={13} />
                 </button>
             )}
@@ -322,22 +327,21 @@ function SearchBox({ value, onChange, onEnter, autoFocus, large }) {
 function SettingsHome({ missing }) {
     const [query, setQuery] = useState('');
     const navigate = useNavigate();
-    const found = useMemo(() => new Set(searchSettings(query).map((s) => s.id)), [query]);
+    const found = new Set(searchSettings(query).map((s) => s.id));
     const first = searchSettings(query)[0];
 
     return (
         <div className="mx-auto w-full max-w-4xl pb-24">
             <header className="mb-5">
-                <h1 className="font-display text-2xl font-bold tracking-tight text-text">Settings</h1>
+                <h1 className="font-display text-2xl font-bold tracking-tight text-text">{t('common.settings')}</h1>
                 <p className="mt-1 text-[13px] text-dim">
-                    Everything she can be told to do differently. Pick a section, or search for what you want to change.
-                    {' '}Turning a whole ability on or off is in <Link to="/dashboard/skills" className="underline hover:text-text">Abilities</Link>.
+                    <Rich id="settings.everythingSheCanBeTold" tags={{ link: (text) => <Link to="/dashboard/skills" className="underline hover:text-text">{text}</Link> }} />
                 </p>
             </header>
 
             {missing && (
                 <p className="mb-4 rounded-b2 border border-line bg-fill px-3 py-2 text-[12px] text-dim">
-                    There is no section called “{missing}”. Here are all of them.
+                    {t('settings.thereIsNoSectionCalled', { missing })}
                 </p>
             )}
 
@@ -351,7 +355,7 @@ function SettingsHome({ missing }) {
                 />
                 {query && first && (
                     <p className="mt-2 flex items-center gap-1.5 px-1 text-[11px] text-faint">
-                        <CornerDownLeft size={11} /> Enter opens {first.label}
+                        <CornerDownLeft size={11} /> {t('settings.enterOpens', { label: first.label })}
                     </p>
                 )}
             </div>
@@ -389,7 +393,7 @@ function SettingsHome({ missing }) {
 
             {found.size === 0 && (
                 <p className="py-10 text-center text-[13px] text-faint">
-                    Nothing is about “{query}”. The <a href={LINKS.docs} target="_blank" rel="noreferrer" className="underline hover:text-text">docs</a> might know.
+                    <Rich id="settings.nothingIsAboutTheDocs" values={{ query }} tags={{ link: (text) => <a href={LINKS.docs} target="_blank" rel="noreferrer" className="underline hover:text-text">{text}</a> }} />
                 </p>
             )}
         </div>
@@ -420,7 +424,7 @@ function SectionHeader({ section }) {
                     rel="noreferrer"
                     className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[11px] font-semibold text-dim transition-colors hover:border-line-strong hover:text-text"
                 >
-                    <BookOpen size={12} /> How this works
+                    <BookOpen size={12} /> {t('settings.howThisWorks')}
                 </a>
                 {(section.related || []).map((link) => (
                     <RelatedLink key={link.label} link={link} />
@@ -450,16 +454,16 @@ function RelatedLink({ link }) {
 function SectionPager({ id }) {
     const { previous, next } = neighbours(id);
     return (
-        <nav aria-label="Other sections" className="mt-6 grid grid-cols-2 gap-2.5">
+        <nav aria-label={t('settings.otherSections')} className="mt-6 grid grid-cols-2 gap-2.5">
             {previous ? (
                 <Link to={`/dashboard/settings/${previous.id}`} className="group rounded-b3 border border-line p-3 transition-colors hover:border-line-strong hover:bg-fill">
-                    <span className="flex items-center gap-1 text-[10px] uppercase tracking-widest text-faint"><ArrowLeft size={11} /> Previous</span>
+                    <span className="flex items-center gap-1 text-[10px] uppercase tracking-widest text-faint"><ArrowLeft size={11} /> {t('settings.previous')}</span>
                     <span className="mt-1 block truncate text-[13px] font-semibold text-dim group-hover:text-text">{previous.label}</span>
                 </Link>
             ) : <span />}
             {next ? (
                 <Link to={`/dashboard/settings/${next.id}`} className="group rounded-b3 border border-line p-3 text-right transition-colors hover:border-line-strong hover:bg-fill">
-                    <span className="flex items-center justify-end gap-1 text-[10px] uppercase tracking-widest text-faint">Next <ArrowRight size={11} /></span>
+                    <span className="flex items-center justify-end gap-1 text-[10px] uppercase tracking-widest text-faint">{t('common.next')} <ArrowRight size={11} /></span>
                     <span className="mt-1 block truncate text-[13px] font-semibold text-dim group-hover:text-text">{next.label}</span>
                 </Link>
             ) : <span />}

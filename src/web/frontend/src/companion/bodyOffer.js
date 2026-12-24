@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.js';
+
 /** What can be done, from the companion screen, about her having nothing to show. */
 
 export function bodyOffer(config, library) {
@@ -17,7 +19,7 @@ export function bodyOffer(config, library) {
 export function downloadState(ids, jobs) {
     const mine = ids.map((id) => jobs[id]).filter(Boolean);
     const failed = mine.find((job) => job.state === 'failed');
-    if (failed) return { state: 'failed', message: failed.error || 'The download failed' };
+    if (failed) return { state: 'failed', message: failed.error || t('bodyOffer.theDownloadFailed') };
     return { state: mine.some((job) => job.state === 'running') ? 'running' : 'done' };
 }
 

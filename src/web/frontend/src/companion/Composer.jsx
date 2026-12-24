@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Ear, EarOff, Mic, Send, Square } from 'lucide-react';
 import { cn } from '../lib/cn';
 import { IconButton, Switch } from '../components/ui/controls';
+import { t } from '../i18n/index.js';
 
 const MAX_HEIGHT = 140;
 
@@ -19,9 +20,9 @@ export default function Composer({
     }, [value, field]);
 
     const holding = mic.status !== 'idle';
-    const placeholder = holding ? 'Listening'
-        : mic.handsFree ? 'Hands free is on, just talk'
-            : `Message ${name}`;
+    const placeholder = holding ? t('common.listening')
+        : mic.handsFree ? t('composer.handsFreeIsOnJust')
+            : t('composer.message', { name });
 
     return (
         <div className="shrink-0 border-t border-line p-2.5">
@@ -29,7 +30,7 @@ export default function Composer({
 
             <div className="flex items-end gap-1.5">
                 <IconButton
-                    label={mic.blocked || (mic.handsFree ? 'Turn hands free off' : 'Hands free: listen without holding anything')}
+                    label={mic.blocked || (mic.handsFree ? t('composer.turnHandsFreeOff') : t('composer.handsFreeListenWithoutHolding'))}
                     variant={mic.handsFree ? 'vital' : 'ghost'}
                     size="lg"
                     aria-pressed={mic.handsFree}
@@ -50,24 +51,24 @@ export default function Composer({
                         if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); onSend(); }
                     }}
                     placeholder={placeholder}
-                    aria-label={`Message ${name}`}
+                    aria-label={t('composer.message', { name })}
                     // 16px on phones stops ios zooming the page when the field takes focus
                     className="min-h-11 flex-1 resize-none rounded-b2 border border-line bg-sunk px-3 py-2.5 text-base leading-snug text-text outline-none placeholder:text-faint sm:text-[13.5px]"
                 />
 
                 {speaking && (
-                    <IconButton label={`Stop ${name} talking (Escape)`} variant="vital" size="lg" onClick={onStop}>
+                    <IconButton label={t('composer.stopTalkingEscape', { name })} variant="vital" size="lg" onClick={onStop}>
                         <Square size={14} className="fill-current" />
                     </IconButton>
                 )}
 
                 {value.trim() ? (
-                    <IconButton label="Send" variant="primary" size="lg" onClick={onSend}>
+                    <IconButton label={t('composer.send')} variant="primary" size="lg" onClick={onSend}>
                         <Send size={17} />
                     </IconButton>
                 ) : (
                     <IconButton
-                        label={mic.blocked || 'Hold to talk, or hold Space'}
+                        label={mic.blocked || t('composer.holdToTalkOrHold')}
                         variant={holding ? 'danger' : 'primary'}
                         size="lg"
                         disabled={Boolean(mic.blocked) || mic.handsFree}
@@ -88,8 +89,8 @@ export default function Composer({
             {mic.blocked && <p className="mt-1.5 px-1 text-[11px] text-faint">{mic.blocked}</p>}
             {mic.handsFree && (
                 <label className="mt-2 flex items-center gap-2 px-1 text-[11px] text-dim">
-                    <Switch checked={mic.talkOver} onChange={mic.setTalkOver} label={`Talking over ${name} stops the line`} />
-                    Talking over {name} stops the line. Use headphones, or the microphone picks up the speakers.
+                    <Switch checked={mic.talkOver} onChange={mic.setTalkOver} label={t('composer.talkingOverStopsTheLine2', { name })} />
+                    {t('composer.talkingOverStopsTheLine', { name })}
                 </label>
             )}
         </div>

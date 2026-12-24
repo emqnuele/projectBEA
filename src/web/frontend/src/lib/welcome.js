@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.js';
+
 /**
  * What the first run knows: where a key comes from, whose it is, and what
  * language the person in front of the screen speaks. Pure, so it is tested
@@ -6,33 +8,33 @@
 
 export const SERVICES = [
     {
-        id: 'google', name: 'Google', price: 'Free', note: 'Needs a Google account. Free, with a limit per day.',
+        id: 'google', name: 'Google', get price() { return t('welcome.free'); }, get note() { return t('welcome.needsAGoogleAccountFree'); },
         page: 'https://aistudio.google.com/apikey', pageName: 'Google AI Studio',
-        steps: ['Sign in with your Google account, if it asks.', 'Press “Create API key”, then copy the key it shows.'],
-        prefix: 'AIza… or AQ.…', recommended: true,
+        get steps() { return [t('welcome.signInWithYourGoogle'), t('welcome.pressCreateApiKeyThen')]; },
+        prefix: 'AIza… / AQ.…', recommended: true,
     },
     {
-        id: 'openrouter', name: 'OpenRouter', price: 'Pay as you go', note: 'You add a few dollars once and use them up slowly. It hears you too.',
+        id: 'openrouter', name: 'OpenRouter', get price() { return t('welcome.payAsYouGo'); }, get note() { return t('welcome.youAddAFewDollars'); },
         page: 'https://openrouter.ai/settings/keys', pageName: 'OpenRouter',
-        steps: ['Create an account and add a little credit.', 'Press “Create API Key”, give it any name, then copy the key.'],
+        get steps() { return [t('welcome.createAnAccountAndAdd'), t('welcome.pressCreateApiKeyGive')]; },
         credits: 'https://openrouter.ai/settings/credits', prefix: 'sk-or-…',
     },
     {
-        id: 'groq', name: 'Groq', price: 'Free plan', note: 'Very fast. The free plan may be too small for long conversations.',
+        id: 'groq', name: 'Groq', get price() { return t('welcome.freePlan'); }, get note() { return t('welcome.veryFastTheFreePlan'); },
         page: 'https://console.groq.com/keys', pageName: 'Groq',
-        steps: ['Create an account.', 'Press “Create API Key”, give it any name, then copy the key.'],
+        get steps() { return [t('welcome.createAnAccount'), t('welcome.pressCreateApiKeyGive')]; },
         credits: 'https://console.groq.com/settings/billing', prefix: 'gsk_…',
     },
     {
-        id: 'openai', name: 'OpenAI', price: 'Pay as you go', note: 'Not the same as a ChatGPT subscription: it needs its own credit.',
+        id: 'openai', name: 'OpenAI', get price() { return t('welcome.payAsYouGo'); }, get note() { return t('welcome.notTheSameAsA'); },
         page: 'https://platform.openai.com/api-keys', pageName: 'OpenAI',
-        steps: ['Sign in and add a little credit.', 'Press “Create new secret key”, then copy the key.'],
+        get steps() { return [t('welcome.signInAndAddA'), t('welcome.pressCreateNewSecretKey')]; },
         credits: 'https://platform.openai.com/settings/organization/billing/overview', prefix: 'sk-…',
     },
     {
-        id: 'claude', name: 'Anthropic', price: 'Pay as you go', note: 'Not the same as a Claude subscription: it needs its own credit.',
+        id: 'claude', name: 'Anthropic', get price() { return t('welcome.payAsYouGo'); }, get note() { return t('welcome.notTheSameAsA2'); },
         page: 'https://console.anthropic.com/settings/keys', pageName: 'Anthropic',
-        steps: ['Sign in and add a little credit.', 'Press “Create Key”, give it any name, then copy the key.'],
+        get steps() { return [t('welcome.signInAndAddA'), t('welcome.pressCreateKeyGiveIt')]; },
         credits: 'https://console.anthropic.com/settings/billing', prefix: 'sk-ant-…',
     },
 ];
@@ -68,9 +70,9 @@ export function keyNote(text) {
     if (!key) return '';
     const owner = serviceOf(keyOwner(key));
     const shape = `${key.slice(0, 6)}…${key.length > 14 ? key.slice(-4) : ''}`;
-    if (!owner) return `${shape} does not look like a key from any of these services.`;
-    if (key.length < SHORTEST) return `${shape} looks cut short. Copy all of it.`;
-    return `${shape}, a key from ${owner.name}.`;
+    if (!owner) return t('welcome.doesNotLookLikeA', { shape });
+    if (key.length < SHORTEST) return t('welcome.looksCutShortCopyAll', { shape });
+    return t('welcome.aKeyFrom', { shape, name: owner.name });
 }
 
 /** The first language of the browser that she has been set up for. */

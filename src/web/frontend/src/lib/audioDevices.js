@@ -6,6 +6,9 @@
  * follows whatever output the system uses.
  */
 
+import { t } from '../i18n/index.js';
+
+
 // above this the room hears her noticeably late, which is worth saying next to the choice
 export const SLOW_OUTPUT_MS = 100;
 
@@ -39,6 +42,5 @@ export function deviceFor(choice, devices = []) {
 /** A sentence about how late the room hears her on this output, or null when it is quick. */
 export function latencyNote(device) {
     if (!device || !(device.latency_ms > SLOW_OUTPUT_MS)) return null;
-    return `About ${device.latency_ms} ms from her voice to the speaker, as bluetooth usually is. `
-        + 'Her mouth and face wait for it; for a stream, a wired output or a virtual cable is quicker.';
+    return t('audioDevices.aboutMsFromHerVoice', { latency_ms: device.latency_ms });
 }

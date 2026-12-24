@@ -1,8 +1,10 @@
+import { t } from '../i18n/index.js';
+
 /** The abilities page, in the order somebody looks for things. */
 export const ABILITY_GROUPS = [
-    { title: 'Where she talks', keys: ['speak', 'discord', 'telegram', 'twitch', 'youtube'] },
-    { title: 'What she does', keys: ['minecraft', 'screen', 'director', 'web', 'monologue', 'donations'] },
-    { title: 'What she remembers', keys: ['memory', 'social_memory', 'dream'] },
+    { get title() { return t('abilities.whereSheTalks'); }, keys: ['speak', 'discord', 'telegram', 'twitch', 'youtube'] },
+    { get title() { return t('abilities.whatSheDoes'); }, keys: ['minecraft', 'screen', 'director', 'web', 'monologue', 'donations'] },
+    { get title() { return t('abilities.whatSheRemembers'); }, keys: ['memory', 'social_memory', 'dream'] },
 ];
 
 /** `skills` from the engine as groups of `[name, runtime]`, with nothing left out. */
