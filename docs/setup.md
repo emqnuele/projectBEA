@@ -54,6 +54,11 @@ in Settings; a use can be applied again from the
 If the script worked, skip to [Running the Engine](#running-the-engine). The
 rest of this page is the same steps by hand.
 
+**In Docker instead?** `make docker`, then `make docker-up`: see
+[Run it in Docker](../README.md#run-it-in-docker). The host needs Docker with the
+compose plugin, git and, for updates, Python 3.9 or newer or `uv`. Update with
+`make docker-update`: [what it does](updating.md#in-docker).
+
 ---
 
 ## Prerequisites

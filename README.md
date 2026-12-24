@@ -99,6 +99,10 @@ Updating in place is the only thing here that needs `git` installed. Without it
 she runs exactly the same, and `uv run bea --doctor` tells you what you are
 missing.
 
+In Docker the command is `make docker-update`, on the machine that runs her. It
+does the same, rebuilds the image while she keeps running, and goes back to the
+previous version by itself if the new one does not start.
+
 **[What it does, and what it refuses to do →](docs/updating.md)**
 
 ---
@@ -478,9 +482,12 @@ included, since it travels over the network), Telegram, Twitch, YouTube and Mine
 your browser.
 
 **What does not:** her speaking out of your computer's speakers. That needs a
-real audio device. On Linux, uncomment the `devices:` block in
-`docker-compose.yml`. On macOS and Windows, Docker Desktop cannot pass an audio
+real audio device. On Linux, add `/dev/snd` in a
+[`docker-compose.override.yml`](docs/updating.md#your-own-docker-setup). On macOS and Windows, Docker Desktop cannot pass an audio
 device through at all, so if you are streaming with OBS, run her natively.
+
+**Updating:** `make docker-update`, or `./tools/docker-update.sh` without `make`. It
+keeps the prompts you edited, your settings and her memory. **[How →](docs/updating.md#in-docker)**
 
 The compose file publishes the dashboard to `127.0.0.1:8000`, never to
 `0.0.0.0`. OBS lives on the host, so point `obs_host` at `host.docker.internal`.

@@ -33,6 +33,10 @@ ignored, and `BrainConfig.load_from_file` deep-merges `config.json` over the
 dataclass defaults, so settings added upstream appear without migration. The
 updater exists for the prompts, and for the rebuild steps a pull leaves undone.
 
+There are two commands, one engine: `bea --update` for an install that runs on
+this machine, and `make docker-update` for one that runs [in Docker](#in-docker).
+The merge, the backup and the refusals are the same code.
+
 ---
 
 ## The state a file can be in
@@ -115,7 +119,7 @@ rendered by both the terminal and the dashboard.
 
 | Step | Does | Refuses when |
 |---|---|---|
-| `preflight` | recovers an interrupted run, classifies local changes | not a git checkout, no `origin`, detached HEAD, Docker, git missing, **any modified tracked file outside `data/prompts/` — except the generated lockfiles and the legacy whitelist, which are handled, not refused** |
+| `preflight` | recovers an interrupted run, classifies local changes | not a git checkout, no `origin`, detached HEAD, run from inside a container, git missing, **any modified tracked file outside `data/prompts/` — except the generated lockfiles and the legacy whitelist, which are handled, not refused** |
 | `download` | `fetch` (un-shallowing a `--depth 1` clone first), resolves the target | the target is not a descendant of `HEAD` — a diverged checkout is reported, never rewritten |
 | `backup` | snapshots edited prompts, `config.json`, `.env` and the database; opens the journal | — |
 | `apply` | re-reads the prompts, `checkout HEAD -- data/prompts`, `merge --ff-only` | a prompt changed between the first read and this one |
@@ -173,8 +177,11 @@ Two paths are handled instead of refused:
 `data/.update.journal.json` records the phase before it starts and is deleted on
 success. Only `reset`, `merge` and `reconcile` leave the working copy holding
 something the user did not write; finding a journal in one of those phases makes
-the next run restore the snapshot before doing anything else. A crash anywhere
-else left the files alone and only the journal is cleared.
+the next run restore the snapshot before doing anything else. When the code had
+already moved, the next run also merges the restored prompts from the bases the
+journal recorded: without that, files built on the old revision would sit on the
+new one with nothing saying so. A crash anywhere else left the files alone and
+only the journal is cleared.
 
 ### Concurrency
 
@@ -221,7 +228,7 @@ behind the same [sign-in](web/api.md#who-may-call) as the rest of the API.
 
 | Endpoint | Notes |
 |---|---|
-| `GET /update?force=` | availability, `can_apply`, `needs_password`, pending reviews, the live run. A check is cached for 30 minutes |
+| `GET /update?force=` | availability, `can_apply`, in Docker the `command` to run, `needs_password`, pending reviews, the live run. A check is cached for 30 minutes |
 | `POST /update/check` | forces a fetch |
 | `POST /update/apply` | 202, runs on a worker thread. 409 while one is running, 403 when not allowed |
 | `GET /update/run` | step-by-step progress, then the finished report |
@@ -258,10 +265,167 @@ without affecting `make update`. Neither can be written over HTTP.
 | `data/.backups/<utc-stamp>/` | last 8 runs: edited prompts, `config.json`, `.env`, `data/bea.db`, and a `manifest.json` with the base sha |
 | `data/.update.lock` | duration of a run, or 45 minutes |
 | `data/.update.journal.json` | duration of a run |
+| `data/.docker-update.json` | in Docker, until the update is finished or undone |
+| `data/.docker-update.log` | in Docker, the output of the last update |
+| `data/.backups/<stamp>/after/` | in Docker, what an update that was undone had left |
 
 The database is copied with the SQLite backup API rather than `cp`: the engine
 holds it open in WAL mode, so the file on disk is missing whatever is still in
 the log.
+
+---
+
+## In Docker
+
+```bash
+make docker-update
+```
+
+Run it in her folder, on the machine Docker runs on, as the user who owns the
+folder. Without `make` it is `./tools/docker-update.sh`, which also takes the
+[options](#options).
+
+The code is in the image, the container is read-only and has no git, and the
+prompts are in `./data/prompts` of the checkout. So everything happens on the
+host, in `src/core/update/docker.py`. Docker's socket is never mounted in the
+container: whoever holds it owns the host. The dashboard's Maintenance screen
+says whether there is a new version and shows the command to copy, nothing else.
+
+### What the host needs
+
+git, Docker with the compose plugin, and Python 3.9 or newer. The command uses
+the standard library alone, so there is nothing to install for it: the `python3`
+a server already has is enough. Without one it uses `uv`, which downloads its
+own. When something is missing, it says what, with the command that installs it,
+and changes nothing. On Windows, run it inside WSL.
+
+### What happens
+
+| Step | Does | When it fails |
+|---|---|---|
+| checks | the container, the compose files, who owns the folder | nothing changed |
+| download | `git fetch` | nothing changed, nothing is built |
+| backup | edited prompts, `state/`, the database through SQLite's backup API. Every copy has to succeed | nothing changed |
+| code and prompts | the fast-forward and the three-way merge described above | nothing is built. The build starts only if the checkout is exactly at the expected revision |
+| build | the new image, while the old version keeps running. The image must hold the version of the checkout | code and prompts go back. She never stopped |
+| restart | stops her, copies the database and `state/` again now that nobody writes to them, starts the new image | goes back |
+| health | waits for the container's health check, 6 minutes at most | goes back |
+
+The build takes minutes, and during it the old version runs beside the merged
+prompts. She reads her soul and the operating manual when she starts, and the
+diary, dreamer and some skill prompts when she uses them.
+
+If she was not running, the image is built and she is left stopped.
+
+### Going back
+
+When the new version does not become healthy, the command puts back, by itself:
+
+* **the image** she was running, kept under the name `projectbea-rollback:<project>`.
+  It stays there until the next update;
+* **the checkout**, on the revision it was on, and **the prompts** as they were.
+  The merged ones are in `data/.backups/<stamp>/after/`, and a prompt edited
+  during the update is named in the report;
+* **`state/`**, if the new version changed a file in it;
+* **the database**, only if its tables changed.
+
+It then waits for the old version to be healthy, says which one she is on, and
+exits with an error. What the new version printed is in
+`data/.backups/<stamp>/new-version.log`.
+
+**The database.** A new version changes the tables when it starts, and the old
+one may not be able to read the result. The updater compares the tables with
+those in the copy taken just before the restart. If they are the same, the
+database is left alone and nothing is lost. If they differ, that copy goes back
+in place: she keeps everything she was told until the restart, and loses what the
+new version wrote in the minutes it was failing. The changed database is kept in
+`data/.backups/<stamp>/after/data/`.
+
+This happens only when an update fails. Nothing goes back once the new version
+has been healthy.
+
+### Interrupted
+
+Running the command again is always safe. `data/.docker-update.json` records how
+far it got before each step:
+
+* before the code moved, the next run starts over;
+* before the restart, the next run builds what is missing and carries on;
+* during the restart, the next run finishes it, and goes back if she is not well;
+* while going back, the next run finishes going back.
+
+The way back always leads to where the first run started. A terminal that closes
+does not stop the update: it goes on, and `data/.docker-update.log` has the
+output. Two runs at the same time are refused.
+
+### Your own Docker setup
+
+The updater reads how she was started from her container and starts her the same
+way: compose files, project name, user, and for `docker-compose.online.yml` the
+domain and the owner's name. A variable of your own belongs in `.env` next to the
+compose file, where every command finds it.
+
+* **`docker-compose.override.yml`** is the place for your changes. It is not
+  tracked by git and compose adds it by itself. Editing `docker-compose.yml`
+  stops the update, like any other change to the engine. To let her use the
+  speakers on Linux:
+
+  ```yaml
+  services:
+    bea:
+      devices: ["/dev/snd:/dev/snd"]
+      group_add: [audio]
+  ```
+
+* **`docker-compose.online.yml`** does not read that file. Put changes in a file of
+  your own and start her once with both, `-f docker-compose.online.yml -f
+  my-changes.yml`. The updater then uses both.
+* **Rootless Docker.** The user she runs as does not change, so what she writes
+  stays yours. In a rootless install that is `BEA_UID=0 BEA_GID=0`, because root in
+  the container is you on the host.
+* **SELinux.** A label set in the override (`:z`, `:Z`, `security_opt`) stays as it
+  is. The updater mounts nothing itself, and writes new files next to the old
+  ones, where they take the same label.
+* **`./data` must be the folder mounted on `/app/data`.** With another one, git would
+  update prompts she does not read, so the command refuses.
+
+### Settling a conflict
+
+The dashboard cannot do it from inside the container. Edit your file with the
+`.new` beside it in view, then say it is settled, or take the new version:
+
+```bash
+./tools/docker-update.sh --mine operating.md
+```
+
+```bash
+./tools/docker-update.sh --theirs operating.md
+```
+
+`--theirs` keeps your text in `operating.md.bak`.
+
+### Options
+
+| Option | |
+|---|---|
+| `-f`, `--file` | a compose file, as in `docker compose -f`. Needed only when she never ran from it |
+| `-p`, `--project-name` | the compose project, when two run from the same folder |
+| `--timeout` | seconds the new version has to become healthy, 360 by default |
+| `--root` | the folder she runs from, when the command is started from another checkout |
+
+### A checkout that does not have the command
+
+Run it once from a fresh copy, from inside her folder:
+
+```bash
+git clone --depth 1 https://github.com/emqnuele/projectBEA.git /tmp/bea-updater
+```
+
+```bash
+/tmp/bea-updater/tools/docker-update.sh --root "$PWD"
+```
+
+After that, `make docker-update` is there.
 
 ---
 
@@ -294,8 +458,8 @@ with the exact command instead.
 * **Merge anything outside `data/prompts/`.**
 * **Rewrite history, stash, or create merge commits.** `git stash pop` writes
   conflict markers on collision, which is the one outcome forbidden here.
-* **Work in Docker.** The source tree is the image; the update is
-  `docker compose build`.
+* **Run inside the container.** There the source tree is the image, and the
+  image has no git. The host updates it: [In Docker](#in-docker).
 
 ---
 
