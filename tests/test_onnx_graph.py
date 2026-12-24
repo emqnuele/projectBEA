@@ -49,11 +49,13 @@ def off_by(model: bytes, other: bytes) -> float:
     return float(np.abs(a - b).max() / np.abs(a).max())
 
 
-@pytest.mark.parametrize("exact", [True, False])
+# what this processor says of itself, and the careful way every processor can take
+@pytest.mark.parametrize("careful", [False, True])
 @pytest.mark.parametrize("each", [True, False])
 @pytest.mark.parametrize("bias", [True, False])
-def test_a_convolution_one_sample_wide_becomes_a_product(monkeypatch, exact, each, bias):
-    monkeypatch.setattr(onnx_graph, "products_are_exact", lambda: exact)
+def test_a_convolution_one_sample_wide_becomes_a_product(monkeypatch, careful, each, bias):
+    if careful:
+        monkeypatch.setattr(onnx_graph, "products_are_exact", lambda: False)
     model = quantized(1, each=each, bias=bias)
     quick = in_whole_numbers(model)
     assert ops(quick) == ["Transpose", "DynamicQuantizeMatMul", "Transpose"]
