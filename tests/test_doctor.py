@@ -394,9 +394,9 @@ async def test_a_zip_download_is_told_it_cannot_update_in_place(monkeypatch):
 
 
 async def test_docker_is_not_a_problem_to_report(monkeypatch):
-    """There the update is a rebuild of the image, which is not a fault."""
+    """There the update is a command on the host, which is not a fault."""
     monkeypatch.setattr("src.core.update.supported",
-                        lambda: "She is running in Docker, where the update is a rebuild of the image.")
+                        lambda: "She is running in Docker: update her with `make docker-update`.")
     found = await check_updates(config())
 
     assert found.ok

@@ -590,6 +590,30 @@ def test_an_update_that_died_mid_flight_is_undone_by_the_next_one(world):
     assert not (clone / backup.JOURNAL_FILE).exists()
 
 
+def test_an_update_that_died_after_the_code_moved_still_merges_the_prompts(world, monkeypatch):
+    """Putting the old text back on the new revision would drop the new instructions for good."""
+    upstream, clone = world
+    replace(clone, OPERATING, "She is curious.", "She is sarcastic.")
+    replace(upstream, OPERATING, "Use the speak tool.", "Use the speak tool, always.")
+    head = commit(upstream, "clarify speaking")
+
+    def die(*args):
+        raise KeyboardInterrupt
+
+    with monkeypatch.context() as patch:
+        patch.setattr(runner, "_reconcile_all", die)
+        with pytest.raises(KeyboardInterrupt):
+            update(clone)
+
+    report = update(clone)
+
+    assert [o.state for o in report.prompts] == [MERGED]
+    text = read(clone, OPERATING)
+    assert "She is sarcastic." in text and "always" in text
+    assert bases(clone)[OPERATING] == head
+    assert not (clone / backup.JOURNAL_FILE).exists()
+
+
 def test_a_crash_before_anything_was_written_restores_nothing(world):
     _, clone = world
     snapshot = backup.take(clone, [OPERATING], "deadbeef")
@@ -599,6 +623,17 @@ def test_a_crash_before_anything_was_written_restores_nothing(world):
     assert backup.recover(clone) == []
     assert read(clone, OPERATING) == "untouched by the update\n"
     assert not (clone / backup.JOURNAL_FILE).exists()
+
+
+def test_two_backups_in_the_same_second_do_not_overwrite_each_other(world, monkeypatch):
+    _, clone = world
+    monkeypatch.setattr(backup.time, "strftime", lambda *args: "20260101-000000")
+    write(clone, SOUL, "first\n")
+    first = backup.take(clone, [SOUL], "deadbeef")
+    write(clone, SOUL, "second\n")
+    second = backup.take(clone, [SOUL], "deadbeef")
+
+    assert read(first.directory, SOUL) == "first\n" and read(second.directory, SOUL) == "second\n"
 
 
 def test_old_backups_are_pruned(world, monkeypatch):
@@ -780,14 +815,45 @@ def test_a_check_reports_the_conflicts_waiting_for_a_decision(world):
     assert runner.check(root=clone, force=True).reviews == [OPERATING]
 
 
-def test_docker_is_told_to_rebuild_the_image(world, monkeypatch):
+@pytest.mark.parametrize("published, newer", [("2.10.0", True), ("2.9.0", False), ("2.8.9", False)])
+def test_in_docker_a_check_compares_versions_and_names_the_command(world, monkeypatch, published, newer):
     _, clone = world
     monkeypatch.setattr(runner, "in_docker", lambda: True)
-    runner.invalidate()
+    monkeypatch.setattr(runner, "current_version", lambda: "2.9.0")
+    monkeypatch.setattr(runner, "_published_version", lambda: published)
 
     status = runner.check(root=clone, force=True)
-    assert not status.supported
-    assert "Docker" in status.reason
+
+    assert status.available is newer
+    assert status.latest_version == published
+    assert status.command == "make docker-update"
+
+
+def test_in_docker_a_check_without_network_says_so(world, monkeypatch):
+    _, clone = world
+
+    def offline():
+        raise OSError("no route to host")
+
+    monkeypatch.setattr(runner, "in_docker", lambda: True)
+    monkeypatch.setattr(runner, "_published_version", offline)
+
+    status = runner.check(root=clone, force=True)
+
+    assert not status.available and "no route to host" in status.reason
+
+
+def test_nothing_is_updated_from_inside_the_container(world, monkeypatch):
+    upstream, clone = world
+    commit_of = git(clone, "rev-parse", "HEAD")
+    write(upstream, "README.md", "new\n")
+    commit(upstream, "new")
+    monkeypatch.setattr(runner, "in_docker", lambda: True)
+
+    report = update(clone)
+
+    assert report.status == BLOCKED and "make docker-update" in report.detail
+    assert git(clone, "rev-parse", "HEAD") == commit_of
 
 
 # --- the javascript she has that is not the dashboard -------------------------
