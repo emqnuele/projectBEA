@@ -366,12 +366,18 @@ line.
   "response": {
     "role": "assistant",
     "content": "Oh, you finally showed up.",
-    "mood": "bored"
+    "mood": "bored",
+    "line_id": "0f7c…",
+    "id": 412
   }
 }
 ```
 
-`content` never carries `<mood:…>` or `<do:…>` direction.
+`content` never carries `<mood:…>` or `<do:…>` direction. `line_id` and `id` name
+the line exactly as the `said` message of the event stream does, and `id` is its
+row in `/history`: the answer and the stream arrive in no fixed order, so a page
+shows one line by matching these, not the text. Both are missing when she said
+nothing.
 
 ---
 
@@ -395,7 +401,9 @@ through the microphone, is not perceived: `content` is empty, and so is
     "role": "assistant",
     "content": "...",
     "mood": "neutral",
-    "user_transcript": "the transcribed text"
+    "user_transcript": "the transcribed text",
+    "line_id": "0f7c…",
+    "id": 413
   }
 }
 ```

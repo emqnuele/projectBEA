@@ -604,19 +604,23 @@ class AIVtuberBrain:
         return self.skill_registry.get(name) if self.skill_registry else None
 
     async def generate_response(self, user_text: str, system_prompt: Optional[str] = None,
-                                client_id: Optional[str] = None) -> Tuple[str, str]:
-        """Deposits a chat perception and waits for Bea to decide to reply."""
+                                client_id: Optional[str] = None) -> Tuple[str, str, Dict[str, Any]]:
+        """Deposits a chat perception and waits for Bea to decide to reply.
+
+        Last comes which line it was, as the live `said` message names it: a page
+        gets her words both ways and has to know they are the same ones.
+        """
         chat = self._surface("chat:ui")
         if not chat or not self.consciousness:
             logger.warning("generate_response called before initialize().")
-            return DEFAULT_MOOD, ""
+            return DEFAULT_MOOD, "", {}
         payload = await self._perceive_and_wait(
             lambda cid: chat.perceive(user_text, meta=_from_page(cid, client_id)),
             route="local",
         )
         if not payload:
-            return DEFAULT_MOOD, ""
-        return payload.get("mood", DEFAULT_MOOD), payload.get("message", "")
+            return DEFAULT_MOOD, "", {}
+        return payload.get("mood", DEFAULT_MOOD), payload.get("message", ""), payload.get("line", {})
 
     def _warm_ears(self) -> None:
         # read on every call: a reload may have swapped the transcriber
@@ -625,7 +629,8 @@ class AIVtuberBrain:
             warm()
 
     async def generate_audio_response(self, audio_path: str,
-                                      client_id: Optional[str] = None) -> Tuple[str, str, str]:
+                                      client_id: Optional[str] = None,
+                                      ) -> Tuple[str, str, str, Dict[str, Any]]:
         """Transcribes audio, deposits a voice perception, waits for the reply.
 
         A take with no words in it, or with only her own in it, is nobody talking
@@ -640,19 +645,19 @@ class AIVtuberBrain:
         chat = self._surface("chat:ui")
         if not chat or not self.consciousness:
             logger.warning("generate_audio_response called before initialize().")
-            return DEFAULT_MOOD, "", transcript
+            return DEFAULT_MOOD, "", transcript, {}
         if not transcript.strip():
-            return DEFAULT_MOOD, "", ""
+            return DEFAULT_MOOD, "", "", {}
         if is_echo(transcript, self.expression.recent_texts()):
             logger.info(f"Ignored her own voice coming back: '{transcript}'")
-            return DEFAULT_MOOD, "", ""
+            return DEFAULT_MOOD, "", "", {}
         payload = await self._perceive_and_wait(
             lambda cid: chat.perceive_voice(transcript, meta=_from_page(cid, client_id)),
             route="local",
         )
         if not payload:
-            return DEFAULT_MOOD, "", transcript
-        return payload.get("mood", DEFAULT_MOOD), payload.get("message", ""), transcript
+            return DEFAULT_MOOD, "", transcript, {}
+        return payload.get("mood", DEFAULT_MOOD), payload.get("message", ""), transcript, payload.get("line", {})
 
     async def process_discord_interaction(self, audio_path: str, username: str,
                                           user_id: Optional[str] = None,

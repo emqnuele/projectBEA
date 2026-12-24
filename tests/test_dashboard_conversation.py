@@ -1,6 +1,7 @@
 """What a dashboard conversation leaves behind, and what it refuses to hear."""
 
-from types import SimpleNamespace
+import asyncio
+from types import MethodType, SimpleNamespace
 
 from src.core.brain import AIVtuberBrain
 from src.core.mind.moods import DEFAULT_MOOD
@@ -11,7 +12,7 @@ from src.utils.aio import wait_for
 from src.utils.history_manager import HistoryManager
 from src.web.routers.chat import ChatRequest, chat
 from src.web.routers.status import _status
-from tests.fakes import RecordingEvents, StreamingLLMClient, speaks
+from tests.fakes import RecordingEvents, StreamingLLMClient, speaks, stays_silent
 from tests.test_browser_voice import expression, listening
 from tests.test_speaking_early import build, one_turn
 
@@ -50,14 +51,14 @@ class Mic:
 async def test_a_take_with_no_words_is_not_answered():
     brain = Mic("   ")
 
-    assert await brain.generate_audio_response("cough.wav") == (DEFAULT_MOOD, "", "")
+    assert await brain.generate_audio_response("cough.wav") == (DEFAULT_MOOD, "", "", {})
     assert brain.perceived == [] and brain.events.live == []
 
 
 async def test_her_own_voice_through_the_dashboard_mic_is_ignored():
     brain = Mic("could you say that again", said=["Could you say it again?"])
 
-    assert await brain.generate_audio_response("echo.wav") == (DEFAULT_MOOD, "", "")
+    assert await brain.generate_audio_response("echo.wav") == (DEFAULT_MOOD, "", "", {})
     assert brain.perceived == []
 
 
@@ -102,11 +103,31 @@ async def test_the_chat_route_passes_the_pages_name_along():
     class Brain:
         async def generate_response(self, text, client_id=None):
             asked.append((text, client_id))
-            return "neutral", "ei"
+            return "neutral", "ei", {"line_id": "l1", "id": 7}
 
-    await chat(ChatRequest(message=" ciao ", client_id="bubble-2"), brain=Brain())
+    answer = await chat(ChatRequest(message=" ciao ", client_id="bubble-2"), brain=Brain())
 
     assert asked == [("ciao", "bubble-2")]
+    assert answer["response"] == {
+        "role": "assistant", "content": "ei", "mood": "neutral", "line_id": "l1", "id": 7}
+
+
+async def test_the_answer_names_the_same_line_the_stream_does():
+    """`ei`, answered once and then left there: the page gets that line by two roads."""
+    mind, bus = build(StreamingLLMClient([speaks("ei."), stays_silent("c2")]))
+    brain = SimpleNamespace(
+        consciousness=mind,
+        _surface=lambda name: ChatSurface(
+            None, bus, None, context=SimpleNamespace(event_manager=mind.events, config=None)))
+    brain._perceive_and_wait = MethodType(AIVtuberBrain._perceive_and_wait, brain)
+
+    asking = asyncio.create_task(AIVtuberBrain.generate_response(brain, "ei"))
+    await one_turn(mind, bus)
+    mood, text, line = await wait_for(asking, 2)
+
+    (said,) = [d for name, d in mind.events.live if name == "talk" and d["phase"] == "said"]
+    assert (mood, text) == ("neutral", "ei.")
+    assert line == {"line_id": said["line_id"], "id": said["id"]} and said["id"]
 
 
 def typed(text: str) -> Perception:

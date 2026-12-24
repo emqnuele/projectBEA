@@ -203,7 +203,7 @@ class Brain:
         self.heard.append(text)
         self.event_manager.publish(EventCategory.INPUT, "chat:ui", text, {"author": "owner"})
         self.event_manager.publish(EventCategory.OUTPUT, "consciousness", "hello to you")
-        return "neutral", "hello to you"
+        return "neutral", "hello to you", {}
 
 
 def fake_engine(brain, steps_done):
