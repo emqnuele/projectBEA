@@ -74,10 +74,15 @@ def parse_args(argv=None):
     parser.add_argument("--update", action="store_true",
                         help="Pull the new version without overwriting your prompts or your config")
     parser.add_argument("--no-rebuild", action="store_true",
-                        help="With --update: skip `uv sync` and the dashboard build")
+                        help="With --update: skip `uv sync` and the dashboard")
     parser.add_argument("--install-node", action="store_true",
-                        help="Install the dashboard and the discord bot (needs Node 20+)")
+                        help="Install the dashboard and the discord bot")
     parser.add_argument("--web", action="store_true", help="Start Web Interface (FastAPI + React)")
+    parser.add_argument("--open", action="store_true", dest="open_browser",
+                        help="With --web: open the dashboard in the browser once she is up, or "
+                             "right away if she is already running")
+    parser.add_argument("--install-launcher", action="store_true",
+                        help="Put her icon on this computer, and the `bea` command on its PATH")
     parser.add_argument("--reset-password", action="store_true",
                         help="Forget the dashboard account and sign every browser out")
     parser.add_argument("--host", default="127.0.0.1",
@@ -197,6 +202,18 @@ def apply_cli_overrides(config: BrainConfig, args) -> None:
         logger.info(f"CLI override: {name} = {value}")
 
 
+def _prepare_dashboard() -> None:
+    """The pages, before anything heavy: serving her without them shows nothing."""
+    from src.setup import dashboard, node
+
+    if dashboard.built() and (dashboard.current() or not dashboard.ours()):
+        return
+    logger.info("Getting the dashboard ready…")
+    ok, why = node.install(node.named("dashboard"))
+    if not ok:
+        logger.error(f"The dashboard could not be installed: {why}")
+
+
 def _prepare_sign_in(config: BrainConfig, args) -> None:
     """Decides who may reach the web server, or refuses to start with the reason."""
     from src.web import security
@@ -289,6 +306,10 @@ async def main(args=None):
     # before any model loads: an unsafe way to serve her stops here, in seconds
     if args.web:
         _prepare_sign_in(config, args)
+        await asyncio.to_thread(_prepare_dashboard)
+        if getattr(args, "open_browser", False):
+            from src.commands import browser
+            progress.on_ready(lambda url: browser.open_her(url or f"http://{args.host}:{args.port}"))
     else:
         # nothing will serve her, and no child process should inherit it
         for name in ("BEA_OWNER_USERNAME", "BEA_OWNER_PASSWORD", "BEA_OWNER_PASSWORD_FILE"):
@@ -315,9 +336,12 @@ async def main(args=None):
     try:
         registry.get("mind")
     except ModelPoolError as e:
-        logger.error(str(e))
-        progress.fail(str(e))
-        return
+        # with the dashboard she starts anyway: that is where the key is pasted
+        if not args.web:
+            logger.error(f"{e} `bea setup` asks for one, and so does the dashboard: `bea --web`.")
+            progress.fail(str(e))
+            return
+        logger.warning("She has no model to think with yet: the dashboard asks for a key.")
 
     # tts
     progress.reach("voice")
@@ -408,6 +432,12 @@ def run(argv=None):
     if args.install_node:
         from src.setup.node import install_all
         raise SystemExit(install_all())
+    if args.install_launcher:
+        from src.setup import launcher
+        icons = launcher.install()
+        for icon in icons:
+            print(f"Her icon: {icon}")
+        raise SystemExit(0 if launcher.script_path().is_file() else 1)
     # works while she is running too: the live server re-reads the sign-in files
     if args.reset_password:
         from src.web import security
@@ -422,18 +452,50 @@ def run(argv=None):
     if args.update:
         from src.core.update.console import run_update
         raise SystemExit(run_update(rebuild=not args.no_rebuild))
-    # a person at a terminal gets the console screen; a pipe, a container or
-    # `--no-tui` gets the log lines it always had
+    if args.web and args.open_browser:
+        from src.commands import browser
+        if browser.open_if_running():
+            raise SystemExit(0)
+        # whoever clicks an icon has no use for a port number, and cannot give another one
+        args.port = browser.free_port(args.host, args.port)
+    # started from her icon there is a window somebody has to understand; a person at a
+    # terminal gets the console screen; a pipe, a container or `--no-tui` gets the log
+    # lines it always had
+    from src.setup import launcher
     from src.tui import wanted
-    if wanted(args):
+    code = 0
+    if launcher.started_by_it() and args.open_browser:
+        from src.tui.quiet import run_quietly
+        code = run_quietly(args, main)
+    elif wanted(args):
         from src.tui import run_tui
-        raise SystemExit(run_tui(args, main))
-    try:
-        asyncio.run(main(args))
-    except KeyboardInterrupt:
-        # ctrl+c is how this program is meant to be stopped, and a stack trace
-        # is not what "stop" should print
-        pass
+        code = run_tui(args, main)
+    else:
+        try:
+            asyncio.run(main(args))
+        except KeyboardInterrupt:
+            # ctrl+c is how this program is meant to be stopped, and a stack trace
+            # is not what "stop" should print
+            pass
+        if lifecycle.current.error:
+            code = 1
+    if lifecycle.current.restarting:
+        _start_again(argv)
+    raise SystemExit(code)
+
+
+def _start_again(argv) -> None:
+    """Hands the start to whoever can do it: the launcher waiting for this, or a new process."""
+    from src.setup import launcher
+
+    if launcher.started_by_it():
+        raise SystemExit(launcher.RESTART)
+    command = launcher.restart_command(argv)
+    if command is None:
+        raise SystemExit(0)
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os.execv(command[0], command)
 
 
 if __name__ == "__main__":

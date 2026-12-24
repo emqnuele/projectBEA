@@ -28,10 +28,12 @@ from src.web.routers import (
     settings,
     stage,
     status,
+    system,
     tuning,
     updates,
     usage,
     voice,
+    welcome,
 )
 
 ALL: Tuple[APIRouter, ...] = (
@@ -40,9 +42,11 @@ ALL: Tuple[APIRouter, ...] = (
     persona.router,
     chat.router,
     voice.router,
+    welcome.router,
     tuning.router,
     donations.router,
     status.router,
+    system.router,
     plan.router,
     presets.router,
     minecraft.router,

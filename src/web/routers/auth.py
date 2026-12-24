@@ -49,6 +49,10 @@ class PasswordChange(BaseModel):
     new: str = Field(..., max_length=_FIELD)
 
 
+class Ticket(BaseModel):
+    ticket: str = Field(..., max_length=_FIELD)
+
+
 class StageLogin(BaseModel):
     key: str = Field(..., max_length=_FIELD)
 
@@ -101,7 +105,10 @@ def session_state(request: Request) -> Dict[str, Any]:
     gate = current()
     required = gate.policy.auth_required
     signed_in = required and gate.sessions.peek(request.cookies.get(session_cookie(gate), ""))
-    setup = required and not gate.owner.exists()
+    # once she has been opened from her icon she is somebody's: a password is
+    # then theirs to add, not the next visitor's to choose
+    setup = (required and not gate.owner.exists()
+             and (gate.policy.exposed or not gate.tickets.claimed))
     return {
         "auth_required": required,
         "exposed": gate.policy.exposed,
@@ -109,6 +116,9 @@ def session_state(request: Request) -> Dict[str, Any]:
         "authenticated": not required or signed_in,
         "setup_required": setup,
         "setup_code_required": setup and gate.policy.exposed,
+        # no password to ask for: she is entered from her icon
+        "ticket_required": gate.opens_with_a_ticket() and not signed_in and not setup,
+        "has_password": gate.owner.exists(),
         # a name is half of a sign-in: only whoever is already in is told it
         "username": gate.owner.username() if signed_in else "",
         "managed_by_environment": signed_in and gate.env_password,
@@ -126,6 +136,20 @@ def login(body: Login, request: Request, response: Response) -> Dict[str, str]:
     return {"status": "success"}
 
 
+@router.post("/auth/open")
+def open_with_ticket(body: Ticket, request: Request, response: Response) -> Dict[str, str]:
+    """Trades the ticket her own launcher wrote for a session. Once, and only without an account."""
+    gate = _signing_in()
+    if not gate.opens_with_a_ticket():
+        raise HTTPException(status_code=409, detail="She asks for a password.")
+    with _guess(gate.ticket_attempts, request) as attempt:
+        if not gate.tickets.redeem(body.ticket):
+            raise _refuse(request, attempt)
+        attempt.succeeded()
+    _sign_in(gate, request, response)
+    return {"status": "success"}
+
+
 @router.post("/auth/setup")
 def setup(body: Setup, request: Request, response: Response) -> Dict[str, str]:
     """Creates the account. Exposed, it takes the code only whoever reads the console has."""
@@ -133,6 +157,10 @@ def setup(body: Setup, request: Request, response: Response) -> Dict[str, str]:
     with gate.setup_lock:
         if gate.owner.exists():
             raise HTTPException(status_code=409, detail="She already has an owner.")
+        if not gate.policy.exposed and gate.tickets.claimed and not gate.sessions.peek(
+                request.cookies.get(session_cookie(gate), "")):
+            raise HTTPException(status_code=403, detail="She is already somebody's: open her from "
+                                                        "her icon, or run `bea open`.")
         if gate.policy.exposed:
             with _guess(gate.logins, request) as attempt:
                 if not gate.setup_code_matches(body.code):

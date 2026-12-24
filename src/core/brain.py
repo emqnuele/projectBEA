@@ -1,10 +1,10 @@
 import asyncio
 import threading
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.core import presets, usage
 from src.core.affect.state import AffectState
-from src.core.agent.registry import BACKGROUND, MIND, ModelRegistry
+from src.core.agent.registry import BACKGROUND, LiveRole, ModelRegistry, mind_of
 from src.core.attention import Attention
 from src.core.config import BrainConfig
 from src.core.consciousness import Consciousness
@@ -104,7 +104,9 @@ class AIVtuberBrain:
         self.config = config
         self.registry = registry
         # the mind's client; skills reach for `registry.get("background")` instead
-        self.llm = registry.get(MIND)
+        self.llm = mind_of(registry)
+        # the roles already said to be missing: once each, not at every call
+        self._without_a_model: Set[str] = set()
         self.tts = tts
         self.stt = stt
         self.obs = obs
@@ -401,10 +403,15 @@ class AIVtuberBrain:
         Background work (diary, dreamer, profiles) must not run on the mind's
         model, but a missing background pool should degrade, not crash.
         """
+        return LiveRole(lambda: self._client_of(role))
+
+    def _client_of(self, role: str):
         try:
             return self.registry.get(role)
         except Exception as e:
-            logger.warning(f"No '{role}' model ({e}); falling back to the mind's.")
+            if role not in self._without_a_model:
+                self._without_a_model.add(role)
+                logger.warning(f"No '{role}' model ({e}); falling back to the mind's.")
             return self.llm
 
     async def set_skill_enabled(self, name: str, state: bool) -> bool:
@@ -456,7 +463,8 @@ class AIVtuberBrain:
             self.check_prompt_integrity()
 
         self.registry.reload_config(self.config)
-        self.llm = self.registry.get(MIND)
+        self.llm = mind_of(self.registry)
+        self._without_a_model.clear()
         if self.consciousness:
             self.consciousness.llm = self.llm
             # the window is the one thing every skill shares: a ceiling changed

@@ -38,9 +38,14 @@ class Lifecycle:
         self.online = False
         self.stopping = False
         self.stopped = False
+        # stopping in order to come back: whoever started her starts her again
+        self.restarting = False
+        # the console is not where the log goes: the server must not write its own there
+        self.quiet = False
         self.error: Optional[str] = None
         self.started_at = time.time()
         self.online_at: Optional[float] = None
+        self._ready: List[Callable[[Optional[str]], None]] = []
         self._stoppers: List[Tuple[Callable[[], None], Optional[asyncio.AbstractEventLoop]]] = []
 
     # --- reported by the engine ------------------------------------------------
@@ -64,6 +69,13 @@ class Lifecycle:
             self.online_at = time.time()
             if url:
                 self.url = url
+            tell, self._ready = self._ready, []
+        for told in tell:
+            try:
+                told(url)
+            except Exception:
+                # she is up whether or not a browser could be opened on her
+                continue
 
     def fail(self, error: str) -> None:
         with self._lock:
@@ -79,6 +91,11 @@ class Lifecycle:
         with self._lock:
             self.online = False
             self.stopped = True
+
+    def on_ready(self, tell: Callable[[Optional[str]], None]) -> None:
+        """Calls `tell(url)` once, when she answers."""
+        with self._lock:
+            self._ready.append(tell)
 
     # --- stopping ---------------------------------------------------------------
 
@@ -100,6 +117,16 @@ class Lifecycle:
                 if entry in self._stoppers:
                     self._stoppers.remove(entry)
         return forget
+
+    def request_restart(self) -> bool:
+        """A stop that asks to be started again. False when nothing could be asked."""
+        with self._lock:
+            self.restarting = True
+        asked = self.request_stop()
+        if not asked:
+            with self._lock:
+                self.restarting = self.stopping = False
+        return asked
 
     def request_stop(self) -> bool:
         """Asks whatever is running to stop. False when nothing could be asked.

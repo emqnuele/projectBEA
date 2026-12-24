@@ -62,6 +62,12 @@ data/turns/
 # the dashboard account, its sessions and the stage key
 data/auth/
 
+# what the installer puts here: node, and the script behind her icon
+data/tools/
+data/launcher/
+# the running engine: its address, and what it logged when started from the icon
+data/run/
+
 # the updater: what it puts aside, what it is tracking, and the new version of
 # a prompt it could not merge into yours
 data/.backups/

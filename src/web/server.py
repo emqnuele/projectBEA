@@ -3,6 +3,7 @@ import signal
 from contextlib import asynccontextmanager
 
 import uvicorn
+from uvicorn.config import LOGGING_CONFIG
 
 from src.core import lifecycle
 from src.utils.logger import get_logger
@@ -104,9 +105,11 @@ async def run_server(brain, host: str = "127.0.0.1", port: int = 8000,
     app.router.lifespan_context = lifespan
     try:
         # proxy headers are read by the security layer alone, from trusted proxies only
+        its_own_logging = None if lifecycle.current.quiet else LOGGING_CONFIG
         config = uvicorn.Config(app, host=host, port=port, log_level="info",
                                 proxy_headers=False, server_header=False,
-                                timeout_graceful_shutdown=graceful_timeout)
+                                timeout_graceful_shutdown=graceful_timeout,
+                                log_config=its_own_logging)
         # after the config, which sets uvicorn's loggers up
         accesslog.install()
         server = uvicorn.Server(config)

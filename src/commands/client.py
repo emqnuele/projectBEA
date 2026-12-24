@@ -162,6 +162,10 @@ class Engine:
                   retry_login=False)
         self._remember()
 
+    def open_with(self, ticket: str) -> None:
+        self.post("/auth/open", {"ticket": ticket}, retry_login=False)
+        self._remember()
+
     def logout(self) -> None:
         try:
             self.post("/auth/logout", retry_login=False)

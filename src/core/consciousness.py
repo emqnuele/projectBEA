@@ -518,6 +518,9 @@ class Consciousness:
                     continue
 
                 if all(p.kind is PerceptionKind.IDLE for p in batch):
+                    # nothing to wander with: no key yet, and nobody asked her anything
+                    if getattr(self.llm, "missing", False):
+                        continue
                     # her mind wanders out loud: with no voice there is nowhere for it to go
                     if self.expression.voice_route is None:
                         continue

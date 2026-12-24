@@ -14,7 +14,7 @@ import datetime
 import io
 import os
 from pathlib import Path
-from typing import Any, Iterable, List, Optional, Sequence
+from typing import Any, Iterable, List, Optional, Sequence, cast
 
 from src.core.update.gitrepo import NETWORK_TIMEOUT, Commit, GitError, Repo
 from src.utils.logger import get_logger
@@ -264,12 +264,12 @@ class GitlessRepo(Repo):
         try:
             client, path = get_transport_and_path(
                 url, config=self._repo.get_config_stack(), quiet=True, timeout=NETWORK_TIMEOUT)
-            result = client.fetch(path, self._repo, determine_wants=wants, depth=depth)
+            result = client.fetch(path, self._repo, determine_wants=cast(Any, wants), depth=depth)
         except Exception as e:  # noqa: BLE001 - every transport raises its own family
             raise GitError("the new version could not be downloaded", _said(e)) from e
         if ref not in result.refs:
             raise GitError(f"{url} has no branch called {_text(name)}")
-        self._repo.refs[b"refs/remotes/" + remote.encode() + b"/" + name] = result.refs[ref]
+        self._repo.refs[b"refs/remotes/" + remote.encode() + b"/" + name] = dict(result.refs)[cast(Any, ref)]
 
     def fetch(self, remote: str = "origin") -> None:
         self._fetch(remote)

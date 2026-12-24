@@ -11,7 +11,7 @@ OpenRouter ids keep their `/` and their `:free` suffix.
 
 import asyncio
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from src.core.agent.llm_client import LLMClient
 from src.core.agent.types import AssistantMessage
@@ -32,6 +32,67 @@ _NO_TOOLS_RE = re.compile(
 
 class ModelPoolError(RuntimeError):
     """No usable model for a role, or every model in the pool failed."""
+
+
+class NoMind(LLMClient):
+    """What stands in the mind's place until somebody gives her a model.
+
+    The dashboard is where a key is pasted, so it has to open without one: she
+    is there, she remembers, and a line written to her is answered with what is
+    missing instead of with a process that refused to start.
+    """
+
+    missing = True
+    model_name = ""
+
+    def __init__(self, why: str) -> None:
+        self.why = why
+
+    async def complete(self, messages, tools=None, response_format=None) -> AssistantMessage:
+        raise ModelPoolError(self.why)
+
+    async def complete_json(self, user_input, system_prompt=None, history=None):
+        raise ModelPoolError(self.why)
+
+    def reload_config(self, config) -> None:
+        """Nothing to reload: a key that arrives makes another client."""
+
+
+def mind_of(registry) -> LLMClient:
+    """The mind's client, or its stand-in when there is no usable model."""
+    try:
+        return registry.get(MIND)
+    except ModelPoolError as e:
+        return NoMind(str(e))
+
+
+class LiveRole(LLMClient):
+    """A role's client looked up at every call instead of kept.
+
+    What works in the background holds on to its client for as long as she is
+    up. Handed the client itself, it went on calling the provider of the day she
+    started after another one was chosen in the dashboard, and on a start with
+    no key at all it would have waited for one that had already come.
+    """
+
+    def __init__(self, pick: Callable[[], Any]) -> None:
+        self._pick = pick
+
+    @property
+    def model_name(self) -> str:
+        return getattr(self._pick(), "model_name", "") or ""
+
+    async def complete(self, messages, tools=None, response_format=None) -> AssistantMessage:
+        return await self._pick().complete(messages, tools=tools, response_format=response_format)
+
+    async def stream_complete(self, messages, tools=None, *, on_tool_delta=None):
+        return await self._pick().stream_complete(messages, tools=tools, on_tool_delta=on_tool_delta)
+
+    async def complete_json(self, user_input, system_prompt=None, history=None):
+        return await self._pick().complete_json(user_input, system_prompt, history)
+
+    def reload_config(self, config) -> None:
+        """The registry reloads the client this one looks up."""
 
 
 def looks_like_missing_tool_support(error: BaseException) -> bool:
@@ -203,6 +264,6 @@ def _label(client: Any) -> str:
 
 
 __all__ = [
-    "ModelRegistry", "RotatingClient", "ModelPoolError", "MIND", "BACKGROUND",
+    "ModelRegistry", "RotatingClient", "ModelPoolError", "NoMind", "LiveRole", "mind_of", "MIND", "BACKGROUND",
     "looks_like_missing_tool_support",
 ]

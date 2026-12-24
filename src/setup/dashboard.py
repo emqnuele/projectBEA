@@ -73,6 +73,11 @@ def current(root: Optional[Path] = None) -> bool:
         return False
 
 
+def ours(root: Optional[Path] = None) -> bool:
+    """Whether what is on disk was put there by this module, and may be replaced by it."""
+    return ((root or ROOT) / SOURCE / "dist" / MARKER).is_file()
+
+
 def mark(root: Optional[Path] = None) -> None:
     """Records which sources the build on disk came from."""
     if built(root):

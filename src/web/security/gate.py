@@ -24,6 +24,7 @@ from src.web.security.policy import ServerPolicy, StartupRefused, resolve
 from src.web.security.sessions import IDLE_S, LIFETIME_S, LOCAL_S, SessionStore, StageKey
 from src.web.security.storage import AUTH_DIR
 from src.web.security.throttle import Throttle
+from src.web.security.tickets import PRINTED_S, Tickets, link
 
 
 def _say(text: str) -> None:
@@ -42,10 +43,12 @@ class Gate:
         idle, lifetime = (IDLE_S, LIFETIME_S) if policy.exposed else (LOCAL_S, LOCAL_S)
         self.sessions = SessionStore(directory, clock, idle, lifetime)
         self.stage_key = StageKey(directory)
+        self.tickets = Tickets(directory, clock)
         # sign-in, first-run setup and password change share one budget
         self.logins = Throttle(clock=monotonic)
         # these two are long random secrets: no shared lock a stranger could trip for everyone
         self.stage_attempts = Throttle(global_limit=None, clock=monotonic)
+        self.ticket_attempts = Throttle(global_limit=None, clock=monotonic)
         self.webhook_attempts = Throttle(global_limit=None, clock=monotonic)
         self.setup_code: Optional[str] = None
         # the environment owns the password: changing it here would be undone at the next start
@@ -58,6 +61,17 @@ class Gate:
         # on this machine alone whoever opens the dashboard first is the owner
         if self.policy.exposed and not self.owner.exists():
             self.setup_code = secrets.token_urlsafe(16)
+
+    def opens_with_a_ticket(self) -> bool:
+        """On her owner's machine, until they choose a password."""
+        return self.policy.auth_required and self.policy.local_only and not self.owner.exists()
+
+    def address(self, url: str, lifetime_s: Optional[float] = None) -> str:
+        """`url`, signed in when it is opened if that is how this server is entered."""
+        if not self.opens_with_a_ticket():
+            return url
+        ticket = self.tickets.issue(lifetime_s) if lifetime_s else self.tickets.issue()
+        return link(url, ticket)
 
     def setup_code_matches(self, code: str) -> bool:
         return self.setup_code is not None and hmac.compare_digest(
@@ -91,7 +105,9 @@ class Gate:
             out(f"\n  No account yet. Setup code: {self.setup_code}\n"
                 "  Open the dashboard and use it to create one.\n")
         elif not self.owner.exists():
-            out("\n  No account yet: open the dashboard to create one.\n")
+            host = f"[{self.policy.bind}]" if ":" in self.policy.bind else self.policy.bind
+            out("\n  Open her in a browser (the link works once):\n"
+                f"  {self.address(f'http://{host}:{self.policy.port}', PRINTED_S)}\n")
 
 
 def prepare(config: Any, host: str, port: int, env: Optional[MutableMapping[str, str]] = None,
@@ -128,6 +144,7 @@ def reset_owner(directory: Path = AUTH_DIR) -> bool:
     gate.owner.clear()
     gate.sessions.revoke_all()
     gate.stage_key.clear()
+    gate.tickets.clear()
     return existed
 
 
