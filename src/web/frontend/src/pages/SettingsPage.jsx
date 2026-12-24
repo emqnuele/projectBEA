@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import {
     ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, CornerDownLeft, RotateCcw, Save, Search, X,
 } from 'lucide-react';
 import { api } from '../api';
-import { applyChanges, changes, draft } from '../lib/draft';
+import { applyChanges, changes, draft, onSaveKey } from '../lib/draft';
 import { cn } from '../lib/cn';
 import { SETTINGS_GROUPS, SETTINGS_SECTIONS } from '../lib/nav';
 import { docsPage, LINKS } from '../lib/links';
@@ -131,14 +131,9 @@ export default function SettingsPage() {
     };
 
     // ctrl/cmd+s saves, as anywhere else something is being edited
-    const saveRef = useRef(null);
-    saveRef.current = dirty && !saving ? save : null;
+    const onKey = useEffectEvent((event) => onSaveKey(event, dirty && !saving ? save : null));
     useEffect(() => {
-        const onKeyDown = (event) => {
-            if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 's') return;
-            event.preventDefault();
-            saveRef.current?.();
-        };
+        const onKeyDown = (event) => onKey(event);
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
     }, []);

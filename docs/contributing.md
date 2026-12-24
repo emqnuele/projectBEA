@@ -66,6 +66,7 @@ In `src/web/frontend`:
 
 ```bash
 npm test         # the page's pure logic; needs no npm install
+npm run lint     # eslint; run npm ci first, old packages miss errors CI finds
 npm run probe    # the 3D body on a real model, headless; needs npm ci and `make model`
 ```
 
