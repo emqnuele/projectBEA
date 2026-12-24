@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { rest } from '../../lib/rest';
 import { useAppearance } from '../../state/AppearanceProvider';
 
 // the classic 8×8 ordered-dither threshold map, normalised to 0..1
@@ -37,7 +38,8 @@ function mix(into, from, amount) {
  *
  * A flat fill gives refraction nothing to bend, so the backdrop carries a very
  * slow two-tone field, ordered-dithered rather than smoothly interpolated: the
- * texture is what the lens picks up at the rim.
+ * texture is what the lens picks up at the rim. It stands still while nobody looks,
+ * and goes on from the same place after.
  */
 export function DitherField() {
     const canvasRef = useRef(null);
@@ -56,6 +58,9 @@ export function DitherField() {
         let image = null;
         let frame = 0;
         let last = 0;
+        // time as the field knows it, which does not pass while it rests
+        let clock = 0;
+        const quiet = rest();
 
         let dark = readTone('--bg', [8, 8, 10]);
         let light = readTone('--bg-raised', [14, 14, 18]);
@@ -121,8 +126,9 @@ export function DitherField() {
 
         const loop = (time) => {
             if (time - last >= FRAME_MS) {
+                clock += last ? Math.min(time - last, 1000) : 0;
                 last = time;
-                draw(time);
+                draw(clock);
             }
             frame = requestAnimationFrame(loop);
         };
@@ -131,9 +137,16 @@ export function DitherField() {
         pixels = null;
         readTones();
         draw(0);
-        if (!reduced) frame = requestAnimationFrame(loop);
 
-        const onResize = () => { resize(); pixels = null; draw(performance.now()); };
+        const goOn = () => {
+            cancelAnimationFrame(frame);
+            last = 0;
+            if (!reduced && !quiet.resting()) frame = requestAnimationFrame(loop);
+        };
+        goOn();
+        const unsubscribe = quiet.subscribe(goOn);
+
+        const onResize = () => { resize(); pixels = null; draw(clock); };
         window.addEventListener('resize', onResize);
 
         // the accent is written onto the root's style attribute, and so are the
@@ -144,7 +157,7 @@ export function DitherField() {
             pending = requestAnimationFrame(() => {
                 pending = 0;
                 readTones();
-                draw(performance.now());
+                draw(clock);
             });
         });
         themeWatcher.observe(document.documentElement, {
@@ -152,6 +165,7 @@ export function DitherField() {
         });
 
         return () => {
+            unsubscribe();
             cancelAnimationFrame(frame);
             if (pending) cancelAnimationFrame(pending);
             window.removeEventListener('resize', onResize);
