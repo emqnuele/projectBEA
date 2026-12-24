@@ -78,10 +78,14 @@ def ready(path: str, options: Callable[[], Any], beside: Iterable[str] = ()) -> 
         size = os.path.getsize(source)
         if size < WORTH_IT:
             return None
-        home = Path(READY_DIR) / f"{Path(path).stem}-{_short(os.path.abspath(path))}"
+        home = Path(READY_DIR) / f"{Path(path).stem}-{_short(_place_of(path))}"
         place = home / _key(source)
         copy = place / Path(path).name
         with _preparing:
+            # copies were once named after the whole path
+            once = home.with_name(f"{Path(path).stem}-{_short(os.path.abspath(path))}")
+            if once != home and once.is_dir() and not home.exists():
+                once.rename(home)
             if not copy.is_file():
                 if shutil.disk_usage(_first_existing(home)).free < AT_MOST * size + LEFT_FREE:
                     logger.info(f"no room on disk for a copy of {Path(path).name} that would "
@@ -102,7 +106,7 @@ def arrays(path: str, name: str, make: Callable[[], Dict[str, np.ndarray]]) -> D
     """
     source = os.path.realpath(path)
     facts = os.stat(source)
-    home = Path(READY_DIR) / f"{name}-{_short(os.path.abspath(path))}"
+    home = Path(READY_DIR) / f"{name}-{_short(_place_of(path))}"
     place = home / _short(f"{facts.st_size} {facts.st_mtime_ns}")
     if place.is_dir():
         try:
@@ -138,6 +142,16 @@ def _keep(made: Dict[str, np.ndarray], home: Path, place: Path) -> None:
 def forget(copy: str) -> None:
     """Drops a copy that would not load."""
     shutil.rmtree(Path(copy).parent, ignore_errors=True)
+
+
+def _place_of(path: str) -> str:
+    """Where the model is, said the same way after her whole folder has moved: a copy made
+    under another name would stay on the disk with nobody to replace it."""
+    try:
+        return Path(os.path.relpath(path)).as_posix()
+    except ValueError:
+        # another drive on windows
+        return os.path.abspath(path)
 
 
 def _short(text: str) -> str:

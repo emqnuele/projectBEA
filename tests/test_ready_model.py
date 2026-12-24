@@ -114,3 +114,27 @@ def test_a_big_model_hands_the_memory_of_a_run_back_and_a_small_one_keeps_it(mod
     onnx_model.session(model, 2).run(None, {})
     shrinks = asked[0].get_run_config_entry("memory.enable_memory_arena_shrinkage")
     assert shrinks == "cpu:0" and asked[1] is mine and asked[2] is None
+
+
+def test_a_folder_that_moved_keeps_its_copies(model, tmp_path, monkeypatch):
+    first = tmp_path / "bea"
+    first.mkdir()
+    (first / "ears.onnx").write_text("a model")
+    monkeypatch.chdir(first)
+    onnx_model.session("ears.onnx", 2)
+    made = copies()
+    monkeypatch.chdir(tmp_path)
+    first.rename(tmp_path / "bea-new")
+    monkeypatch.chdir(tmp_path / "bea-new")
+    onnx_model.session("ears.onnx", 2)
+    assert copies() == made
+
+
+def test_a_copy_named_after_the_whole_path_is_taken_over(model):
+    onnx_model.session(model, 2)
+    home = next(Path(ready_model.READY_DIR).iterdir())
+    old = home.with_name(f"ears-{ready_model._short(os.path.abspath(model))}")
+    home.rename(old)
+    Session.read.clear()
+    onnx_model.session(model, 2)
+    assert model not in Session.read and not old.exists() and home.is_dir()
