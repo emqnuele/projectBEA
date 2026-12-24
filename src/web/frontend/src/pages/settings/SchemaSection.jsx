@@ -11,6 +11,7 @@ import { MASK } from '../../lib/access';
 import { compact } from '../../lib/format';
 import { useToast } from '../../state/ToastProvider';
 import { Group } from './parts';
+import { ScenePicker } from './ScenePicker';
 import { SURFACE } from '../../lib/springs';
 
 /**
@@ -105,6 +106,9 @@ function Control({ setting, value, saved, fallback, onChange, error }) {
                 />
             );
         case 'list':
+            if (setting.ui === 'scenes') {
+                return <ScenePicker id={setting.key} value={value} onChange={onChange} />;
+            }
             return (
                 <TextInput
                     {...common}

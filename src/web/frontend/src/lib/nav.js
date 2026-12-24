@@ -211,7 +211,7 @@ export const SETTINGS_GROUPS = [
             },
             {
                 id: 'director', label: 'Director', icon: Clapperboard, hint: 'Scenes, polls, predictions and clips',
-                docs: 'skills/director', keywords: 'obs scene poll prediction clip twitch stream replay buffer highlight',
+                docs: 'skills/director', keywords: 'obs scene poll prediction payout confirm clip twitch stream replay buffer highlight',
                 related: [ABILITIES],
             },
             {
