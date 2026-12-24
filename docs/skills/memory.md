@@ -72,7 +72,8 @@ wrote in is searched only when that person asks in a direct message. Whispers in
 the game, and what she and the owner said to each other from the dashboard, are
 searched only when the owner asks alone, in the dashboard or a direct message.
 This covers the lines themselves: the notes and diary pages that recall brings
-back are not split by who is listening, except for secret notes.
+back are not split by who is listening, except for secret notes and for
+[how things ended](#how-things-ended).
 
 ### Notes
 
@@ -89,6 +90,15 @@ call.
 
 They are rows in `memories` with `scope = 'note'`, so the dashboard's notebook shows,
 edits and deletes them, and you can write one for her there.
+
+### How things ended
+
+When something [open with a person](social.md#what-is-still-open) is settled, how it
+went is a memory with `scope = 'matter'`. It comes back under `[HOW IT ENDED: ...]`,
+at most two at a time, when it resembles what is happening and that person is there or
+is named. One settled in private is kept under a key of its own and comes back only
+when she is alone with that person, and `search_memory` follows the same rule. The
+notebook shows and deletes them; they are not written by hand.
 
 ### How a result is ranked
 

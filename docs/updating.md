@@ -19,6 +19,7 @@ the person running the engine:
 | `minecraft.md` | the Minecraft skill | how she plays: acting and talking, people, the survival guide |
 | `diary.md` | the diary writer | how a conversation becomes a diary page |
 | `dreamer.md` | the dreamer | how a day is consolidated at night |
+| `matters.md` | the dream's pass over open matters | what counts as open with someone, and as settled |
 
 `soul.md` is content and `operating.md` is machinery, but both ship with the
 repository and both keep changing upstream. That combination is what breaks a

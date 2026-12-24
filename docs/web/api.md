@@ -1012,7 +1012,8 @@ back. `limit` goes up to 100.
     "trigger": "night", "reason": "", "status": "done", "error": "",
     "titles": ["A patch night"],
     "counts": { "sittings": 1, "failed": 0, "people": 2, "facts": 3,
-                "self_facts": 1, "hot_facts": 1, "recaps": 2, "pages": 1 }
+                "self_facts": 1, "hot_facts": 1, "recaps": 2, "pages": 1,
+                "matters": 1 }
 } ] }
 ```
 
@@ -1032,7 +1033,8 @@ The `memory` block of `GET /overview`, on its own.
 
 #### `GET /memory/people`
 Every person card: names, identities, the facts she keeps, her attitude toward
-them, and why they were promoted.
+them, and why they were promoted. `mood` is how she stands with them lately, in
+words, and `mood_why` the line that did it.
 
 #### `GET /memory/roster?limit=60`
 Every identity she has seen, newest first, with message and session tallies.
@@ -1061,8 +1063,8 @@ it belongs to. `400` when the memory skill is off.
 #### `GET /memory/browse?scope=diary&limit=20`
 The latest entries of one scope, newest first, without a semantic query.
 `scope` is one of `diary` (one page per session), `conversation` (one recap
-per thread), `person` (one note per person met) or `note` (what she wrote down
-on purpose). Recall finds "what was
+per thread), `person` (one note per person met), `note` (what she wrote down
+on purpose) or `matter` (how something open with a person ended). Recall finds "what was
 said about x"; this is "what is written down at all" — what the diary screen
 reads. Anything else is a `400`. Each entry carries its `id`, as recall does.
 
@@ -1086,7 +1088,7 @@ logic lives in `src/core/memory/curation.py`.
 | `POST /memory/roster/noticed` | `{identity, noticed}` |
 | `POST /memory/roster/forget` | `{identity}`: the tally and every memory about or by them. Answers how many memories went |
 | `GET /memory/entries?scope=&q=&source=&limit=&offset=` | The notebook, a page at a time, filtered by plain text: `{total, items, by_scope}` |
-| `POST /memory/entries` | `{scope, text, who}`: write something down by hand. `status: "duplicate"` when it was already there |
+| `POST /memory/entries` | `{scope, text, who}`: write something down by hand, in any scope but `matter`. `status: "duplicate"` when it was already there |
 | `PATCH /memory/entries/{id}` | Rewrite one memory: stored as a new row (so it is embedded again) with the old date, scope and author; answers the new `id` |
 | `DELETE /memory/entries/{id}` | Forget one memory, vector included |
 | `POST /memory/self/facts` · `PATCH`/`DELETE /memory/self/facts/{id}` | Her self-lore |
@@ -1094,6 +1096,8 @@ logic lives in `src/core/memory/curation.py`.
 | `POST /memory/self/hot` · `DELETE /memory/self/hot/{id}` | `{text, hours}`: something true for a while |
 | `GET /memory/agenda` | Her intentions: `{pending, done}`, each with the person's name |
 | `POST /memory/agenda` · `PATCH`/`DELETE /memory/agenda/{id}` | `{note, due_ts, person_id?, conversation_key?, repeat?}`; a patch takes `note`, `due_ts`, `done`, `repeat`. `repeat` is `daily`, `weekdays`, `weekly` or empty |
+| `GET /memory/matters` | What is still open with people, the latest to move first: `id`, `person_id`, `person`, `what`, `why`, `settles`, `quote`, `conversation_key`, `private`, `opened_at`, `updated_at` |
+| `POST /memory/matters/{id}/close` | Closes one by hand and answers with the list. She keeps no memory of how it ended |
 | `GET /memory/window` | Her working memory: the live context window line by line, its token budget, and the prose carried over from the last window |
 
 Every write on a person, her self-lore or the agenda answers with the whole
