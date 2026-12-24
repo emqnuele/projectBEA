@@ -23,7 +23,7 @@ env:
   # on real timers, so one process at a time leaves the machine idle. `logical`
   # because `auto` counts physical cores and uses half of them. Fetched here and
   # not in pyproject.toml: it is a tool of the runner, and changes nothing she ships
-  SUITE: uv run --with pytest-xdist==3.9.0 --with pytest-split==0.11.0 pytest -q -n logical --dist worksteal
+  SUITE: uv run --with pytest-xdist==3.9.0 --with pytest-split==0.11.0 pytest -q --durations=15 -n logical --dist worksteal
 
 jobs:
   test:
