@@ -12,6 +12,7 @@ import { Glass } from '../components/glass/Glass';
 import { Button, IconButton } from '../components/ui/controls';
 import { EmptyState } from '../components/ui/feedback';
 import { CountUp } from '../components/motion/effects';
+import { t } from '../i18n/index.js';
 
 const DEFAULT_OFF = ['attention'];
 
@@ -38,9 +39,9 @@ export default function ActivityPage() {
 
     const copyLog = () => {
         const written = navigator.clipboard?.writeText(logText())
-            ?? Promise.reject(new Error('no clipboard'));
-        written.then(() => toast.success(`${shown.length} lines copied`))
-            .catch(() => toast.error('Could not copy the log', 'Save it to a file instead.'));
+            ?? Promise.reject(new Error(t('activity.noClipboard')));
+        written.then(() => toast.success(t('activity.linesCopied', { count: shown.length })))
+            .catch(() => toast.error(t('activity.couldNotCopyTheLog'), t('activity.saveItToAFile')));
     };
 
     const saveLog = () => {
@@ -58,23 +59,23 @@ export default function ActivityPage() {
                 <Glass quiet className="rounded-b3 p-4">
                     <div className="mb-3 flex items-center gap-2.5">
                         <Brain size={14} className="text-faint" />
-                        <h2 className="font-display text-[13px] font-semibold text-text">Attention gate</h2>
+                        <h2 className="font-display text-[13px] font-semibold text-text">{t('activity.attentionGate')}</h2>
                         <p className="truncate text-[11px] text-faint">
-                            Every perception, and the verdict she gave it
+                            {t('activity.everyPerceptionAndTheVerdict')}
                         </p>
                     </div>
                     <AttentionFlux count={96} size="lg" />
                 </Glass>
 
                 <Glass quiet className="grid grid-cols-3 gap-3 rounded-b3 p-4 lg:w-64 lg:grid-cols-1">
-                    <Vital label="Events" value={<CountUp value={events.length} />} />
+                    <Vital label={t('activity.events')} value={<CountUp value={events.length} />} />
                     <Vital
-                        label="Errors"
+                        label={t('activity.errors')}
                         value={<CountUp value={errors} />}
                         color={errors ? 'var(--flux-err)' : undefined}
                     />
                     <Vital
-                        label="Session"
+                        label={t('activity.session')}
                         value={cost ? `${compact(cost.metadata.session_tokens)} tok` : '—'}
                     />
                 </Glass>
@@ -84,7 +85,7 @@ export default function ActivityPage() {
                 <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
                     <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-faint">
                         <Terminal size={12} />
-                        {streaming ? 'live' : 'polling'}
+                        {streaming ? t('activity.live') : t('activity.polling')}
                     </span>
 
                     <span className="mx-1 h-4 w-px bg-[color:var(--line)]" />
@@ -121,8 +122,8 @@ export default function ActivityPage() {
                             <input
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Filter"
-                                aria-label="Filter the log"
+                                placeholder={t('activity.filter')}
+                                aria-label={t('activity.filterTheLog')}
                                 className="w-28 rounded-b1 border border-line bg-fill py-1 pl-7 pr-6 text-[11px]
                                            text-text outline-none transition-all placeholder:text-faint
                                            focus:w-44"
@@ -130,7 +131,7 @@ export default function ActivityPage() {
                             {query && (
                                 <button
                                     onClick={() => setQuery('')}
-                                    aria-label="Clear filter"
+                                    aria-label={t('activity.clearFilter')}
                                     className="absolute right-1.5 top-1/2 -translate-y-1/2 text-faint hover:text-text"
                                 >
                                     <X size={11} />
@@ -138,17 +139,17 @@ export default function ActivityPage() {
                             )}
                         </label>
                         <IconButton
-                            label={paused ? 'Resume the feed' : 'Freeze the feed'}
+                            label={paused ? t('activity.resumeTheFeed') : t('activity.freezeTheFeed')}
                             size="sm"
                             onClick={() => setFrozen((held) => (held ? null : events))}
                             variant={paused ? 'vital' : 'ghost'}
                         >
                             {paused ? <Play size={12} /> : <Pause size={12} />}
                         </IconButton>
-                        <IconButton label="Copy these lines" size="sm" onClick={copyLog} disabled={!shown.length}>
+                        <IconButton label={t('activity.copyTheseLines')} size="sm" onClick={copyLog} disabled={!shown.length}>
                             <Copy size={12} />
                         </IconButton>
-                        <IconButton label="Save these lines to a file" size="sm" onClick={saveLog} disabled={!shown.length}>
+                        <IconButton label={t('activity.saveTheseLinesToA')} size="sm" onClick={saveLog} disabled={!shown.length}>
                             <Download size={12} />
                         </IconButton>
                     </div>
@@ -158,15 +159,15 @@ export default function ActivityPage() {
                     {shown.length === 0 ? (
                         <EmptyState
                             icon={Terminal}
-                            title={events.length === 0 ? 'Nothing yet' : `${events.length} events, all filtered out`}
+                            title={events.length === 0 ? t('activity.nothingYet') : t('activity.eventsAllFilteredOut', { count: events.length })}
                         >
                             {events.length === 0
-                                ? 'Events land here the moment anything reaches her.'
-                                : 'Turn a filter back on, or clear the search, to see them.'}
+                                ? t('activity.eventsLandHereTheMoment')
+                                : t('activity.turnAFilterBackOn')}
                             {events.length > 0 && (
                                 <span className="mt-4 block">
                                     <Button size="sm" variant="outline" onClick={() => { setQuery(''); setOff([]); }}>
-                                        Show everything
+                                        {t('activity.showEverything')}
                                     </Button>
                                 </span>
                             )}
@@ -177,8 +178,8 @@ export default function ActivityPage() {
                 </div>
 
                 <div className="flex items-center justify-between border-t border-line px-3 py-2 font-mono text-[10px] text-faint">
-                    <span>{shown.length} shown of {events.length}</span>
-                    {paused && <span style={{ color: 'var(--vital)' }}>frozen — new events are still arriving</span>}
+                    <span>{t('activity.shownOf', { count: shown.length, total: events.length })}</span>
+                    {paused && <span style={{ color: 'var(--vital)' }}>{t('activity.frozenNewEventsAreStill')}</span>}
                 </div>
             </Glass>
         </div>
@@ -190,7 +191,7 @@ function EventRow({ event }) {
     const flux = fluxOf(event);
     const line = eventLine(event);
     const metadata = Object.entries(
-        line === event.message ? event.metadata || {} : { ...event.metadata, 'provider said': event.message },
+        line === event.message ? event.metadata || {} : { ...event.metadata, [t('activity.providerSaid')]: event.message },
     );
 
     return (
@@ -216,7 +217,7 @@ function EventRow({ event }) {
                     {line}
                 </span>
                 {metadata.length > 0 && (
-                    <span className="shrink-0 font-mono text-[9px] text-faint">{metadata.length} {metadata.length === 1 ? 'field' : 'fields'}</span>
+                    <span className="shrink-0 font-mono text-[9px] text-faint">{t('activity.fields', { count: metadata.length })}</span>
                 )}
             </button>
 

@@ -12,6 +12,8 @@ import { useBrain } from '../../state/BrainProvider';
 import { useToast } from '../../state/ToastProvider';
 import { Group } from './parts';
 import { SURFACE } from '../../lib/springs';
+import { t } from '../../i18n/index.js';
+import { Rich } from '../../i18n/Rich';
 
 const PRONOUN_PRESETS = ['she/her', 'he/him', 'they/them/their', 'lei/lei'];
 
@@ -45,7 +47,7 @@ export function PersonalitySection() {
                 trigger_words: (data.derived_triggers ? [] : data.trigger_words).join(', '),
             });
         } catch (e) {
-            toast.error('Could not read her persona', e.message);
+            toast.error(t('settingsPersonality.couldNotReadHerPersona'), e.message);
         }
     }, [toast]);
 
@@ -79,9 +81,9 @@ export function PersonalitySection() {
             });
             await load();
             await refreshPersona();
-            toast.success('Saved', 'She is already being herself.');
+            toast.success(t('common.saved'), t('settingsPersonality.sheIsAlreadyBeingHerself'));
         } catch (e) {
-            toast.error('Nothing was saved', e.message);
+            toast.error(t('common.nothingWasSaved'), e.message);
         } finally {
             setSaving(false);
         }
@@ -108,24 +110,24 @@ export function PersonalitySection() {
                 <Glass quiet className="mb-2.5 flex flex-wrap items-center justify-between gap-3 rounded-b3 p-4 sm:p-5">
                     <div className="min-w-0">
                         <h2 className="font-display text-[13px] font-semibold text-text">
-                            She is still the character we ship
+                            {t('settingsPersonality.sheIsStillTheCharacter')}
                         </h2>
                         <p className="mt-1 text-[11px] leading-snug text-faint">
-                            Answer a few open questions and she becomes someone of yours instead.
+                            {t('settingsPersonality.answerAFewOpenQuestions')}
                         </p>
                     </div>
                     <Button variant="outline" size="sm" onClick={() => navigate('/dashboard/onboarding')}>
-                        <Sparkles size={13} /> Set her up
+                        <Sparkles size={13} /> {t('settingsPersonality.setHerUp')}
                     </Button>
                 </Glass>
             )}
 
             <Group
-                title="Name"
-                description="Everything follows this: what she answers to, how her own messages are filed, the name in the corner of this dashboard."
+                title={t('common.name')}
+                description={t('settingsPersonality.everythingFollowsThisWhat')}
             >
                 <div className="grid gap-3 sm:grid-cols-2">
-                    <Field label="Called" htmlFor="persona-name">
+                    <Field label={t('settingsPersonality.called')} htmlFor="persona-name">
                         <TextInput
                             id="persona-name"
                             value={draft.name}
@@ -134,16 +136,16 @@ export function PersonalitySection() {
                         />
                     </Field>
                     <Field
-                        label="Referred to as"
+                        label={t('settingsPersonality.referredToAs')}
                         htmlFor="persona-pronouns"
-                        help="Two or three forms, separated by slashes."
+                        help={t('settingsPersonality.twoOrThreeFormsSeparated')}
                     >
                         <TextInput
                             id="persona-pronouns"
                             list="pronoun-presets"
                             value={draft.pronouns}
                             onChange={(e) => set('pronouns', e.target.value)}
-                            placeholder="she/her"
+                            placeholder={t('settingsPersonality.sheHer')}
                         />
                         <datalist id="pronoun-presets">
                             {PRONOUN_PRESETS.map((p) => <option key={p} value={p} />)}
@@ -152,23 +154,23 @@ export function PersonalitySection() {
                 </div>
 
                 <Field
-                    label="What she calls you"
+                    label={t('settingsPersonality.whatSheCallsYou')}
                     htmlFor="persona-owner"
-                    help="So she knows who is writing from this dashboard, and that it is the same person as your Discord and Telegram accounts."
+                    help={t('settingsPersonality.soSheKnowsWhoIs')}
                 >
                     <TextInput
                         id="persona-owner"
                         value={draft.owner}
                         maxLength={60}
                         onChange={(e) => set('owner', e.target.value)}
-                        placeholder="Your name or a nickname"
+                        placeholder={t('settingsPersonality.yourNameOrANickname')}
                     />
                 </Field>
 
                 <Field
-                    label="Also answers to"
+                    label={t('settingsPersonality.alsoAnswersTo')}
                     htmlFor="persona-triggers"
-                    help="Extra words that reach her, cooldown or not. Her own name is always one of them, whatever you put here."
+                    help={t('settingsPersonality.extraWordsThatReachHer')}
                 >
                     <TextInput
                         id="persona-triggers"
@@ -179,7 +181,7 @@ export function PersonalitySection() {
                 </Field>
 
                 <p className="text-[11px] leading-snug text-faint">
-                    Right now she comes running for{' '}
+                    {t('settingsPersonality.rightNowSheComesRunning')}{' '}
                     {listening.map((word, i) => (
                         <React.Fragment key={word}>
                             {i > 0 && ', '}
@@ -191,8 +193,8 @@ export function PersonalitySection() {
             </Group>
 
             <Group
-                title="Character"
-                description="Written in her second person — 'You are…'. Use {name} where her name goes, so renaming her later still works. This is a file on disk; editing it here or in an editor is the same thing."
+                title={t('settingsPersonality.character')}
+                description={t('settingsPersonality.writtenInHerSecondPerson')}
             >
                 <TextArea
                     value={draft.soul}
@@ -205,12 +207,11 @@ export function PersonalitySection() {
                 <RefineBox soul={draft.soul} name={draft.name} onChange={(soul) => set('soul', soul)} />
                 {loaded?.customised && (
                     <Button variant="ghost" size="sm" onClick={() => navigate('/dashboard/onboarding')}>
-                        <Sparkles size={13} /> Start a new character
+                        <Sparkles size={13} /> {t('settingsPersonality.startANewCharacter')}
                     </Button>
                 )}
                 <p className="tnum text-[11px] text-faint">
-                    {draft.soul.length} characters · the previous version is kept next to it as
-                    {' '}<span className="font-mono">soul.md.bak</span>
+                    <Rich id="settingsPersonality.charactersThePreviousVersion" values={{ count: draft.soul.length }} tags={{ span: (text) => <span className="font-mono">{text}</span> }} />
                 </p>
             </Group>
 
@@ -225,12 +226,12 @@ export function PersonalitySection() {
                             transition={SURFACE}
                             className="pointer-events-auto flex items-center gap-3 rounded-full py-2 pl-5 pr-2"
                         >
-                            <span className="text-[13px] text-dim">Unsaved changes</span>
+                            <span className="text-[13px] text-dim">{t('common.unsavedChanges')}</span>
                             <Button variant="ghost" size="sm" onClick={load}>
-                                <RotateCcw size={13} /> Discard
+                                <RotateCcw size={13} /> {t('common.discard')}
                             </Button>
                             <Button variant="primary" size="sm" onClick={save} loading={saving}>
-                                <Save size={13} /> Save
+                                <Save size={13} /> {t('common.save')}
                             </Button>
                         </MotionGlass>
                     </div>

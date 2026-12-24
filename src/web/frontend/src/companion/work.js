@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.js';
+
 /**
  * What she did besides talking, pinned into the conversation where it happened.
  *
@@ -12,20 +14,20 @@ function describe(event) {
     const meta = event.metadata || {};
     const args = meta.arguments || {};
     if (!meta.tool) {
-        return meta.tools ? { kind: 'lost', label: 'Nobody heard that turn', detail: meta.thought || event.message } : null;
+        return meta.tools ? { kind: 'lost', label: t('work.nobodyHeardThatTurn'), detail: meta.thought || event.message } : null;
     }
     if (event.category === 'error') {
-        return { kind: 'lost', label: `${meta.tool} failed`, detail: outcome(meta) };
+        return { kind: 'lost', label: t('work.failed', { tool: meta.tool }), detail: outcome(meta) };
     }
     // her spoken lines are the bubbles themselves
     if (meta.tool === 'speak') return null;
     if (meta.tool === 'stay_silent' || meta.tool === 'say_nothing') {
-        return args.reason ? { kind: 'quiet', label: 'Why nothing was said', detail: args.reason } : null;
+        return args.reason ? { kind: 'quiet', label: t('work.whyNothingWasSaid'), detail: args.reason } : null;
     }
     if (meta.tool === 'send_message') {
-        return { kind: 'sent', label: `Wrote on ${args.platform}`, detail: args.text || '' };
+        return { kind: 'sent', label: t('work.wroteOn', { platform: args.platform }), detail: args.text || '' };
     }
-    return { kind: 'tool', label: `Used ${meta.tool.replaceAll('_', ' ')}`, detail: outcome(meta) };
+    return { kind: 'tool', label: t('work.used', { value: meta.tool.replaceAll('_', ' ') }), detail: outcome(meta) };
 }
 
 export function workOf(events) {

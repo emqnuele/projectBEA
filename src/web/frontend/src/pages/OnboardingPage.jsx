@@ -11,6 +11,8 @@ import { Skeleton } from '../components/ui/feedback';
 import { RefineBox } from '../components/RefineBox';
 import { useBrain } from '../state/BrainProvider';
 import { useToast } from '../state/ToastProvider';
+import { t } from '../i18n/index.js';
+import { questionText } from '../i18n/engine.js';
 
 /**
  * A few open questions and a character.
@@ -44,12 +46,12 @@ export default function OnboardingPage() {
                     data.questions.map((q) => [q.key, q.default || '']),
                 ));
             })
-            .catch((e) => toast.error('Could not start the setup', e.message));
+            .catch((e) => toast.error(t('onboarding.couldNotStartTheSetup'), e.message));
     }, [toast]);
 
     useEffect(() => { field.current?.focus(); }, [step, draft]);
 
-    const current = questions?.[step];
+    const current = questions && questionText(questions[step]);
     const last = questions ? step === questions.length - 1 : false;
     const blocked = Boolean(current?.required && !String(answers[current.key] || '').trim());
 
@@ -60,7 +62,7 @@ export default function OnboardingPage() {
             setDraft(result.soul);
             setProblem(result.problem || '');
         } catch (e) {
-            toast.error('Could not write her', e.message);
+            toast.error(t('onboarding.couldNotWriteHer'), e.message);
         } finally {
             setBusy(false);
         }
@@ -71,10 +73,10 @@ export default function OnboardingPage() {
         try {
             await api.savePersona({ name: answers.name, soul: draft, owner: answers.owner || '' });
             await refreshPersona();
-            toast.success(`${answers.name} is ready`, 'She is already being herself.');
+            toast.success(t('onboarding.isReady', { name: answers.name }), t('onboarding.sheIsAlreadyBeingHerself'));
             navigate('/dashboard/settings/personality');
         } catch (e) {
-            toast.error('Nothing was saved', e.message);
+            toast.error(t('common.nothingWasSaved'), e.message);
         } finally {
             setBusy(false);
         }
@@ -100,15 +102,15 @@ export default function OnboardingPage() {
         <div className="mx-auto flex h-full w-full max-w-xl flex-col justify-center py-8">
             <header className="mb-6">
                 <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-faint">
-                    {draft ? 'Read her over' : `Question ${step + 1} of ${questions.length}`}
+                    {draft ? t('onboarding.readHerOver') : t('onboarding.questionOf', { value: step + 1, count: questions.length })}
                 </span>
                 <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-text">
-                    {draft ? `This is ${answers.name}` : 'Create a character'}
+                    {draft ? t('onboarding.thisIs', { name: answers.name }) : t('onboarding.createACharacter')}
                 </h1>
                 <p className="mt-1 text-[13px] text-dim">
                     {draft
-                        ? 'Change anything you disagree with. Nothing is saved until you say so.'
-                        : 'Write as much or as little as you want. What you leave empty is made up for you.'}
+                        ? t('onboarding.changeAnythingYouDisagree')
+                        : t('onboarding.writeAsMuchOrAs')}
                 </p>
             </header>
 
@@ -142,15 +144,13 @@ export default function OnboardingPage() {
                                 className="font-mono text-[12.5px] leading-relaxed"
                             />
                             <p className="mt-2 text-[11px] leading-snug text-faint">
-                                <span className="font-mono">{'{name}'}</span> is where her name
-                                goes — leaving it there means you can rename her later without
-                                rewriting any of this.
+                                <span className="font-mono">{'{name}'}</span> {t('onboarding.isWhereHerNameGoes')}
                             </p>
                         </MotionGlass>
 
                         {problem && (
                             <p role="alert" className="mt-3 text-[12px] leading-snug text-dim">
-                                This is only what you wrote: no model has worked on it. {problem}
+                                {t('onboarding.thisIsOnlyWhatYou', { problem })}
                             </p>
                         )}
 
@@ -158,10 +158,10 @@ export default function OnboardingPage() {
 
                         <div className="mt-4 flex flex-wrap items-center gap-2">
                             <Button variant="ghost" size="sm" onClick={() => setDraft(null)}>
-                                <ArrowLeft size={13} /> Back to the questions
+                                <ArrowLeft size={13} /> {t('onboarding.backToTheQuestions')}
                             </Button>
                             <Button variant="outline" size="sm" onClick={generate} loading={busy}>
-                                <RefreshCw size={13} /> Write another
+                                <RefreshCw size={13} /> {t('onboarding.writeAnother')}
                             </Button>
                             <Button
                                 variant="primary"
@@ -170,7 +170,7 @@ export default function OnboardingPage() {
                                 onClick={commit}
                                 loading={busy}
                             >
-                                <Check size={13} /> This is her
+                                <Check size={13} /> {t('onboarding.thisIsHer')}
                             </Button>
                         </div>
                     </motion.div>
@@ -216,10 +216,10 @@ export default function OnboardingPage() {
                                 onClick={() => setStep((s) => s - 1)}
                                 disabled={step === 0}
                             >
-                                <ArrowLeft size={13} /> Back
+                                <ArrowLeft size={13} /> {t('common.back')}
                             </Button>
                             <Button variant="ghost" size="sm" onClick={skip}>
-                                Skip for now
+                                {t('onboarding.skipForNow')}
                             </Button>
                             {last ? (
                                 <Button
@@ -230,7 +230,7 @@ export default function OnboardingPage() {
                                     loading={busy}
                                     disabled={blocked}
                                 >
-                                    <Sparkles size={13} /> Write her
+                                    <Sparkles size={13} /> {t('onboarding.writeHer')}
                                 </Button>
                             ) : (
                                 <Button
@@ -240,7 +240,7 @@ export default function OnboardingPage() {
                                     onClick={() => setStep((s) => s + 1)}
                                     disabled={blocked}
                                 >
-                                    Next <ArrowRight size={13} />
+                                    {t('common.next')} <ArrowRight size={13} />
                                 </Button>
                             )}
                         </div>

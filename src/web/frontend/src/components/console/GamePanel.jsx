@@ -7,14 +7,16 @@ import { Glass } from '../glass/Glass';
 import { Button } from '../ui/controls';
 import { Badge } from '../ui/feedback';
 import { useToast } from '../../state/ToastProvider';
+import { t } from '../../i18n/index.js';
+import { Rich } from '../../i18n/Rich';
 
 const POLL_MS = 2000;
 
 // only three answers: busy, idle, or not there at all
 const STATES = {
-    busy: { label: 'playing', color: 'var(--flux-act)' },
-    idle: { label: 'standing still', color: 'var(--text-dim)' },
-    off: { label: 'not in the game', color: 'var(--text-dim)' },
+    busy: { get label() { return t('gamePanel.playing'); }, color: 'var(--flux-act)' },
+    idle: { get label() { return t('gamePanel.standingStill'); }, color: 'var(--text-dim)' },
+    off: { get label() { return t('gamePanel.notInTheGame'); }, color: 'var(--text-dim)' },
 };
 
 function elapsed(seconds) {
@@ -72,7 +74,7 @@ export default function GamePanel() {
     return (
         <Glass quiet className="mb-2.5 rounded-b3 p-4 sm:p-5">
             <div className="mb-3 flex flex-wrap items-center gap-3">
-                <h2 className="mr-auto font-display text-[13px] font-semibold text-text">In the game</h2>
+                <h2 className="mr-auto font-display text-[13px] font-semibold text-text">{t('gamePanel.inTheGame')}</h2>
                 {doing && (
                     <span className="tnum font-mono text-[11px] text-faint">{elapsed(now.elapsed)}</span>
                 )}
@@ -82,21 +84,20 @@ export default function GamePanel() {
             {!playing ? (
                 <>
                     <p className="text-[12px] leading-snug text-dim">
-                        She plays through BeaCraft, a mod in your own Minecraft. Four steps and she is in:
+                        {t('gamePanel.shePlaysThroughBeacraftA')}
                     </p>
                     <ol className="mt-3 space-y-2.5">
-                        <Step n={1} title="Get the mod">
-                            The newest BeaCraft for Fabric, NeoForge or Forge is at the top of its Modrinth page.
-                            Pick the jar for your Minecraft version.
+                        <Step n={1} title={t('gamePanel.getTheMod')}>
+                            {t('gamePanel.theNewestBeacraftForFabric')}
                         </Step>
-                        <Step n={2} title="Drop it in your mods folder">
-                            Into <code className="font-mono text-[11px]">.minecraft/mods/</code>, with the matching loader installed.
+                        <Step n={2} title={t('gamePanel.dropItInYourMods')}>
+                            <Rich id="gamePanel.intoMinecraftModsWithThe" tags={{ code: (text) => <code className="font-mono text-[11px]">{text}</code> }} />
                         </Step>
-                        <Step n={3} title="Start Minecraft and join a world">
-                            The mod listens on <code className="font-mono text-[11px]">ws://127.0.0.1:8080</code>; the Agent URL below must match it.
+                        <Step n={3} title={t('gamePanel.startMinecraftAndJoinA')}>
+                            <Rich id="gamePanel.theModListensOnWs" tags={{ code: (text) => <code className="font-mono text-[11px]">{text}</code> }} />
                         </Step>
-                        <Step n={4} title="Turn Minecraft on, just below">
-                            She connects, and this panel shows what she is doing.
+                        <Step n={4} title={t('gamePanel.turnMinecraftOnJustBelow')}>
+                            {t('gamePanel.sheConnectsAndThisPanel')}
                         </Step>
                     </ol>
                     <div className="mt-4 flex flex-wrap gap-2">
@@ -106,7 +107,7 @@ export default function GamePanel() {
                             rel="noreferrer"
                             className="inline-flex h-9 items-center gap-2 rounded-b2 bg-text px-4 text-[13px] font-semibold text-bg transition-opacity hover:opacity-90"
                         >
-                            <Download size={14} /> Get BeaCraft (latest) <ArrowUpRight size={13} />
+                            <Download size={14} /> {t('gamePanel.getBeacraftLatest')} <ArrowUpRight size={13} />
                         </a>
                         <a
                             href={docsPage('skills/minecraft#the-mod')}
@@ -114,11 +115,11 @@ export default function GamePanel() {
                             rel="noreferrer"
                             className="inline-flex h-9 items-center gap-2 rounded-b2 px-3 text-[13px] font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
                         >
-                            <BookOpen size={14} /> Install guide
+                            <BookOpen size={14} /> {t('gamePanel.installGuide')}
                         </a>
                         {gameConsole.available && (
                             <Button size="md" variant="ghost" onClick={gameConsole.open}>
-                                <Terminal size={13} /> Open the console
+                                <Terminal size={13} /> {t('gamePanel.openTheConsole')}
                             </Button>
                         )}
                     </div>
@@ -126,7 +127,7 @@ export default function GamePanel() {
             ) : (
                 <>
                     <p className="break-words text-[13px] leading-snug text-text">
-                        {doing ? now.doing : 'Her hands are free. She decides what to do next.'}
+                        {doing ? now.doing : t('gamePanel.herHandsAreFreeShe')}
                     </p>
 
                     {doing && now.progress && (
@@ -137,7 +138,7 @@ export default function GamePanel() {
 
                     {now.last && (
                         <p className="mt-2.5 break-words text-[12px] leading-snug text-faint">
-                            Last finished: {now.last}
+                            {t('gamePanel.lastFinished', { last: now.last })}
                         </p>
                     )}
 
@@ -147,21 +148,21 @@ export default function GamePanel() {
                                 size="md"
                                 variant="danger"
                                 loading={busy}
-                                onClick={() => act(() => api.stopMinecraft(), 'She did not stop')}
+                                onClick={() => act(() => api.stopMinecraft(), t('gamePanel.sheDidNotStop'))}
                             >
-                                <Square size={13} /> Stop
+                                <Square size={13} /> {t('common.stop')}
                             </Button>
                         )}
                         <Button
                             size="md"
                             variant="ghost"
-                            onClick={() => act(() => api.askMinecraft(), 'She did not answer')}
+                            onClick={() => act(() => api.askMinecraft(), t('gamePanel.sheDidNotAnswer'))}
                         >
-                            <Hand size={13} /> Ask her what she is doing
+                            <Hand size={13} /> {t('gamePanel.askHerWhatSheIs')}
                         </Button>
                         {gameConsole.available && (
                             <Button size="md" variant="ghost" onClick={gameConsole.open}>
-                                <Terminal size={13} /> Console
+                                <Terminal size={13} /> {t('gamePanel.console')}
                             </Button>
                         )}
                     </div>

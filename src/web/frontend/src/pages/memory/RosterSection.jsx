@@ -11,13 +11,14 @@ import { Glass } from '../../components/glass/Glass';
 import { IconButton } from '../../components/ui/controls';
 import { Badge, EmptyState } from '../../components/ui/feedback';
 import { Chips, SearchBox, SectionSkeleton } from './parts';
+import { t } from '../../i18n/index.js';
 
 const COLUMNS = [
-    { key: 'name', label: 'Name' },
-    { key: 'platform', label: 'Where' },
-    { key: 'message_count', label: 'Messages', right: true },
-    { key: 'session_count', label: 'Sessions', right: true },
-    { key: 'last_seen', label: 'Last seen', right: true },
+    { key: 'name', get label() { return t('common.name'); } },
+    { key: 'platform', get label() { return t('memoryRoster.where'); } },
+    { key: 'message_count', get label() { return t('memoryRoster.messages'); }, right: true },
+    { key: 'session_count', get label() { return t('memoryRoster.sessions'); }, right: true },
+    { key: 'last_seen', get label() { return t('memoryRoster.lastSeen'); }, right: true },
 ];
 
 export default function RosterSection({ onChanged }) {
@@ -31,7 +32,7 @@ export default function RosterSection({ onChanged }) {
 
     const load = useCallback(() => api.roster(500).then(setRoster).catch((e) => {
         setRoster([]);
-        toast.error('Could not read the roster', e.message);
+        toast.error(t('memoryRoster.couldNotReadTheRoster'), e.message);
     }), [toast]);
 
     useEffect(() => { load(); }, [load]);
@@ -52,26 +53,25 @@ export default function RosterSection({ onChanged }) {
             await api.setNoticed(entry.identity, !entry.marked);
             setRoster((all) => all.map((e) => (e.identity === entry.identity ? { ...e, marked: !e.marked } : e)));
         } catch (e) {
-            toast.error('Could not change it', e.message);
+            toast.error(t('memoryRoster.couldNotChangeIt'), e.message);
         }
     };
 
     const forget = async (entry) => {
         const ok = await dialog.confirm({
-            title: `Forget ${entry.name || entry.identity}?`,
-            message: 'Their tally and every memory written about them or attributed to them goes. '
-                + 'A card they have keeps its facts but loses this account. This cannot be undone.',
-            confirmLabel: 'Forget them',
+            title: t('memoryRoster.forget', { value: entry.name || entry.identity }),
+            message: t('memoryRoster.theirTallyAndEveryMemory'),
+            confirmLabel: t('memoryRoster.forgetThem'),
             danger: true,
         });
         if (!ok) return;
         try {
             const result = await api.forgetAccount(entry.identity);
-            toast.success(`Forgot ${entry.name || entry.identity}`, result.memories ? `${result.memories} memories removed` : undefined);
+            toast.success(t('memoryRoster.forgot', { value: entry.name || entry.identity }), result.memories ? t('memoryRoster.memoriesRemoved', { count: result.memories }) : undefined);
             setRoster((all) => all.filter((e) => e.identity !== entry.identity));
             onChanged?.();
         } catch (e) {
-            toast.error('Could not forget them', e.message);
+            toast.error(t('memoryRoster.couldNotForgetThem'), e.message);
         }
     };
 
@@ -83,9 +83,8 @@ export default function RosterSection({ onChanged }) {
 
     if (roster.length === 0) {
         return (
-            <EmptyState icon={Users} title="Nobody on the roster yet">
-                Everyone who says something on any channel gets a tally here, long before she decides
-                they are worth a card.
+            <EmptyState icon={Users} title={t('memoryRoster.nobodyOnTheRosterYet')}>
+                {t('memoryRoster.everyoneWhoSaysSomethingOn')}
             </EmptyState>
         );
     }
@@ -93,12 +92,12 @@ export default function RosterSection({ onChanged }) {
     return (
         <Glass quiet className="overflow-hidden rounded-b3">
             <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-                <SearchBox value={query} onChange={setQuery} icon={Search} placeholder="Find someone" className="w-full sm:w-64" />
+                <SearchBox value={query} onChange={setQuery} icon={Search} placeholder={t('memoryRoster.findSomeone')} className="w-full sm:w-64" />
                 <Chips
                     value={platform}
                     onChange={setPlatform}
                     options={[
-                        { value: 'all', label: 'All', count: roster.length },
+                        { value: 'all', label: t('memoryRoster.all'), count: roster.length },
                         ...Object.entries(platforms).map(([p, n]) => ({ value: p, label: platformLabel(p), count: n })),
                     ]}
                 />
@@ -107,10 +106,10 @@ export default function RosterSection({ onChanged }) {
                     onChange={setOnly}
                     className="ml-auto"
                     options={[
-                        { value: 'all', label: 'Anyone' },
-                        { value: 'card', label: 'Has a card' },
-                        { value: 'stranger', label: 'No card' },
-                        { value: 'noticed', label: 'Noticed' },
+                        { value: 'all', label: t('memoryRoster.anyone') },
+                        { value: 'card', label: t('memoryRoster.hasACard') },
+                        { value: 'stranger', label: t('memoryRoster.noCard') },
+                        { value: 'noticed', label: t('memoryRoster.noticed') },
                     ]}
                 />
             </div>
@@ -140,8 +139,8 @@ export default function RosterSection({ onChanged }) {
                                 <td className="px-3 py-2">
                                     <span className="flex min-w-0 items-center gap-2">
                                         <span className="truncate text-[12.5px] text-text">{entry.name || entry.identity}</span>
-                                        {entry.person_id && <Badge color="var(--cognition)">card</Badge>}
-                                        {entry.marked && <Badge color="var(--vital)">noticed</Badge>}
+                                        {entry.person_id && <Badge color="var(--cognition)">{t('memoryRoster.card')}</Badge>}
+                                        {entry.marked && <Badge color="var(--vital)">{t('memoryRoster.noticed2')}</Badge>}
                                     </span>
                                     <span className="block truncate font-mono text-[10px] text-faint">{entry.identity}</span>
                                 </td>
@@ -154,17 +153,17 @@ export default function RosterSection({ onChanged }) {
                                         {entry.person_id && (
                                             <Link
                                                 to={`/dashboard/memory/people/${encodeURIComponent(entry.person_id)}`}
-                                                title="Open their card"
-                                                aria-label="Open their card"
+                                                title={t('memoryRoster.openTheirCard')}
+                                                aria-label={t('memoryRoster.openTheirCard')}
                                                 className="inline-grid h-7 w-7 place-items-center rounded-b1 text-dim hover:bg-fill-2 hover:text-text"
                                             >
                                                 <IdCard size={13} />
                                             </Link>
                                         )}
-                                        <IconButton size="sm" label={entry.marked ? 'Stop noticing' : 'Mark as noticed'} onClick={() => toggleNoticed(entry)}>
+                                        <IconButton size="sm" label={entry.marked ? t('memoryRoster.stopNoticing') : t('memoryRoster.markAsNoticed')} onClick={() => toggleNoticed(entry)}>
                                             {entry.marked ? <EyeOff size={13} /> : <Eye size={13} />}
                                         </IconButton>
-                                        <IconButton size="sm" label="Forget them" onClick={() => forget(entry)} className="hover:text-[color:var(--flux-err)]">
+                                        <IconButton size="sm" label={t('memoryRoster.forgetThem')} onClick={() => forget(entry)} className="hover:text-[color:var(--flux-err)]">
                                             <Trash2 size={13} />
                                         </IconButton>
                                     </span>
@@ -173,7 +172,7 @@ export default function RosterSection({ onChanged }) {
                         ))}
                     </tbody>
                 </table>
-                {rows.length === 0 && <p className="py-10 text-center text-[12px] text-faint">Nobody matches these filters.</p>}
+                {rows.length === 0 && <p className="py-10 text-center text-[12px] text-faint">{t('memoryRoster.nobodyMatchesTheseFilters')}</p>}
             </div>
         </Glass>
     );

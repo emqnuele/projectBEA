@@ -17,95 +17,96 @@ import UsePanel from '../components/abilities/UsePanel';
 import { Glass, MotionGlass } from '../components/glass/Glass';
 import { Button, Switch } from '../components/ui/controls';
 import { Badge, Skeleton } from '../components/ui/feedback';
+import { t } from '../i18n/index.js';
 
 // what each ability actually does, in the operator's words
 const CATALOGUE = {
     speak: {
         docs: 'skills/speak',
-        icon: Volume2, title: 'Voice',
-        blurb: 'Turn it off and she never talks out loud: she only writes.',
+        icon: Volume2, get title() { return t('common.voice'); },
+        get blurb() { return t('skills.turnItOffAndShe'); },
         settings: 'speak',
         parts: [
-            { key: 'aloud', label: 'On this computer' },
-            { key: 'calls', label: 'In Discord calls' },
+            { key: 'aloud', get label() { return t('skills.onThisComputer'); } },
+            { key: 'calls', get label() { return t('skills.inDiscordCalls'); } },
         ],
     },
     monologue: {
         docs: 'skills/monologue',
-        icon: Radio, title: 'Idle thoughts',
-        blurb: 'She says something on her own when the room has gone quiet for a while.',
+        icon: Radio, get title() { return t('skills.idleThoughts'); },
+        get blurb() { return t('skills.sheSaysSomethingOnHer'); },
         settings: 'monologue',
     },
     memory: {
         docs: 'skills/memory',
-        icon: Users, title: 'Memory',
-        blurb: 'Person cards, the diary and semantic recall. Without this she forgets everyone between sessions.',
+        icon: Users, get title() { return t('common.memory'); },
+        get blurb() { return t('skills.personCardsTheDiaryAnd'); },
         settings: 'memory',
     },
     social_memory: {
         docs: 'skills/social',
-        icon: HeartHandshake, title: 'Social memory',
-        blurb: 'Keeps track of who is who across platforms and how she feels about them.',
+        icon: HeartHandshake, get title() { return t('skills.socialMemory'); },
+        get blurb() { return t('skills.keepsTrackOfWhoIs'); },
         settings: 'social_memory',
     },
     dream: {
         docs: 'skills/dream',
-        icon: Moon, title: 'Dreaming',
-        blurb: 'While asleep she rereads the day, writes people down and works out things about herself.',
+        icon: Moon, get title() { return t('nav.dreaming'); },
+        get blurb() { return t('skills.whileAsleepSheRereadsThe'); },
         settings: 'dream',
     },
     minecraft: {
         docs: 'skills/minecraft',
         icon: Gamepad2, title: 'Minecraft',
-        blurb: 'A body on a vanilla server. She plays, and talks to people in the game chat.',
+        get blurb() { return t('skills.aBodyOnAVanilla'); },
         settings: 'world',
     },
     screen: {
         docs: 'skills/screen',
-        icon: MonitorPlay, title: 'Screen',
-        blurb: 'She sees your screen while you play or work, and comments on it. Off until you allow it: it goes to the model.',
+        icon: MonitorPlay, get title() { return t('skills.screen'); },
+        get blurb() { return t('skills.sheSeesYourScreenWhile'); },
         settings: 'screen',
     },
     director: {
         docs: 'skills/director',
-        icon: Clapperboard, title: 'Director',
-        blurb: 'She switches OBS scenes, runs polls and predictions, and clips the big moments.',
+        icon: Clapperboard, get title() { return t('skills.director'); },
+        get blurb() { return t('skills.sheSwitchesObsScenesRuns'); },
         settings: 'director',
     },
     twitch: {
         docs: 'skills/twitch',
         icon: Tv, title: 'Twitch',
-        blurb: 'Reads your Twitch chat and answers the parts that concern her.',
+        get blurb() { return t('skills.readsYourTwitchChatAnd'); },
         settings: 'twitch',
     },
     youtube: {
         docs: 'skills/youtube',
         icon: CirclePlay, title: 'YouTube',
-        blurb: 'Reads the live chat of your stream, and notices super chats and new members.',
+        get blurb() { return t('skills.readsTheLiveChatOf'); },
         settings: 'youtube',
     },
     donations: {
         docs: 'skills/donations',
-        icon: Coins, title: 'Donations',
-        blurb: 'Alerts reach her as perceptions, so she can react to them live.',
+        icon: Coins, get title() { return t('common.donations'); },
+        get blurb() { return t('skills.alertsReachHerAsPerceptions'); },
         settings: 'donations',
     },
     web: {
         docs: 'skills/web',
-        icon: Globe, title: 'Web',
-        blurb: 'She can search the web and read pages. Off until you allow it: pages are written by strangers.',
+        icon: Globe, get title() { return t('skills.web'); },
+        get blurb() { return t('skills.sheCanSearchTheWeb'); },
         settings: 'web',
     },
     telegram: {
         docs: 'skills/telegram',
         icon: Send, title: 'Telegram',
-        blurb: 'Private conversations that run beside everything else.',
+        get blurb() { return t('skills.privateConversationsThatRun'); },
         settings: 'telegram',
     },
     discord: {
         docs: 'skills/discord',
         icon: MessageCircle, title: 'Discord',
-        blurb: 'Channels and private messages, and voice calls if her voice is allowed in them.',
+        get blurb() { return t('skills.channelsAndPrivateMessages'); },
         settings: 'discord',
     },
 };
@@ -137,7 +138,7 @@ export default function SkillsPage() {
             setUse(purpose);
         } catch (e) {
             setSkills({});
-            toast.error('Could not read her abilities', e.message);
+            toast.error(t('skills.couldNotReadHerAbilities'), e.message);
         }
     }, [toast]);
 
@@ -158,11 +159,11 @@ export default function SkillsPage() {
         setSkills((prev) => ({ ...prev, [name]: { ...prev[name], enabled: enable } }));
         try {
             await api.toggleSkill(name, enable);
-            toast.success(`${CATALOGUE[name]?.title || titleCase(name)} ${enable ? 'on' : 'off'}`);
+            toast.success(t(enable ? 'skills.isOn' : 'skills.isOff', { title: CATALOGUE[name]?.title || titleCase(name) }));
             await Promise.all([refreshOverview(), api.use().then(setUse)]);
         } catch (e) {
             setSkills((prev) => ({ ...prev, [name]: { ...prev[name], enabled: !enable } }));
-            toast.error('That switch did not take', e.message);
+            toast.error(t('skills.thatSwitchDidNotTake'), e.message);
         } finally {
             setBusy(null);
         }
@@ -179,7 +180,7 @@ export default function SkillsPage() {
             setUse(await api.use());
         } catch (e) {
             put(!value);
-            toast.error('That switch did not take', e.message);
+            toast.error(t('skills.thatSwitchDidNotTake'), e.message);
         } finally {
             setBusy(null);
         }
@@ -237,17 +238,17 @@ export default function SkillsPage() {
                                                 <p className="truncate font-display text-sm font-semibold text-text">{meta.title}</p>
                                                 <p className="mt-0.5">
                                                     {runtime.active
-                                                        ? <Badge color="var(--flux-act)" dot>running</Badge>
+                                                        ? <Badge color="var(--flux-act)" dot>{t('skills.running')}</Badge>
                                                         : runtime.enabled
-                                                            ? <Badge dot>idle</Badge>
-                                                            : <Badge color="var(--flux-mute)">off</Badge>}
+                                                            ? <Badge dot>{t('skills.idle')}</Badge>
+                                                            : <Badge color="var(--flux-mute)">{t('skills.off')}</Badge>}
                                                 </p>
                                             </div>
                                             <Switch
                                                 checked={runtime.enabled}
                                                 disabled={busy === name}
                                                 onChange={(value) => toggle(name, value)}
-                                                label={`Turn ${meta.title} ${runtime.enabled ? 'off' : 'on'}`}
+                                                label={t(runtime.enabled ? 'skills.turnOff' : 'skills.turnOn', { title: meta.title })}
                                             />
                                         </div>
 
@@ -275,7 +276,7 @@ export default function SkillsPage() {
                                                     size="sm" variant={discordReady(skills) ? 'outline' : 'primary'}
                                                     onClick={() => navigate('/dashboard/skills/discord')}
                                                 >
-                                                    {discordReady(skills) ? 'How to reach her' : 'Bring her there'}
+                                                    {discordReady(skills) ? t('skills.howToReachHer') : t('skills.bringHerThere')}
                                                 </Button>
                                             )}
                                             {meta.settings && (
@@ -284,12 +285,12 @@ export default function SkillsPage() {
                                                     className="inline-flex h-8 items-center gap-1.5 rounded-b1 px-2.5 text-xs
                                                                font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
                                                 >
-                                                    <Settings2 size={13} /> Configure
+                                                    <Settings2 size={13} /> {t('skills.configure')}
                                                 </Link>
                                             )}
                                             {name === 'minecraft' && gameConsole.available && (
                                                 <Button size="sm" variant="outline" onClick={gameConsole.open}>
-                                                    <Terminal size={13} /> Console
+                                                    <Terminal size={13} /> {t('skills.console')}
                                                 </Button>
                                             )}
                                             {name === 'minecraft' && (
@@ -297,10 +298,10 @@ export default function SkillsPage() {
                                                     href={LINKS.modLatest}
                                                     target="_blank"
                                                     rel="noreferrer"
-                                                    title="The newest BeaCraft jar, on Modrinth"
+                                                    title={t('skills.theNewestBeacraftJarOn')}
                                                     className="inline-flex h-8 items-center gap-1.5 rounded-b1 px-2.5 text-xs font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
                                                 >
-                                                    <Download size={13} /> Get the mod
+                                                    <Download size={13} /> {t('skills.getTheMod')}
                                                 </a>
                                             )}
                                             {meta.docs !== undefined && (
@@ -308,11 +309,11 @@ export default function SkillsPage() {
                                                     href={docsPage(meta.docs)}
                                                     target="_blank"
                                                     rel="noreferrer"
-                                                    aria-label={`How ${meta.title} works`}
-                                                    title={`How ${meta.title} works, in the docs`}
+                                                    aria-label={t('skills.howWorks', { title: meta.title })}
+                                                    title={t('skills.howWorksInTheDocs', { title: meta.title })}
                                                     className="ml-auto inline-flex h-8 items-center gap-1 rounded-b1 px-2 text-xs font-semibold text-faint transition-colors hover:bg-fill-2 hover:text-text"
                                                 >
-                                                    <BookOpen size={13} /> Docs <ArrowUpRight size={11} />
+                                                    <BookOpen size={13} /> {t('skills.docs')} <ArrowUpRight size={11} />
                                                 </a>
                                             )}
                                         </div>
@@ -325,10 +326,10 @@ export default function SkillsPage() {
             ))}
 
             <Glass quiet className="rounded-b3 p-4">
-                <h2 className="mb-3 font-display text-[13px] font-semibold text-text">What they have been doing</h2>
+                <h2 className="mb-3 font-display text-[13px] font-semibold text-text">{t('skills.whatTheyHaveBeenDoing')}</h2>
                 {recent.length === 0 ? (
                     <p className="py-6 text-center text-[12px] text-faint">
-                        No ability has done anything yet this run.
+                        {t('skills.noAbilityHasDoneAnything')}
                     </p>
                 ) : (
                     <ul className="divide-y divide-[color:var(--line)]">

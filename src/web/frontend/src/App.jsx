@@ -2,6 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import AppShell from './layouts/AppShell';
 import BootPage from './pages/BootPage';
+import { useLanguage } from './i18n/useLanguage';
 const WelcomePage = lazy(() => import('./pages/WelcomePage'));
 const HomePage = lazy(() => import('./pages/HomePage'));
 const CompanionPage = lazy(() => import('./pages/CompanionPage'));
@@ -19,6 +20,8 @@ const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
 
 export default function App() {
+    // every screen is under here, so all of them follow the language
+    useLanguage();
     return (
         <Routes>
             <Route path="/" element={<BootPage />} />

@@ -8,9 +8,10 @@ import { cn } from '../../lib/cn';
 import { MotionGlass } from '../glass/Glass';
 import { Button, IconButton } from '../ui/controls';
 import { Badge } from '../ui/feedback';
+import { locale, t } from '../../i18n/index.js';
 
 const DIRECTIONS = [['north', 'N'], ['south', 'S'], ['east', 'E'], ['west', 'W']];
-const EQUIP_SLOTS = [['mainhand', 'Main hand'], ['offhand', 'Off hand'], ['armor', 'Armor']];
+const EQUIP_SLOTS = ['mainhand', 'offhand', 'armor'];
 
 const INITIAL_INPUTS = {
     chat: '', findBlock: '', findRadius: 50, findPillar: false, findBridge: false,
@@ -42,7 +43,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
     const connectRef = useRef(() => { });
 
     const log = useCallback((source, text) => {
-        setLogs((prev) => [`[${new Date().toLocaleTimeString()}] ${source}: ${text}`, ...prev].slice(0, 120));
+        setLogs((prev) => [`[${new Date().toLocaleTimeString(locale())}] ${source}: ${text}`, ...prev].slice(0, 120));
     }, []);
 
     const connect = useCallback(() => {
@@ -53,7 +54,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
             const socket = openSocket('/minecraft/console');
             socketRef.current = socket;
 
-            socket.onopen = () => { setStatus('connected'); log('system', 'connected to the mod'); };
+            socket.onopen = () => { setStatus('connected'); log('system', t('minecraftConsole.connectedToTheMod')); };
             socket.onclose = () => {
                 setStatus('disconnected');
                 socketRef.current = null;
@@ -77,7 +78,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                         log(message.status, [message.result, message.message].filter(Boolean).join(' — ') || 'ok');
                     }
                 } catch {
-                    log('error', 'the mod sent something that is not JSON');
+                    log('error', t('minecraftConsole.theModSentSomethingThat'));
                 }
             };
         } catch {
@@ -104,7 +105,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
     const send = (action, parameters = {}) => {
         const socket = socketRef.current;
         if (!socket || socket.readyState !== WebSocket.OPEN) {
-            log('error', 'not connected — nothing was sent');
+            log('error', t('minecraftConsole.notConnectedNothingWasSent'));
             return;
         }
         socket.send(JSON.stringify({ action, parameters }));
@@ -127,13 +128,13 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                 animate={{ opacity: 1, scale: 1 }}
                 role="dialog"
                 aria-modal="true"
-                aria-label="Minecraft console"
+                aria-label={t('minecraftConsole.minecraftConsole')}
                 material="thick"
                 className="flex h-full w-full max-w-[1500px] flex-col overflow-hidden rounded-b4"
             >
                     <header className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3">
                         <Box size={16} style={{ color: 'var(--flux-act)' }} />
-                        <h2 className="font-display text-sm font-semibold text-text">Her body</h2>
+                        <h2 className="font-display text-sm font-semibold text-text">{t('minecraftConsole.herBody')}</h2>
                         <Badge
                             dot
                             color={status === 'connected' ? 'var(--flux-act)' : 'var(--flux-err)'}
@@ -141,7 +142,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                             {status}
                         </Badge>
                         <span className="hidden truncate font-mono text-[10px] text-faint sm:block">{serverUrl}</span>
-                        <IconButton label="Close the console" onClick={onClose} className="ml-auto">
+                        <IconButton label={t('minecraftConsole.closeTheConsole')} onClick={onClose} className="ml-auto">
                             <X size={16} />
                         </IconButton>
                     </header>
@@ -149,7 +150,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
                         {/* --- commands --- */}
                         <div className="w-full shrink-0 space-y-4 overflow-y-auto border-line p-3 lg:w-80 lg:border-r">
-                            <Panel title="Move">
+                            <Panel title={t('minecraftConsole.move')}>
                                 <div className="flex gap-1.5">
                                     <Coord value={moveTo.x} onChange={(v) => setMoveTo({ ...moveTo, x: v })} label="X" />
                                     <Coord value={moveTo.y} onChange={(v) => setMoveTo({ ...moveTo, y: v })} label="Y" />
@@ -161,7 +162,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                             x: number(moveTo.x), y: number(moveTo.y), z: number(moveTo.z),
                                         })}
                                     >
-                                        Go
+                                        {t('minecraftConsole.go')}
                                     </Button>
                                 </div>
                                 <div className="grid grid-cols-4 gap-1.5">
@@ -172,39 +173,39 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                     ))}
                                 </div>
                                 <Button size="sm" variant="danger" className="w-full" onClick={() => send('stop_moving')}>
-                                    Stop everything
+                                    {t('minecraftConsole.stopEverything')}
                                 </Button>
                             </Panel>
 
-                            <Panel title="Target" hint="The block the actions below act on.">
+                            <Panel title={t('minecraftConsole.target')} hint={t('minecraftConsole.theBlockTheActionsBelow')}>
                                 <div className="flex gap-1.5">
                                     <Coord value={target.x} onChange={(v) => setTarget({ ...target, x: v })} label="X" />
                                     <Coord value={target.y} onChange={(v) => setTarget({ ...target, y: v })} label="Y" />
                                     <Coord value={target.z} onChange={(v) => setTarget({ ...target, z: v })} label="Z" />
                                 </div>
-                                <Text value={inputs.blockName} onChange={(v) => setInput('blockName', v)} placeholder="Block name, e.g. dirt" />
+                                <Text value={inputs.blockName} onChange={(v) => setInput('blockName', v)} placeholder={t('minecraftConsole.blockNameEGDirt')} />
                                 <div className="grid grid-cols-3 gap-1.5">
                                     <Button size="sm" variant="outline" onClick={() => send('mine_block', {
                                         x: number(target.x), y: number(target.y), z: number(target.z),
                                     })}>
-                                        <Hammer size={12} /> Mine
+                                        <Hammer size={12} /> {t('minecraftConsole.mine')}
                                     </Button>
                                     <Button size="sm" variant="outline" onClick={() => send('place_block', {
                                         x: number(target.x), y: number(target.y), z: number(target.z), block: inputs.blockName,
                                     })}>
-                                        <Box size={12} /> Place
+                                        <Box size={12} /> {t('minecraftConsole.place')}
                                     </Button>
                                     <Button size="sm" variant="outline" onClick={() => send('use_block', {
                                         x: number(target.x), y: number(target.y), z: number(target.z),
                                     })}>
-                                        Use
+                                        {t('common.use')}
                                     </Button>
                                 </div>
                             </Panel>
 
-                            <Panel title="Find">
+                            <Panel title={t('minecraftConsole.find')}>
                                 <div className="flex gap-1.5">
-                                    <Text value={inputs.findBlock} onChange={(v) => setInput('findBlock', v)} placeholder="wood" />
+                                    <Text value={inputs.findBlock} onChange={(v) => setInput('findBlock', v)} placeholder={t('minecraftConsole.wood')} />
                                     <Coord value={inputs.findRadius} onChange={(v) => setInput('findRadius', v)} label="R" />
                                     <Button size="sm" variant="primary" onClick={() => send('find_block', {
                                         block: inputs.findBlock,
@@ -212,22 +213,22 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                         allowPillaring: inputs.findPillar,
                                         allowBridging: inputs.findBridge,
                                     })}>
-                                        Find
+                                        {t('minecraftConsole.find')}
                                     </Button>
                                 </div>
                                 <div className="flex gap-4">
-                                    <Check checked={inputs.findPillar} onChange={(v) => setInput('findPillar', v)} label="May pillar" />
-                                    <Check checked={inputs.findBridge} onChange={(v) => setInput('findBridge', v)} label="May bridge" />
+                                    <Check checked={inputs.findPillar} onChange={(v) => setInput('findPillar', v)} label={t('minecraftConsole.mayPillar')} />
+                                    <Check checked={inputs.findBridge} onChange={(v) => setInput('findBridge', v)} label={t('minecraftConsole.mayBridge')} />
                                 </div>
                             </Panel>
 
-                            <Panel title="Terrain">
+                            <Panel title={t('minecraftConsole.terrain')}>
                                 <div className="flex gap-1.5">
                                     <Coord value={inputs.pillarHeight} onChange={(v) => setInput('pillarHeight', v)} label="H" />
                                     <Button size="sm" variant="outline" className="flex-1" onClick={() => send('pillar_up', {
                                         height: parseInt(inputs.pillarHeight, 10) || 1, block: inputs.blockName,
                                     })}>
-                                        <ArrowUp size={12} /> Pillar up
+                                        <ArrowUp size={12} /> {t('minecraftConsole.pillarUp')}
                                     </Button>
                                 </div>
                                 <div className="flex gap-1.5">
@@ -235,7 +236,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                     <Button size="sm" variant="outline" className="flex-1" onClick={() => send('mine_down', {
                                         depth: parseInt(inputs.mineDepth, 10) || 1,
                                     })}>
-                                        <ArrowDown size={12} /> Mine down
+                                        <ArrowDown size={12} /> {t('minecraftConsole.mineDown')}
                                     </Button>
                                 </div>
                                 <div className="flex gap-1.5">
@@ -243,7 +244,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                     <select
                                         value={inputs.bridgeDir}
                                         onChange={(e) => setInput('bridgeDir', e.target.value)}
-                                        aria-label="Bridge direction"
+                                        aria-label={t('minecraftConsole.bridgeDirection')}
                                         className="rounded-b1 border border-line bg-fill px-1.5 text-[11px] text-text outline-none"
                                     >
                                         {DIRECTIONS.map(([value, label]) => (
@@ -253,24 +254,24 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                     <Button size="sm" variant="outline" className="flex-1" onClick={() => send('bridge', {
                                         count: parseInt(inputs.bridgeCount, 10) || 1, direction: inputs.bridgeDir,
                                     })}>
-                                        Bridge
+                                        {t('minecraftConsole.bridge')}
                                     </Button>
                                 </div>
                                 <Button size="sm" variant="outline" className="w-full" onClick={() => send('bridge', {
                                     x: number(target.x), z: number(target.z),
                                 })}>
-                                    Bridge to the target
+                                    {t('minecraftConsole.bridgeToTheTarget')}
                                 </Button>
                             </Panel>
 
-                            <Panel title="Craft" hint={`${craftable.length} recipes she can make right now`}>
+                            <Panel title={t('minecraftConsole.craft')} hint={t('minecraftConsole.recipesSheCanMakeRight', { count: craftable.length })}>
                                 <div className="flex gap-1.5">
-                                    <Text value={inputs.craftItem} onChange={(v) => setInput('craftItem', v)} placeholder="stick" />
-                                    <Coord value={inputs.craftQty} onChange={(v) => setInput('craftQty', v)} label="Qty" />
+                                    <Text value={inputs.craftItem} onChange={(v) => setInput('craftItem', v)} placeholder={t('minecraftConsole.stick')} />
+                                    <Coord value={inputs.craftQty} onChange={(v) => setInput('craftQty', v)} label={t('minecraftConsole.qty')} />
                                     <Button size="sm" variant="primary" onClick={() => send('craft_item', {
                                         item: inputs.craftItem, quantity: parseInt(inputs.craftQty, 10) || 1,
                                     })}>
-                                        Craft
+                                        {t('minecraftConsole.craft')}
                                     </Button>
                                 </div>
                                 {craftable.length > 0 && (
@@ -279,7 +280,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                             <button
                                                 key={recipe.item}
                                                 onClick={() => { setInput('craftItem', recipe.item.replace('minecraft:', '')); setInput('craftQty', 1); }}
-                                                title={`up to ${recipe.max_craftable}`}
+                                                title={t('minecraftConsole.upTo', { max_craftable: recipe.max_craftable })}
                                                 className="max-w-[8rem] truncate rounded border border-line px-1.5 py-0.5 font-mono text-[9px] text-dim transition-colors hover:border-line-strong hover:text-text"
                                             >
                                                 {recipe.item.replace('minecraft:', '')}
@@ -289,75 +290,75 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                 )}
                             </Panel>
 
-                            <Panel title="Containers">
+                            <Panel title={t('minecraftConsole.containers')}>
                                 <div className="flex gap-1.5">
-                                    <Text value={inputs.smeltInput} onChange={(v) => setInput('smeltInput', v)} placeholder="Input" />
-                                    <Text value={inputs.smeltFuel} onChange={(v) => setInput('smeltFuel', v)} placeholder="Fuel" />
+                                    <Text value={inputs.smeltInput} onChange={(v) => setInput('smeltInput', v)} placeholder={t('minecraftConsole.input')} />
+                                    <Text value={inputs.smeltFuel} onChange={(v) => setInput('smeltFuel', v)} placeholder={t('minecraftConsole.fuel')} />
                                     <Button size="sm" variant="outline" onClick={() => send('smelt_item', {
                                         input_item: inputs.smeltInput, fuel_item: inputs.smeltFuel,
                                     })}>
-                                        Smelt
+                                        {t('minecraftConsole.smelt')}
                                     </Button>
                                 </div>
                                 <div className="flex gap-1.5">
-                                    <Text value={inputs.storeName} onChange={(v) => setInput('storeName', v)} placeholder="Item" />
-                                    <Button size="sm" variant="outline" onClick={() => send('store_item', { item: inputs.storeName })}>Store</Button>
-                                    <Button size="sm" variant="outline" onClick={() => send('retrieve_item', { item: inputs.storeName })}>Take</Button>
+                                    <Text value={inputs.storeName} onChange={(v) => setInput('storeName', v)} placeholder={t('minecraftConsole.item')} />
+                                    <Button size="sm" variant="outline" onClick={() => send('store_item', { item: inputs.storeName })}>{t('minecraftConsole.store')}</Button>
+                                    <Button size="sm" variant="outline" onClick={() => send('retrieve_item', { item: inputs.storeName })}>{t('minecraftConsole.take')}</Button>
                                 </div>
                             </Panel>
 
-                            <Panel title="Inventory">
+                            <Panel title={t('minecraftConsole.inventory')}>
                                 <div className="flex gap-1.5">
-                                    <Text value={inputs.equipItem} onChange={(v) => setInput('equipItem', v)} placeholder="Item to equip" />
+                                    <Text value={inputs.equipItem} onChange={(v) => setInput('equipItem', v)} placeholder={t('minecraftConsole.itemToEquip')} />
                                     <select
                                         value={inputs.equipDest}
                                         onChange={(e) => setInput('equipDest', e.target.value)}
-                                        aria-label="Where to equip it"
+                                        aria-label={t('minecraftConsole.whereToEquipIt')}
                                         className="rounded-b1 border border-line bg-fill px-1.5 text-[11px] text-text outline-none"
                                     >
-                                        {EQUIP_SLOTS.map(([value, label]) => (
-                                            <option key={value} value={value}>{label}</option>
+                                        {EQUIP_SLOTS.map((slot) => (
+                                            <option key={slot} value={slot}>{t(`minecraftConsole.slots.${slot}`)}</option>
                                         ))}
                                     </select>
                                     <Button size="sm" variant="outline" onClick={() => send('equip_item', {
                                         item: inputs.equipItem, destination: inputs.equipDest,
                                     })}>
-                                        Equip
+                                        {t('minecraftConsole.equip')}
                                     </Button>
                                 </div>
                                 <div className="flex gap-1.5">
-                                    <Text value={inputs.discardItem} onChange={(v) => setInput('discardItem', v)} placeholder="Item to throw away" />
-                                    <IconButton label="Throw it away" size="sm" variant="danger" onClick={() => send('discard_item', { item: inputs.discardItem })}>
+                                    <Text value={inputs.discardItem} onChange={(v) => setInput('discardItem', v)} placeholder={t('minecraftConsole.itemToThrowAway')} />
+                                    <IconButton label={t('minecraftConsole.throwItAway')} size="sm" variant="danger" onClick={() => send('discard_item', { item: inputs.discardItem })}>
                                         <Trash2 size={12} />
                                     </IconButton>
-                                    <IconButton label="Eat something" size="sm" variant="outline" onClick={() => send('eat_food', {})}>
+                                    <IconButton label={t('minecraftConsole.eatSomething')} size="sm" variant="outline" onClick={() => send('eat_food', {})}>
                                         <Utensils size={12} />
                                     </IconButton>
                                 </div>
                             </Panel>
 
-                            <Panel title="Fight">
+                            <Panel title={t('minecraftConsole.fight')}>
                                 <div className="flex gap-1.5">
-                                    <Text value={inputs.attackTarget} onChange={(v) => setInput('attackTarget', v)} placeholder="Entity id or name" />
+                                    <Text value={inputs.attackTarget} onChange={(v) => setInput('attackTarget', v)} placeholder={t('minecraftConsole.entityIdOrName')} />
                                     <Button size="sm" variant="danger" onClick={() => {
                                         const raw = inputs.attackTarget;
                                         const parsed = Number.parseInt(raw, 10);
                                         send('attack_entity', { target: Number.isNaN(parsed) ? raw : parsed });
                                     }}>
-                                        <Swords size={12} /> Attack
+                                        <Swords size={12} /> {t('minecraftConsole.attack')}
                                     </Button>
                                 </div>
                             </Panel>
 
-                            <Panel title="Say something">
+                            <Panel title={t('minecraftConsole.saySomething')}>
                                 <div className="flex gap-1.5">
                                     <Text
                                         value={inputs.chat}
                                         onChange={(v) => setInput('chat', v)}
-                                        placeholder="Into the game chat"
+                                        placeholder={t('minecraftConsole.intoTheGameChat')}
                                         onEnter={() => { send('chat', { message: inputs.chat }); setInput('chat', ''); }}
                                     />
-                                    <IconButton label="Send to game chat" size="sm" variant="primary" onClick={() => {
+                                    <IconButton label={t('minecraftConsole.sendToGameChat')} size="sm" variant="primary" onClick={() => {
                                         send('chat', { message: inputs.chat });
                                         setInput('chat', '');
                                     }}>
@@ -372,29 +373,29 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                             <div className="flex min-h-0 flex-1 flex-col border-b border-line lg:flex-row">
                                 <div className="flex min-h-0 flex-1 flex-col p-3">
                                     <div className="mb-2 flex items-center justify-between">
-                                        <h3 className="font-display text-[12px] font-semibold text-text">What she sees</h3>
+                                        <h3 className="font-display text-[12px] font-semibold text-text">{t('minecraftConsole.whatSheSees')}</h3>
                                         <Button size="sm" variant="outline" onClick={() => send('request_screenshot')}>
-                                            <Eye size={12} /> Refresh
+                                            <Eye size={12} /> {t('minecraftConsole.refresh')}
                                         </Button>
                                     </div>
                                     <div className="grid min-h-0 flex-1 place-items-center overflow-hidden rounded-b2 border border-line bg-sunk">
                                         {data.screenshot ? (
                                             <img
-                                                alt="Her current view of the world"
+                                                alt={t('minecraftConsole.herCurrentViewOfThe')}
                                                 src={`data:image/png;base64,${data.screenshot}`}
                                                 className="h-full w-full object-contain"
                                             />
                                         ) : (
-                                            <span className="font-mono text-[11px] text-faint">no image yet</span>
+                                            <span className="font-mono text-[11px] text-faint">{t('minecraftConsole.noImageYet')}</span>
                                         )}
                                     </div>
                                 </div>
 
                                 <div className="flex min-h-0 flex-col p-3 lg:w-[22rem]">
-                                    <h3 className="mb-2 font-display text-[12px] font-semibold text-text">Log</h3>
+                                    <h3 className="mb-2 font-display text-[12px] font-semibold text-text">{t('minecraftConsole.log')}</h3>
                                     <div className="min-h-0 flex-1 overflow-y-auto rounded-b2 border border-line bg-sunk p-2">
                                         {logs.length === 0 ? (
-                                            <p className="py-4 text-center font-mono text-[11px] text-faint">nothing yet</p>
+                                            <p className="py-4 text-center font-mono text-[11px] text-faint">{t('minecraftConsole.nothingYet')}</p>
                                         ) : logs.map((line, index) => (
                                             <p key={index} className="break-words border-b border-line py-0.5 font-mono text-[10.5px] text-dim last:border-0">
                                                 {line}
@@ -409,20 +410,20 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                     <div className="space-y-2 rounded-b2 border border-line bg-fill p-3">
                                         <Stat
                                             icon={MapPin}
-                                            label="Position"
+                                            label={t('minecraftConsole.position')}
                                             value={data.player
                                                 ? `${data.player.position.x.toFixed(1)}, ${data.player.position.y.toFixed(1)}, ${data.player.position.z.toFixed(1)}`
                                                 : 'unknown'}
                                         />
                                         <Stat
                                             icon={Heart}
-                                            label="Health"
+                                            label={t('minecraftConsole.health')}
                                             value={`${data.player?.health?.toFixed(0) ?? 0} / 20`}
                                             color="var(--flux-err)"
                                         />
                                         <Stat
                                             icon={Utensils}
-                                            label="Food"
+                                            label={t('minecraftConsole.food')}
                                             value={`${data.player?.food ?? 0} / 20`}
                                             color="var(--vital)"
                                         />
@@ -430,7 +431,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
 
                                     <div className="min-h-0 flex-1 overflow-y-auto rounded-b2 border border-line bg-fill p-2">
                                         <p className="sticky top-0 bg-transparent pb-1 font-mono text-[9px] uppercase tracking-wider text-faint">
-                                            Around her — click to target
+                                            {t('minecraftConsole.aroundHerClickToTarget')}
                                         </p>
                                         {data.lidar.blocks.slice(0, 60).map((block, index) => (
                                             <button
@@ -449,7 +450,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
 
                                 <div className="flex min-h-0 flex-1 flex-col gap-3">
                                     <div className="rounded-b2 border border-line bg-fill p-3">
-                                        <p className="mb-2 font-mono text-[9px] uppercase tracking-wider text-faint">Hotbar</p>
+                                        <p className="mb-2 font-mono text-[9px] uppercase tracking-wider text-faint">{t('minecraftConsole.hotbar')}</p>
                                         <div className="flex flex-wrap justify-center gap-1">
                                             {data.inventory?.hotbar?.map((slot, index) => (
                                                 <Slot
@@ -462,7 +463,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                         </div>
                                     </div>
                                     <div className="min-h-0 flex-1 overflow-y-auto rounded-b2 border border-line bg-fill p-3">
-                                        <p className="mb-2 font-mono text-[9px] uppercase tracking-wider text-faint">Inventory</p>
+                                        <p className="mb-2 font-mono text-[9px] uppercase tracking-wider text-faint">{t('minecraftConsole.inventory')}</p>
                                         <div className="mx-auto grid w-fit grid-cols-9 gap-1">
                                             {data.inventory?.main?.map((slot, index) => (
                                                 <Slot key={slot?.slot ?? `main-${index}`} slot={slot} />

@@ -1,12 +1,14 @@
+import { t } from '../i18n/index.js';
+
 export const FILTERS = [
-    { id: 'input', label: 'Perceptions', color: 'var(--flux-in)', match: (e) => e.category === 'input' && e.source !== 'attention' },
-    { id: 'thought', label: 'Thoughts', color: 'var(--flux-think)', match: (e) => e.category === 'thought' },
-    { id: 'output', label: 'Speech', color: 'var(--flux-out)', match: (e) => e.category === 'output' },
-    { id: 'skill', label: 'Actions', color: 'var(--flux-act)', match: (e) => e.category === 'skill' },
-    { id: 'tool', label: 'Tools', color: 'var(--flux-tool)', match: (e) => e.category === 'tool' },
-    { id: 'error', label: 'Errors', color: 'var(--flux-err)', match: (e) => e.category === 'error' },
-    { id: 'cost', label: 'Cost', color: 'var(--flux-cost)', match: (e) => e.source === 'cost' },
-    { id: 'attention', label: 'Attention', color: 'var(--flux-mute)', match: (e) => e.source === 'attention' },
+    { id: 'input', get label() { return t('activity.perceptions'); }, color: 'var(--flux-in)', match: (e) => e.category === 'input' && e.source !== 'attention' },
+    { id: 'thought', get label() { return t('activity.thoughts'); }, color: 'var(--flux-think)', match: (e) => e.category === 'thought' },
+    { id: 'output', get label() { return t('activity.speech'); }, color: 'var(--flux-out)', match: (e) => e.category === 'output' },
+    { id: 'skill', get label() { return t('activity.actions'); }, color: 'var(--flux-act)', match: (e) => e.category === 'skill' },
+    { id: 'tool', get label() { return t('activity.tools'); }, color: 'var(--flux-tool)', match: (e) => e.category === 'tool' },
+    { id: 'error', get label() { return t('activity.errors'); }, color: 'var(--flux-err)', match: (e) => e.category === 'error' },
+    { id: 'cost', get label() { return t('common.cost'); }, color: 'var(--flux-cost)', match: (e) => e.source === 'cost' },
+    { id: 'attention', get label() { return t('activity.attention'); }, color: 'var(--flux-mute)', match: (e) => e.source === 'attention' },
 ];
 
 export function filterEvents(events, off, query) {

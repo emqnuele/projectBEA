@@ -4,6 +4,7 @@ import { gateView, isExposed, openTicket, sessionNote, signInRequired } from '..
 import SignInPage from '../pages/SignInPage';
 import TicketPage from '../pages/TicketPage';
 import { Spinner } from '../components/ui/feedback';
+import { useLanguage } from '../i18n/useLanguage';
 
 const AuthContext = createContext(null);
 
@@ -29,6 +30,7 @@ async function comeIn() {
  * the event stream stop with the session and nothing it showed stays on screen.
  */
 export function AuthProvider({ children }) {
+    useLanguage();
     const [session, setSession] = useState(null);
     const asking = useRef(null);
 

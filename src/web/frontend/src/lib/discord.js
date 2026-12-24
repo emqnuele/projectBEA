@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.js';
+
 /** A token copied whole: three parts and two dots, whatever came along with it. */
 export function wholeToken(text) {
     return /[\w-]{20,}\.[\w-]{4,}\.[\w-]{20,}/.test(text || '');
@@ -7,17 +9,17 @@ export function wholeToken(text) {
 export function discordProgress({ state, bot, servers = [], trouble }) {
     const online = state === 'online';
     return [
-        { id: 'bot', label: bot ? `Her bot is called ${bot.name}` : 'Her bot', done: Boolean(bot), working: !bot && !trouble },
+        { id: 'bot', label: bot ? t('discord.herBotIsCalled', { name: bot.name }) : t('discord.herBot'), done: Boolean(bot), working: !bot && !trouble },
         {
             id: 'online',
-            label: online ? 'She is online' : state === 'preparing' ? 'Getting what she needs for Discord' : 'Going online',
-            note: state === 'preparing' ? 'About 150 MB, the first time only. You can go on meanwhile.' : '',
+            label: online ? t('discord.sheIsOnline') : state === 'preparing' ? t('discord.gettingWhatSheNeedsFor') : t('discord.goingOnline'),
+            note: state === 'preparing' ? t('discord.about150MbTheFirst') : '',
             done: online,
             working: state === 'preparing' || state === 'starting',
         },
         {
             id: 'server',
-            label: servers.length ? `She is in ${listed(servers)}` : 'She is not in a server yet',
+            label: servers.length ? t('discord.sheIsIn', { servers: listed(servers) }) : t('discord.sheIsNotInA'),
             done: servers.length > 0,
             working: false,
         },
@@ -26,5 +28,5 @@ export function discordProgress({ state, bot, servers = [], trouble }) {
 
 function listed(names) {
     if (names.length <= 3) return names.join(', ');
-    return `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
+    return t('discord.andMore', { names: names.slice(0, 2).join(', '), more: names.length - 2 });
 }

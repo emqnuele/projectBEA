@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.js';
+
 /**
  * The dashboard's side of how a voice is written down.
  *
@@ -68,10 +70,10 @@ export const writePairs = (rows) => rows.map(({ from, to }) => `${from}=${to}`);
 export function engineTraits(engine) {
     const count = engine.languages.length;
     return [
-        engine.any_language ? 'any language' : `${count} ${count === 1 ? 'language' : 'languages'}`,
-        engine.multilingual ? 'one voice for all of them' : null,
-        engine.megabytes ? `${engine.megabytes} MB once` : null,
-        engine.needs_key ? 'needs a key' : null,
+        engine.any_language ? t('voice.anyLanguage') : t('voice.languages', { count }),
+        engine.multilingual ? t('voice.oneVoiceForAllOf') : null,
+        engine.megabytes ? t('voice.mbOnce', { megabytes: engine.megabytes }) : null,
+        engine.needs_key ? t('voice.needsAKey') : null,
     ].filter(Boolean);
 }
 
@@ -79,25 +81,25 @@ export function engineTraits(engine) {
 export function earTraits(engine) {
     const count = engine.languages.length;
     return [
-        engine.any_language ? 'any language' : `${count} languages`,
-        engine.vocabulary ? 'listens for names' : null,
-        engine.megabytes ? `${engine.megabytes} MB once` : null,
-        engine.needs_key ? 'needs a key' : null,
+        engine.any_language ? t('voice.anyLanguage') : t('voice.languages', { count }),
+        engine.vocabulary ? t('voice.listensForNames') : null,
+        engine.megabytes ? t('voice.mbOnce', { megabytes: engine.megabytes }) : null,
+        engine.needs_key ? t('voice.needsAKey') : null,
     ].filter(Boolean);
 }
 
 /** Whether she can be tried right now, and what to say about it. */
 export function earsState({ status }, chosen) {
     const say = (ready, tone, text) => ({ ready, tone, text });
-    if (!status) return say(false, 'off', () => 'She has no ears yet. Pick an engine, save, and restart her.');
+    if (!status) return say(false, 'off', () => t('voice.sheHasNoEarsYet'));
     if (status.loading) {
-        return say(true, 'busy', (labelOf) => `${labelOf(status.loading)} is getting ready. Until then ${labelOf(status.provider)} listens.`);
+        return say(true, 'busy', (labelOf) => t('voice.isGettingReadyUntilThen', { loading: labelOf(status.loading), provider: labelOf(status.provider) }));
     }
-    if (status.error) return say(true, 'bad', (labelOf) => `Still on ${labelOf(status.provider)}: ${status.error}`);
-    if (!status.loaded) return say(false, 'bad', () => status.last_error || 'It could not be loaded.');
-    if (chosen !== status.provider) return say(true, 'good', (labelOf) => `${labelOf(status.provider)} is listening. Save to change it.`);
+    if (status.error) return say(true, 'bad', (labelOf) => t('voice.stillOn', { provider: labelOf(status.provider), error: status.error }));
+    if (!status.loaded) return say(false, 'bad', () => status.last_error || t('voice.itCouldNotBeLoaded'));
+    if (chosen !== status.provider) return say(true, 'good', (labelOf) => t('voice.isListeningSaveToChange', { provider: labelOf(status.provider) }));
     if (status.last_error) return say(true, 'bad', () => status.last_error);
-    return say(true, 'good', (labelOf) => `${labelOf(status.provider)} is listening.`);
+    return say(true, 'good', (labelOf) => t('voice.isListening', { provider: labelOf(status.provider) }));
 }
 
 /** `["en=kokoro/af_heart"]`, as who speaks each language. */
@@ -124,7 +126,7 @@ export const barOf = (result, results) => {
 export function verdictOf(result) {
     if (result.error) return result.error;
     if (result.kind === 'voice') {
-        return result.pace >= 1 ? `${result.pace}× faster than she talks` : 'slower than she talks';
+        return result.pace >= 1 ? t('voice.fasterThanSheTalks', { pace: result.pace }) : t('voice.slowerThanSheTalks');
     }
-    return result.right >= 0.995 ? 'every word right' : `${Math.round(result.right * 100)}% right`;
+    return result.right >= 0.995 ? t('voice.everyWordRight') : t('voice.right', { value: Math.round(result.right * 100) });
 }

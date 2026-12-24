@@ -13,6 +13,7 @@ import { MoonPhase } from '../components/dreams/MoonPhase';
 import { Glass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
 import { EmptyState, Skeleton } from '../components/ui/feedback';
+import { t } from '../i18n/index.js';
 
 const PAGE = 30;
 
@@ -26,16 +27,15 @@ export default function DreamsPage() {
 
     if (!newest) {
         return error
-            ? <Glass quiet className="rounded-b3"><EmptyState icon={Moon} title="Could not read her dreams">{error}</EmptyState></Glass>
+            ? <Glass quiet className="rounded-b3"><EmptyState icon={Moon} title={t('dreams.couldNotReadHerDreams')}>{error}</EmptyState></Glass>
             : <div className="grid gap-2.5 lg:grid-cols-[17rem_1fr]"><Skeleton className="h-64" /><Skeleton className="h-96" /></div>;
     }
 
     if (newest.length === 0) {
         return (
             <Glass quiet className="rounded-b3">
-                <EmptyState icon={Moon} title="She has not dreamt yet" action={<SleepButton />}>
-                    When she sleeps she goes back over the day, decides what is worth keeping and writes it down.
-                    It happens by itself every night, and what she concluded shows up here.
+                <EmptyState icon={Moon} title={t('dreams.sheHasNotDreamtYet')} action={<SleepButton />}>
+                    {t('dreams.whenSheSleepsSheGoes')}
                 </EmptyState>
             </Glass>
         );
@@ -52,14 +52,14 @@ export default function DreamsPage() {
             setOlder((was) => [...was, ...page]);
             setMore(page.length === PAGE);
         } catch (e) {
-            toast.error('Could not read the older dreams', e.message);
+            toast.error(t('dreams.couldNotReadTheOlder'), e.message);
         }
     };
 
     return (
         <div className="flex h-full flex-col gap-2.5 overflow-y-auto lg:flex-row lg:overflow-hidden">
             <Glass quiet className="flex shrink-0 flex-col rounded-b3 p-2 lg:w-[17rem]">
-                <nav aria-label="Dreams" className="max-h-52 overflow-y-auto lg:max-h-none lg:flex-1">
+                <nav aria-label={t('dreams.dreams')} className="max-h-52 overflow-y-auto lg:max-h-none lg:flex-1">
                     {dreams.map((dream) => (
                         <Link
                             key={dream.id}
@@ -80,7 +80,7 @@ export default function DreamsPage() {
                         </Link>
                     ))}
                     {newest.length === PAGE && more && (
-                        <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={loadOlder}>Older dreams</Button>
+                        <Button variant="ghost" size="sm" className="mt-1 w-full" onClick={loadOlder}>{t('dreams.olderDreams')}</Button>
                     )}
                 </nav>
                 <SleepButton className="mt-2 w-full" />
@@ -97,10 +97,10 @@ function SleepButton({ className }) {
     const { isSleeping, toggleSleep } = useBrain();
     const toast = useToast();
     const run = () => toggleSleep()
-        .catch((e) => toast.error(isSleeping ? 'Could not wake her' : 'She could not dream', e.message));
+        .catch((e) => toast.error(isSleeping ? t('dreams.couldNotWakeHer') : t('dreams.sheCouldNotDream'), e.message));
     return (
         <Button variant="outline" size="sm" className={className} onClick={run}>
-            {isSleeping ? 'Wake her up' : 'Put her to sleep now'}
+            {isSleeping ? t('common.wakeHerUp') : t('dreams.putHerToSleepNow')}
         </Button>
     );
 }
@@ -113,7 +113,7 @@ function DreamDetail({ id }) {
 
     if (!dream) {
         return error
-            ? <Glass quiet className="rounded-b3"><EmptyState icon={Moon} title="Could not read this dream">{error}</EmptyState></Glass>
+            ? <Glass quiet className="rounded-b3"><EmptyState icon={Moon} title={t('dreams.couldNotReadThisDream')}>{error}</EmptyState></Glass>
             : <Skeleton className="h-96" />;
     }
 

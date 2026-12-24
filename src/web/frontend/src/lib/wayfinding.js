@@ -1,16 +1,17 @@
 import { NAV, SETTINGS_GROUPS, SETTINGS_SECTIONS } from './nav.js';
 import { Settings } from 'lucide-react';
 import { docsPage } from './links.js';
+import { t } from '../i18n/index.js';
 
-const SETTINGS = { label: 'Settings', to: '/dashboard/settings', icon: Settings, hint: 'Everything she can be told to do differently' };
+const SETTINGS = { get label() { return t('common.settings'); }, to: '/dashboard/settings', icon: Settings, get hint() { return t('wayfinding.everythingSheCanBeTold'); } };
 const OVERVIEW = NAV.find((n) => n.to === '/dashboard');
 // where she is, and where every way back ends
 const HOME = NAV.find((n) => n.to === '/dashboard/companion');
 
 // the memory screen's sections, each its own address
 const MEMORY_SECTIONS = {
-    people: 'People', roster: 'Everyone met', notebook: 'Notebook', recall: 'Recall',
-    herself: 'Herself', agenda: 'Intentions', mind: 'Right now',
+    get people() { return t('common.people'); }, get roster() { return t('wayfinding.everyoneMet'); }, get notebook() { return t('wayfinding.notebook'); }, get recall() { return t('common.recall'); },
+    get herself() { return t('wayfinding.herself'); }, get agenda() { return t('common.intentions'); }, get mind() { return t('common.rightNow'); },
 };
 
 /**
@@ -39,11 +40,11 @@ export function whereAmI(pathname) {
 
     if (area === 'conversations') {
         const companion = NAV.find((n) => n.to === '/dashboard/companion');
-        return place([companion, { label: 'Saved conversation', to: path }], companion);
+        return place([companion, { label: t('wayfinding.savedConversation'), to: path }], companion);
     }
 
     if (area === 'onboarding') {
-        return place([HOME, { label: 'Set her up', to: path }], { docs: 'setup' });
+        return place([HOME, { label: t('wayfinding.setHerUp'), to: path }], { docs: 'setup' });
     }
 
     const page = NAV.find((n) => n.to === `/dashboard/${area}`);
@@ -51,9 +52,9 @@ export function whereAmI(pathname) {
     if (area === 'skills' && detail === 'discord') {
         return place([page, { label: 'Discord', to: path }], { docs: 'skills/discord' });
     }
-    if (detail && area === 'dreams') return place([page, { label: 'One night', to: path }], page);
+    if (detail && area === 'dreams') return place([page, { label: t('wayfinding.oneNight'), to: path }], page);
     if (area === 'memory' && detail === 'people' && item) {
-        return place([page, { label: 'One person', to: path }], page);
+        return place([page, { label: t('wayfinding.onePerson'), to: path }], page);
     }
     if (area === 'memory' && detail && MEMORY_SECTIONS[detail]) {
         return place([page, { label: MEMORY_SECTIONS[detail], to: path }], page);

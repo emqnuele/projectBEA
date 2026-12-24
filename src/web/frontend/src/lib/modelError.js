@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.js';
+
 /**
  * What a model failure means, in words the owner can act on.
  *
@@ -14,9 +16,9 @@ const NO_MIND = /No usable model for role/;
 const STATUS = /^(.*?):\s*HTTP (\d{3}):\s*(.*)$/s;
 const SPENT = /quota|allocation|exhausted|insufficient|credit|billing|balance/i;
 
-const KEY = { to: '/welcome', label: 'Paste a new key' };
-const PROVIDER = { to: '/dashboard/settings/engine', label: 'Open Provider settings' };
-const MODELS = { to: '/dashboard/settings/models', label: 'Open Models settings' };
+const KEY = { to: '/welcome', get label() { return t('modelError.pasteANewKey'); } };
+const PROVIDER = { to: '/dashboard/settings/engine', get label() { return t('modelError.openProviderSettings'); } };
+const MODELS = { to: '/dashboard/settings/models', get label() { return t('modelError.openModelsSettings'); } };
 
 /** The sentence the provider put inside its body, which may be cut off halfway. */
 function said(body) {
@@ -26,26 +28,26 @@ function said(body) {
 
 function byStatus(status, model, body) {
     if (status === 402 || (status === 429 && SPENT.test(body))) {
-        return { title: `${model} has no quota left`, hint: 'Free plans start again by themselves, often the next day. Otherwise add credit on their site, or use a key from another service.', link: KEY };
+        return { title: t('modelError.hasNoQuotaLeft', { model }), hint: t('modelError.freePlansStartAgainBy'), link: KEY };
     }
     if (status === 429) {
-        return { title: `${model} is receiving too many requests`, hint: 'Wait a moment and try again.', link: MODELS };
+        return { title: t('modelError.isReceivingTooManyRequests', { model }), hint: t('modelError.waitAMomentAndTry'), link: MODELS };
     }
     if (status === 401 || status === 403) {
-        return { title: `${model} refused the API key`, hint: 'It may have been deleted, or copied only in part.', link: KEY };
+        return { title: t('modelError.refusedTheApiKey', { model }), hint: t('modelError.itMayHaveBeenDeleted'), link: KEY };
     }
     if (status === 404) {
-        return { title: `${model} was not found`, hint: 'Check the model name and the endpoint address.', link: PROVIDER };
+        return { title: t('modelError.wasNotFound', { model }), hint: t('modelError.checkTheModelNameAnd'), link: PROVIDER };
     }
     if (status >= 500) {
-        return { title: `The provider of ${model} is having trouble`, hint: 'Try again in a while, or pick another model.', link: MODELS };
+        return { title: t('modelError.theProviderOfIsHaving', { model }), hint: t('modelError.tryAgainInAWhile'), link: MODELS };
     }
-    return { title: `${model} rejected the request`, hint: said(body), link: PROVIDER };
+    return { title: t('modelError.rejectedTheRequest', { model }), hint: said(body), link: PROVIDER };
 }
 
 export function modelError(message = '') {
     if (NO_MIND.test(message)) {
-        return { title: 'She has no model to think with yet', hint: 'She needs a key from an AI service. It takes a minute.', link: { ...KEY, label: 'Give her a key' }, raw: message };
+        return { title: t('modelError.sheHasNoModelTo'), hint: t('modelError.sheNeedsAKeyFrom'), link: { ...KEY, label: t('modelError.giveHerAKey') }, raw: message };
     }
     const failure = POOL.exec(message) || FAILURE.exec(message);
     if (!failure) return null;
@@ -56,12 +58,12 @@ export function modelError(message = '') {
         return { ...byStatus(Number(status), model, body), raw: message };
     }
     if (/ProviderStalled/.test(message)) {
-        return { title: 'The model did not answer in time', hint: 'Try again, or pick a faster model.', link: MODELS, raw: message };
+        return { title: t('modelError.theModelDidNotAnswer'), hint: t('modelError.tryAgainOrPickA'), link: MODELS, raw: message };
     }
     if (/Client\w*Connect\w*Error/.test(message)) {
-        return { title: 'The model provider cannot be reached', hint: 'Check the connection and the endpoint address.', link: PROVIDER, raw: message };
+        return { title: t('modelError.theModelProviderCannotBe'), hint: t('modelError.checkTheConnectionAndThe'), link: PROVIDER, raw: message };
     }
-    return { title: 'The model could not answer', hint: reason.slice(0, 160), link: PROVIDER, raw: message };
+    return { title: t('modelError.theModelCouldNotAnswer'), hint: reason.slice(0, 160), link: PROVIDER, raw: message };
 }
 
 /** The same reading for a test probe, which reports the reason without its type. */

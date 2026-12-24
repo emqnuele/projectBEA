@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/controls';
 import { Badge, EmptyState, Spinner } from '../../components/ui/feedback';
 import { Select, TextArea, TextInput } from '../../components/ui/fields';
 import { Chips, EditableRow, SearchBox, SectionSkeleton } from './parts';
+import { t } from '../../i18n/index.js';
 
 const PAGE = 30;
 
@@ -43,7 +44,7 @@ export default function NotebookSection({ onChanged }) {
         } catch (e) {
             if (ticket !== latest.current) return;
             setData({ total: 0, items: [], by_scope: {} });
-            toast.error('Could not read the notebook', e.message);
+            toast.error(t('memoryNotebook.couldNotReadTheNotebook'), e.message);
         }
     }, [scope, source, debounced, toast]);
 
@@ -66,7 +67,7 @@ export default function NotebookSection({ onChanged }) {
         setData((d) => ({
             ...d, items: d.items.map((m) => (m.id === item.id ? { ...m, id: result.id ?? m.id, text, embedded: true } : m)),
         }));
-        toast.success('Rewritten', 'She will recall the corrected version from now on.');
+        toast.success(t('common.rewritten'), t('memoryNotebook.sheWillRecallTheCorrected'));
     };
 
     if (data === null) return <SectionSkeleton />;
@@ -78,9 +79,9 @@ export default function NotebookSection({ onChanged }) {
         <div className="mx-auto w-full max-w-4xl space-y-2.5">
             <Glass quiet className="space-y-2.5 rounded-b3 p-3">
                 <div className="flex flex-wrap items-center gap-2">
-                    <SearchBox value={query} onChange={setQuery} icon={Search} placeholder="Find words in the notebook" className="min-w-0 flex-1" />
+                    <SearchBox value={query} onChange={setQuery} icon={Search} placeholder={t('memoryNotebook.findWordsInTheNotebook')} className="min-w-0 flex-1" />
                     <Button size="sm" variant={writing ? 'primary' : 'outline'} onClick={() => setWriting((w) => !w)}>
-                        <NotebookPen size={13} /> Write something down
+                        <NotebookPen size={13} /> {t('memoryNotebook.writeSomethingDown')}
                     </Button>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -88,7 +89,7 @@ export default function NotebookSection({ onChanged }) {
                         value={scope}
                         onChange={setScope}
                         options={[
-                            { value: '', label: 'Everything', count: all },
+                            { value: '', label: t('memoryNotebook.everything'), count: all },
                             ...Object.entries(SCOPES).map(([value, s]) => ({ value, label: s.label, count: counts[value] || 0 })),
                         ]}
                     />
@@ -97,9 +98,9 @@ export default function NotebookSection({ onChanged }) {
                         onChange={setSource}
                         className="ml-auto"
                         options={[
-                            { value: '', label: 'Anyone' },
-                            { value: 'person', label: 'Told to her' },
-                            { value: 'bea', label: 'Her own words' },
+                            { value: '', label: t('memoryNotebook.anyone') },
+                            { value: 'person', label: t('memoryNotebook.toldToHer') },
+                            { value: 'bea', label: t('memoryNotebook.herOwnWords') },
                         ]}
                     />
                 </div>
@@ -107,10 +108,10 @@ export default function NotebookSection({ onChanged }) {
             </Glass>
 
             {data.items.length === 0 ? (
-                <EmptyState icon={BookOpen} title={debounced || scope || source ? 'Nothing matches' : 'The notebook is empty'}>
+                <EmptyState icon={BookOpen} title={debounced || scope || source ? t('memoryNotebook.nothingMatches') : t('memoryNotebook.theNotebookIsEmpty')}>
                     {debounced || scope || source
-                        ? 'Try fewer words or another filter.'
-                        : 'Pages land here as she dreams: one diary page per session, a recap per conversation, a note per person.'}
+                        ? t('memoryNotebook.tryFewerWordsOrAnother')
+                        : t('memoryNotebook.pagesLandHereAsShe')}
                 </EmptyState>
             ) : (
                 <>
@@ -127,9 +128,9 @@ export default function NotebookSection({ onChanged }) {
                         </section>
                     ))}
                     <div className="flex items-center justify-center gap-3 py-2">
-                        <span className="font-mono text-[10px] text-faint">{data.items.length} of {data.total}</span>
+                        <span className="font-mono text-[10px] text-faint">{t('memoryNotebook.of', { count: data.items.length, total: data.total })}</span>
                         {data.items.length < data.total && (
-                            <Button size="sm" variant="outline" onClick={loadMore} loading={more}>Load more</Button>
+                            <Button size="sm" variant="outline" onClick={loadMore} loading={more}>{t('memoryNotebook.loadMore')}</Button>
                         )}
                     </div>
                 </>
@@ -149,17 +150,17 @@ export function MemoryRow({ item, onSave, onDelete }) {
             onSave={onSave}
             onDelete={onDelete}
             confirmDelete={{
-                title: `Delete this ${scopeLabel(item.scope)}?`,
-                message: 'She will not recall it again. This cannot be undone.',
+                title: t('memoryNotebook.deleteThis', { scope: scopeLabel(item.scope) }),
+                message: t('memoryNotebook.sheWillNotRecallIt'),
             }}
             meta={(
                 <>
                     <Badge color="var(--cognition)">{scopeLabel(item.scope)}</Badge>
-                    {item.source === 'bea' && <Badge color="var(--vital)">her own words</Badge>}
+                    {item.source === 'bea' && <Badge color="var(--vital)">{t('memoryNotebook.herOwnWords2')}</Badge>}
                     {item.who && <span>{item.who}</span>}
                     <span>{dayAndTime(item.created_at)}</span>
-                    {item.similarity !== undefined && <span>{Math.round(item.similarity * 100)}% match</span>}
-                    {item.embedded === false && <span style={{ color: 'var(--flux-err)' }}>not searchable yet</span>}
+                    {item.similarity !== undefined && <span>{t('memoryNotebook.match', { value: Math.round(item.similarity * 100) })}</span>}
+                    {item.embedded === false && <span style={{ color: 'var(--flux-err)' }}>{t('memoryNotebook.notSearchableYet')}</span>}
                 </>
             )}
         >
@@ -168,7 +169,7 @@ export function MemoryRow({ item, onSave, onDelete }) {
             </p>
             {long && (
                 <button type="button" onClick={() => setOpen(!open)} className="mt-1 text-[11px] font-medium text-dim hover:text-text">
-                    {open ? 'Show less' : 'Read all of it'}
+                    {open ? t('memoryNotebook.showLess') : t('memoryNotebook.readAllOfIt')}
                 </button>
             )}
         </EditableRow>
@@ -186,11 +187,11 @@ function WriteDown({ onDone }) {
         setBusy(true);
         try {
             const result = await api.addEntry({ scope, who, text });
-            if (result.status === 'duplicate') toast.info('She already had that written down');
-            else toast.success('Written down', 'She can recall it from now on.');
+            if (result.status === 'duplicate') toast.info(t('memoryNotebook.sheAlreadyHadThatWritten'));
+            else toast.success(t('memoryNotebook.writtenDown'), t('memoryNotebook.sheCanRecallItFrom'));
             onDone();
         } catch (e) {
-            toast.error('Could not write it down', e.message);
+            toast.error(t('memoryNotebook.couldNotWriteItDown'), e.message);
         } finally {
             setBusy(false);
         }
@@ -199,20 +200,20 @@ function WriteDown({ onDone }) {
     return (
         <div className="space-y-2 rounded-b2 border border-line bg-fill p-3">
             <div className="grid gap-2 sm:grid-cols-[10rem_1fr]">
-                <Select value={scope} onChange={(e) => setScope(e.target.value)} aria-label="Kind of memory">
+                <Select value={scope} onChange={(e) => setScope(e.target.value)} aria-label={t('memoryNotebook.kindOfMemory')}>
                     {Object.entries(WRITABLE_SCOPES).map(([value, s]) => <option key={value} value={value}>{s.label}</option>)}
                 </Select>
-                <TextInput value={who} onChange={(e) => setWho(e.target.value)} placeholder="About whom (optional)" />
+                <TextInput value={who} onChange={(e) => setWho(e.target.value)} placeholder={t('memoryNotebook.aboutWhomOptional')} />
             </div>
             <TextArea
                 rows={3}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="What she should remember, in plain words"
+                placeholder={t('memoryNotebook.whatSheShouldRememberIn')}
             />
             <div className="flex items-center justify-end gap-2">
                 {busy && <Spinner size={14} />}
-                <Button size="sm" variant="primary" onClick={save} disabled={text.trim().length < 8 || busy}>Save to memory</Button>
+                <Button size="sm" variant="primary" onClick={save} disabled={text.trim().length < 8 || busy}>{t('memoryNotebook.saveToMemory')}</Button>
             </div>
         </div>
     );

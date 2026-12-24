@@ -3,6 +3,7 @@ import { api, openEvents } from '../api';
 import { useDialog } from './DialogProvider';
 import { mergeBatch } from '../lib/feed';
 import { pollWhileVisible } from '../lib/poll';
+import { chooseLanguage, t } from '../i18n/index.js';
 
 const BrainContext = createContext(null);
 
@@ -161,18 +162,17 @@ export function BrainProvider({ children }) {
         const sleeping = status?.is_sleeping;
         if (sleeping) {
             const sure = await dialog.confirm({
-                title: 'Wake her up mid-dream?',
-                message: 'She was having such a good one. Wake her now and she will never know how it ends. '
-                    + 'What she has not gone back over yet waits for her next dream.',
-                confirmLabel: 'Wake her anyway',
-                cancelLabel: 'Let her dream',
+                title: t('brain.wakeHerUpMidDream'),
+                message: t('brain.sheWasHavingSuchA'),
+                confirmLabel: t('brain.wakeHerAnyway'),
+                cancelLabel: t('brain.letHerDream'),
             });
             if (!sure) return;
             await api.dreamWake();
         } else {
             // it answers once the dream is over; the status poll shows her asleep meanwhile
             const { status: outcome, result } = await api.dreamRun();
-            if (outcome === 'error') throw new Error(result?.error || 'the engine gave no reason');
+            if (outcome === 'error') throw new Error(result?.error || t('brain.theEngineGaveNoReason'));
         }
         await refreshStatus();
         await refreshOverview();
@@ -185,6 +185,10 @@ export function BrainProvider({ children }) {
     }, []);
 
     useEffect(() => { refreshPersona(); }, [refreshPersona]);
+
+    // the interface follows the language she is set to, from wherever it is changed
+    const language = overview?.engine?.language;
+    useEffect(() => { if (language) chooseLanguage(language); }, [language]);
 
     const value = useMemo(() => ({
         events,

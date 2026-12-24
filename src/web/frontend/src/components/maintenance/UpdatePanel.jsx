@@ -16,6 +16,8 @@ import { PromptReview, ReviewList } from './PromptReview';
 import { SETTLE } from '../../lib/springs';
 import { dockerUpdate } from '../../lib/update';
 import { CopyField } from '../../pages/settings/parts';
+import { locale, t } from '../../i18n/index.js';
+import { Rich } from '../../i18n/Rich';
 
 const STEP_ICON = {
     pending: { icon: Minus, colour: 'var(--text-faint)' },
@@ -63,7 +65,7 @@ export function UpdatePanel() {
             await start(password);
             setPassword('');
         } catch (e) {
-            toast.error('The update could not start', e.message);
+            toast.error(t('updatePanel.theUpdateCouldNotStart'), e.message);
         }
     };
 
@@ -71,24 +73,24 @@ export function UpdatePanel() {
         <Glass quiet className="rounded-b3 p-5">
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-faint">Version</p>
+                    <p className="font-mono text-[10px] uppercase tracking-widest text-faint">{t('updatePanel.version')}</p>
                     <h2 className="font-display text-2xl font-bold leading-tight text-text">
                         {status?.version || '—'}
                     </h2>
                     <p className="mt-1 font-mono text-[11px] text-faint">
-                        {docker ? 'running in docker' : status?.current ? `commit ${status.current}` : 'not a git checkout'}
+                        {docker ? t('updatePanel.runningInDocker') : status?.current ? t('updatePanel.commit', { current: status.current }) : t('updatePanel.notAGitCheckout')}
                     </p>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
                     {status?.supported && !running && (
                         <Button variant="ghost" size="sm" onClick={() => refresh(true)} loading={checking}>
-                            <RefreshCw size={13} /> Check again
+                            <RefreshCw size={13} /> {t('updatePanel.checkAgain')}
                         </Button>
                     )}
                     {offering && status.can_apply && !needsPassword && (
                         <Button variant="primary" size="sm" onClick={install}>
-                            <ArrowDownToLine size={13} /> Install update
+                            <ArrowDownToLine size={13} /> {t('updatePanel.installUpdate')}
                         </Button>
                     )}
                 </div>
@@ -112,21 +114,20 @@ export function UpdatePanel() {
 
             {offering && !status.can_apply && (
                 <p className="mt-4 text-[12px] leading-relaxed text-dim">
-                    Updating from the dashboard is switched off here. Run{' '}
-                    <code className="font-mono text-text">uv run bea --update</code> on her machine.
+                    <Rich id="updatePanel.updatingFromTheDashboardIs" tags={{ code: (text) => <code className="font-mono text-text">{text}</code> }} />
                 </p>
             )}
             {offering && status.can_apply && needsPassword && (
                 <form onSubmit={install} className="mt-4 flex flex-wrap items-center gap-2">
                     <div className="min-w-0 flex-1 sm:max-w-xs">
                         <SecretInput
-                            aria-label="Your password" placeholder="Your password, to install it"
+                            aria-label={t('updatePanel.yourPassword')} placeholder={t('updatePanel.yourPasswordToInstallIt')}
                             autoComplete="current-password"
                             value={password} onChange={(e) => setPassword(e.target.value)}
                         />
                     </div>
                     <Button type="submit" variant="primary" size="sm" disabled={!password}>
-                        <ArrowDownToLine size={13} /> Install update
+                        <ArrowDownToLine size={13} /> {t('updatePanel.installUpdate')}
                     </Button>
                 </form>
             )}
@@ -134,11 +135,10 @@ export function UpdatePanel() {
             {reviews.length > 0 && (
                 <section className="mt-6 border-t border-line pt-5">
                     <h3 className="font-display text-[13px] font-semibold text-text">
-                        {reviews.length} prompt{reviews.length === 1 ? '' : 's'} kept your version
+                        {t('updatePanel.promptsKept', { count: reviews.length })}
                     </h3>
                     <p className="mt-1 text-[12px] leading-relaxed text-dim">
-                        An update changed the same lines you had edited, so nothing was touched — she
-                        is running exactly what you wrote. The new version is waiting beside it.
+                        {t('updatePanel.anUpdateChangedTheSame')}
                     </p>
                     <ReviewList reviews={reviews} onOpen={setReviewing} />
                 </section>
@@ -153,7 +153,7 @@ export function UpdatePanel() {
                 onResolve={async (name, choice, confirmation) => {
                     await resolve(name, choice, confirmation);
                     toast.success(
-                        choice === 'mine' ? 'Your version stays' : 'The new version is in place',
+                        choice === 'mine' ? t('updatePanel.yourVersionStays') : t('updatePanel.theNewVersionIsIn'),
                         name,
                     );
                 }}
@@ -185,9 +185,9 @@ function UpToDate({ checkedAt }) {
                 <CheckCircle2 size={17} />
             </span>
             <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-text">She is up to date</p>
+                <p className="text-[13px] font-semibold text-text">{t('updatePanel.sheIsUpToDate')}</p>
                 <p className="text-[11px] text-faint">
-                    {checkedAt ? `Checked ${new Date(checkedAt * 1000).toLocaleTimeString()}` : 'Never checked'}
+                    {checkedAt ? t('updatePanel.checked', { value: new Date(checkedAt * 1000).toLocaleTimeString(locale()) }) : t('updatePanel.neverChecked')}
                 </p>
             </div>
         </div>
@@ -204,9 +204,9 @@ function Unsupported({ reason }) {
                 <AlertTriangle size={16} />
             </span>
             <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-text">This install cannot update itself</p>
+                <p className="text-[13px] font-semibold text-text">{t('updatePanel.thisInstallCannotUpdateItself')}</p>
                 <p className="mt-0.5 text-[12px] leading-relaxed text-dim">
-                    {reason || 'Updating from here is not available.'}
+                    {reason || t('updatePanel.updatingFromHereIsNot')}
                 </p>
             </div>
         </div>
@@ -227,16 +227,15 @@ function InDocker({ title, detail, command, offer }) {
 function WhatIsNew({ status }) {
     return (
         <div>
-            <Badge color="var(--vital)" dot>A new version is ready</Badge>
+            <Badge color="var(--vital)" dot>{t('updatePanel.aNewVersionIsReady')}</Badge>
 
             <p className="mt-3 text-[12px] leading-relaxed text-dim">
-                It takes a minute or two. Her memory, your settings and everything you wrote are backed
-                up first, and stay as they are.
+                {t('updatePanel.itTakesAMinuteOr')}
             </p>
 
             <details className="mt-3 text-[12px] text-dim">
                 <summary className="cursor-pointer">
-                    What changed: {status.behind} commit{status.behind === 1 ? '' : 's'}, up to {status.latest}
+                    {t('updatePanel.whatChanged', { count: status.behind, latest: status.latest })}
                 </summary>
             <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto pr-1">
                 {status.commits.map((commit) => (
@@ -308,14 +307,14 @@ function RunBody({ run, report }) {
                     {failedSteps.length > 0 && (
                         <p className="mt-3 text-[12px] leading-relaxed"
                            style={{ color: 'var(--flux-think)' }}>
-                            She is on the new version, but part of the rebuild did not run.
+                            {t('updatePanel.sheIsOnTheNew')}
                             {' '}{failedSteps.map((s) => s.detail).join(' ')}
                         </p>
                     )}
 
                     {report.backup && (
                         <p className="mt-3 font-mono text-[11px] text-faint">
-                            backup · data/.backups/{report.backup}
+                            {t('updatePanel.backupDataBackups', { backup: report.backup })}
                         </p>
                     )}
 
@@ -362,18 +361,17 @@ function RestartNotice({ dependencies }) {
             <RotateCw size={14} className="mt-0.5 shrink-0" style={{ color: 'var(--vital)' }} />
             <div className="min-w-0 flex-1 text-[12px] leading-relaxed text-dim">
                 <p>
-                    {busy === 'restart' ? 'She is coming back. This page reloads by itself.'
-                        : 'The new version is ready. She goes on with the old one until she restarts.'}
+                    {busy === 'restart' ? t('updatePanel.sheIsComingBackThis')
+                        : t('updatePanel.theNewVersionIsReady')}
                 </p>
                 {!canRestart && (
                     <p>
-                        Close her and start her again with <code className="font-mono text-text">uv run bea --web</code>
-                        {dependencies && ', which also installs the new packages this version needs'}.
+                        <Rich id={dependencies ? 'updatePanel.closeHerAndStartHerWithPackages' : 'updatePanel.closeHerAndStartHer'} tags={{ code: (text) => <code className="font-mono text-text">{text}</code> }} />
                     </p>
                 )}
                 {canRestart && (
                     <Button size="sm" variant="primary" className="mt-2" loading={busy === 'restart'} onClick={restart}>
-                        Restart her now
+                        {t('updatePanel.restartHerNow')}
                     </Button>
                 )}
             </div>

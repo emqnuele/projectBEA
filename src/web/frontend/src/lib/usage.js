@@ -1,55 +1,57 @@
+import { locale, t } from '../i18n/index.js';
+
 // the engine keeps hours, and days begin at the owner's midnight: the folding happens here
 
 export const RANGES = [
-    { value: 'day', label: '24 hours', hours: 24, slots: 24 },
+    { value: 'day', get label() { return t('usage.n24Hours'); }, hours: 24, slots: 24 },
     // an hour over, for the night the clocks go back
-    { value: 'week', label: '7 days', hours: 7 * 24 + 1, slots: 7 },
-    { value: 'month', label: '30 days', hours: 30 * 24 + 1, slots: 30 },
+    { value: 'week', get label() { return t('usage.n7Days'); }, hours: 7 * 24 + 1, slots: 7 },
+    { value: 'month', get label() { return t('usage.n30Days'); }, hours: 30 * 24 + 1, slots: 30 },
 ];
 
 const PURPOSES = {
-    call: 'Voice calls',
-    dashboard: 'Talking to you here',
-    discord: 'Discord chat',
+    get call() { return t('usage.voiceCalls'); },
+    get dashboard() { return t('usage.talkingToYouHere'); },
+    get discord() { return t('usage.discordChat'); },
     telegram: 'Telegram',
-    twitch: 'Twitch chat',
-    youtube: 'YouTube chat',
+    get twitch() { return t('usage.twitchChat'); },
+    get youtube() { return t('usage.youtubeChat'); },
     minecraft: 'Minecraft',
-    screen: 'Watching your screen',
-    director: 'Running the stream',
-    donation: 'Donations',
-    initiative: 'Speaking up on her own',
-    web: 'Reading the web',
-    dream: 'Dreaming and diary',
-    people: 'Remembering people',
-    handoff: 'Summing up old conversation',
-    upkeep: 'Starting up',
-    other: 'Checks and setup',
+    get screen() { return t('usage.watchingYourScreen'); },
+    get director() { return t('usage.runningTheStream'); },
+    get donation() { return t('common.donations'); },
+    get initiative() { return t('usage.speakingUpOnHerOwn'); },
+    get web() { return t('usage.readingTheWeb'); },
+    get dream() { return t('usage.dreamingAndDiary'); },
+    get people() { return t('usage.rememberingPeople'); },
+    get handoff() { return t('usage.summingUpOldConversation'); },
+    get upkeep() { return t('usage.startingUp'); },
+    get other() { return t('usage.checksAndSetup'); },
 };
 
 export const purposeLabel = (purpose) => PURPOSES[purpose] || purpose;
 
 /** What filled the prompts, the biggest first. The engine estimates all but the total. */
 export const CONTENTS = [
-    { key: 'instructions_tokens', name: 'Who she is and how she works' },
-    { key: 'tools_tokens', name: 'The things she can do' },
-    { key: 'briefing_tokens', name: 'Memories and what is going on' },
+    { key: 'instructions_tokens', get name() { return t('usage.whoSheIsAndHow'); } },
+    { key: 'tools_tokens', get name() { return t('usage.theThingsSheCanDo'); } },
+    { key: 'briefing_tokens', get name() { return t('usage.memoriesAndWhatIsGoing'); } },
 ];
 
 export function contentsOf(rows) {
     const sum = (key) => rows.reduce((total, row) => total + (row[key] || 0), 0);
     const known = CONTENTS.map(({ key, name }) => ({ name, total: sum(key) }));
     const rest = sum('prompt_tokens') - known.reduce((total, part) => total + part.total, 0);
-    return [...known, { name: 'The conversation so far', total: Math.max(0, rest) }]
+    return [...known, { name: t('usage.theConversationSoFar'), total: Math.max(0, rest) }]
         .filter((part) => part.total > 0)
         .sort((a, b) => b.total - a.total);
 }
 
 const TOOLS = {
-    speak: 'spoke',
-    send_message: 'wrote a message',
-    react: 'reacted',
-    stay_silent: 'stayed silent',
+    get speak() { return t('usage.spoke'); },
+    get send_message() { return t('usage.wroteAMessage'); },
+    get react() { return t('usage.reacted'); },
+    get stay_silent() { return t('usage.stayedSilent'); },
 };
 
 /** The tools of a job as one phrase: "wrote a message, web search (3 times)". */
@@ -58,7 +60,7 @@ export function didLabel(names) {
     for (const name of names) counts.set(name, (counts.get(name) || 0) + 1);
     return [...counts].map(([name, times]) => {
         const label = TOOLS[name] || name.replaceAll('_', ' ');
-        return times > 1 ? `${label} (${times} times)` : label;
+        return times > 1 ? t('usage.times', { label, times }) : label;
     }).join(', ');
 }
 
@@ -123,7 +125,7 @@ export function groupBy(rows, field) {
 export function money(dollars) {
     if (dollars > 0 && dollars < 0.0001) return '<$0.0001';
     const digits = dollars > 0 && dollars < 1 ? 4 : 2;
-    return `$${dollars.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: digits })}`;
+    return `$${dollars.toLocaleString(locale(), { minimumFractionDigits: 2, maximumFractionDigits: digits })}`;
 }
 
 export const totalOf = (rows) => rows.reduce(add, blank());
@@ -138,9 +140,9 @@ export function ceiling(value) {
 export function slotLabel(start, range, long = false) {
     const date = new Date(start * 1000);
     if (range.value === 'day') {
-        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        return date.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
     }
-    return date.toLocaleDateString([], long
+    return date.toLocaleDateString(locale(), long
         ? { weekday: 'short', day: 'numeric', month: 'short' }
         : { day: 'numeric', month: 'short' });
 }

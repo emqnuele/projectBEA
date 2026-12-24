@@ -15,6 +15,7 @@ import { ConsoleProvider } from '../state/ConsoleProvider';
 import { HowToStart } from '../components/HowToStart';
 import { cn } from '../lib/cn';
 import { Skeleton } from '../components/ui/feedback';
+import { t } from '../i18n/index.js';
 
 export default function AppShell() {
     const [menuOpen, setMenuOpen] = useState(false);
@@ -77,7 +78,7 @@ export default function AppShell() {
                         >
                             <WifiOff size={15} className="shrink-0" />
                             <span>
-                                {name} is off. <HowToStart />
+                                {t('appShell.isOff', { name })} <HowToStart />
                             </span>
                         </motion.div>
                     )}

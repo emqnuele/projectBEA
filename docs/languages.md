@@ -16,7 +16,8 @@ in Italian and a Twitch line in English is answered correctly in each.
 
 **What she reaches for when nobody has written to her** is `config.language`:
 the idle monologue, a spontaneous line, narrating Minecraft to an empty room.
-`auto` — the default — names no fallback.
+`auto` — the default — names no fallback. It is also the language of
+[the dashboard](#the-dashboard).
 
 **What she hears** is `config.stt_language`, set under Settings → Hearing. It
 pins the transcriber on all three providers; `auto` — the default — lets it
@@ -32,6 +33,33 @@ config.language ──┬──► directive()   ──► the ## LANGUAGE block
                   │
                   └──► providers     ──► which voice engines can be used at all
 ```
+
+---
+
+## The dashboard
+
+The interface is written in `config.language`. It changes as soon as the setting
+is saved, with no reload, and on the first screen as soon as a language is
+picked, before anything is saved. With `auto` it follows the browser. English
+and Italian exist today: any other language shows English.
+
+Every text lives in `src/web/frontend/src/i18n/`, one JSON file per language,
+grouped by screen. English is the complete one, and a key another file lacks
+falls back to it. What she says, what people wrote to her and what she remembers
+are never translated.
+
+The engine describes its settings, voices, presets and refusals in English. The
+other files translate those under `engine`, by the name each has in the engine,
+and refusals by the English sentence itself, with `{who}` where a word changes.
+What nobody translated is shown in English: today the details and advice of the
+doctor, the advice on call speed, the updater's own notes, and whatever a
+provider answered.
+
+**To add a language:** copy `en.json` to `<code>.json`, translate the values and
+keep the keys, the `{placeholders}` and the `<tags>`; copy the `engine` part from
+`it.json` and translate it too; then import the file and add it to `LANGUAGES`
+in `index.js`. `npm test` and `tests/test_dashboard_language.py` say what is
+missing.
 
 ---
 

@@ -21,6 +21,8 @@ import { Glass } from './glass/Glass';
 import { IconButton } from './ui/controls';
 import { Spinner } from './ui/feedback';
 import { SNAP } from '../lib/springs';
+import { t } from '../i18n/index.js';
+import { said } from '../i18n/engine.js';
 
 const COLLAPSE_KEY = 'bea.sidebar.collapsed';
 const BEHIND_KEY = 'bea.sidebar.behind';
@@ -82,9 +84,9 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
 
     const startNewChat = async () => {
         const ok = await dialog.confirm({
-            title: 'Start a new conversation?',
-            message: 'The current one is saved and closed. She keeps what she learned from it.',
-            confirmLabel: 'Start new',
+            title: t('sidebar.startANewConversation'),
+            message: t('sidebar.theCurrentOneIsSaved'),
+            confirmLabel: t('sidebar.startNew'),
         });
         if (!ok) return;
         try {
@@ -92,9 +94,9 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
             await loadSessions();
             await refreshOverview();
             navigate('/dashboard/companion');
-            toast.success('New conversation started');
+            toast.success(t('sidebar.newConversationStarted'));
         } catch (e) {
-            toast.error('Could not start a conversation', e.message);
+            toast.error(t('sidebar.couldNotStartAConversation'), e.message);
         }
     };
 
@@ -119,7 +121,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
             await api.renameSession(id, title);
             await loadSessions();
         } catch (e) {
-            toast.error('Could not rename it', e.message);
+            toast.error(t('sidebar.couldNotRenameIt'), e.message);
         }
     };
 
@@ -127,24 +129,24 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         try {
             await signOut();
         } catch (e) {
-            toast.error('You are still signed in', e.message);
+            toast.error(t('sidebar.youAreStillSignedIn'), e.message);
         }
     };
 
     const removeSession = async (session) => {
         const ok = await dialog.confirm({
-            title: `Delete "${sessionLabel(session)}"?`,
-            message: 'The transcript is removed from disk. What she already remembers from it stays.',
-            confirmLabel: 'Delete',
+            title: t('sidebar.delete', { session: sessionLabel(session) }),
+            message: t('sidebar.theTranscriptIsRemovedFrom'),
+            confirmLabel: t('sidebar.delete2'),
             danger: true,
         });
         if (!ok) return;
         try {
             await api.deleteSession(session.id);
             await loadSessions();
-            toast.success('Conversation deleted');
+            toast.success(t('sidebar.conversationDeleted'));
         } catch (e) {
-            toast.error('Could not delete it', e.message);
+            toast.error(t('sidebar.couldNotDeleteIt'), e.message);
         }
     };
 
@@ -162,7 +164,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
 
             <Glass
                 as="nav"
-                aria-label="Sections"
+                aria-label={t('sidebar.sections')}
                 className={cn(
                     'glass-drawer fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col overflow-hidden rounded-none border-y-0 border-l-0 p-3',
                     'max-lg:pt-[max(0.75rem,env(safe-area-inset-top))] max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]',
@@ -181,7 +183,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                     <BrandMark rail={rail} />
                     {!rail && (
                         <IconButton
-                            label="Collapse the sidebar"
+                            label={t('sidebar.collapseTheSidebar')}
                             size="sm"
                             onClick={() => setCollapsedPreference(true)}
                             className="ml-auto max-lg:hidden"
@@ -189,7 +191,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                             <ChevronLeft size={14} />
                         </IconButton>
                     )}
-                    <IconButton label="Close the menu" size="sm" onClick={onCloseMobile} className="ml-auto lg:hidden">
+                    <IconButton label={t('sidebar.closeTheMenu')} size="sm" onClick={onCloseMobile} className="ml-auto lg:hidden">
                         <X size={15} />
                     </IconButton>
                 </header>
@@ -207,7 +209,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                             onClick={() => foldBehind(!behindOpen)}
                                             className="flex w-full items-center gap-1.5 px-2.5 pb-1 pt-3 text-left text-[11px] font-semibold text-faint hover:text-text"
                                         >
-                                            Behind the scenes
+                                            {t('sidebar.behindTheScenes')}
                                             <ChevronDown size={12} className={cn('transition-transform', !behindOpen && '-rotate-90')} />
                                         </button>
                                     )
@@ -245,12 +247,12 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                 <div className="mt-4 flex min-h-0 flex-1 flex-col">
                     <div className={cn('mb-2 flex shrink-0 items-center', rail ? 'justify-center' : 'gap-2 px-2.5')}>
                         {!rail && (
-                            <span className="text-[10px] font-semibold uppercase tracking-widest text-faint" title="Saved transcripts. The companion screen always shows the live room.">
-                                Conversations
+                            <span className="text-[10px] font-semibold uppercase tracking-widest text-faint" title={t('sidebar.savedTranscriptsTheCompanion')}>
+                                {t('sidebar.conversations')}
                             </span>
                         )}
                         <IconButton
-                            label="New conversation"
+                            label={t('common.newConversation')}
                             size="sm"
                             onClick={startNewChat}
                             className={cn(!rail && 'ml-auto')}
@@ -266,7 +268,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                             )}
                             {sessions?.length === 0 && (
                                 <p className="px-2.5 py-2 text-[11px] leading-snug text-faint">
-                                    Nothing yet. Say something to her and it lands here.
+                                    {t('sidebar.nothingYetSaySomethingTo')}
                                 </p>
                             )}
                             {sessions?.length >= SEARCH_FROM && (
@@ -277,14 +279,14 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                         value={search}
                                         onChange={(e) => setSearch(e.target.value)}
                                         onKeyDown={(e) => e.key === 'Escape' && setSearch('')}
-                                        placeholder="Find a conversation"
-                                        aria-label="Find a conversation"
+                                        placeholder={t('sidebar.findAConversation')}
+                                        aria-label={t('sidebar.findAConversation')}
                                         className="w-full rounded-b1 border border-line bg-fill py-1 pl-7 pr-2 text-[11px] text-text outline-none placeholder:text-faint"
                                     />
                                 </label>
                             )}
                             {needle && found.length === 0 && (
-                                <p className="px-2.5 py-2 text-[11px] text-faint">No conversation by that name.</p>
+                                <p className="px-2.5 py-2 text-[11px] text-faint">{t('sidebar.noConversationByThatName')}</p>
                             )}
                             {days.map((day) => (
                                 <React.Fragment key={`${day.label}:${day.items[0].id}`}>
@@ -302,10 +304,10 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                                     if (e.key === 'Enter') saveTitle(session.id);
                                                     if (e.key === 'Escape') setRenaming(null);
                                                 }}
-                                                aria-label="Conversation name"
+                                                aria-label={t('sidebar.conversationName')}
                                                 className="min-w-0 flex-1 rounded-b1 border border-line-strong bg-fill-2 px-2 py-1 text-xs text-text outline-none"
                                             />
-                                            <IconButton label="Save the name" size="sm" onClick={() => saveTitle(session.id)}>
+                                            <IconButton label={t('sidebar.saveTheName')} size="sm" onClick={() => saveTitle(session.id)}>
                                                 <Check size={13} />
                                             </IconButton>
                                         </div>
@@ -323,26 +325,26 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                     >
                                         <button
                                             onClick={() => openSession(session.id)}
-                                            title={`Open “${sessionLabel(session)}”`}
+                                            title={t('sidebar.open', { session: sessionLabel(session) })}
                                             className="min-w-0 flex-1 px-1.5 py-1.5 text-left"
                                         >
                                             <span className={cn('block truncate text-xs font-medium', isActive ? 'text-text' : 'text-dim')}>
                                                 {sessionLabel(session)}
                                             </span>
                                             <span className="block truncate text-[10px] text-faint">
-                                                {relativeTime(session.timestamp)} · {session.message_count} {session.message_count === 1 ? 'message' : 'messages'}
+                                                {relativeTime(session.timestamp)} · {t('sidebar.messages', { count: session.message_count })}
                                             </span>
                                         </button>
                                         <span className="flex shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
                                             <IconButton
-                                                label="Rename"
+                                                label={t('sidebar.rename')}
                                                 size="sm"
                                                 onClick={() => { setRenaming(session.id); setDraftTitle(sessionLabel(session)); }}
                                             >
                                                 <Pencil size={12} />
                                             </IconButton>
                                             {!isActive && (
-                                                <IconButton label="Delete" size="sm" onClick={() => removeSession(session)}>
+                                                <IconButton label={t('sidebar.delete2')} size="sm" onClick={() => removeSession(session)}>
                                                     <Trash2 size={12} />
                                                 </IconButton>
                                             )}
@@ -360,7 +362,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                     {rail && (
                         <div className="mb-1 flex justify-center">
                             <IconButton
-                                label="Expand the sidebar"
+                                label={t('sidebar.expandTheSidebar')}
                                 onClick={() => setCollapsedPreference(false)}
                             >
                                 <PanelLeft size={17} />
@@ -370,7 +372,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                     <NavLink
                         to="/dashboard/settings"
                         onClick={onCloseMobile}
-                        title={unsaved ? 'Settings: changes not saved yet' : (rail ? 'Settings' : undefined)}
+                        title={unsaved ? t('sidebar.settingsChangesNotSavedYet') : (rail ? t('common.settings') : undefined)}
                         className={({ isActive }) => cn(
                             'flex items-center rounded-b2 py-2 text-[13px] font-medium transition-colors',
                             rail ? 'justify-center px-0' : 'gap-3 px-2.5',
@@ -378,10 +380,10 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                         )}
                     >
                         <Settings size={17} className="shrink-0" />
-                        {!rail && <span>Settings</span>}
+                        {!rail && <span>{t('common.settings')}</span>}
                         {unsaved && (
                             <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', !rail && 'ml-auto')} style={{ background: 'var(--vital)' }}>
-                                <span className="sr-only">changes not saved yet</span>
+                                <span className="sr-only">{t('sidebar.changesNotSavedYet')}</span>
                             </span>
                         )}
                     </NavLink>
@@ -389,28 +391,28 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                         href={LINKS.docs}
                         target="_blank"
                         rel="noreferrer"
-                        title={rail ? 'Docs and guides' : 'Setup guides and how everything works'}
+                        title={rail ? t('sidebar.docsAndGuides') : t('sidebar.setupGuidesAndHowEverything')}
                         className={cn(
                             'flex items-center rounded-b2 py-2 text-[13px] font-medium text-dim transition-colors hover:bg-fill-2 hover:text-text',
                             rail ? 'justify-center px-0' : 'gap-3 px-2.5',
                         )}
                     >
                         <BookOpen size={17} className="shrink-0" />
-                        {!rail && <span>Docs and guides</span>}
+                        {!rail && <span>{t('sidebar.docsAndGuides')}</span>}
                     </a>
                     {canTurnOff && !exposed && (
                         <button
                             type="button"
                             onClick={turnOff}
-                            title={rail ? 'Turn her off' : undefined}
-                            aria-label="Turn her off"
+                            title={rail ? t('sidebar.turnHerOff') : undefined}
+                            aria-label={t('sidebar.turnHerOff')}
                             className={cn(
                                 'flex w-full items-center rounded-b2 py-2 text-[13px] font-medium text-dim transition-colors hover:bg-fill-2 hover:text-text',
                                 rail ? 'justify-center px-0' : 'gap-3 px-2.5',
                             )}
                         >
                             <Power size={17} className="shrink-0" />
-                            {!rail && <span>Turn her off</span>}
+                            {!rail && <span>{t('sidebar.turnHerOff')}</span>}
                         </button>
                     )}
                     {/* with no password, signing out would only lock her owner out */}
@@ -418,21 +420,21 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                         <button
                             type="button"
                             onClick={leave}
-                            title={rail ? 'Sign out' : undefined}
-                            aria-label="Sign out"
+                            title={rail ? t('sidebar.signOut') : undefined}
+                            aria-label={t('sidebar.signOut')}
                             className={cn(
                                 'flex w-full items-center rounded-b2 py-2 text-[13px] font-medium text-dim transition-colors hover:bg-fill-2 hover:text-text',
                                 rail ? 'justify-center px-0' : 'gap-3 px-2.5',
                             )}
                         >
                             <LogOut size={17} className="shrink-0" />
-                            {!rail && <span>Sign out</span>}
+                            {!rail && <span>{t('sidebar.signOut')}</span>}
                         </button>
                     )}
                     {!rail && (
                         <>
                             <p className="truncate px-2.5 pt-2 font-mono text-[10px] tracking-wider text-faint">
-                                {name} Control Room{status?.version ? ` · v${status.version}` : ''}
+                                {t('sidebar.controlRoom', { name })}{status?.version ? ` · v${status.version}` : ''}
                             </p>
                             <ProjectLinks />
                         </>
@@ -455,7 +457,7 @@ function ProjectLinks() {
     // two links on one line never wrap into a separator left hanging at the end
     const links = [
         { href: LINKS.site, label: pretty(LINKS.site) },
-        { href: LINKS.author, label: `by ${AUTHOR}` },
+        { href: LINKS.author, label: t('sidebar.by', { author: AUTHOR }) },
     ];
     return (
         <p className="flex items-center gap-3 px-2.5 pt-1 text-[10px] text-faint">
@@ -475,7 +477,7 @@ function ProjectLinks() {
 }
 
 function sessionLabel(session) {
-    return session.title?.trim() || session.preview?.replace(/\.\.\.$/, '') || 'Untitled';
+    return session.title?.trim() || said(session.preview?.replace(/\.\.\.$/, '')) || t('sidebar.untitled');
 }
 
 function BrandMark({ rail }) {
@@ -491,7 +493,7 @@ function BrandMark({ rail }) {
             {!rail && (
                 <span className="min-w-0">
                     <span className="block truncate font-display text-[13px] font-bold leading-none text-text">{name}</span>
-                    <span className="mt-1 block truncate text-[10px] uppercase tracking-widest text-faint">Control room</span>
+                    <span className="mt-1 block truncate text-[10px] uppercase tracking-widest text-faint">{t('sidebar.controlRoom2')}</span>
                 </span>
             )}
         </div>

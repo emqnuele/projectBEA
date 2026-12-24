@@ -9,6 +9,7 @@ import { Button } from '../components/ui/controls';
 import { EmptyState } from '../components/ui/feedback';
 import Transcript from '../companion/Transcript';
 import { savedItems, transcriptText } from '../companion/saved';
+import { t } from '../i18n/index.js';
 
 // the engine sends at most this many lines of one conversation
 const MOST_LINES = 500;
@@ -44,48 +45,48 @@ export default function ConversationPage() {
             await Promise.all([refreshStatus(), refreshOverview()]);
             navigate('/dashboard/companion');
         } catch (e) {
-            toast.error('Could not open that conversation', e.message);
+            toast.error(t('conversation.couldNotOpenThatConversation'), e.message);
         }
     }, [sessionId, refreshStatus, refreshOverview, navigate, toast]);
 
     const copyAll = () => {
         const written = navigator.clipboard?.writeText(transcriptText(saved.items, name))
-            ?? Promise.reject(new Error('no clipboard'));
-        written.then(() => toast.success('Conversation copied'))
-            .catch(() => toast.error('Could not copy it'));
+            ?? Promise.reject(new Error(t('conversation.noClipboard')));
+        written.then(() => toast.success(t('conversation.conversationCopied')))
+            .catch(() => toast.error(t('conversation.couldNotCopyIt')));
     };
 
-    const title = saved?.session?.title?.trim() || saved?.session?.preview || 'Conversation';
+    const title = saved?.session?.title?.trim() || saved?.session?.preview || t('conversation.conversation');
 
     return (
         <Glass quiet className="mx-auto flex h-full w-full max-w-3xl flex-col overflow-hidden rounded-b4">
             <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2.5">
-                <Link to="/dashboard/companion" aria-label="Back to the companion" className="text-dim hover:text-text">
+                <Link to="/dashboard/companion" aria-label={t('conversation.backToTheCompanion')} className="text-dim hover:text-text">
                     <ArrowLeft size={17} />
                 </Link>
                 <div className="min-w-0 flex-1">
                     <h1 className="truncate text-[13px] font-semibold">{title}</h1>
                     <p className="text-[11px] text-faint">
-                        {open ? 'This is the open conversation.' : `Reading only. ${name} is not in this conversation now.`}
+                        {open ? t('conversation.thisIsTheOpenConversation') : t('conversation.readingOnlyIsNotIn', { name })}
                     </p>
                 </div>
                 {saved?.items?.length > 0 && (
                     <Button size="sm" variant="ghost" onClick={copyAll}>
-                        <Copy size={13} /> Copy all
+                        <Copy size={13} /> {t('conversation.copyAll')}
                     </Button>
                 )}
                 {!open && saved && !saved.error && (
-                    <Button size="sm" variant="outline" onClick={carryOn}>Continue this conversation</Button>
+                    <Button size="sm" variant="outline" onClick={carryOn}>{t('conversation.continueThisConversation')}</Button>
                 )}
             </header>
 
             {saved?.error ? (
-                <EmptyState title="Could not read it">{saved.error}</EmptyState>
+                <EmptyState title={t('conversation.couldNotReadIt')}>{saved.error}</EmptyState>
             ) : (
                 <>
                     {saved?.items.length >= MOST_LINES && (
                         <p className="border-b border-line px-4 py-1.5 text-[11px] text-faint">
-                            Showing the last {MOST_LINES} lines.
+                            {t('conversation.showingTheLastLines', { MOST_LINES })}
                         </p>
                     )}
                     <Transcript
@@ -94,8 +95,8 @@ export default function ConversationPage() {
                         name={name}
                         dated
                         empty={(
-                            <EmptyState title="Nothing to read">
-                                Neither of you said anything on this screen in that conversation.
+                            <EmptyState title={t('conversation.nothingToRead')}>
+                                {t('conversation.neitherOfYouSaidAnything')}
                             </EmptyState>
                         )}
                     />

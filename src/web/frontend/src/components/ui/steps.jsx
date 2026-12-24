@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { ExternalLink } from 'lucide-react';
+import { t } from '../../i18n/index.js';
 
 /** One thing to do in a numbered list of them. */
 export function Step({ n, children }) {
@@ -27,7 +28,7 @@ export function Problem({ children, detail }) {
                     {children}
                     {detail && (
                         <details className="mt-1.5 text-[12px] text-dim">
-                            <summary className="cursor-pointer">Their exact words</summary>
+                            <summary className="cursor-pointer">{t('steps.theirExactWords')}</summary>
                             <p className="mt-1 break-words font-mono text-[11px]">{detail}</p>
                         </details>
                     )}

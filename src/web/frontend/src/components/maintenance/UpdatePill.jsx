@@ -5,6 +5,7 @@ import { ArrowDownToLine, RotateCw, X } from 'lucide-react';
 import { useUpdate } from '../../state/UpdateProvider';
 import { SETTLE } from '../../lib/springs';
 import { updateId, updateLabel } from '../../lib/update';
+import { t } from '../../i18n/index.js';
 
 /**
  * The one piece of update chrome that follows you around.
@@ -24,8 +25,8 @@ export function UpdatePill() {
 
     const copy = {
         available: { icon: ArrowDownToLine, label: updateLabel(status), colour: 'var(--vital)' },
-        running: { icon: ArrowDownToLine, label: 'Updating…', colour: 'var(--flux-think)' },
-        restart: { icon: RotateCw, label: 'Restart to finish', colour: 'var(--vital)' },
+        running: { icon: ArrowDownToLine, label: t('updatePill.updating'), colour: 'var(--flux-think)' },
+        restart: { icon: RotateCw, label: t('updatePill.restartToFinish'), colour: 'var(--vital)' },
     }[mode];
     const Icon = copy.icon;
 
@@ -40,7 +41,7 @@ export function UpdatePill() {
             >
                 <button
                     onClick={() => navigate('/dashboard/maintenance')}
-                    title="Open maintenance"
+                    title={t('updatePill.openMaintenance')}
                     className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-semibold transition-all hover:brightness-110"
                     style={{
                         color: copy.colour,
@@ -61,8 +62,8 @@ export function UpdatePill() {
                 {mode === 'available' && (
                     <button
                         onClick={() => dismiss(updateId(status))}
-                        aria-label="Not now"
-                        title="Not now"
+                        aria-label={t('common.notNow')}
+                        title={t('common.notNow')}
                         className="-ml-1 grid h-8 w-6 place-items-center rounded-full text-faint transition-colors hover:text-text"
                     >
                         <X size={11} />

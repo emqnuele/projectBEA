@@ -2,13 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Bold, Code, Hash, Italic, List } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
 import { Button, IconButton } from '../../components/ui/controls';
+import { t } from '../../i18n/index.js';
 
 const TOOLS = [
-    { icon: Bold, label: 'Bold', prefix: '**', suffix: '**' },
-    { icon: Italic, label: 'Italic', prefix: '*', suffix: '*' },
-    { icon: Hash, label: 'Heading', prefix: '## ' },
-    { icon: List, label: 'List item', prefix: '- ' },
-    { icon: Code, label: 'Code block', prefix: '```\n', suffix: '\n```' },
+    { icon: Bold, get label() { return t('settingsPromptEditor.bold'); }, prefix: '**', suffix: '**' },
+    { icon: Italic, get label() { return t('settingsPromptEditor.italic'); }, prefix: '*', suffix: '*' },
+    { icon: Hash, get label() { return t('settingsPromptEditor.heading'); }, prefix: '## ' },
+    { icon: List, get label() { return t('settingsPromptEditor.listItem'); }, prefix: '- ' },
+    { icon: Code, get label() { return t('settingsPromptEditor.codeBlock'); }, prefix: '```\n', suffix: '\n```' },
 ];
 
 export function PromptEditor({ open, value, onClose, onSave }) {
@@ -34,12 +35,12 @@ export function PromptEditor({ open, value, onClose, onSave }) {
             open={open}
             onClose={onClose}
             size="xl"
-            title="Instructions"
-            description={`Markdown · ${text.length} characters · applied when you save the settings`}
+            title={t('settingsPromptEditor.instructions')}
+            description={t('settingsPromptEditor.markdownCharactersApplied', { count: text.length })}
             footer={
                 <>
-                    <Button variant="ghost" onClick={onClose}>Cancel</Button>
-                    <Button variant="primary" onClick={() => onSave(text)}>Use these instructions</Button>
+                    <Button variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>
+                    <Button variant="primary" onClick={() => onSave(text)}>{t('settingsPromptEditor.useTheseInstructions')}</Button>
                 </>
             }
         >
@@ -56,8 +57,8 @@ export function PromptEditor({ open, value, onClose, onSave }) {
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                     spellCheck="false"
-                    aria-label="Instructions"
-                    placeholder="Leave empty to use the defaults."
+                    aria-label={t('settingsPromptEditor.instructions')}
+                    placeholder={t('settingsPromptEditor.leaveEmptyToUseThe')}
                     className="bare min-h-0 flex-1 resize-none bg-transparent p-5 font-mono text-[12.5px]
                                leading-relaxed text-text outline-none placeholder:text-faint"
                 />

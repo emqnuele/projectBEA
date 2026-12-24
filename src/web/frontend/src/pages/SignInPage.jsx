@@ -5,6 +5,7 @@ import { Glass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
 import { Field, SecretInput, TextInput } from '../components/ui/fields';
 import { useAuth } from '../state/AuthProvider';
+import { t } from '../i18n/index.js';
 
 /** The door when she asks who you are: signing in, or creating the account. */
 export default function SignInPage({ mode, needsCode }) {
@@ -27,7 +28,7 @@ export default function SignInPage({ mode, needsCode }) {
     const submit = async (event) => {
         event.preventDefault();
         if (setup && password !== repeat) {
-            setProblem('The two passwords are not the same.');
+            setProblem(t('signIn.theTwoPasswordsAreNot'));
             return;
         }
         setBusy(true);
@@ -53,17 +54,17 @@ export default function SignInPage({ mode, needsCode }) {
         <main className="grid h-full place-items-center overflow-y-auto p-5">
             <Glass className="w-full max-w-sm rounded-b4 p-8">
                 <h1 className="font-display text-4xl font-extrabold leading-none tracking-tight text-text">
-                    {setup ? 'Create your account' : 'Sign in'}
+                    {setup ? t('signIn.createYourAccount') : t('signIn.signIn')}
                 </h1>
                 <p className="mt-3 text-[13px] leading-relaxed text-dim">
-                    {!setup && 'Open the control room.'}
-                    {setup && !needsCode && 'This is the first start. The account stays on this computer.'}
-                    {setup && needsCode && 'Nobody owns her yet. The setup code is in the console she was started from.'}
+                    {!setup && t('signIn.openTheControlRoom')}
+                    {setup && !needsCode && t('signIn.thisIsTheFirstStart')}
+                    {setup && needsCode && t('signIn.nobodyOwnsHerYetThe')}
                 </p>
 
                 <form onSubmit={submit} className="mt-6 space-y-4">
                     {setup && needsCode && (
-                        <Field label="Setup code" htmlFor="setup-code">
+                        <Field label={t('signIn.setupCode')} htmlFor="setup-code">
                             <TextInput
                                 id="setup-code" autoFocus autoComplete="off" spellCheck="false"
                                 value={code} onChange={(e) => setCode(e.target.value)}
@@ -72,9 +73,9 @@ export default function SignInPage({ mode, needsCode }) {
                         </Field>
                     )}
                     <Field
-                        label="Username"
+                        label={t('signIn.username')}
                         htmlFor="username"
-                        help={setup ? '3 to 32 letters, numbers, dots, dashes or underscores.' : undefined}
+                        help={setup ? t('signIn.n3To32LettersNumbers') : undefined}
                     >
                         <TextInput
                             id="username" name="username" autoComplete="username" spellCheck="false"
@@ -83,9 +84,9 @@ export default function SignInPage({ mode, needsCode }) {
                         />
                     </Field>
                     <Field
-                        label="Password"
+                        label={t('common.password')}
                         htmlFor="password"
-                        help={setup ? 'At least 12 characters. A few unrelated words work well.' : undefined}
+                        help={setup ? t('signIn.atLeast12CharactersA') : undefined}
                     >
                         <SecretInput
                             id="password"
@@ -94,7 +95,7 @@ export default function SignInPage({ mode, needsCode }) {
                         />
                     </Field>
                     {setup && (
-                        <Field label="Repeat the password" htmlFor="repeat">
+                        <Field label={t('signIn.repeatThePassword')} htmlFor="repeat">
                             <SecretInput
                                 id="repeat" autoComplete="new-password"
                                 value={repeat} onChange={(e) => setRepeat(e.target.value)}
@@ -103,14 +104,14 @@ export default function SignInPage({ mode, needsCode }) {
                     )}
 
                     <p role="alert" className="text-[12px] leading-snug empty:hidden" style={{ color: 'var(--flux-err)' }}>
-                        {problem}{wait > 0 ? ` Try again in ${wait} s.` : ''}
+                        {problem}{wait > 0 ? ` ${t('signIn.tryAgainInS', { wait })}` : ''}
                     </p>
 
                     <Button
                         type="submit" variant="primary" size="lg" className="w-full"
                         loading={busy} disabled={!ready || wait > 0}
                     >
-                        {setup ? 'Create the account' : 'Sign in'}
+                        {setup ? t('signIn.createTheAccount') : t('signIn.signIn')}
                     </Button>
                 </form>
             </Glass>

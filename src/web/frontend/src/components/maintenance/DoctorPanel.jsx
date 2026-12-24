@@ -8,6 +8,8 @@ import { Glass } from '../glass/Glass';
 import { Button } from '../ui/controls';
 import { Spinner } from '../ui/feedback';
 import { SETTLE } from '../../lib/springs';
+import { t } from '../../i18n/index.js';
+import { said } from '../../i18n/engine.js';
 
 const VERDICT = {
     ok: { colour: 'var(--flux-act)', icon: Check },
@@ -52,7 +54,7 @@ export function DoctorPanel() {
         try {
             setRun(await api.runDoctor());
         } catch (e) {
-            toast.error('The checks could not start', e.message);
+            toast.error(t('doctorPanel.theChecksCouldNotStart'), e.message);
         }
     };
 
@@ -63,19 +65,17 @@ export function DoctorPanel() {
         <Glass quiet className="rounded-b3 p-5">
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-faint">Diagnosis</p>
+                    <p className="font-mono text-[10px] uppercase tracking-widest text-faint">{t('doctorPanel.diagnosis')}</p>
                     <h2 className="font-display text-[17px] font-bold leading-tight text-text">
-                        Is everything working?
+                        {t('doctorPanel.isEverythingWorking')}
                     </h2>
                     <p className="mt-1 max-w-md text-[12px] leading-relaxed text-dim">
-                        Keys, the mind, her voice, her ears, her memory, her body, OBS and the
-                        dashboard — checked in the order they depend on each other, stopping at the
-                        first thing that would stop her.
+                        {t('doctorPanel.keysTheMindHerVoice')}
                     </p>
                 </div>
                 <Button variant={findings.length ? 'outline' : 'primary'} size="sm"
                         onClick={start} loading={running}>
-                    <Stethoscope size={13} /> {findings.length ? 'Run again' : 'Run the checks'}
+                    <Stethoscope size={13} /> {findings.length ? t('doctorPanel.runAgain') : t('doctorPanel.runTheChecks')}
                 </Button>
             </header>
 
@@ -100,10 +100,10 @@ export function DoctorPanel() {
                     <li className="flex items-center gap-2.5 px-1 py-1.5 text-[12px] text-faint">
                         <Spinner size={12} />
                         {findings.length
-                            ? `${findings.length} of ${run.total} checked…`
-                            : 'Starting…'}
+                            ? t('doctorPanel.ofChecked', { count: findings.length, total: run.total })
+                            : t('doctorPanel.starting')}
                         <span className="text-faint/70">
-                            some of these call your providers, so give it a moment
+                            {t('doctorPanel.someOfTheseCallYour')}
                         </span>
                     </li>
                 )}
@@ -111,8 +111,7 @@ export function DoctorPanel() {
 
             {!findings.length && !running && (
                 <p className="mt-4 text-[12px] leading-relaxed text-faint">
-                    Nothing has been checked yet. The run builds her voice, transcribes a line and
-                    asks the mind a question, so it costs a few requests at your provider.
+                    {t('doctorPanel.nothingHasBeenCheckedYet')}
                 </p>
             )}
         </Glass>
@@ -158,7 +157,7 @@ function Finding({ finding }) {
                 <div className="min-w-0 flex-1">
                     <p className="text-[12.5px] leading-snug">
                         <span className={cn('font-semibold', finding.ok ? 'text-text' : 'text-text')}>
-                            {finding.title}
+                            {said(finding.title)}
                         </span>
                         {finding.detail && <span className="ml-2 text-faint">{finding.detail}</span>}
                     </p>

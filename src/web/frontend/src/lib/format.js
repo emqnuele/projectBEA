@@ -1,3 +1,5 @@
+import { language, locale, t } from '../i18n/index.js';
+
 const UNITS = [
     [60, 'second', 1],
     [3600, 'minute', 60],
@@ -7,14 +9,13 @@ const UNITS = [
     [31557600, 'month', 2629800],
 ];
 
-const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
-
 /** Seconds-since-epoch (or an ISO string) as "2 hours ago". */
 export function relativeTime(value) {
     const seconds = toSeconds(value);
     if (seconds === null) return '';
     const delta = (Date.now() - seconds * 1000) / 1000;
-    if (delta < 45) return 'just now';
+    if (delta < 45) return t('format.justNow');
+    const rtf = new Intl.RelativeTimeFormat(language(), { numeric: 'auto' });
     for (const [limit, unit, divisor] of UNITS) {
         if (delta < limit) return rtf.format(-Math.round(delta / divisor), unit);
     }
@@ -24,7 +25,7 @@ export function relativeTime(value) {
 export function clockTime(value) {
     const seconds = toSeconds(value);
     if (seconds === null) return '--:--:--';
-    return new Date(seconds * 1000).toLocaleTimeString([], {
+    return new Date(seconds * 1000).toLocaleTimeString(locale(), {
         hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit',
     });
 }
@@ -32,13 +33,13 @@ export function clockTime(value) {
 export function timeOfDay(value) {
     const seconds = toSeconds(value);
     if (seconds === null) return '';
-    return new Date(seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return new Date(seconds * 1000).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 }
 
 export function dayAndTime(value) {
     const seconds = toSeconds(value);
     if (seconds === null) return '';
-    return new Date(seconds * 1000).toLocaleString([], {
+    return new Date(seconds * 1000).toLocaleString(locale(), {
         day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
     });
 }

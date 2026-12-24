@@ -5,6 +5,7 @@ import { engineTraits } from '../../lib/voice';
 import { Button, IconButton } from '../../components/ui/controls';
 import { Field, StoredSecret, TextInput } from '../../components/ui/fields';
 import { SecretState } from './parts';
+import { t } from '../../i18n/index.js';
 
 // What choosing an engine looks like, whether it is the one she speaks with or
 // the one she hears with.
@@ -76,14 +77,14 @@ export function EngineAccess({ engine, config, update, secrets, urlPlaceholder }
     return (
         <>
             {engine.url_field && (urlIsSecret ? (
-                <Field label="Endpoint" action={<SecretState configured={secrets[engine.url_field]} />}>
+                <Field label={t('settingsEngines.endpoint')} action={<SecretState configured={secrets[engine.url_field]} />}>
                     <StoredSecret
                         value={config[engine.url_field]} stored={secrets[engine.url_field]} placeholder="https://…"
                         onChange={(next) => update(engine.url_field, next)}
                     />
                 </Field>
             ) : (
-                <Field label="Base URL" help="Up to and including /v1.">
+                <Field label={t('settingsEngines.baseUrl')} help={t('settingsEngines.upToAndIncludingV1')}>
                     <TextInput
                         value={config[engine.url_field] || ''} placeholder={urlPlaceholder} className="font-mono"
                         onChange={(e) => update(engine.url_field, e.target.value)}
@@ -93,11 +94,11 @@ export function EngineAccess({ engine, config, update, secrets, urlPlaceholder }
 
             {engine.key_field && (
                 <Field
-                    label={engine.needs_key ? 'API key' : 'API key (optional)'}
-                    action={<SecretState configured={secrets[engine.key_field]} envHint="saved to .env" />}
+                    label={engine.needs_key ? t('settingsEngines.apiKey') : t('settingsEngines.apiKeyOptional')}
+                    action={<SecretState configured={secrets[engine.key_field]} envHint={t('settingsEngines.savedToEnv')} />}
                     help={KEY_PAGES[engine.id] && (
                         <a href={KEY_PAGES[engine.id]} target="_blank" rel="noreferrer" className="underline hover:text-text">
-                            Get a key
+                            {t('settingsEngines.getAKey')}
                         </a>
                     )}
                 >
@@ -126,7 +127,7 @@ export function PairRows({ rows, onChange, left, right, between, add }) {
                             <span className="shrink-0 text-[11px] text-faint">{between}</span>
                             <TextInput aria-label={right.label} placeholder={right.example} value={row.to}
                                 onChange={(e) => edit(index, { to: e.target.value })} />
-                            <IconButton size="sm" label="Remove" onClick={() => onChange(rows.filter((_, i) => i !== index))}>
+                            <IconButton size="sm" label={t('settingsEngines.remove')} onClick={() => onChange(rows.filter((_, i) => i !== index))}>
                                 <X size={13} />
                             </IconButton>
                         </li>

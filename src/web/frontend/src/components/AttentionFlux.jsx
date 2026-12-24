@@ -3,11 +3,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { cn } from '../lib/cn';
 import { useEventFeed } from '../state/BrainProvider';
 import { SETTLE } from '../lib/springs';
+import { t } from '../i18n/index.js';
 
 const VERDICT = {
-    react: { color: 'var(--flux-out)', height: 1, label: 'Woke her' },
-    note: { color: 'var(--flux-in)', height: 0.55, label: 'Noted' },
-    drop: { color: 'var(--flux-mute)', height: 0.24, label: 'Ignored' },
+    react: { color: 'var(--flux-out)', height: 1, get label() { return t('attentionFlux.wokeHer'); } },
+    note: { color: 'var(--flux-in)', height: 0.55, get label() { return t('attentionFlux.noted'); } },
+    drop: { color: 'var(--flux-mute)', height: 0.24, get label() { return t('attentionFlux.ignored'); } },
 };
 
 function verdictOf(event) {
@@ -48,7 +49,7 @@ export function AttentionFlux({ count = 56, size = 'md', className }) {
             >
                 {ticks.length === 0 && (
                     <span className="absolute inset-0 grid place-items-center font-mono text-[10px] uppercase tracking-widest text-faint">
-                        nothing has reached her yet
+                        {t('attentionFlux.nothingHasReachedHerYet')}
                     </span>
                 )}
                 <AnimatePresence initial={false}>
@@ -87,7 +88,7 @@ export function AttentionFlux({ count = 56, size = 'md', className }) {
                 ))}
                 {total > 0 && (
                     <span className="ml-auto tnum font-mono text-[11px] text-faint">
-                        {Math.round((tally.react / total) * 100)}% woke her
+                        {t('attentionFlux.wokeHer2', { value: Math.round((tally.react / total) * 100) })}
                     </span>
                 )}
             </div>

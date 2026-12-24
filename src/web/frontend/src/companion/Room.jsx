@@ -6,6 +6,8 @@ import { cn } from '../lib/cn';
 import { Button, IconButton } from '../components/ui/controls';
 import BodyPicker from './BodyPicker';
 import { STAGE_FRAME } from '../lib/stageFrame';
+import { t } from '../i18n/index.js';
+import { Rich } from '../i18n/Rich';
 
 
 /** Where she is: her body, the light she is in, and the controls for hearing her. */
@@ -33,7 +35,7 @@ export default function Room({ name, presence, voice, voiceOff, onClaim, compact
                 {body && body !== 'none' && (
                     <iframe
                         key={body}
-                        title={`${name}'s avatar`}
+                        title={t('room.sAvatar', { name })}
                         src={`${API_BASE}/stage?view=companion`}
                         className="absolute inset-0 h-full w-full border-0"
                         style={STAGE_FRAME}
@@ -51,8 +53,7 @@ export default function Room({ name, presence, voice, voiceOff, onClaim, compact
             <div className={cn('flex shrink-0 items-center justify-center gap-2 border-t border-line p-2.5 sm:p-3', compact && 'max-lg:hidden')}>
                 {voiceOff ? (
                     <p className="py-1.5 text-[12px] text-dim">
-                        {name} answers in writing here.{' '}
-                        <Link to="/dashboard/skills" className="underline underline-offset-2">Give her a voice</Link>
+                        <Rich id="room.answersInWritingHereGive" values={{ name }} tags={{ link: (text) => <Link to="/dashboard/skills" className="underline underline-offset-2">{text}</Link> }} />
                     </p>
                 ) : <VoiceControls name={name} voice={voice} onClaim={onClaim} />}
             </div>
@@ -62,13 +63,13 @@ export default function Room({ name, presence, voice, voiceOff, onClaim, compact
 
 function VoiceControls({ name, voice, onClaim }) {
     if (!voice.supported) {
-        return <p className="py-1.5 text-[12px] text-dim">This browser cannot play {name}&apos;s voice.</p>;
+        return <p className="py-1.5 text-[12px] text-dim">{t('room.thisBrowserCannotPlayS', { name })}</p>;
     }
     if (voice.status === 'here' || voice.status === 'connecting') {
         return (
             <div className="flex items-center gap-1.5">
                 <IconButton
-                    label={voice.muted ? 'Unmute this window' : 'Mute this window'}
+                    label={voice.muted ? t('room.unmuteThisWindow') : t('room.muteThisWindow')}
                     aria-pressed={voice.muted}
                     onClick={() => voice.mute(!voice.muted)}
                     className="rounded-full"
@@ -76,10 +77,10 @@ function VoiceControls({ name, voice, onClaim }) {
                     {voice.muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
                 </IconButton>
                 <span className="px-1 text-[12px] text-dim">
-                    {voice.status === 'connecting' ? 'Reconnecting voice' : voice.muted ? 'Muted here' : 'Heard here'}
+                    {voice.status === 'connecting' ? t('room.reconnectingVoice') : voice.muted ? t('room.mutedHere') : t('room.heardHere')}
                 </span>
                 <Button variant="ghost" size="sm" onClick={voice.release} className="rounded-full">
-                    Use the speakers
+                    {t('room.useTheSpeakers')}
                 </Button>
             </div>
         );
@@ -88,12 +89,12 @@ function VoiceControls({ name, voice, onClaim }) {
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-center">
             <Button variant="primary" onClick={onClaim} className="rounded-full">
                 <Headphones size={16} />
-                {voice.status === 'elsewhere' ? 'Take it here' : 'Hear her here'}
+                {voice.status === 'elsewhere' ? t('room.takeItHere') : t('room.hearHerHere')}
             </Button>
             <p className="text-[11px] text-dim">
-                {voice.status === 'elsewhere' && 'Her voice left this window.'}
-                {voice.status === 'blocked' && 'The browser would not start audio. Click again.'}
-                {voice.status === 'off' && 'Her voice comes out of the computer she runs on. Press to hear it in this page instead.'}
+                {voice.status === 'elsewhere' && t('room.herVoiceLeftThisWindow')}
+                {voice.status === 'blocked' && t('room.theBrowserWouldNotStart')}
+                {voice.status === 'off' && t('room.herVoiceComesOutOf')}
             </p>
         </div>
     );

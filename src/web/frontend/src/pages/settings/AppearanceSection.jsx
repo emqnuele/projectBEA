@@ -5,63 +5,64 @@ import { Glass } from '../../components/glass/Glass';
 import { Button, Segmented, Switch } from '../../components/ui/controls';
 import { Slider } from '../../components/ui/fields';
 import { Group } from './parts';
+import { t } from '../../i18n/index.js';
 
 const CONTROLS = [
     {
-        key: 'refraction', label: 'Refraction', min: 0, max: 120, step: 1,
-        help: 'How far the backdrop bends. This is the difference between glass and frosted plastic.',
+        key: 'refraction', get label() { return t('settingsAppearance.refraction'); }, min: 0, max: 120, step: 1,
+        get help() { return t('settingsAppearance.howFarTheBackdropBends'); },
         format: (v) => `${Math.round(v)}`,
     },
     {
-        key: 'dispersion', label: 'Dispersion', min: 0, max: 80, step: 1,
-        help: 'The rainbow fringe at the rim, from the three colour channels bending by different amounts.',
+        key: 'dispersion', get label() { return t('settingsAppearance.dispersion'); }, min: 0, max: 80, step: 1,
+        get help() { return t('settingsAppearance.theRainbowFringeAtThe'); },
         format: (v) => `${Math.round(v)}`,
     },
     {
-        key: 'frost', label: 'Frost', min: 0, max: 48, step: 1,
-        help: 'Blur behind the surface.',
+        key: 'frost', get label() { return t('settingsAppearance.frost'); }, min: 0, max: 48, step: 1,
+        get help() { return t('settingsAppearance.blurBehindTheSurface'); },
         format: (v) => `${Math.round(v)}px`,
     },
     {
-        key: 'splay', label: 'Splay', min: 0, max: 0.95, step: 0.01,
-        help: 'How far in from the edge the bend reaches. Lower curls more of the pane.',
+        key: 'splay', get label() { return t('settingsAppearance.splay'); }, min: 0, max: 0.95, step: 0.01,
+        get help() { return t('settingsAppearance.howFarInFromThe'); },
         format: (v) => `${Math.round(v * 100)}%`,
     },
     {
-        key: 'light', label: 'Light', min: 0, max: 1.4, step: 0.02,
-        help: 'The specular rim that makes it read as a physical object.',
+        key: 'light', get label() { return t('settingsAppearance.light'); }, min: 0, max: 1.4, step: 0.02,
+        get help() { return t('settingsAppearance.theSpecularRimThatMakes'); },
         format: (v) => v.toFixed(2),
     },
     {
-        key: 'depth', label: 'Depth', min: 0, max: 2.2, step: 0.05,
-        help: 'How far the surface floats above what is behind it.',
+        key: 'depth', get label() { return t('settingsAppearance.depth'); }, min: 0, max: 2.2, step: 0.05,
+        get help() { return t('settingsAppearance.howFarTheSurfaceFloats'); },
         format: (v) => v.toFixed(2),
     },
     {
-        key: 'saturate', label: 'Colour lift', min: 0.6, max: 2.4, step: 0.05,
-        help: 'How much colour the surface pulls out of the backdrop.',
+        key: 'saturate', get label() { return t('settingsAppearance.colourLift'); }, min: 0.6, max: 2.4, step: 0.05,
+        get help() { return t('settingsAppearance.howMuchColourTheSurface'); },
         format: (v) => v.toFixed(2),
     },
 ];
 
 // no orange: the room reads as an instrument, not as a brand
 const PRESETS = [
-    ['#3d7dff', 'Blue'],
-    ['#39c2e6', 'Ice'],
-    ['#6f6bff', 'Indigo'],
-    ['#a56bff', 'Violet'],
-    ['#2fc98d', 'Emerald'],
-    ['#ff5c86', 'Rose'],
-    ['#c8c8d2', 'Graphite'],
+    ['#3d7dff', 'blue'],
+    ['#39c2e6', 'ice'],
+    ['#6f6bff', 'indigo'],
+    ['#a56bff', 'violet'],
+    ['#2fc98d', 'emerald'],
+    ['#ff5c86', 'rose'],
+    ['#c8c8d2', 'graphite'],
 ];
 
 const LADDER = [
-    ['Speech', 'var(--flux-out)'],
-    ['Thought', 'var(--flux-think)'],
-    ['Action', 'var(--flux-act)'],
-    ['Perception', 'var(--flux-in)'],
-    ['Ignored', 'var(--flux-mute)'],
-    ['Failure', 'var(--flux-err)'],
+    ['speech', 'var(--flux-out)'],
+    ['thought', 'var(--flux-think)'],
+    ['action', 'var(--flux-act)'],
+    ['perception', 'var(--flux-in)'],
+    ['ignored', 'var(--flux-mute)'],
+    ['failure', 'var(--flux-err)'],
 ];
 
 function AccentPicker({ value, onChange }) {
@@ -76,8 +77,8 @@ function AccentPicker({ value, onChange }) {
                         key={hex}
                         type="button"
                         onClick={() => onChange(hex)}
-                        title={name}
-                        aria-label={name}
+                        title={t(`settingsAppearance.colours.${name}`)}
+                        aria-label={t(`settingsAppearance.colours.${name}`)}
                         aria-pressed={active}
                         className="grid h-8 w-8 place-items-center rounded-full border transition-transform hover:scale-110"
                         style={{
@@ -93,18 +94,18 @@ function AccentPicker({ value, onChange }) {
 
             <label
                 className="ml-1 flex cursor-pointer items-center gap-2 rounded-full border border-line px-3 py-1.5 text-[11px] font-medium text-dim transition-colors hover:border-line-strong hover:text-text"
-                title="Pick any colour"
+                title={t('settingsAppearance.pickAnyColour')}
             >
                 <span
                     className="h-3.5 w-3.5 rounded-full border border-line"
                     style={{ background: custom ? value : 'transparent' }}
                 />
-                {custom ? value.toUpperCase() : 'Custom'}
+                {custom ? value.toUpperCase() : t('settingsAppearance.custom')}
                 <input
                     type="color"
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
-                    aria-label="Custom accent colour"
+                    aria-label={t('settingsAppearance.customAccentColour')}
                     className="h-0 w-0 opacity-0"
                 />
             </label>
@@ -116,10 +117,10 @@ function AccentPicker({ value, onChange }) {
 function AccentLadder() {
     return (
         <div className="flex flex-wrap gap-x-4 gap-y-2 rounded-b2 border border-line bg-fill p-3">
-            {LADDER.map(([label, color]) => (
-                <span key={label} className="flex items-center gap-1.5 text-[11px] text-dim">
+            {LADDER.map(([name, color]) => (
+                <span key={name} className="flex items-center gap-1.5 text-[11px] text-dim">
                     <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
-                    {label}
+                    {t(`settingsAppearance.ladder.${name}`)}
                 </span>
             ))}
         </div>
@@ -131,40 +132,40 @@ export function AppearanceSection() {
 
     return (
         <>
-            <Group title="Theme" description="Dark is the default — this sits next to OBS at night.">
+            <Group title={t('settingsAppearance.theme')} description={t('settingsAppearance.darkIsTheDefaultThis')}>
                 <Segmented
                     value={settings.theme}
                     onChange={(value) => set('theme', value)}
                     options={[
-                        { value: 'dark', label: 'Dark', icon: <Moon size={12} /> },
-                        { value: 'light', label: 'Light', icon: <Sun size={12} /> },
+                        { value: 'dark', label: t('settingsAppearance.dark'), icon: <Moon size={12} /> },
+                        { value: 'light', label: t('settingsAppearance.light'), icon: <Sun size={12} /> },
                     ]}
                 />
             </Group>
 
             <Group
-                title="Accent"
-                description="The room is black and white. This is the one hue allowed in, and it means one thing: she is awake and doing something."
+                title={t('settingsAppearance.accent')}
+                description={t('settingsAppearance.theRoomIsBlackAnd')}
             >
                 <AccentPicker value={settings.accent} onChange={(value) => set('accent', value)} />
                 <AccentLadder />
             </Group>
 
             <Group
-                title="Liquid glass"
-                description="Every surface in the room is one pane of glass over a moving ground. These are its optics."
+                title={t('settingsAppearance.liquidGlass')}
+                description={t('settingsAppearance.everySurfaceInTheRoom')}
             >
                 <div className="flex items-center justify-between gap-4 rounded-b2 border border-line bg-fill p-3">
                     <span>
-                        <span className="block text-[13px] font-medium text-text">Refract the backdrop</span>
+                        <span className="block text-[13px] font-medium text-text">{t('settingsAppearance.refractTheBackdrop')}</span>
                         <span className="mt-0.5 block text-[11px] leading-snug text-faint">
-                            Turn this off on a slow machine — the frost and the rim light stay.
+                            {t('settingsAppearance.turnThisOffOnA')}
                         </span>
                     </span>
                     <Switch
                         checked={settings.glass}
                         onChange={(value) => set('glass', value)}
-                        label="Refract the backdrop"
+                        label={t('settingsAppearance.refractTheBackdrop')}
                     />
                 </div>
 
@@ -190,22 +191,22 @@ export function AppearanceSection() {
                 </div>
             </Group>
 
-            <Group title="Ground" description="Glass needs something behind it worth bending.">
+            <Group title={t('settingsAppearance.ground')} description={t('settingsAppearance.glassNeedsSomethingBehind')}>
                 <div className="flex items-center justify-between gap-4 rounded-b2 border border-line bg-fill p-3">
                     <span>
-                        <span className="block text-[13px] font-medium text-text">Dithered backdrop</span>
+                        <span className="block text-[13px] font-medium text-text">{t('settingsAppearance.ditheredBackdrop')}</span>
                         <span className="mt-0.5 block text-[11px] leading-snug text-faint">
-                            A slow two-tone field, ordered-dithered rather than smoothly blended.
+                            {t('settingsAppearance.aSlowTwoToneField')}
                         </span>
                     </span>
                     <Switch
                         checked={settings.dither}
                         onChange={(value) => set('dither', value)}
-                        label="Dithered backdrop"
+                        label={t('settingsAppearance.ditheredBackdrop')}
                     />
                 </div>
                 <p className="text-[11px] leading-snug text-faint">
-                    Motion is dropped automatically when the system asks for reduced motion.
+                    {t('settingsAppearance.motionIsDroppedAutomatically')}
                 </p>
             </Group>
 
@@ -218,7 +219,7 @@ export function AppearanceSection() {
                         && settings.theme === DEFAULTS.theme
                         && settings.accent === DEFAULTS.accent}
                 >
-                    <RotateCcw size={13} /> Back to the defaults
+                    <RotateCcw size={13} /> {t('settingsAppearance.backToTheDefaults')}
                 </Button>
             </div>
         </>
@@ -248,7 +249,7 @@ function Preview() {
                 }}
             />
             <Glass className="absolute inset-x-1/4 inset-y-12 grid place-items-center rounded-b3">
-                <p className="font-display text-sm font-semibold text-text">Liquid glass</p>
+                <p className="font-display text-sm font-semibold text-text">{t('settingsAppearance.liquidGlass')}</p>
             </Glass>
         </div>
     );

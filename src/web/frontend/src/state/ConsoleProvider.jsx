@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useMemo, useState } from
 import { api } from '../api';
 import MinecraftConsole from '../components/console/MinecraftConsole';
 import { useToast } from './ToastProvider';
+import { t } from '../i18n/index.js';
 
 const ConsoleContext = createContext({ available: false, open: () => { } });
 
@@ -26,7 +27,7 @@ export function ConsoleProvider({ children }) {
             const config = await api.config();
             setServerUrl(config?.skills?.minecraft?.server_url || FALLBACK_URL);
         } catch (e) {
-            toast.info('Using the default address', e.message);
+            toast.info(t('console.usingTheDefaultAddress'), e.message);
             setServerUrl(FALLBACK_URL);
         }
     }, [toast]);

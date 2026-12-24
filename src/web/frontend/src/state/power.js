@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useDialog } from './DialogProvider';
 import { useToast } from './ToastProvider';
+import { t } from '../i18n/index.js';
 
 const LOOK_EVERY = 1000;
 // new packages may be installed on the way back up
@@ -42,9 +43,9 @@ export function usePower() {
             await api.restart();
             // the page she serves may be a new one too
             if (await comeBack(uptime)) window.location.reload();
-            else toast.error('She did not come back', 'Open her from her icon.');
+            else toast.error(t('power.sheDidNotComeBack'), t('power.openHerFromHerIcon'));
         } catch (e) {
-            toast.error('She could not restart', e.message);
+            toast.error(t('power.sheCouldNotRestart'), e.message);
         } finally {
             setBusy('');
         }
@@ -52,18 +53,18 @@ export function usePower() {
 
     const turnOff = useCallback(async () => {
         const ok = await dialog.confirm({
-            title: 'Turn her off?',
+            title: t('power.turnHerOff'),
             message: iconMissing
-                ? 'What she remembers is saved. To wake her again, start her as you did this time.'
-                : 'What she remembers is saved. To wake her again, open her from her icon.',
-            confirmLabel: 'Turn off',
+                ? t('power.whatSheRemembersIsSaved')
+                : t('power.whatSheRemembersIsSaved2'),
+            confirmLabel: t('power.turnOff'),
         });
         if (!ok) return;
         setBusy('off');
         try {
             await api.turnOff();
         } catch (e) {
-            toast.error('She is still on', e.message);
+            toast.error(t('power.sheIsStillOn'), e.message);
         } finally {
             setBusy('');
         }

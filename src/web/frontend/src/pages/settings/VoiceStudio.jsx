@@ -7,12 +7,13 @@ import { SETTLE } from '../../lib/springs';
 import { IconButton } from '../../components/ui/controls';
 import { TextArea } from '../../components/ui/fields';
 import { Group } from './parts';
+import { t } from '../../i18n/index.js';
 
 // how she can be told to feel it. The engines that act get the word, the
 // others get a pace and a pitch.
 const MOODS = [
-    { id: '', label: 'Plain' }, { id: 'happy', label: 'Happy' }, { id: 'surprised', label: 'Surprised' },
-    { id: 'sad', label: 'Sad' }, { id: 'angry', label: 'Angry' }, { id: 'bored', label: 'Bored' },
+    { id: '', get label() { return t('settingsVoiceStudio.plain'); } }, { id: 'happy', get label() { return t('settingsVoiceStudio.happy'); } }, { id: 'surprised', get label() { return t('settingsVoiceStudio.surprised'); } },
+    { id: 'sad', get label() { return t('settingsVoiceStudio.sad'); } }, { id: 'angry', get label() { return t('settingsVoiceStudio.angry'); } }, { id: 'bored', get label() { return t('settingsVoiceStudio.bored'); } },
 ];
 
 /**
@@ -34,11 +35,11 @@ export function VoiceStudio({ studio, line, config, providers, update }) {
         <>
             <div ref={card}>
                 <Group
-                    title="Studio"
-                    description="Hear her as this page has her now, before saving. It plays here, not on stream."
+                    title={t('settingsVoiceStudio.studio')}
+                    description={t('settingsVoiceStudio.hearHerAsThisPage')}
                 >
                     <TextArea
-                        aria-label="What she says" rows={2} maxLength={400} value={text} className="text-[15px] leading-relaxed"
+                        aria-label={t('settingsVoiceStudio.whatSheSays')} rows={2} maxLength={400} value={text} className="text-[15px] leading-relaxed"
                         onChange={(e) => studio.setText(e.target.value)}
                         onKeyDown={(e) => {
                             if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey)) return;
@@ -60,7 +61,7 @@ export function VoiceStudio({ studio, line, config, providers, update }) {
                         {statusOf({ studio, engine, latest })}
                     </p>
 
-                    <div role="group" aria-label="How she feels it" className="flex flex-wrap gap-1.5">
+                    <div role="group" aria-label={t('settingsVoiceStudio.howSheFeelsIt')} className="flex flex-wrap gap-1.5">
                         {MOODS.map(({ id, label }) => (
                             <button
                                 key={id} type="button" aria-pressed={studio.mood === id} onClick={() => studio.setMood(id)}
@@ -75,7 +76,7 @@ export function VoiceStudio({ studio, line, config, providers, update }) {
                     </div>
 
                     {studio.takes.length > 0 && (
-                        <ol aria-label="Takes" className="space-y-1.5">
+                        <ol aria-label={t('settingsVoiceStudio.takes')} className="space-y-1.5">
                             <AnimatePresence initial={false}>
                                 {[latest, ...older].map((take) => (
                                     <motion.li
@@ -128,7 +129,7 @@ function Remote({ studio, text, latest, shown }) {
                         className="mx-auto flex w-full max-w-md items-center gap-3 rounded-full border border-line-strong bg-[color:var(--glass-solid)] py-1.5 pl-1.5 pr-5 shadow-lg"
                     >
                         <button
-                            type="button" aria-label="Hear it with these settings" disabled={!text.trim() || Boolean(making)} onClick={() => studio.hear(text)}
+                            type="button" aria-label={t('settingsVoiceStudio.hearItWithTheseSettings')} disabled={!text.trim() || Boolean(making)} onClick={() => studio.hear(text)}
                             className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[color:var(--vital)] text-white transition-[transform,filter] duration-150 hover:brightness-110 active:scale-95"
                         >
                             {making ? <Loader2 size={15} className="animate-spin" /> : <Play size={14} className="ml-0.5 fill-current" />}
@@ -151,19 +152,19 @@ function statusOf({ studio, engine, latest }) {
     if (studio.error) return studio.error;
     if (studio.making) {
         return engine?.megabytes
-            ? `${engine.label} is working on it. The first time it downloads ${engine.megabytes} MB.`
-            : 'Working on it.';
+            ? t('settingsVoiceStudio.isWorkingOnItThe', { label: engine.label, megabytes: engine.megabytes })
+            : t('settingsVoiceStudio.workingOnIt');
     }
     if (latest) return paceOf(latest);
     return engine && !engine.local
-        ? `Each take is a request to ${engine.label}, on your account if it has a key. Ctrl+Enter plays it.`
-        : 'Press play, or Ctrl+Enter. Then change something below and play it again.';
+        ? t('settingsVoiceStudio.eachTakeIsARequest', { label: engine.label })
+        : t('settingsVoiceStudio.pressPlayOrCtrlEnter');
 }
 
 function BigPlay({ busy, disabled, onClick }) {
     return (
         <button
-            type="button" onClick={onClick} disabled={disabled || busy} aria-label="Hear it"
+            type="button" onClick={onClick} disabled={disabled || busy} aria-label={t('settingsVoiceStudio.hearIt')}
             className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[color:var(--vital)] text-white transition-[transform,filter,opacity] duration-150 ease-out hover:brightness-110 active:scale-95 disabled:pointer-events-none disabled:opacity-50"
             style={{ boxShadow: '0 6px 28px -6px color-mix(in srgb, var(--vital) 70%, transparent)' }}
         >
@@ -175,11 +176,11 @@ function BigPlay({ busy, disabled, onClick }) {
 function Take({ take, cast, audio, worn, onPlay, onWear, onDrop }) {
     const mood = MOODS.find((m) => m.id === take.mood && m.id);
     const style = take.settings.voice || {};
-    const about = [mood?.label, style.speed && style.speed !== 1 ? `${style.speed}×` : null, style.pitch ? `${style.pitch > 0 ? '+' : ''}${style.pitch} st` : null]
+    const about = [mood?.label, style.speed && style.speed !== 1 ? `${style.speed}×` : null, style.pitch ? `${style.pitch > 0 ? '+' : ''}${style.pitch} ${t('settingsVoiceStudio.semitones')}` : null]
         .filter(Boolean).join(' · ');
     return (
         <div className={cn('flex items-center gap-2.5 rounded-b2 border p-2 pr-2.5', worn ? 'border-line-strong bg-fill-2' : 'border-line bg-fill')}>
-            <IconButton size="sm" label={audio ? 'Stop' : 'Play this take'} variant="glass" onClick={onPlay}>
+            <IconButton size="sm" label={audio ? t('common.stop') : t('settingsVoiceStudio.playThisTake')} variant="glass" onClick={onPlay}>
                 {audio ? <Pause size={12} className="fill-current" /> : <Play size={12} className="ml-px fill-current" />}
             </IconButton>
             <div className="w-32 min-w-0 sm:w-44">
@@ -187,17 +188,17 @@ function Take({ take, cast, audio, worn, onPlay, onWear, onDrop }) {
                 <p className="truncate text-[10px] text-faint">{[cast.engine, about].filter(Boolean).join(' · ')}</p>
             </div>
             <Wave take={take} playing={audio} className="h-7 min-w-0 flex-1" onSeek={onPlay} />
-            <span className="hidden w-14 shrink-0 text-right font-mono text-[10px] tabular-nums text-faint sm:block">{take.ms} ms</span>
+            <span className="hidden w-14 shrink-0 text-right font-mono text-[10px] tabular-nums text-faint sm:block">{t('common.ms2', { ms: take.ms })}</span>
             {worn
-                ? <span className="w-7 shrink-0 text-center text-[10px] text-faint" title="These are the settings on the page">on</span>
-                : <IconButton size="sm" label="Use these settings" onClick={onWear}><Undo2 size={13} /></IconButton>}
+                ? <span className="w-7 shrink-0 text-center text-[10px] text-faint" title={t('settingsVoiceStudio.theseAreTheSettingsOn')}>{t('settingsVoiceStudio.on')}</span>
+                : <IconButton size="sm" label={t('settingsVoiceStudio.useTheseSettings')} onClick={onWear}><Undo2 size={13} /></IconButton>}
             <a
-                href={take.url} download={`${cast.voice || cast.engine}.wav`} title="Download" aria-label="Download"
+                href={take.url} download={`${cast.voice || cast.engine}.wav`} title={t('settingsVoiceStudio.download')} aria-label={t('settingsVoiceStudio.download')}
                 className="hidden h-7 w-7 shrink-0 place-items-center rounded-b1 text-dim transition-colors hover:bg-fill-2 hover:text-text sm:grid"
             >
                 <Download size={13} />
             </a>
-            <IconButton size="sm" label="Forget this take" onClick={onDrop}><X size={13} /></IconButton>
+            <IconButton size="sm" label={t('settingsVoiceStudio.forgetThisTake')} onClick={onDrop}><X size={13} /></IconButton>
         </div>
     );
 }

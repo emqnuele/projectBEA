@@ -5,6 +5,7 @@ import { cn } from '../lib/cn';
 import { useToast } from '../state/ToastProvider';
 import { Button } from './ui/controls';
 import { TextInput } from './ui/fields';
+import { t } from '../i18n/index.js';
 
 /** Says what to change in a character in plain words; the caller decides whether to keep it. */
 export function RefineBox({ soul, name, onChange, className }) {
@@ -21,7 +22,7 @@ export function RefineBox({ soul, name, onChange, className }) {
             onChange(result.soul);
             setInstruction('');
         } catch (e) {
-            toast.error('Nothing changed', e.message);
+            toast.error(t('refineBox.nothingChanged'), e.message);
         } finally {
             setBusy(false);
         }
@@ -33,11 +34,11 @@ export function RefineBox({ soul, name, onChange, className }) {
                 value={instruction}
                 onChange={(e) => setInstruction(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') refine(); }}
-                placeholder="Say what to change: “less polite, and she swears”"
-                aria-label="What to change"
+                placeholder={t('refineBox.sayWhatToChangeLess')}
+                aria-label={t('refineBox.whatToChange')}
             />
             <Button variant="outline" size="sm" onClick={refine} loading={busy} disabled={!ready}>
-                <Sparkles size={13} /> Change it
+                <Sparkles size={13} /> {t('refineBox.changeIt')}
             </Button>
         </div>
     );

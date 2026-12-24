@@ -13,6 +13,9 @@ import { useToast } from '../../state/ToastProvider';
 import { Group } from './parts';
 import { ScenePicker } from './ScenePicker';
 import { SURFACE } from '../../lib/springs';
+import { t } from '../../i18n/index.js';
+import { optionText, sectionText } from '../../i18n/engine.js';
+import { Rich } from '../../i18n/Rich';
 
 /**
  * A settings screen the engine describes, rather than one written by hand.
@@ -55,7 +58,7 @@ function Control({ setting, value, saved, fallback, onChange, error }) {
                     {...common}
                     value={value}
                     stored={saved === MASK}
-                    placeholder="Not set"
+                    placeholder={t('settingsSchema.notSet')}
                     onChange={(next) => onChange(next ?? saved ?? '')}
                 />
             );
@@ -63,7 +66,7 @@ function Control({ setting, value, saved, fallback, onChange, error }) {
             return (
                 <Select {...common} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
                     {(setting.options || []).map((option) => (
-                        <option key={option} value={option}>{option}</option>
+                        <option key={option} value={option}>{optionText(option)}</option>
                     ))}
                 </Select>
             );
@@ -113,7 +116,7 @@ function Control({ setting, value, saved, fallback, onChange, error }) {
                 <TextInput
                     {...common}
                     value={asList(value)}
-                    placeholder={fallback ? `Empty: uses ${fallback}` : 'comma separated'}
+                    placeholder={fallback ? t('settingsSchema.emptyUses', { fallback }) : t('settingsSchema.commaSeparated')}
                     onChange={(e) => onChange(e.target.value)}
                 />
             );
@@ -125,7 +128,7 @@ function Control({ setting, value, saved, fallback, onChange, error }) {
                         rows={3}
                         maxLength={2000}
                         value={value ?? ''}
-                        placeholder="Nothing: she goes by her own rules"
+                        placeholder={t('settingsSchema.nothingSheGoesByHer')}
                         onChange={(e) => onChange(e.target.value)}
                     />
                 );
@@ -142,22 +145,22 @@ function Control({ setting, value, saved, fallback, onChange, error }) {
 
 /** The on/off switch is not a field: it starts and stops a live connection. */
 const CONNECTION = {
-    on: 'She is connected and reading. Turning this off disconnects her right away.',
-    off: 'Nothing is connected. Turn it on once the settings below are filled in.',
+    get on() { return t('settingsSchema.sheIsConnectedAndReading'); },
+    get off() { return t('settingsSchema.nothingIsConnectedTurnIt'); },
 };
 
 const SWITCH_HELP = {
     speak: {
-        on: 'She can be heard wherever it is allowed below. Turning this off stops her mid-sentence.',
-        off: 'She never talks out loud: she only writes.',
+        get on() { return t('settingsSchema.sheCanBeHeardWherever'); },
+        get off() { return t('settingsSchema.sheNeverTalksOutLoud'); },
     },
     monologue: {
-        on: 'She breaks a long silence by herself. She needs a voice for it.',
-        off: 'A silence stays a silence until something happens.',
+        get on() { return t('settingsSchema.sheBreaksALongSilence'); },
+        get off() { return t('settingsSchema.aSilenceStaysASilence'); },
     },
     social_memory: {
-        on: 'She knows who is who. Turning this off forgets nobody: she just stops looking.',
-        off: 'Everybody is a stranger. What she knew is still there for when you turn it back on.',
+        get on() { return t('settingsSchema.sheKnowsWhoIsWho'); },
+        get off() { return t('settingsSchema.everybodyIsAStrangerWhat'); },
     },
 };
 
@@ -166,7 +169,7 @@ function LiveSwitch({ label, checked, onChange, busy, help = CONNECTION }) {
         <Glass quiet className="mb-2.5 flex items-center justify-between gap-4 rounded-b3 p-4 sm:p-5">
             <div className="min-w-0">
                 <h2 className="font-display text-[13px] font-semibold text-text">
-                    {checked ? `${label} is on` : `${label} is off`}
+                    {checked ? t('settingsSchema.isOn', { label }) : t('settingsSchema.isOff', { label })}
                 </h2>
                 <p className="mt-1 text-[11px] leading-snug text-faint">
                     {checked ? help.on : help.off}
@@ -179,7 +182,8 @@ function LiveSwitch({ label, checked, onChange, busy, help = CONNECTION }) {
 
 export function createSchemaSection(sectionKey) {
     function SchemaSection() {
-        const [schema, setSchema] = useState(null);
+        const [described, setSchema] = useState(null);
+        const schema = described && sectionText(described);
         const [values, setValues] = useState({});
         const [saved, setSaved] = useState('');
         const [errors, setErrors] = useState({});
@@ -196,7 +200,7 @@ export function createSchemaSection(sectionKey) {
                 setSaved(JSON.stringify(data.values));
                 setErrors({});
             } catch (e) {
-                toast.error('Could not read these settings', e.message);
+                toast.error(t('settingsSchema.couldNotReadTheseSettings'), e.message);
             }
         }, [toast]);
 
@@ -225,9 +229,9 @@ export function createSchemaSection(sectionKey) {
                 setSaved(JSON.stringify(next));
                 setErrors({});
                 if (result.restart_required) {
-                    toast.info('Saved — restart to apply', 'Some of this only takes effect on a restart.');
+                    toast.info(t('settingsSchema.savedRestartToApply'), t('settingsSchema.someOfThisOnlyTakes'));
                 } else {
-                    toast.success('Saved', 'She is already using it.');
+                    toast.success(t('common.saved'), t('settingsSchema.sheIsAlreadyUsingIt'));
                 }
                 // a secret comes back masked, and the switch may have started a
                 // connection: read the truth rather than assume it
@@ -237,9 +241,9 @@ export function createSchemaSection(sectionKey) {
                 const mapped = fieldErrors(e.message);
                 if (Object.keys(mapped).length) {
                     setErrors(mapped);
-                    toast.error('Nothing was saved', 'Check the fields marked below.');
+                    toast.error(t('common.nothingWasSaved'), t('settingsSchema.checkTheFieldsMarkedBelow'));
                 } else {
-                    toast.error('Nothing was saved', e.message);
+                    toast.error(t('common.nothingWasSaved'), e.message);
                 }
                 return false;
             } finally {
@@ -340,12 +344,12 @@ export function createSchemaSection(sectionKey) {
                 {advanced.length > 0 && (
                     <details className="group mt-2.5" open={advancedHasError ? true : undefined}>
                         <summary className="cursor-pointer list-none px-1 text-[11px] font-semibold uppercase tracking-wider text-faint transition-colors hover:text-dim">
-                            Advanced — {advanced.length} more
+                            {t('settingsSchema.advancedMore', { count: advanced.length })}
                         </summary>
                         <div className="mt-2.5">
                             <Group
-                                title="Advanced"
-                                description="Manual overrides for the slider above. Leave everything at 0 and the slider decides."
+                                title={t('settingsSchema.advanced')}
+                                description={t('settingsSchema.manualOverridesForTheSlider')}
                             >
                                 {advanced.map(renderField)}
                             </Group>
@@ -355,8 +359,7 @@ export function createSchemaSection(sectionKey) {
 
                 {needsRestart && (
                     <p className="px-1 text-[11px] leading-snug text-faint">
-                        Fields marked <span className="font-mono uppercase tracking-wider">restart</span> only
-                        take effect after the engine is restarted.
+                        <Rich id="settingsSchema.fieldsMarkedRestartOnlyTake" tags={{ span: (text) => <span className="font-mono uppercase tracking-wider">{text}</span> }} />
                     </p>
                 )}
 
@@ -371,12 +374,12 @@ export function createSchemaSection(sectionKey) {
                                 transition={SURFACE}
                                 className="pointer-events-auto flex items-center gap-3 rounded-full py-2 pl-5 pr-2"
                             >
-                                <span className="text-[13px] text-dim">Unsaved changes</span>
+                                <span className="text-[13px] text-dim">{t('common.unsavedChanges')}</span>
                                 <Button variant="ghost" size="sm" onClick={discard}>
-                                    <RotateCcw size={13} /> Discard
+                                    <RotateCcw size={13} /> {t('common.discard')}
                                 </Button>
                                 <Button variant="primary" size="sm" onClick={save} loading={saving}>
-                                    <Save size={13} /> Save
+                                    <Save size={13} /> {t('common.save')}
                                 </Button>
                             </MotionGlass>
                         </div>
@@ -413,16 +416,17 @@ function DerivedShape({ setting, ceiling, values }) {
                     <span key={key}>
                         {label}{' '}
                         <span className="tnum font-mono text-dim">{compact(tokens)}</span>
-                        {pinned && <span className="ml-1 uppercase tracking-wider">pinned</span>}
+                        {pinned && <span className="ml-1 uppercase tracking-wider">{t('settingsSchema.pinned')}</span>}
                     </span>
                 ))}
             </p>
             {warning && (
                 <p className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--flux-err)' }}>
                     <AlertTriangle size={11} className="shrink-0" />
-                    {labelOf('handoff_trigger_tokens', 'recap')} {compact(warning.trigger)} meets{' '}
-                    {labelOf('hot_tokens', 'hot').toLowerCase()} {compact(warning.hot)} —
-                    every turn would recap. Raise the first or lower the second.
+                    {t('settingsSchema.everyTurnWouldRecap', {
+                        first: labelOf('handoff_trigger_tokens', 'recap'), trigger: compact(warning.trigger),
+                        second: labelOf('hot_tokens', 'hot').toLowerCase(), hot: compact(warning.hot),
+                    })}
                 </p>
             )}
         </div>
@@ -439,5 +443,5 @@ function FieldError({ text }) {
 }
 
 function RestartTag() {
-    return <span className="font-mono text-[10px] uppercase tracking-wider text-faint">restart</span>;
+    return <span className="font-mono text-[10px] uppercase tracking-wider text-faint">{t('settingsSchema.restart')}</span>;
 }

@@ -14,6 +14,8 @@ import { useBrain } from '../state/BrainProvider';
 import { useAppearance } from '../state/AppearanceProvider';
 import { useToast } from '../state/ToastProvider';
 import { Modal } from './ui/Modal';
+import { t } from '../i18n/index.js';
+import { useLanguage } from '../i18n/useLanguage';
 
 export function CommandPalette({ open, onClose }) {
     const [query, setQuery] = useState('');
@@ -27,22 +29,23 @@ export function CommandPalette({ open, onClose }) {
     const gameConsole = useMinecraftConsole();
     const location = useLocation();
 
+    const language = useLanguage();
     const commands = useMemo(() => {
         const go = (to) => () => navigate(to);
         const items = NAV.map((item) => ({
             id: item.to,
             label: item.label,
             hint: item.hint,
-            group: 'Go to',
+            group: t('commandPalette.goTo'),
             icon: item.icon,
             run: go(item.to),
         }));
 
         items.push({
             id: 'settings',
-            label: 'Settings',
-            hint: 'Every section, with a search',
-            group: 'Go to',
+            label: t('common.settings'),
+            hint: t('commandPalette.everySectionWithASearch'),
+            group: t('commandPalette.goTo'),
             icon: Settings,
             run: go('/dashboard/settings'),
         });
@@ -50,10 +53,10 @@ export function CommandPalette({ open, onClose }) {
         for (const section of SETTINGS_SECTIONS) {
             items.push({
                 id: `settings-${section.id}`,
-                label: `Settings · ${section.label}`,
+                label: t('commandPalette.settings', { label: section.label }),
                 hint: section.hint,
                 keywords: section.keywords,
-                group: 'Go to',
+                group: t('commandPalette.goTo'),
                 icon: section.icon,
                 run: go(`/dashboard/settings/${section.id}`),
             });
@@ -65,8 +68,8 @@ export function CommandPalette({ open, onClose }) {
         const related = here.related.map((link) => ({
             id: `related-${link.to || link.href}`,
             label: link.label,
-            hint: link.href ? 'Opens in a new tab' : `Goes with ${here.here.label}`,
-            group: 'Goes with this page',
+            hint: link.href ? t('commandPalette.opensInANewTab') : t('commandPalette.goesWith', { label: here.here.label }),
+            group: t('commandPalette.goesWithThisPage'),
             icon: link.href ? ArrowUpRight : ArrowRight,
             run: link.href ? open(link.href) : go(link.to),
         }));
@@ -74,27 +77,27 @@ export function CommandPalette({ open, onClose }) {
         items.push(
             {
                 id: 'docs-here',
-                label: `Docs for ${here.here.label}`,
-                hint: 'How this screen works',
-                group: 'Help',
+                label: t('commandPalette.docsFor', { label: here.here.label }),
+                hint: t('commandPalette.howThisScreenWorks'),
+                group: t('commandPalette.help'),
                 icon: BookOpen,
                 run: open(here.docs),
             },
             {
                 id: 'docs',
-                label: 'All the docs',
-                hint: 'Setup, every ability and every setting explained',
+                label: t('commandPalette.allTheDocs'),
+                hint: t('commandPalette.setupEveryAbilityAndEvery'),
                 keywords: 'help guide manual documentation',
-                group: 'Help',
+                group: t('commandPalette.help'),
                 icon: BookOpen,
                 run: open(LINKS.docs),
             },
             {
                 id: 'mod',
-                label: 'Get the Minecraft mod (latest)',
-                hint: 'BeaCraft on Modrinth',
+                label: t('commandPalette.getTheMinecraftModLatest'),
+                hint: t('commandPalette.beacraftOnModrinth'),
                 keywords: 'beacraft modrinth download jar fabric neoforge forge',
-                group: 'Help',
+                group: t('commandPalette.help'),
                 icon: Download,
                 run: open(LINKS.modLatest),
             },
@@ -102,10 +105,10 @@ export function CommandPalette({ open, onClose }) {
         if (gameConsole.available) {
             items.push({
                 id: 'console',
-                label: 'Open the Minecraft console',
-                hint: 'Drive her body in the game directly',
+                label: t('commandPalette.openTheMinecraftConsole'),
+                hint: t('commandPalette.driveHerBodyInThe'),
                 keywords: 'minecraft game debug control',
-                group: 'Do',
+                group: t('commandPalette.do'),
                 icon: Terminal,
                 run: gameConsole.open,
             });
@@ -114,40 +117,40 @@ export function CommandPalette({ open, onClose }) {
         items.push(
             {
                 id: 'new-chat',
-                label: 'Start a new conversation',
-                hint: 'Closes the current one and keeps what she learned',
-                group: 'Do',
+                label: t('commandPalette.startANewConversation'),
+                hint: t('commandPalette.closesTheCurrentOneAnd'),
+                group: t('commandPalette.do'),
                 run: async () => {
                     await api.createSession();
                     await refreshOverview();
                     navigate('/dashboard/companion');
-                    toast.success('New conversation started');
+                    toast.success(t('commandPalette.newConversationStarted'));
                 },
             },
             {
                 id: 'sleep',
-                label: isSleeping ? 'Wake her up' : 'Put her to sleep',
-                hint: isSleeping ? 'Back to the live loop' : 'Runs a dream pass over what she remembers',
-                group: 'Do',
+                label: isSleeping ? t('common.wakeHerUp') : t('commandPalette.putHerToSleep'),
+                hint: isSleeping ? t('commandPalette.backToTheLiveLoop') : t('commandPalette.runsADreamPassOver'),
+                group: t('commandPalette.do'),
                 icon: isSleeping ? Sun : Moon,
                 run: toggleSleep,
             },
             {
                 id: 'theme',
-                label: settings.theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme',
-                group: 'Do',
+                label: settings.theme === 'dark' ? t('commandPalette.switchToTheLightTheme') : t('commandPalette.switchToTheDarkTheme'),
+                group: t('commandPalette.do'),
                 icon: settings.theme === 'dark' ? Sun : Moon,
                 run: toggleTheme,
             },
             {
                 id: 'save-memory',
-                label: 'Save this conversation to memory now',
-                hint: 'Does not wait for the next dream pass',
-                group: 'Do',
+                label: t('commandPalette.saveThisConversationToMemory'),
+                hint: t('commandPalette.doesNotWaitForThe'),
+                group: t('commandPalette.do'),
                 run: async () => {
                     const result = await api.saveMemory();
-                    if (result.status === 'success') toast.success('Saved to long-term memory');
-                    else toast.error('Nothing was saved', result.message);
+                    if (result.status === 'success') toast.success(t('commandPalette.savedToLongTermMemory'));
+                    else toast.error(t('common.nothingWasSaved'), result.message);
                 },
             },
         );
@@ -155,16 +158,16 @@ export function CommandPalette({ open, onClose }) {
         if (isSpeaking) {
             items.unshift({
                 id: 'interrupt',
-                label: 'Stop her talking',
-                hint: 'Cuts the audio and the typing immediately',
-                group: 'Do',
+                label: t('commandPalette.stopHerTalking'),
+                hint: t('commandPalette.cutsTheAudioAndThe'),
+                group: t('commandPalette.do'),
                 icon: Square,
                 run: interrupt,
             });
         }
 
         return items;
-    }, [navigate, location.pathname, gameConsole, isSleeping, isSpeaking, interrupt, toggleSleep, toggleTheme, settings.theme, toast, refreshOverview]);
+    }, [navigate, location.pathname, gameConsole, isSleeping, isSpeaking, interrupt, toggleSleep, toggleTheme, settings.theme, toast, refreshOverview, language]);
 
     const results = useMemo(() => {
         const needle = query.trim().toLowerCase();
@@ -189,7 +192,7 @@ export function CommandPalette({ open, onClose }) {
         try {
             await command.run();
         } catch (e) {
-            toast.error('That command failed', e.message);
+            toast.error(t('commandPalette.thatCommandFailed'), e.message);
         }
     };
 
@@ -220,14 +223,14 @@ export function CommandPalette({ open, onClose }) {
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         onKeyDown={onKeyDown}
-                        placeholder="Where to, or what should she do?"
-                        aria-label="Search commands"
+                        placeholder={t('commandPalette.whereToOrWhatShould')}
+                        aria-label={t('commandPalette.searchCommands')}
                         className="bare w-full bg-transparent text-sm text-text outline-none placeholder:text-faint"
                     />
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close"
+                        aria-label={t('common.close')}
                         className="shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-faint transition-colors hover:border-line-strong hover:text-text"
                     >
                         esc
@@ -237,7 +240,7 @@ export function CommandPalette({ open, onClose }) {
                 <div ref={listRef} className="max-h-[52vh] overflow-y-auto p-2">
                     {results.length === 0 && (
                         <p className="px-3 py-6 text-center text-[13px] text-faint">
-                            Nothing matches “{query}”.
+                            {t('commandPalette.nothingMatches', { query })}
                         </p>
                     )}
                     {results.map((command, index) => {

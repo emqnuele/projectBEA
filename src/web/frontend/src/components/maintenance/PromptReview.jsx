@@ -8,6 +8,8 @@ import { Button } from '../ui/controls';
 import { SecretInput } from '../ui/fields';
 import { useToast } from '../../state/ToastProvider';
 import { Spinner } from '../ui/feedback';
+import { t } from '../../i18n/index.js';
+import { Rich } from '../../i18n/Rich';
 
 const TONE = {
     same: '',
@@ -52,7 +54,7 @@ export function PromptReview({ name, open, onClose, onResolve, needsPassword, lo
             setPassword('');
             onClose();
         } catch (e) {
-            toast.error('Nothing was changed', e.message);
+            toast.error(t('promptReview.nothingWasChanged'), e.message);
         } finally {
             setBusy(false);
         }
@@ -69,32 +71,31 @@ export function PromptReview({ name, open, onClose, onResolve, needsPassword, lo
             title={name}
             description={
                 diff
-                    ? `${changes} line${changes === 1 ? '' : 's'} differ · she is running the version on the left`
-                    : 'Loading both versions…'
+                    ? t('promptReview.lineDifferSheIsRunning', { count: changes })
+                    : t('promptReview.loadingBothVersions')
             }
             footer={
                 <>
                     {locked && (
                         <span className="mr-auto text-[11px] text-faint">
-                            Off while she is reachable from elsewhere. To settle it here, start her
-                            with <code className="font-mono">BEA_ALLOW_REMOTE_UPDATE=1</code>.
+                            <Rich id="promptReview.offWhileSheIsReachable" tags={{ code: (text) => <code className="font-mono">{text}</code> }} />
                         </span>
                     )}
                     {needsPassword && !locked && (
                         <div className="mr-auto min-w-0 flex-1 sm:max-w-xs">
                             <SecretInput
-                                aria-label="Your password" placeholder="Your password"
+                                aria-label={t('promptReview.yourPassword')} placeholder={t('promptReview.yourPassword')}
                                 autoComplete="current-password"
                                 value={password} onChange={(e) => setPassword(e.target.value)}
                             />
                         </div>
                     )}
-                    <Button variant="ghost" onClick={onClose} disabled={busy}>Decide later</Button>
+                    <Button variant="ghost" onClick={onClose} disabled={busy}>{t('promptReview.decideLater')}</Button>
                     <Button variant="outline" onClick={settle('theirs')} loading={busy} disabled={refused}>
-                        Use the new version
+                        {t('promptReview.useTheNewVersion')}
                     </Button>
                     <Button variant="primary" onClick={settle('mine')} loading={busy} disabled={refused}>
-                        Keep mine
+                        {t('promptReview.keepMine')}
                     </Button>
                 </>
             }
@@ -104,8 +105,8 @@ export function PromptReview({ name, open, onClose, onResolve, needsPassword, lo
             ) : (
                 <div className="-mx-1">
                     <div className="sticky top-0 z-10 grid grid-cols-2 gap-px bg-line text-[10px] font-mono uppercase tracking-widest">
-                        <span className="bg-bg-raised px-3 py-1.5 text-dim">Yours · in use</span>
-                        <span className="bg-bg-raised px-3 py-1.5 text-dim">The new version</span>
+                        <span className="bg-bg-raised px-3 py-1.5 text-dim">{t('promptReview.yoursInUse')}</span>
+                        <span className="bg-bg-raised px-3 py-1.5 text-dim">{t('promptReview.theNewVersion')}</span>
                     </div>
                     <div className="max-h-[56vh] overflow-auto rounded-b-b2 border border-line border-t-0">
                         <table className="w-full border-collapse font-mono text-[11.5px] leading-[1.55]">
@@ -118,8 +119,7 @@ export function PromptReview({ name, open, onClose, onResolve, needsPassword, lo
                     </div>
                     {diff.truncated && (
                         <p className="mt-2 text-[11px] text-faint">
-                            These files are too long to line up properly, so they are shown
-                            side by side instead.
+                            {t('promptReview.theseFilesAreTooLong')}
                         </p>
                     )}
                 </div>
@@ -182,11 +182,11 @@ export function ReviewList({ reviews, onOpen }) {
                             {review.name}
                         </span>
                         <span className="block truncate text-[11px] text-faint">
-                            Your version is in use. Compare it with the new one.
+                            {t('promptReview.yourVersionIsInUse')}
                         </span>
                     </span>
                     <span className="shrink-0 text-[11px] font-semibold text-dim group-hover:text-text">
-                        Compare
+                        {t('promptReview.compare')}
                     </span>
                 </button>
             ))}

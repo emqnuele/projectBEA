@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { SURFACE, riseFrom } from '../../lib/springs';
+import { t } from '../../i18n/index.js';
 
 const FOCUSABLE =
     'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -111,7 +112,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
                                 {onClose && (
                                     <button
                                         onClick={onClose}
-                                        aria-label="Close"
+                                        aria-label={t('common.close')}
                                         className="-m-1.5 rounded-b1 p-1.5 text-faint transition-colors hover:bg-fill-2 hover:text-text"
                                     >
                                         <X size={16} />

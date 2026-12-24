@@ -21,6 +21,8 @@ import { useMic } from '../companion/useMic';
 import { useStageConfig } from '../companion/useStageConfig';
 import { useTalk } from '../companion/useTalk';
 import { placeWork, workOf } from '../companion/work';
+import { t } from '../i18n/index.js';
+import { Rich } from '../i18n/Rich';
 
 /** Whether the machine the engine runs on has anything to play through. */
 function useNoSpeakers() {
@@ -55,7 +57,7 @@ export default function CompanionPage() {
 
     const speaking = isSpeaking || voice.playing;
     const stop = useCallback(
-        () => interrupt().catch((e) => toast.error(`Could not stop ${name}`, e.message)),
+        () => interrupt().catch((e) => toast.error(t('companion.couldNotStop', { name }), e.message)),
         [interrupt, toast, name],
     );
     const mic = useMic({ onTake: sendTake, speaking, onInterrupt: stop });
@@ -112,16 +114,16 @@ export default function CompanionPage() {
 
     const newConversation = async () => {
         const ok = await dialog.confirm({
-            title: 'Start a new conversation?',
-            message: `The current one is saved and closed. ${name} keeps what was learned from it.`,
-            confirmLabel: 'Start new',
+            title: t('companion.startANewConversation'),
+            message: t('companion.theCurrentOneIsSaved', { name }),
+            confirmLabel: t('companion.startNew'),
         });
         if (!ok) return;
         try {
             await api.createSession();
             await refreshOverview();
         } catch (e) {
-            toast.error('Could not start a conversation', e.message);
+            toast.error(t('companion.couldNotStartAConversation'), e.message);
         }
     };
 
@@ -140,7 +142,7 @@ export default function CompanionPage() {
                 presence={presence}
                 voice={voice}
                 voiceOff={voiceOff}
-                onClaim={() => voice.claim().catch((e) => toast.error('Could not start audio', e.message))}
+                onClaim={() => voice.claim().catch((e) => toast.error(t('companion.couldNotStartAudio'), e.message))}
                 compact={typing && conversationShown}
                 config={stage}
                 onBodyChanged={refreshStage}
@@ -159,20 +161,20 @@ export default function CompanionPage() {
             >
                 <header className="flex shrink-0 items-center gap-2 border-b border-line py-1.5 pl-4 pr-2">
                     <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold">
-                        {overview?.session?.title || 'This conversation'}
+                        {overview?.session?.title || t('companion.thisConversation')}
                     </h2>
                     <IconButton
-                        label={`Check what ${name} needs`}
+                        label={t('companion.checkWhatNeeds', { name })}
                         aria-pressed={checklistShown}
                         onClick={() => { setChecklist(!checklistShown); setConversationShown(true); }}
                     >
                         <ListChecks size={16} />
                     </IconButton>
-                    <IconButton label="New conversation" onClick={newConversation}>
+                    <IconButton label={t('common.newConversation')} onClick={newConversation}>
                         <MessageSquarePlus size={16} />
                     </IconButton>
                     <IconButton
-                        label={conversationShown ? `Just ${name}: hide the conversation` : 'Show the conversation'}
+                        label={conversationShown ? t('companion.justHideTheConversation', { name }) : t('companion.showTheConversation')}
                         aria-pressed={!conversationShown}
                         onClick={() => setConversationShown((v) => !v)}
                     >
@@ -182,18 +184,18 @@ export default function CompanionPage() {
 
                 {isSleeping && (
                     <Notice>
-                        <span className="flex-1">{isDozing ? `${name} is dozing. Write to her and she wakes up.` : `${name} is asleep and will not answer.`}</span>
-                        <Button size="sm" variant="outline" onClick={() => toggleSleep().catch((e) => toast.error(`Could not wake ${name}`, e.message))}>
-                            Wake {name}
+                        <span className="flex-1">{isDozing ? t('companion.isDozingWriteToHer', { name }) : t('companion.isAsleepAndWillNot', { name })}</span>
+                        <Button size="sm" variant="outline" onClick={() => toggleSleep().catch((e) => toast.error(t('companion.couldNotWake', { name }), e.message))}>
+                            {t('companion.wake', { name })}
                         </Button>
                     </Notice>
                 )}
-                {inCall && <Notice>{name} is in a Discord call, so you hear {name} there.</Notice>}
-                {preparing && <Notice>{name} is learning to hear you. It takes a few minutes, once. You can write meanwhile.</Notice>}
+                {inCall && <Notice>{t('companion.isInADiscordCall', { name })}</Notice>}
+                {preparing && <Notice>{t('companion.isLearningToHearYou', { name })}</Notice>}
                 {status?.can_think === false && (
                     <Notice>
-                        <span className="flex-1">{name} cannot answer yet: there is no key for a model to think with.</span>
-                        <Link to="/welcome" className="shrink-0 rounded-b1 bg-text px-3 py-1.5 font-semibold text-bg">Give her one</Link>
+                        <span className="flex-1">{t('companion.cannotAnswerYetThereIs', { name })}</span>
+                        <Link to="/welcome" className="shrink-0 rounded-b1 bg-text px-3 py-1.5 font-semibold text-bg">{t('companion.giveHerOne')}</Link>
                     </Notice>
                 )}
 
@@ -224,8 +226,7 @@ export default function CompanionPage() {
                             onFocusChange={setTyping}
                         />
                         <p className="hidden px-4 pb-2 text-[11px] text-faint lg:block">
-                            Enter sends, Shift and Enter starts a line, Escape stops {name}.{' '}
-                            <Link to="/dashboard/settings/hearing" className="underline underline-offset-2">Microphone trouble?</Link>
+                            <Rich id="companion.enterSendsShiftAndEnter" values={{ name }} tags={{ link: (text) => <Link to="/dashboard/settings/hearing" className="underline underline-offset-2">{text}</Link> }} />
                         </p>
                     </>
                 )}

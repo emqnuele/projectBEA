@@ -7,6 +7,8 @@ import { Button } from '../../components/ui/controls';
 import { Field, Select, TextInput } from '../../components/ui/fields';
 import { chosenDevice, deviceChoices, deviceFor, latencyNote } from '../../lib/audioDevices';
 import { useToast } from '../../state/ToastProvider';
+import { t } from '../../i18n/index.js';
+import { said } from '../../i18n/engine.js';
 
 export function Group({ title, description, children, className }) {
     return (
@@ -71,7 +73,7 @@ export function SecretState({ configured, envHint }) {
                 style={{ background: configured ? 'var(--flux-act)' : 'var(--flux-err)' }}
             />
             <span style={{ color: configured ? 'var(--flux-act)' : 'var(--flux-err)' }}>
-                {configured ? 'set' : 'missing'}
+                {configured ? t('settingsParts.set') : t('settingsParts.missing')}
             </span>
             {envHint && <span className="text-faint">· {envHint}</span>}
         </span>
@@ -91,7 +93,7 @@ export function TestButton({ label, run }) {
             const outcome = await run();
             setResult(outcome);
         } catch (e) {
-            toast.error('The test could not run', e.message);
+            toast.error(t('settingsParts.theTestCouldNotRun'), e.message);
         } finally {
             setBusy(false);
         }
@@ -110,7 +112,7 @@ export function TestButton({ label, run }) {
                         style={{ color: result.ok ? 'var(--flux-act)' : 'var(--flux-err)' }}
                     >
                         {result.ok ? <Check size={12} /> : <X size={12} />}
-                        <span className="truncate">{result.message}</span>
+                        <span className="truncate">{said(result.message)}</span>
                     </motion.span>
                 )}
             </AnimatePresence>
@@ -126,12 +128,12 @@ export function CopyField({ value, masked, help }) {
     const copy = async () => {
         try {
             await navigator.clipboard.writeText(value);
-            toast.success('Copied');
+            toast.success(t('settingsParts.copied'));
         } catch {
             // a browser that refuses the clipboard still lets you select the text
             // selecting by hand needs the real thing on screen
             setRevealed(true);
-            toast.error('Could not copy', 'Select the address and copy it by hand.');
+            toast.error(t('settingsParts.couldNotCopy'), t('settingsParts.selectTheAddressAndCopy'));
         }
     };
     return (
@@ -141,12 +143,12 @@ export function CopyField({ value, masked, help }) {
                 {masked && (
                     <Button
                         variant="ghost" size="sm" onClick={() => setRevealed((v) => !v)}
-                        aria-label={revealed ? 'Hide' : 'Show'}
+                        aria-label={revealed ? t('common.hide') : t('common.show')}
                     >
                         {revealed ? <EyeOff size={13} /> : <Eye size={13} />}
                     </Button>
                 )}
-                <Button variant="ghost" size="sm" onClick={copy} aria-label="Copy">
+                <Button variant="ghost" size="sm" onClick={copy} aria-label={t('settingsParts.copy')}>
                     <Copy size={13} />
                 </Button>
             </div>
@@ -168,17 +170,17 @@ export function OutputDevice({ config, update, devices }) {
     const missing = chosen && !landing;
     return (
         <Field
-            label="Output device"
+            label={t('settingsParts.outputDevice')}
             help={missing
-                ? `${chosen} is not plugged in right now: she speaks on the system default until it is.`
+                ? t('settingsParts.isNotPluggedInRight', { chosen })
                 : latencyNote(landing)}
         >
             {choices.length > 0 ? (
                 <Select value={chosen} onChange={(e) => choose(e.target.value)}>
                     <option value="">
-                        System default{fallback ? ` (${fallback.name})` : ''}
+                        {t('settingsParts.systemDefault')}{fallback ? ` (${fallback.name})` : ''}
                     </option>
-                    {missing && <option value={chosen}>{chosen} (not plugged in)</option>}
+                    {missing && <option value={chosen}>{t('settingsParts.notPluggedIn', { chosen })}</option>}
                     {choices.map((device) => (
                         <option key={device.name} value={device.name}>{device.name}</option>
                     ))}
@@ -186,7 +188,7 @@ export function OutputDevice({ config, update, devices }) {
             ) : (
                 <TextInput
                     value={config.audio_device ?? ''}
-                    placeholder="System default"
+                    placeholder={t('settingsParts.systemDefault')}
                     onChange={(e) => choose(e.target.value)}
                 />
             )}
@@ -204,12 +206,12 @@ export function AudioTuning({ config, update }) {
     return (
         <details className="group mt-2.5">
             <summary className="cursor-pointer list-none px-1 text-[11px] font-semibold uppercase tracking-wider text-faint transition-colors hover:text-dim">
-                Advanced — 3 more
+                {t('settingsParts.advanced3More')}
             </summary>
             <div className="mt-2.5 grid gap-3 sm:grid-cols-3">
                 <Field
-                    label="Written ahead (ms)"
-                    help="How much of her voice waits in the device. Less stops her sooner when she is talked over; the device's own buffer can be smaller. At least 20."
+                    label={t('settingsParts.writtenAheadMs')}
+                    help={t('settingsParts.howMuchOfHerVoice')}
                 >
                     <TextInput
                         type="number" min="20" step="10"
@@ -218,8 +220,8 @@ export function AudioTuning({ config, update }) {
                     />
                 </Field>
                 <Field
-                    label="Asked latency (s)"
-                    help="0 is the quickest to the speaker. Raise it (0.1) only if her voice breaks up on a busy machine: it makes the first sound later."
+                    label={t('settingsParts.askedLatencyS')}
+                    help={t('settingsParts.n0IsTheQuickest')}
                 >
                     <TextInput
                         type="number" min="0" step="0.05"
@@ -228,8 +230,8 @@ export function AudioTuning({ config, update }) {
                     />
                 </Field>
                 <Field
-                    label="Let go after (s)"
-                    help="Seconds of silence before the sound card is released. 0 keeps it open."
+                    label={t('settingsParts.letGoAfterS')}
+                    help={t('settingsParts.secondsOfSilenceBeforeThe')}
                 >
                     <TextInput
                         type="number" min="0" step="5"

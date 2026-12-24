@@ -3,6 +3,7 @@ import { api } from '../api';
 import { useBrain } from '../state/BrainProvider';
 import { useToast } from '../state/ToastProvider';
 import { emptyTalk, talkReducer } from './talk';
+import { t } from '../i18n/index.js';
 
 let sequence = 0;
 
@@ -31,7 +32,7 @@ export function useTalk() {
         let current = true;
         api.history()
             .then((rows) => { if (current) dispatch({ type: 'history', rows }); })
-            .catch((e) => { if (current) toast.error('Could not load the conversation', e.message); })
+            .catch((e) => { if (current) toast.error(t('useTalk.couldNotLoadTheConversation'), e.message); })
             .finally(() => { if (current) setLoaded(true); });
         return () => { current = false; };
     }, [sessionId, streamOpened, toast]);

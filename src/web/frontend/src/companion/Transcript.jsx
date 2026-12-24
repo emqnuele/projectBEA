@@ -7,6 +7,8 @@ import { dayLabel } from '../lib/days';
 import { EmptyState, Spinner } from '../components/ui/feedback';
 import { modelError } from '../lib/modelError';
 import { cutParts } from './talk';
+import { t } from '../i18n/index.js';
+import { Rich } from '../i18n/Rich';
 
 const NEAR_BOTTOM = 120;
 
@@ -34,7 +36,7 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, op
 
                 {loaded && items.length === 0 && (empty || (
                     <EmptyState
-                        title={`Say something to ${name}`}
+                        title={t('transcript.saySomethingTo', { name })}
                         className="!py-3"
                         action={(
                             <div className="flex flex-wrap justify-center gap-2">
@@ -50,7 +52,7 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, op
                             </div>
                         )}
                     >
-                        Write below, or hold the microphone button and talk. Or start with one of these:
+                        {t('transcript.writeBelowOrHoldThe')}
                     </EmptyState>
                 ))}
 
@@ -74,7 +76,7 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, op
                                 {newSitting && (
                                     <li className="flex items-center gap-3 py-1 text-[11px] text-faint">
                                         <span className="h-px flex-1 bg-line" />
-                                        New conversation
+                                        {t('common.newConversation')}
                                         <span className="h-px flex-1 bg-line" />
                                     </li>
                                 )}
@@ -90,7 +92,7 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, op
                 </ol>
 
                 {waitingOnHer && (
-                    <p role="status" className="mt-3 flex items-end gap-[3px] px-1" aria-label={`${name} is thinking`}>
+                    <p role="status" className="mt-3 flex items-end gap-[3px] px-1" aria-label={t('transcript.isThinking', { name })}>
                         {[0, 1, 2].map((i) => (
                             <span
                                 key={i}
@@ -107,7 +109,7 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, op
                     onClick={() => setPinned(true)}
                     className="glass-quiet absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-dim"
                 >
-                    <ArrowDown size={12} /> Jump to the latest
+                    <ArrowDown size={12} /> {t('transcript.jumpToTheLatest')}
                 </button>
             )}
         </div>
@@ -128,7 +130,7 @@ function Work({ entries }) {
                             <ChevronDown size={11} aria-hidden="true" />
                         </summary>
                         <p className="mt-1 whitespace-pre-wrap break-words rounded-b2 border border-line bg-sunk px-3 py-2 text-dim">
-                            {entry.detail || 'Nothing more was reported.'}
+                            {entry.detail || t('transcript.nothingMoreWasReported')}
                         </p>
                     </details>
                 </li>
@@ -141,8 +143,8 @@ function Note({ item, name }) {
     if (item.kind === 'trouble') return <Trouble text={item.text} />;
     return (
         <p className="rounded-full border border-line px-3 py-1 text-[11px] text-faint">
-            {item.kind === 'asleep' ? `${name} is asleep and did not hear that.`
-                : item.kind === 'silence' ? `${name} heard it and chose not to answer.`
+            {item.kind === 'asleep' ? t('transcript.isAsleepAndDidNot', { name })
+                : item.kind === 'silence' ? t('transcript.heardItAndChoseNot', { name })
                     : item.text}
         </p>
     );
@@ -150,7 +152,7 @@ function Note({ item, name }) {
 
 function Trouble({ text }) {
     const found = modelError(text);
-    const link = found?.link || { to: '/dashboard/maintenance', label: 'Check the engine' };
+    const link = found?.link || { to: '/dashboard/maintenance', label: t('transcript.checkTheEngine') };
 
     return (
         <div
@@ -162,7 +164,7 @@ function Trouble({ text }) {
             <Link to={link.to} className="mt-1 inline-block font-semibold text-text underline underline-offset-2">{link.label}</Link>
             {found && (
                 <details className="mt-1 text-[11px] text-faint">
-                    <summary className="cursor-pointer">What the provider said</summary>
+                    <summary className="cursor-pointer">{t('transcript.whatTheProviderSaid')}</summary>
                     <p className="mt-1 break-words font-mono text-[10.5px]">{found.raw}</p>
                 </details>
             )}
@@ -193,7 +195,7 @@ function Bubble({ item, name, onRetry, stamped }) {
                 style={failed ? { background: 'color-mix(in srgb, var(--flux-err) 12%, transparent)', color: 'var(--flux-err)' } : undefined}
             >
                 <p className="whitespace-pre-wrap break-words">
-                    {item.phase === 'transcribing' ? 'Writing down what you said'
+                    {item.phase === 'transcribing' ? t('transcript.writingDownWhatYouSaid')
                         : cut ? <>{cut.heard}<span className="text-faint">{cut.unheard}</span></>
                             : item.text}
                     {item.phase === 'writing' && (
@@ -205,14 +207,14 @@ function Bubble({ item, name, onRetry, stamped }) {
             <div className={cn('flex items-center gap-2 px-1 text-[10.5px] text-faint', mine && 'flex-row-reverse')}>
                 {failed && (
                     <>
-                        <span style={{ color: 'var(--flux-err)' }}>Not sent: {item.error}</span>
-                        {item.text && <button onClick={() => onRetry(item.text)} className="font-semibold text-text">Try again</button>}
+                        <span style={{ color: 'var(--flux-err)' }}>{t('transcript.notSent', { error: item.error })}</span>
+                        {item.text && <button onClick={() => onRetry(item.text)} className="font-semibold text-text">{t('common.tryAgain')}</button>}
                     </>
                 )}
-                {cut && <span>Cut off here. The faded part was not heard.</span>}
+                {cut && <span>{t('transcript.cutOffHereTheFaded')}</span>}
                 {item.voiced === false && (
                     <span>
-                        No sound came out. <Link to="/dashboard/settings/voice" className="underline underline-offset-2">Check {name}&apos;s voice</Link>
+                        <Rich id="transcript.noSoundCameOutCheck" values={{ name }} tags={{ link: (text) => <Link to="/dashboard/settings/voice" className="underline underline-offset-2">{text}</Link> }} />
                     </span>
                 )}
                 <span className={cn('tnum', !stamped && 'opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100')}>
@@ -222,7 +224,7 @@ function Bubble({ item, name, onRetry, stamped }) {
                 {item.text && !failed && (
                     <button
                         onClick={copy}
-                        aria-label="Copy this message"
+                        aria-label={t('transcript.copyThisMessage')}
                         className="opacity-0 transition-opacity hover:text-text focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:-m-2 pointer-coarse:p-2 pointer-coarse:opacity-100"
                     >
                         {copied ? <Check size={11} /> : <Copy size={11} />}

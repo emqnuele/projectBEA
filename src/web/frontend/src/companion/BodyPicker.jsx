@@ -4,9 +4,10 @@ import { api } from '../api';
 import { useToast } from '../state/ToastProvider';
 import { Button } from '../components/ui/controls';
 import { arriving, bodyOffer, downloadState } from './bodyOffer';
+import { t } from '../i18n/index.js';
 
 const POLL_EVERY = 500;
-const megabytes = (bytes) => `${Math.round(bytes / 1e6)} MB`;
+const megabytes = (bytes) => t('bodyPicker.mb', { value: Math.round(bytes / 1e6) });
 
 /** Two clicks from a text box to somebody standing there. */
 export default function BodyPicker({ name, config, onChanged }) {
@@ -55,7 +56,7 @@ export default function BodyPicker({ name, config, onChanged }) {
             }
             await putOnStage(offer.model.file);
         } catch (e) {
-            toast.error(`${name} did not get the body`, e.message);
+            toast.error(t('bodyPicker.didNotGetTheBody', { name }), e.message);
         } finally {
             setFetching(false);
         }
@@ -68,27 +69,27 @@ export default function BodyPicker({ name, config, onChanged }) {
             </span>
             <p role="status" className="max-w-xs text-[13px] leading-relaxed text-dim">
                 {coming
-                    ? `${name} is getting dressed: ${Math.round(coming.part * 100)}%. You can already talk.`
-                    : `${name} has no body to show yet. You can talk either way.`}
+                    ? t('bodyPicker.isGettingDressedYouCan', { name, value: Math.round(coming.part * 100) })
+                    : t('bodyPicker.hasNoBodyToShow', { name })}
             </p>
             {!coming && offer.kind === 'use' && (
                 <Button
                     variant="outline"
-                    onClick={() => putOnStage(offer.model.id).catch((e) => toast.error(`${name} did not get the body`, e.message))}
+                    onClick={() => putOnStage(offer.model.id).catch((e) => toast.error(t('bodyPicker.didNotGetTheBody', { name }), e.message))}
                 >
-                    Use {offer.model.name}
+                    {t('bodyPicker.use', { name: offer.model.name })}
                 </Button>
             )}
             {!coming && offer.kind === 'download' && (
                 <>
                     <Button variant="outline" loading={fetching} onClick={fetchAndUse}>
-                        {fetching ? 'Downloading' : `Download the sample body (${megabytes(offer.size)})`}
+                        {fetching ? t('bodyPicker.downloading') : t('bodyPicker.downloadTheSampleBody', { size: megabytes(offer.size) })}
                     </Button>
                     <p className="max-w-xs text-[11px] text-faint">{offer.model.licence}</p>
                 </>
             )}
             {!coming && <Link to="/dashboard/settings/stream" className="text-[12px] text-dim underline underline-offset-2 hover:text-text">
-                Choose another in Stream settings
+                {t('bodyPicker.chooseAnotherInStreamSettings')}
             </Link>}
         </div>
     );

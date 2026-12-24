@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { Modal } from '../components/ui/Modal';
 import { Button } from '../components/ui/controls';
+import { t } from '../i18n/index.js';
+import { useLanguage } from '../i18n/useLanguage';
 
 const DialogContext = createContext(null);
 
@@ -10,13 +12,14 @@ export function useDialog() {
     return value;
 }
 
-const EMPTY = { open: false, title: '', message: '', confirmLabel: 'Confirm', cancelLabel: 'Cancel', danger: false };
+const EMPTY = { open: false, title: '', message: '', get confirmLabel() { return t('dialog.confirm'); }, get cancelLabel() { return t('common.cancel'); }, danger: false };
 
 /**
  * Only confirmations live here now — a dialog that exists to say "saved" is a
  * blocking modal for a non-event, so those became toasts.
  */
 export function DialogProvider({ children }) {
+    useLanguage();
     const [dialog, setDialog] = useState(EMPTY);
     const resolver = useRef(null);
 
@@ -26,7 +29,7 @@ export function DialogProvider({ children }) {
         resolver.current = null;
     }, []);
 
-    const confirm = useCallback(({ title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger = false }) =>
+    const confirm = useCallback(({ title, message, confirmLabel = t('dialog.confirm'), cancelLabel = t('common.cancel'), danger = false }) =>
         new Promise((resolve) => {
             resolver.current = resolve;
             setDialog({ open: true, title, message, confirmLabel, cancelLabel, danger });

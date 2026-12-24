@@ -26,6 +26,8 @@ import { pollWhileVisible } from '../lib/poll';
 import { money, rangeOf, totalOf, within } from '../lib/usage';
 import { AnimatedIcon, CountUp, ProgressRing } from '../components/motion/effects';
 import { STAGE_FRAME } from '../lib/stageFrame';
+import { locale, t } from '../i18n/index.js';
+import { said } from '../i18n/engine.js';
 
 export default function HomePage() {
     const { overview, events, isSpeaking, isSleeping, status, connection, interrupt, toggleSleep, refreshOverview } = useBrain();
@@ -41,10 +43,10 @@ export default function HomePage() {
         return connection === 'offline'
             ? (
                 <Glass quiet className="grid h-full place-items-center rounded-b3">
-                    <EmptyState icon={WifiOff} title="She is off">
+                    <EmptyState icon={WifiOff} title={t('home.sheIsOff')}>
                         <HowToStart />
                         <span className="mt-5 block">
-                            <Button variant="outline" size="sm" onClick={() => refreshOverview()}>Try again</Button>
+                            <Button variant="outline" size="sm" onClick={() => refreshOverview()}>{t('common.tryAgain')}</Button>
                         </span>
                     </EmptyState>
                 </Glass>
@@ -89,12 +91,12 @@ export default function HomePage() {
                                 <AnimatedIcon icon={presence.icon} state={presence.motion} size={19} />
                             </span>
                             <div className="min-w-0 flex-1">
-                                <p className="font-mono text-[10px] uppercase tracking-widest text-faint">Right now</p>
+                                <p className="font-mono text-[10px] uppercase tracking-widest text-faint">{t('common.rightNow')}</p>
                                 <h2 className="font-display text-2xl font-bold leading-tight text-text">
                                     {presence.label}
                                 </h2>
                             </div>
-                            <Badge color={presence.color} dot>{isSleeping ? 'asleep' : 'awake'}</Badge>
+                            <Badge color={presence.color} dot>{isSleeping ? t('home.asleep') : t('home.awake')}</Badge>
                         </div>
 
                         {isSleeping ? <DreamNow /> : (
@@ -102,40 +104,40 @@ export default function HomePage() {
                                 <p className="mt-4 min-h-[3.2em] text-[13px] leading-relaxed text-dim">
                                     {lastSpoken
                                         ? <>“{lastSpoken.message}”</>
-                                        : 'She has not said anything yet in this run.'}
+                                        : t('home.sheHasNotSaidAnything')}
                                 </p>
                                 {lastSpoken && (
                                     <p className="mt-1 font-mono text-[10px] text-faint">
-                                        said {relativeTime(lastSpoken.timestamp)}
+                                        {t('home.said', { timestamp: relativeTime(lastSpoken.timestamp) })}
                                     </p>
                                 )}
                             </>
                         )}
 
                         <div className="mt-auto grid grid-cols-3 gap-2 pt-5">
-                            <MiniStat label="Running for" value={duration(status?.uptime)} />
-                            <MiniStat label="This chat" value={`${session.message_count} msgs`} />
-                            <MiniStat label="Abilities" value={`${enabledSkills.length}/${skills.length}`} />
+                            <MiniStat label={t('home.runningFor')} value={duration(status?.uptime)} />
+                            <MiniStat label={t('home.thisChat')} value={t('home.messages', { count: session.message_count })} />
+                            <MiniStat label={t('home.abilities')} value={`${enabledSkills.length}/${skills.length}`} />
                         </div>
 
                         <div className="mt-3 flex flex-wrap gap-2">
                             {isSpeaking && (
-                                <Button variant="vital" size="sm" onClick={guard(interrupt, 'Could not interrupt her')}>
-                                    <Square size={11} className="fill-current" /> Stop her talking
+                                <Button variant="vital" size="sm" onClick={guard(interrupt, t('common.couldNotInterruptHer'))}>
+                                    <Square size={11} className="fill-current" /> {t('home.stopHerTalking')}
                                 </Button>
                             )}
                             <Button
                                 variant="outline"
                                 size="sm"
-                                onClick={guard(toggleSleep, isSleeping ? 'Could not wake her' : 'The dream pass failed')}
+                                onClick={guard(toggleSleep, isSleeping ? t('common.couldNotWakeHer') : t('common.theDreamPassFailed'))}
                             >
-                                {isSleeping ? 'Wake her up' : 'Sleep and consolidate'}
+                                {isSleeping ? t('common.wakeHerUp') : t('home.sleepAndConsolidate')}
                             </Button>
                             <Link
                                 to="/dashboard/companion"
                                 className="inline-flex h-8 items-center gap-1.5 rounded-b1 bg-text px-3 text-xs font-semibold text-bg hover:opacity-90"
                             >
-                                Talk to her <ArrowUpRight size={13} />
+                                {t('home.talkToHer')} <ArrowUpRight size={13} />
                             </Link>
                         </div>
                     </div>
@@ -144,8 +146,8 @@ export default function HomePage() {
                 {/* --- the signature: what she chose to care about --- */}
                 <Tile
                     className="md:col-span-6 xl:col-span-7"
-                    title="Attention gate"
-                    hint="Everything that reached her, and what she did with it"
+                    title={t('home.attentionGate')}
+                    hint={t('home.everythingThatReachedHerAnd')}
                     to="/dashboard/activity"
                     icon={Brain}
                 >
@@ -155,8 +157,8 @@ export default function HomePage() {
                 {/* --- today --- */}
                 <Tile
                     className="md:col-span-3 xl:col-span-4"
-                    title="Today"
-                    hint="What she is working through"
+                    title={t('common.today')}
+                    hint={t('home.whatSheIsWorkingThrough')}
                     to="/dashboard/plan"
                     icon={ListChecks}
                 >
@@ -168,10 +170,10 @@ export default function HomePage() {
                         </ProgressRing>
                         <div className="min-w-0 flex-1">
                             <p className={cn('text-[13px] font-medium leading-snug', plan.directive ? 'text-text' : 'text-faint')}>
-                                {plan.directive || 'No orders for today. She will react, but she will not set out to do anything.'}
+                                {plan.directive || t('home.noOrdersForTodayShe')}
                             </p>
                             <p className="mt-1 font-mono text-[10px] text-faint">
-                                {plan.closed} of {plan.total} closed
+                                {t('home.ofClosed', { closed: plan.closed, total: plan.total })}
                             </p>
                         </div>
                     </div>
@@ -198,21 +200,21 @@ export default function HomePage() {
                 </Tile>
 
                 {/* --- what the turns cost --- */}
-                <Tile className="md:col-span-3 xl:col-span-3" title="Spend" hint="Last 24 hours" to="/dashboard/usage" icon={Coins}>
+                <Tile className="md:col-span-3 xl:col-span-3" title={t('home.spend')} hint={t('home.last24Hours')} to="/dashboard/usage" icon={Coins}>
                     <Spend lastCost={lastCost} />
                 </Tile>
 
                 {/* --- the live feed --- */}
                 <Tile
                     className="md:col-span-6 xl:col-span-8 xl:row-span-2"
-                    title="Live"
-                    hint="Perceptions, thoughts, actions"
+                    title={t('home.live')}
+                    hint={t('home.perceptionsThoughtsActions')}
                     to="/dashboard/activity"
                     icon={Radio}
                     bodyClassName="min-h-0"
                 >
                     {feed.length === 0 ? (
-                        <p className="py-8 text-center text-[13px] text-faint">Nothing has happened yet.</p>
+                        <p className="py-8 text-center text-[13px] text-faint">{t('home.nothingHasHappenedYet')}</p>
                     ) : (
                         <ul className="divide-y divide-[color:var(--line)]">
                             {feed.map((event) => {
@@ -242,54 +244,54 @@ export default function HomePage() {
                 {/* --- memory --- */}
                 <Tile
                     className="md:col-span-3 xl:col-span-4"
-                    title="Memory"
-                    hint="Who she knows"
+                    title={t('common.memory')}
+                    hint={t('home.whoSheKnows')}
                     to="/dashboard/memory"
                     icon={Users}
                 >
                     <div className="grid grid-cols-3 gap-2">
-                        <MiniStat label="People" value={<CountUp value={memory.people} />} />
-                        <MiniStat label="Seen" value={<CountUp value={memory.roster} />} />
-                        <MiniStat label="Memories" value={<CountUp value={memory.memories} format={compact} />} />
+                        <MiniStat label={t('common.people')} value={<CountUp value={memory.people} />} />
+                        <MiniStat label={t('home.seen')} value={<CountUp value={memory.roster} />} />
+                        <MiniStat label={t('home.memories')} value={<CountUp value={memory.memories} format={compact} />} />
                     </div>
                     <p className="mt-3 text-[11px] leading-snug text-dim">
                         {memory.rag_ready
-                            ? `${memory.self_facts} things she has worked out about herself, ${memory.hot_facts} live right now.`
-                            : 'Recall is off — enable the memory ability to let her search what she remembers.'}
+                            ? t('home.thingsSheHasWorkedOut', { self_facts: memory.self_facts, hot_facts: memory.hot_facts })
+                            : t('home.recallIsOffEnableThe')}
                     </p>
                     <p className="mt-1 font-mono text-[10px] text-faint">
-                        {dream?.last_night ? `Last dreamed ${dream.last_night}` : 'She has not dreamt yet'}
+                        {dream?.last_night ? t('home.lastDreamed', { last_night: dream.last_night }) : t('home.sheHasNotDreamtYet')}
                     </p>
                 </Tile>
 
                 {/* --- engine --- */}
-                <Tile className="md:col-span-3 xl:col-span-4" title="Engine" to="/dashboard/settings/engine" icon={Cpu}>
+                <Tile className="md:col-span-3 xl:col-span-4" title={t('common.engine')} to="/dashboard/settings/engine" icon={Cpu}>
                     <dl className="space-y-2">
-                        <EngineRow label="Thinks with" value={engine.model || '—'} sub={engine.llm_provider} />
-                        <EngineRow label="Speaks with" value={engine.tts_provider} icon={Volume2} />
-                        <EngineRow label="Hears with" value={engine.stt_provider} />
+                        <EngineRow label={t('home.thinksWith')} value={engine.model || '—'} sub={engine.llm_provider} />
+                        <EngineRow label={t('home.speaksWith')} value={engine.tts_provider} icon={Volume2} />
+                        <EngineRow label={t('home.hearsWith')} value={engine.stt_provider} />
                         <EngineRow
                             label="OBS"
-                            value={engine.obs_connected ? 'connected' : 'not connected'}
+                            value={engine.obs_connected ? t('home.connected') : t('home.notConnected')}
                             tone={engine.obs_connected ? 'var(--flux-act)' : 'var(--flux-mute)'}
                         />
                     </dl>
                 </Tile>
 
                 {/* --- context window --- */}
-                <Tile className="md:col-span-3 xl:col-span-4" title="Context" hint="The one sliding window" icon={Brain}>
+                <Tile className="md:col-span-3 xl:col-span-4" title={t('home.context')} hint={t('home.theOneSlidingWindow')} icon={Brain}>
                     {context?.enabled ? (
                         <ContextTile context={context} pct={ctxPct} />
                     ) : (
-                        <p className="text-[11px] leading-snug text-faint">The mind is not running.</p>
+                        <p className="text-[11px] leading-snug text-faint">{t('home.theMindIsNotRunning')}</p>
                     )}
                 </Tile>
 
                 {/* --- call speed --- */}
                 <Tile
                     className="md:col-span-6 xl:col-span-4"
-                    title="Call speed"
-                    hint={callSpeed?.turns ? `Last ${callSpeed.turns} answers in a call` : 'From they stop to she is heard'}
+                    title={t('home.callSpeed')}
+                    hint={callSpeed?.turns ? t('home.lastAnswersInACall', { turns: callSpeed.turns }) : t('home.fromTheyStopToShe')}
                     to="/dashboard/settings/engine"
                     icon={Gauge}
                 >
@@ -299,8 +301,8 @@ export default function HomePage() {
                 {/* --- abilities --- */}
                 <Tile
                     className="md:col-span-6 xl:col-span-12"
-                    title="Abilities"
-                    hint={`${enabledSkills.length} of ${skills.length} on`}
+                    title={t('home.abilities')}
+                    hint={t('home.ofOn', { count: enabledSkills.length, total: skills.length })}
                     to="/dashboard/skills"
                     icon={Blocks}
                 >
@@ -356,16 +358,16 @@ function Spend({ lastCost }) {
         <>
             <p className="font-display text-3xl font-bold leading-none text-text">
                 <CountUp value={total.total} format={compact} />
-                <span className="ml-1.5 font-sans text-xs font-medium text-faint">tokens</span>
+                <span className="ml-1.5 font-sans text-xs font-medium text-faint">{t('home.tokens')}</span>
             </p>
             {total.priced > 0 && (
-                <p className="tnum mt-1.5 font-mono text-[11px] text-dim">{money(total.cost)} on OpenRouter</p>
+                <p className="tnum mt-1.5 font-mono text-[11px] text-dim">{t('home.onOpenrouter', { cost: money(total.cost) })}</p>
             )}
             <p className="mt-2 text-[11px] leading-snug text-dim">
                 {total.calls
-                    ? `${total.calls.toLocaleString()} ${total.calls === 1 ? 'call' : 'calls'} to the model.`
-                    : 'No call to a model yet.'}
-                {lastCost && ` Last turn took ${compact(lastCost.metadata.tokens)} tokens.`}
+                    ? t('home.callsToTheModel', { count: total.calls, calls: total.calls.toLocaleString(locale()) })
+                    : t('home.noCallToAModel')}
+                {lastCost && ` ${t('home.lastTurnTookTokens', { tokens: compact(lastCost.metadata.tokens) })}`}
             </p>
         </>
     );
@@ -386,12 +388,12 @@ function DreamNow() {
         <div className="mt-4 min-h-[3.2em]">
             {dream?.steps.length
                 ? <DreamSteps steps={dream.steps.slice(-4)} live />
-                : <p className="text-[13px] leading-relaxed text-dim">She has just fallen asleep.</p>}
+                : <p className="text-[13px] leading-relaxed text-dim">{t('home.sheHasJustFallenAsleep')}</p>}
             <Link
                 to="/dashboard/dreams"
                 className="mt-3 inline-flex items-center gap-1 text-[12px] font-medium text-dim transition-colors hover:text-text"
             >
-                Watch the whole dream
+                {t('home.watchTheWholeDream')}
             </Link>
         </div>
     );
@@ -405,12 +407,12 @@ function HeroBody() {
     return (
         <Link
             to="/dashboard/companion"
-            aria-label={`Talk to ${name}`}
+            aria-label={t('home.talkTo', { name })}
             className="relative mb-4 block h-56 shrink-0 overflow-hidden rounded-b2 border border-line bg-sunken xl:h-auto xl:min-h-56 xl:flex-1"
         >
             <iframe
                 key={stage.companion_body}
-                title={`${name}'s avatar`}
+                title={t('home.sAvatar', { name })}
                 src={`${API_BASE}/stage?view=companion`}
                 tabIndex={-1}
                 className="pointer-events-none absolute inset-0 h-full w-full border-0"
@@ -485,16 +487,16 @@ function ContextTile({ context, pct }) {
         ? context.trigger_tokens / context.max_tokens
         : null;
     const state = !context.handoff_enabled
-        ? 'The handoff is off — the window only grows.'
+        ? t('home.theHandoffIsOffThe')
         : context.handoff_running
-            ? 'Handing off to the next window…'
+            ? t('home.handingOffToTheNext')
             : context.over_max
-                ? 'Past the ceiling — trimming the cold past.'
+                ? t('home.pastTheCeilingTrimmingThe')
                 : context.needs_handoff
-                    ? 'Past the trigger — the handoff is starting.'
+                    ? t('home.pastTheTriggerTheHandoff')
                     : context.handoff_swaps
-                        ? `Handed off ${context.handoff_swaps}× — the window breathes.`
-                        : 'Filling up. The handoff starts at the trigger.';
+                        ? t('home.handedOffTheWindowBreathes', { handoff_swaps: context.handoff_swaps })
+                        : t('home.fillingUpTheHandoffStarts');
     const bridge = (context.last_prose || '').split('\n')[0];
     return (
         <div>
@@ -504,13 +506,13 @@ function ContextTile({ context, pct }) {
                 </span>
             </ProgressRing>
             <p className="mt-2 font-mono text-[10px] text-faint">
-                {compact(context.total_tokens)} of {compact(context.max_tokens)} tokens
-                {context.trigger_tokens ? ` · trigger at ${compact(context.trigger_tokens)}` : ''}
+                {t('home.ofTokens', { total_tokens: compact(context.total_tokens), max_tokens: compact(context.max_tokens) })}
+                {context.trigger_tokens ? ` · ${t('home.triggerAt', { trigger_tokens: compact(context.trigger_tokens) })}` : ''}
             </p>
             <p className="mt-1 text-[11px] leading-snug text-dim">{state}</p>
             {context.valve_evicted_tokens > 0 && (
                 <p className="mt-1 font-mono text-[10px] text-faint">
-                    {compact(context.valve_evicted_tokens)} tokens trimmed at the ceiling
+                    {t('home.tokensTrimmedAtTheCeiling', { valve_evicted_tokens: compact(context.valve_evicted_tokens) })}
                 </p>
             )}
             {bridge && (
@@ -534,7 +536,7 @@ function CallSpeed({ speed }) {
     if (!speed?.turns) {
         return (
             <p className="text-[11px] leading-snug text-faint">
-                Nothing measured yet. After she answers someone in a Discord call, this shows how long they waited and which part was slow.
+                {t('home.nothingMeasuredYetAfterShe')}
             </p>
         );
     }
@@ -544,17 +546,17 @@ function CallSpeed({ speed }) {
         <div>
             <p className="tnum font-display text-2xl font-semibold text-text">
                 {(speed.first_sound_ms / 1000).toFixed(1)} s
-                <span className="ml-2 text-[11px] font-normal text-faint">typical wait for her first word</span>
+                <span className="ml-2 text-[11px] font-normal text-faint">{t('home.typicalWaitForHerFirst')}</span>
             </p>
             <div
                 className="mt-3 flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full"
                 role="img"
-                aria-label={speed.stages.map((s) => `${s.label} ${s.ms} ms`).join(', ')}
+                aria-label={speed.stages.map((s) => `${said(s.label)} ${s.ms} ms`).join(', ')}
             >
                 {speed.stages.filter((s) => s.ms > 0).map((s) => (
                     <span
                         key={s.stage}
-                        title={`${s.label}: ${s.ms} ms`}
+                        title={t('home.ms', { label: said(s.label), ms: s.ms })}
                         className="h-full first:rounded-l-full last:rounded-r-full"
                         style={{
                             width: `${(s.ms / total) * 100}%`,
@@ -567,9 +569,9 @@ function CallSpeed({ speed }) {
             <dl className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1">
                 {speed.stages.filter((s) => STAGE_TONE[s.stage]).map((s) => (
                     <div key={s.stage} className="flex items-baseline justify-between gap-2">
-                        <dt className="truncate text-[11px] text-faint">{s.label}</dt>
+                        <dt className="truncate text-[11px] text-faint">{said(s.label)}</dt>
                         <dd className="tnum font-mono text-[11px]" style={{ color: s.slow ? 'var(--flux-err)' : 'var(--text-dim)' }}>
-                            {s.ms} ms
+                            {t('common.ms2', { ms: s.ms })}
                         </dd>
                     </div>
                 ))}
@@ -578,12 +580,12 @@ function CallSpeed({ speed }) {
                 <ul className="mt-3 space-y-1.5">
                     {slow.map((s) => (
                         <li key={s.stage} className="text-[11px] leading-snug text-dim">
-                            <span className="font-medium" style={{ color: 'var(--flux-err)' }}>Slow {s.label}.</span> {s.advice}
+                            <span className="font-medium" style={{ color: 'var(--flux-err)' }}>{t('home.slow', { label: said(s.label) })}</span> {s.advice}
                         </li>
                     ))}
                 </ul>
             ) : (
-                <p className="mt-3 text-[11px] leading-snug text-faint">No part of her answer is slower than its known fastest setup.</p>
+                <p className="mt-3 text-[11px] leading-snug text-faint">{t('home.noPartOfHerAnswer')}</p>
             )}
         </div>
     );
@@ -647,16 +649,16 @@ function MeetHerBanner() {
         <Glass quiet className="mb-2.5 flex flex-wrap items-center justify-between gap-3 rounded-b3 p-4">
             <div className="min-w-0">
                 <h2 className="font-display text-[13px] font-semibold text-text">
-                    Make her yours
+                    {t('home.makeHerYours')}
                 </h2>
                 <p className="mt-1 text-[11px] leading-snug text-faint">
-                    She has the character she comes with. Answer six questions and she becomes someone of your own.
+                    {t('home.sheHasTheCharacterShe')}
                 </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-                <Button variant="ghost" size="sm" onClick={dismiss}>Not now</Button>
+                <Button variant="ghost" size="sm" onClick={dismiss}>{t('common.notNow')}</Button>
                 <Button variant="primary" size="sm" onClick={() => navigate('/dashboard/onboarding')}>
-                    <Sparkles size={13} /> Answer them
+                    <Sparkles size={13} /> {t('home.answerThem')}
                 </Button>
             </div>
         </Glass>

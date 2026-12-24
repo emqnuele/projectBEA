@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useContext, useMemo, useRef, useStat
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, Check, Info, X } from 'lucide-react';
 import { SURFACE, riseFrom } from '../lib/springs';
+import { t } from '../i18n/index.js';
+import { useLanguage } from '../i18n/useLanguage';
 
 const ToastContext = createContext(null);
 
@@ -19,6 +21,7 @@ const TONE = {
 
 /** Confirmation used to be a modal you had to dismiss. Now it just passes by. */
 export function ToastProvider({ children }) {
+    useLanguage();
     const [toasts, setToasts] = useState([]);
     const nextId = useRef(1);
 
@@ -92,7 +95,7 @@ export function ToastProvider({ children }) {
                                 </div>
                                 <button
                                     onClick={() => dismiss(toast.id)}
-                                    aria-label="Dismiss"
+                                    aria-label={t('toast.dismiss')}
                                     className="-m-1 rounded-b1 p-1 text-faint transition-colors hover:text-text"
                                 >
                                     <X size={13} />

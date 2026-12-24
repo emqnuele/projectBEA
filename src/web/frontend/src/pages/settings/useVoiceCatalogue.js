@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../../api';
+import { enginesText, languagesText } from '../../i18n/engine.js';
 
 const NOTHING = { languages: [], providers: [], presets: {}, lines: {} };
 
@@ -9,5 +10,9 @@ export function useVoiceCatalogue() {
     useEffect(() => {
         api.voices().then(setCatalogue).catch(() => { });
     }, []);
-    return catalogue;
+    return {
+        ...catalogue,
+        languages: languagesText(catalogue.languages),
+        providers: enginesText('voices', catalogue.providers),
+    };
 }

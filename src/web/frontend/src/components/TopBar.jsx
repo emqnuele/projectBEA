@@ -15,22 +15,25 @@ import { Glass } from './glass/Glass';
 import { Button, IconButton } from './ui/controls';
 import { AnimatedIcon, CountUp } from './motion/effects';
 import { UpdatePill } from './maintenance/UpdatePill';
+import { t } from '../i18n/index.js';
+import { useLanguage } from '../i18n/useLanguage';
 
 /** Sleeping · Speaking · Thinking · Awake — derived once, shown everywhere. */
 export function usePresence() {
     const { events, isSpeaking, isSleeping, now } = useBrain();
+    useLanguage();
 
-    return useMemo(() => {
-        if (isSleeping) return { key: 'sleeping', label: 'Sleeping', detail: events.find((e) => e.source === 'dream')?.message || 'Going back over the day', color: 'var(--flux-think)', icon: Moon, motion: 'breathe' };
-        if (isSpeaking) return { key: 'speaking', label: 'Speaking', detail: 'Audio is going out', color: 'var(--vital)', icon: Radio, motion: 'pulse' };
+    return (() => {
+        if (isSleeping) return { key: 'sleeping', label: t('topBar.sleeping'), detail: events.find((e) => e.source === 'dream')?.message || t('topBar.goingBackOverTheDay'), color: 'var(--flux-think)', icon: Moon, motion: 'breathe' };
+        if (isSpeaking) return { key: 'speaking', label: t('topBar.speaking'), detail: t('topBar.audioIsGoingOut'), color: 'var(--vital)', icon: Radio, motion: 'pulse' };
 
         const latest = events.find((e) => e.source !== 'attention');
         const fresh = latest && now - latest.timestamp < 6;
         if (fresh && (latest.category === 'thought' || latest.category === 'input')) {
-            return { key: 'thinking', label: 'Thinking', detail: latest.message?.slice(0, 60) || '', color: 'var(--flux-think)', icon: Zap, motion: 'pulse' };
+            return { key: 'thinking', label: t('common.thinking'), detail: latest.message?.slice(0, 60) || '', color: 'var(--flux-think)', icon: Zap, motion: 'pulse' };
         }
-        return { key: 'listening', label: 'Awake', detail: 'Say something, or let her be', color: 'var(--flux-in)', icon: Radio, motion: 'breathe' };
-    }, [events, isSpeaking, isSleeping, now]);
+        return { key: 'listening', label: t('topBar.awake'), detail: t('topBar.saySomethingOrLetHer'), color: 'var(--flux-in)', icon: Radio, motion: 'breathe' };
+    })();
 }
 
 export function TopBar({ onOpenMenu, onOpenPalette }) {
@@ -59,7 +62,7 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
             as="header"
             className="flex h-14 shrink-0 items-center gap-2 rounded-b3 px-2.5 sm:gap-3 sm:px-3.5"
         >
-            <IconButton label="Open menu" onClick={onOpenMenu} className="lg:hidden">
+            <IconButton label={t('topBar.openMenu')} onClick={onOpenMenu} className="lg:hidden">
                 <Menu size={17} />
             </IconButton>
 
@@ -69,7 +72,7 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                 <UpdatePill />
 
                 <span
-                    title={`${presence.label}: ${presence.detail}${activeSkills.length ? ` · ${activeSkills.length} abilities running` : ''}`}
+                    title={`${presence.label}: ${presence.detail}${activeSkills.length ? ` · ${t('topBar.abilitiesRunning', { count: activeSkills.length })}` : ''}`}
                     className="inline-flex max-w-[16rem] shrink-0 items-center gap-2 rounded-full border-line p-1 sm:border sm:pr-3"
                 >
                     <span
@@ -90,22 +93,22 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                         variant="outline"
                         size="sm"
                         onClick={voice.release}
-                        title="Her voice plays in this window instead of the engine's speakers. Click to send it back."
+                        title={t('topBar.herVoicePlaysInThis')}
                     >
                         <Headphones size={13} />
                         <span className="hidden md:inline">
-                            {voice.status === 'here' ? 'Heard here' : 'Reconnecting voice'}
+                            {voice.status === 'here' ? t('topBar.heardHere') : t('topBar.reconnectingVoice')}
                         </span>
                     </Button>
                 )}
 
                 {sessionTokens > 0 && (
                     <span
-                        title="Tokens used by her model since the engine started"
+                        title={t('topBar.tokensUsedByHerModel')}
                         className="hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1 font-mono text-[10px] text-dim 2xl:inline-flex"
                     >
                         <CountUp value={sessionTokens} format={compact} />
-                        <span className="text-faint">tokens this run</span>
+                        <span className="text-faint">{t('topBar.tokensThisRun')}</span>
                     </span>
                 )}
 
@@ -120,7 +123,7 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                         : { color: 'var(--flux-err)', borderColor: 'color-mix(in srgb, var(--flux-err) 34%, transparent)' }}
                 >
                     <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                    {connection === 'online' ? (streaming ? 'live' : 'polling') : 'offline'}
+                    {connection === 'online' ? (streaming ? t('topBar.live') : t('topBar.polling')) : t('topBar.offline')}
                 </span>
 
                 <AnimatePresence>
@@ -130,9 +133,9 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                             animate={{ opacity: 1, scale: 1, width: 'auto' }}
                             exit={{ opacity: 0, scale: 0.9, width: 0 }}
                         >
-                            <Button variant="vital" size="sm" onClick={run(interrupt, 'Could not interrupt her')}>
+                            <Button variant="vital" size="sm" onClick={run(interrupt, t('common.couldNotInterruptHer'))}>
                                 <Square size={11} className="fill-current" />
-                                Stop
+                                {t('common.stop')}
                             </Button>
                         </motion.div>
                     )}
@@ -141,16 +144,16 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                 {/* a moon beside the theme switch read as "dark mode": it says what it does */}
                 <button
                     type="button"
-                    onClick={run(toggleSleep, isSleeping ? 'Could not wake her' : 'The dream pass failed')}
-                    title={isSleeping ? 'Wake her up' : 'Put her to sleep: she goes over the day and consolidates her memory'}
-                    aria-label={isSleeping ? 'Wake her up' : 'Put her to sleep and consolidate memory'}
+                    onClick={run(toggleSleep, isSleeping ? t('common.couldNotWakeHer') : t('common.theDreamPassFailed'))}
+                    title={isSleeping ? t('common.wakeHerUp') : t('topBar.putHerToSleepShe')}
+                    aria-label={isSleeping ? t('common.wakeHerUp') : t('topBar.putHerToSleepAnd')}
                     className={cn(
                         'inline-flex h-9 items-center gap-1.5 rounded-b2 px-2.5 text-[12px] font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text',
                         isSleeping && 'text-[color:var(--flux-think)]',
                     )}
                 >
                     {isSleeping ? <Sun size={16} /> : <Moon size={16} />}
-                    <span className="hidden xl:inline">{isSleeping ? 'Wake' : 'Sleep'}</span>
+                    <span className="hidden xl:inline">{isSleeping ? t('topBar.wake') : t('topBar.sleep')}</span>
                 </button>
 
                 <PageDocs />
@@ -158,20 +161,20 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                 <button
                     type="button"
                     onClick={onOpenPalette}
-                    aria-label="Search and commands"
-                    title="Search pages, settings and actions (Ctrl+K)"
+                    aria-label={t('topBar.searchAndCommands')}
+                    title={t('topBar.searchPagesSettingsAndActions')}
                     className="inline-flex h-9 items-center gap-2 rounded-b2 px-2.5 text-dim transition-colors hover:bg-fill-2 hover:text-text
                                lg:w-56 lg:border lg:border-line lg:bg-fill lg:hover:border-line-strong"
                 >
                     <Search size={16} className="shrink-0" />
-                    <span className="hidden flex-1 truncate whitespace-nowrap text-left text-[12px] text-faint lg:inline">Search or jump to…</span>
+                    <span className="hidden flex-1 truncate whitespace-nowrap text-left text-[12px] text-faint lg:inline">{t('topBar.searchOrJumpTo')}</span>
                     <kbd className="hidden shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-faint lg:inline">
                         {isMac ? '⌘K' : 'Ctrl K'}
                     </kbd>
                 </button>
 
                 <IconButton
-                    label={settings.theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'}
+                    label={settings.theme === 'dark' ? t('topBar.switchToTheLightTheme') : t('topBar.switchToTheDarkTheme')}
                     onClick={toggleTheme}
                     // the command palette has it, and a phone bar has no room to spare
                     className="max-sm:hidden"
@@ -206,7 +209,7 @@ function Whereabouts() {
     return (
         <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
             {here.up && (
-                <IconButton label="Back" onClick={back} variant="outline" size="md">
+                <IconButton label={t('common.back')} onClick={back} variant="outline" size="md">
                     <ArrowLeft size={16} />
                 </IconButton>
             )}
@@ -216,7 +219,7 @@ function Whereabouts() {
                 </span>
             )}
             <span className="min-w-0">
-                <nav aria-label="You are here" className="flex min-w-0 items-center gap-1">
+                <nav aria-label={t('topBar.youAreHere')} className="flex min-w-0 items-center gap-1">
                     {here.trail.map((crumb, index) => {
                         const last = index === here.trail.length - 1;
                         return (
@@ -255,12 +258,12 @@ function PageDocs() {
             href={docs}
             target="_blank"
             rel="noreferrer"
-            title={`How ${here.label} works, in the docs`}
-            aria-label={`Docs for ${here.label}`}
+            title={t('topBar.howWorksInTheDocs', { label: here.label })}
+            aria-label={t('topBar.docsFor', { label: here.label })}
             className="inline-flex h-9 items-center gap-1.5 rounded-b2 px-2.5 text-[12px] font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
         >
             <BookOpen size={16} className="shrink-0" />
-            <span className="hidden xl:inline">Docs</span>
+            <span className="hidden xl:inline">{t('topBar.docs')}</span>
         </a>
     );
 }

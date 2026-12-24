@@ -1,3 +1,5 @@
+import { locale, t } from '../i18n/index.js';
+
 // the engine compares scene names the same way
 const same = (name) => String(name).trim().toLowerCase();
 
@@ -17,13 +19,15 @@ export function withScene(chosen, name, wanted) {
     return wanted && name.trim() ? [...rest, name.trim()] : rest;
 }
 
-const points = (n) => `${n.toLocaleString('en')} point${n === 1 ? '' : 's'}`;
-
 /** What is at stake, in words. Null points are points nobody has read yet. */
 export function stakes(payout) {
-    if (payout.points == null) return 'Twitch has not said yet how many points are at stake.';
+    if (payout.points == null) return t('director.twitchHasNotSaidYet');
     const winner = payout.outcomes.find((o) => o.id === payout.outcome_id);
     const people = winner?.people || 0;
-    return `${points(payout.points)} at stake, ${(winner?.points || 0).toLocaleString('en')} of them on this outcome `
-        + `from ${people} ${people === 1 ? 'person' : 'people'}.`;
+    const exact = (n) => n.toLocaleString(locale());
+    return t('director.stakes', {
+        points: t('director.points', { count: payout.points, points: exact(payout.points) }),
+        winning: exact(winner?.points || 0),
+        people: t('director.people', { count: people }),
+    });
 }

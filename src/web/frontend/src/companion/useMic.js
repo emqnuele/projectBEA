@@ -5,6 +5,7 @@ import { useToast } from '../state/ToastProvider';
 import { isAttending } from './presence';
 import { createPushToTalk } from './pushToTalk';
 import { micBlocked, openRecorder } from './recorder';
+import { t } from '../i18n/index.js';
 
 /** Both ways of talking to her: holding a button, or just talking. */
 export function useMic({ onTake, speaking, onInterrupt }) {
@@ -23,7 +24,7 @@ export function useMic({ onTake, speaking, onInterrupt }) {
             open: openRecorder,
             onTake: ({ blob, extension }) => latest.current.onTake(blob, extension),
             onChange: setStatus,
-            onError: (error) => latest.current.toast.error('No microphone', error.message || 'The browser refused access to it.'),
+            onError: (error) => latest.current.toast.error(t('useMic.noMicrophone'), error.message || t('useMic.theBrowserRefusedAccessTo')),
         });
         return machine.current;
     }, []);
@@ -43,7 +44,7 @@ export function useMic({ onTake, speaking, onInterrupt }) {
     useEffect(() => {
         if (recordingStatus !== 'error') return;
         setHandsFree(false);
-        latest.current.toast.error('No microphone', 'Hands free could not open it.');
+        latest.current.toast.error(t('useMic.noMicrophone'), t('useMic.handsFreeCouldNotOpen'));
     }, [recordingStatus]);
 
     const press = useCallback(() => {
