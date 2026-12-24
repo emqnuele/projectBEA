@@ -92,7 +92,7 @@ into your edits the way git merges a branch: you keep the character you wrote
 and still get the changes to the engine's own instructions. Where both touched
 the same lines, yours stays and the incoming version is written beside it.
 
-The dashboard does the same: **New version** appears at the top when there is
+The dashboard does the same: **Update** appears at the top when there is
 one, and the Maintenance screen shows the two versions side by side when a file
 needs your call. It works without `git` installed.
 
