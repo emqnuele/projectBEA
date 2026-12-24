@@ -11,7 +11,7 @@ from src.core.memory.transcript import MIN_SPOKEN_LINES, render_stream, spoken_c
 from src.core.persona import owner_identities, persona_of
 from src.core.skills.base import Skill
 from src.core.skills.memory.generator import DiaryGenerator
-from src.core.skills.social.social import vouched_for
+from src.core.social.rooms import vouched_for
 from src.utils.logger import get_logger
 from src.utils.text_match import contains_any_word_fuzzy, plain
 

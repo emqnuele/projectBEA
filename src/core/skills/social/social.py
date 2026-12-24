@@ -15,6 +15,7 @@ from src.core.skills.social.people import (
     split_aliases,
     unite,
 )
+from src.core.social.rooms import is_owner_here
 from src.core.timeline import today_in_timezone
 from src.utils.logger import get_logger
 from src.utils.text_match import plain
@@ -305,20 +306,6 @@ class SocialMemory(Skill):
         if len(speakers) == 1:
             return speakers[0]
         return None
-
-
-def is_owner_here(config, batch) -> bool:
-    """Whether the person who runs her wrote any of this, from whichever door."""
-    owners = set(owner_identities(config))
-    return any(
-        p.author is not None and (p.author.is_owner or (
-            p.author.identity in owners and vouched_for(p, p.author)))
-        for p in batch)
-
-
-def vouched_for(p, author) -> bool:
-    """Whether the account came from its own platform: a donation webhook can claim any."""
-    return str(p.surface).rsplit(":", 1)[-1] == author.platform
 
 
 def _names_in(text: str) -> List[str]:

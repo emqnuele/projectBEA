@@ -94,7 +94,8 @@ class Matters:
              said_at: Optional[float] = None, now: Optional[float] = None) -> Optional[Matter]:
         """Opens one, or brings up to date the one already open with them.
 
-        None when the list is full, or nobody has that card.
+        None when the list is full, when nobody has that card, and when what proves
+        it is already older than she holds on to things.
         """
         now = time.time() if now is None else now
         said_at = now if said_at is None else said_at
@@ -104,7 +105,7 @@ class Matters:
             return self.move(known.id, what=what, why=why, settles=settles, quote=quote,
                              conversation_key=conversation_key, private=private,
                              said_at=said_at, now=now)
-        if len(self.open(now)) >= MAX_OPEN or not self.db.query_one(
+        if said_at <= now - LAPSE_AFTER or len(self.open(now)) >= MAX_OPEN or not self.db.query_one(
                 "SELECT 1 FROM people WHERE person_id = ?", (person_id,)):
             return None
         new = self.db.execute(

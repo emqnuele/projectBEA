@@ -632,7 +632,7 @@ class Conversations:
         """
         rows = self.db.query(
             "SELECT conversation_key, platform, role, kind, surface, display_name, "
-            "       author_identity, content, ts FROM messages "
+            "       author_identity, addressee_identity, content, ts FROM messages "
             "WHERE session_id = ? ORDER BY id DESC LIMIT ?", (session_id, limit),
         )
         if len(rows) >= limit:
