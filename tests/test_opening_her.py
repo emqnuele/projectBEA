@@ -263,3 +263,29 @@ def test_without_her_pages_a_browser_is_told_what_to_do(monkeypatch, tmp_path):
     said = local_client(web.app).get("/dashboard")
     assert said.status_code == 503
     assert "her page is missing" in said.text
+
+
+def test_an_install_from_before_the_icon_can_ask_for_one(monkeypatch, tmp_path):
+    from src.setup import launcher
+    from src.web.app import app
+    from src.web.routers import system
+    from tests.web import local_client
+
+    monkeypatch.setattr(system, "_in_a_container", lambda: False)
+    monkeypatch.delenv("INVOCATION_ID", raising=False)
+    monkeypatch.setattr(launcher, "script_path", lambda root=None: tmp_path / "bea")
+    monkeypatch.setattr(launcher, "install", lambda: [tmp_path / "Bea.desktop"])
+    client = local_client(app)
+    said = client.get("/system").json()
+    assert said["can_make_icon"] and not said["has_icon"]
+    assert client.post("/system/icon").json() == {"where": 1}
+
+
+def test_a_server_is_never_given_an_icon(monkeypatch):
+    from src.web.app import app
+    from tests.web import local_client
+
+    monkeypatch.setenv("INVOCATION_ID", "systemd")
+    client = local_client(app)
+    assert client.get("/system").json()["can_make_icon"] is False
+    assert client.post("/system/icon").status_code == 409

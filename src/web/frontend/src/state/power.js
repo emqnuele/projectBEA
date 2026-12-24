@@ -33,6 +33,8 @@ export function usePower() {
         return () => { current = false; };
     }, []);
 
+    const iconMissing = Boolean(can.can_make_icon && !can.has_icon);
+
     const restart = useCallback(async () => {
         setBusy('restart');
         try {
@@ -51,7 +53,9 @@ export function usePower() {
     const turnOff = useCallback(async () => {
         const ok = await dialog.confirm({
             title: 'Turn her off?',
-            message: 'What she remembers is saved. To wake her again, open her from her icon.',
+            message: iconMissing
+                ? 'What she remembers is saved. To wake her again, start her as you did this time.'
+                : 'What she remembers is saved. To wake her again, open her from her icon.',
             confirmLabel: 'Turn off',
         });
         if (!ok) return;
@@ -63,7 +67,7 @@ export function usePower() {
         } finally {
             setBusy('');
         }
-    }, [dialog, toast]);
+    }, [dialog, toast, iconMissing]);
 
-    return { canRestart: can.can_restart, canTurnOff: can.can_stop, busy, restart, turnOff };
+    return { canRestart: can.can_restart, canTurnOff: can.can_stop, iconMissing, busy, restart, turnOff };
 }

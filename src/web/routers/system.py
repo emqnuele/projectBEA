@@ -35,14 +35,31 @@ def _can_restart() -> bool:
     if launcher.started_by_it():
         return True
     # a service manager starts her its own way, and is asked its own way
-    return (not _in_a_container() and "INVOCATION_ID" not in os.environ
+    return (_somebodys_computer()
             and launcher.restart_command(sys.argv[1:]) is not None)
 
 
 @router.get("")
 def what_can_be_done() -> Dict[str, Any]:
     return {"can_restart": _can_restart(), "can_stop": not _in_a_container(),
-            "has_icon": launcher.started_by_it()}
+            "has_icon": launcher.script_path().is_file(),
+            "can_make_icon": _somebodys_computer()}
+
+
+def _somebodys_computer() -> bool:
+    """Not a container, and not a server a service manager keeps up."""
+    return not _in_a_container() and "INVOCATION_ID" not in os.environ
+
+
+@router.post("/icon")
+def make_an_icon() -> Dict[str, Any]:
+    """Her icon, for an install from before she had one."""
+    if not _somebodys_computer():
+        raise HTTPException(status_code=409, detail="There is no desktop here to put an icon on.")
+    made = launcher.install()
+    if not made:
+        raise HTTPException(status_code=500, detail="Her icon could not be made on this computer.")
+    return {"where": len(made)}
 
 
 async def _soon(ask) -> None:

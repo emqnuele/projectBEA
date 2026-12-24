@@ -22,7 +22,7 @@ export function UpdatePill() {
     if (!mode) return null;
 
     const copy = {
-        available: { icon: ArrowDownToLine, label: `Update · ${status?.behind}`, colour: 'var(--vital)' },
+        available: { icon: ArrowDownToLine, label: 'New version', colour: 'var(--vital)' },
         running: { icon: ArrowDownToLine, label: 'Updating…', colour: 'var(--flux-think)' },
         restart: { icon: RotateCw, label: 'Restart to finish', colour: 'var(--vital)' },
     }[mode];
@@ -40,7 +40,7 @@ export function UpdatePill() {
                 <button
                     onClick={() => navigate('/dashboard/maintenance')}
                     title="Open maintenance"
-                    className="inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold transition-all hover:brightness-110"
+                    className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-semibold transition-all hover:brightness-110"
                     style={{
                         color: copy.colour,
                         borderColor: `color-mix(in srgb, ${copy.colour} 34%, transparent)`,

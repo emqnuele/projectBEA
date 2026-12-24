@@ -1,11 +1,28 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { api } from '../../api';
 import { usePower } from '../../state/power';
+import { useToast } from '../../state/ToastProvider';
 import { Glass } from '../glass/Glass';
 import { Button } from '../ui/controls';
 
 /** Off, and off and on again. */
 export function PowerPanel() {
-    const { canRestart, canTurnOff, busy, restart, turnOff } = usePower();
+    const { canRestart, canTurnOff, iconMissing, busy, restart, turnOff } = usePower();
+    const toast = useToast();
+    const [icon, setIcon] = useState('');
+
+    const makeIcon = async () => {
+        setIcon('making');
+        try {
+            await api.makeIcon();
+            setIcon('made');
+            toast.success('Her icon is there', 'On your desktop, or among your programs. Click it to open her.');
+        } catch (e) {
+            setIcon('');
+            toast.error('No icon was made', e.message);
+        }
+    };
+
     if (!canRestart && !canTurnOff) return null;
     return (
         <Glass quiet className="flex flex-wrap items-center gap-3 rounded-b3 p-4">
@@ -15,7 +32,8 @@ export function PowerPanel() {
                     {busy === 'restart' ? 'She is coming back. This page reloads by itself.' : 'What she remembers is kept either way.'}
                 </p>
             </div>
-            <div className="flex shrink-0 gap-2">
+            <div className="flex shrink-0 flex-wrap gap-2">
+                {iconMissing && icon !== 'made' && <Button size="sm" variant="outline" loading={icon === 'making'} onClick={makeIcon}>Put her icon on this computer</Button>}
                 {canRestart && <Button size="sm" variant="outline" loading={busy === 'restart'} disabled={Boolean(busy)} onClick={restart}>Restart</Button>}
                 {canTurnOff && <Button size="sm" variant="outline" loading={busy === 'off'} disabled={Boolean(busy)} onClick={turnOff}>Turn off</Button>}
             </div>

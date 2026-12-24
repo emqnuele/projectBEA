@@ -71,7 +71,7 @@ EXPECTED_PATHS = {
     "/doctor", "/doctor/run",
     "/usage", "/usage/jobs",
     "/auth/session", "/auth/login", "/auth/logout", "/auth/setup", "/auth/open", "/auth/password",
-    "/system", "/system/restart", "/system/stop",
+    "/system", "/system/restart", "/system/icon", "/system/stop",
     "/welcome", "/welcome/you", "/welcome/mind", "/welcome/ears", "/welcome/local",
     "/auth/stage-key", "/stage/session",
     "/{full_path:path}",

@@ -211,19 +211,18 @@ function Unsupported({ reason }) {
 function WhatIsNew({ status }) {
     return (
         <div>
-            <div className="flex items-center gap-2.5">
-                <Badge color="var(--vital)" dot>
-                    {status.behind} new commit{status.behind === 1 ? '' : 's'}
-                </Badge>
-                <span className="font-mono text-[11px] text-faint">→ {status.latest}</span>
-            </div>
+            <Badge color="var(--vital)" dot>A new version is ready</Badge>
 
             <p className="mt-3 text-[12px] leading-relaxed text-dim">
-                Your config, your memory and the prompts you have edited are backed up first and put
-                back afterwards. Nothing you wrote is overwritten.
+                It takes a minute or two. Her memory, your settings and everything you wrote are backed
+                up first, and stay as they are.
             </p>
 
-            <ul className="mt-4 max-h-56 space-y-1 overflow-y-auto pr-1">
+            <details className="mt-3 text-[12px] text-dim">
+                <summary className="cursor-pointer">
+                    What changed: {status.behind} commit{status.behind === 1 ? '' : 's'}, up to {status.latest}
+                </summary>
+            <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto pr-1">
                 {status.commits.map((commit) => (
                     <li key={commit.sha} className="flex gap-2.5 text-[12px] leading-relaxed">
                         <span className="shrink-0 font-mono text-[11px] text-faint">{commit.sha}</span>
@@ -231,6 +230,7 @@ function WhatIsNew({ status }) {
                     </li>
                 ))}
             </ul>
+            </details>
         </div>
     );
 }

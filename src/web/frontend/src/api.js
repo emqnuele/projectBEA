@@ -142,6 +142,7 @@ export const api = {
     // the process she runs in
     system: () => request('/system'),
     restart: () => request('/system/restart', { method: 'POST' }),
+    makeIcon: () => request('/system/icon', { method: 'POST' }),
     turnOff: () => request('/system/stop', { method: 'POST' }),
 
     onboarding: () => request('/onboarding'),
