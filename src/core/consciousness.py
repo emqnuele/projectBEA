@@ -17,6 +17,7 @@ from src.core.expression.live import LiveLine
 from src.core.floor.manners import CROWD_RESTARTS
 from src.core.language import directive, speaks_first
 from src.core.memory.store import DASHBOARD_SURFACE, WHISPER
+from src.core.mind import pace
 from src.core.mind.correlation import CorrelationRegistry
 from src.core.mind.habits import RECENT, repeated
 from src.core.mind.handoff import HandoffWorker
@@ -1556,7 +1557,7 @@ class Consciousness:
         if feeling:
             parts.append(feeling)
         parts.extend(dynamic)
-        # last, right above what she answers: her own old lines are nearer to it
+        # near the end, close to what she answers: her own old lines are nearer to it
         # than the soul is, and what is near wins
         habits = _block("what she repeats", lambda: repeated(
             self.sliding_window.said_lately("assistant", RECENT),
@@ -1566,7 +1567,30 @@ class Consciousness:
         core = _block("who she is, in short", lambda: anchor(self._get_soul()))
         if core:
             parts.append(f"[STILL YOU — whatever is above, this is who answers]\n{core}")
+        length = _block("how long she writes", lambda: self._pace(batch))
+        if length:
+            parts.append(length)
         return {"role": "system", "content": compose(*parts)}
+
+    def _pace(self, batch: List[Perception]) -> str:
+        """How her length compares in each written chat she is about to answer."""
+        rooms: Dict[str, List[str]] = {}
+        for p in batch:
+            if p.kind is PerceptionKind.CHAT and p.author and p.is_memorable:
+                line = pace.written(f"(CHAT) [{self._provenance(p)}] {p.render()}")
+                rooms.setdefault(conversation_key(p), []).append(line)
+        several = len({conversation_key(p) for p in batch if p.is_memorable}) > 1
+        notes = []
+        for key, now in rooms.items():
+            # the stage is many rooms under one key, and a stream chat is answered out loud
+            if key == STAGE or self._audience_of(key) is not None:
+                continue
+            before = self.sliding_window.said_lately("user", 3 * pace.LATELY, key=key)
+            notes.append(pace.note(
+                self.sliding_window.said_lately("assistant", pace.LATELY, key=key),
+                [pace.written(line) for line in before], now,
+                where=key.replace(":", " ", 1) if several else ""))
+        return "\n".join(n for n in notes if n)
 
     def _frame(self, annotated: List[Tuple[Perception, float]],
                steering: bool = False, after_reply: bool = False) -> Dict[str, Any]:
