@@ -23,19 +23,26 @@ env:
   # on real timers, so one process at a time leaves the machine idle. `logical`
   # because `auto` counts physical cores and uses half of them. Fetched here and
   # not in pyproject.toml: it is a tool of the runner, and changes nothing she ships
-  SUITE: uv run --with pytest-xdist==3.9.0 pytest -q -n logical --dist worksteal
+  SUITE: uv run --with pytest-xdist==3.9.0 --with pytest-split==0.11.0 pytest -q -n logical --dist worksteal
 
 jobs:
   test:
     # she is installed on all three, so she is tested on all three. A date
     # format that only windows rejects took her voice away on windows alone,
     # and a green ubuntu run said nothing about it.
-    name: lint and tests (${{ matrix.os }})
+    name: lint and tests (${{ matrix.os }}${{ matrix.of > 1 && format(', {0} of {1}', matrix.part, matrix.of) || '' }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # the slow machines share the suite between two of them. Together the
+        # parts are every test: which part gets one depends only on its place in the list
+        include:
+          - {os: ubuntu-latest, part: 1, of: 1}
+          - {os: macos-latest, part: 1, of: 2}
+          - {os: macos-latest, part: 2, of: 2}
+          - {os: windows-latest, part: 1, of: 2}
+          - {os: windows-latest, part: 2, of: 2}
 
     steps:
       - uses: actions/checkout@v7
@@ -66,7 +73,7 @@ jobs:
         run: uvx pyright
 
       - name: Tests
-        run: ${{ env.SUITE }}
+        run: ${{ env.SUITE }} --splits ${{ matrix.of }} --group ${{ matrix.part }} --splitting-algorithm least_duration
 
   no-perf:
     # the kill switch must keep working: the old paths it restores are only
