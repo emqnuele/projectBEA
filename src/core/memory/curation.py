@@ -14,6 +14,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 from src.core.affect.rules import warmth_phrase
+from src.core.memory.matters import forget_with
 from src.core.social.agenda import REPEATS
 from src.utils.logger import get_logger
 
@@ -230,6 +231,7 @@ def delete_person(memory, person_id: str) -> None:
     again gets a fresh card rather than a ghost of this one.
     """
     _require_person(memory, person_id)
+    forget_with(memory, person_id)
     with memory.db.cursor() as cur:
         cur.execute(
             "UPDATE roster SET promoted = 0 WHERE identity IN "
@@ -272,9 +274,10 @@ def forget_account(memory, identity: str) -> int:
     """Someone asked to be forgotten: their tally, and every memory attributed
     to them. Their messages in the conversation log stay, as a record of what
     happened, until the next consolidation has nothing more to do with them."""
-    if not memory.db.query_one("SELECT 1 FROM identities WHERE identity = ?", (identity,)):
+    row = memory.db.query_one("SELECT person_id FROM identities WHERE identity = ?", (identity,))
+    if row is None:
         raise NotFound(f"Nobody called {identity}")
-    forgotten = 0
+    forgotten = forget_with(memory, row["person_id"]) if row["person_id"] else 0
     if memory.rag is not None:
         forgotten += memory.rag.forget_person(identity)
         forgotten += memory.rag.forget_scope("person", identity)

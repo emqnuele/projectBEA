@@ -9,6 +9,7 @@ import re
 import time
 from typing import Iterable, List, Optional
 
+from src.core.memory.matters import follow_card
 from src.core.memory.store import (
     MAX_FACTS_SHOWN,
     MAX_FACTS_STORED,
@@ -298,6 +299,7 @@ def _fold(people, survivor: PersonCard, loser: PersonCard) -> None:
             (loser.warmth, now, _profiled_count(people, loser.person_id), now,
              survivor.person_id),
         )
+        follow_card(cur, survivor.person_id, loser.person_id)
         cur.execute("DELETE FROM facts WHERE person_id = ?", (loser.person_id,))
         cur.execute("DELETE FROM people WHERE person_id = ?", (loser.person_id,))
     _prune_facts(people, survivor.person_id)

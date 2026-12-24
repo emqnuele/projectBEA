@@ -14,6 +14,7 @@ from src.core.affect.rules import PERSON_HALF_LIFE_SECONDS, clamp, faded, warmth
 from src.core.expression import tags
 from src.core.memory.db import Database
 from src.core.memory.dreams import DreamLog
+from src.core.memory.matters import Matters
 from src.core.memory.plan import StreamPlan
 from src.core.memory.usage import UsageStore
 from src.core.social.agenda import Agenda
@@ -916,6 +917,7 @@ class MemoryStore:
         self.sessions = Sessions(self.db)
         self.plan = StreamPlan(self.db)
         self.agenda = Agenda(self.db)
+        self.matters = Matters(self.db)
         self.usage = UsageStore(self.db)
         self.dreams = DreamLog(self.db)
 
