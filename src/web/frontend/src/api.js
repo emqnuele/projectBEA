@@ -135,6 +135,8 @@ export const api = {
     welcomeMind: (mind) => request('/welcome/mind', { method: 'POST', body: mind }),
     welcomeLocal: () => request('/welcome/local'),
     canHear: () => request('/welcome/ears'),
+    discord: () => request('/discord/setup'),
+    connectDiscord: (token) => request('/discord/setup', { method: 'POST', body: { token } }),
     giveEars: () => request('/welcome/ears', { method: 'POST' }),
 
     // the process she runs in

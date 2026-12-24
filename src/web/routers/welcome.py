@@ -73,7 +73,7 @@ def _ollama_models() -> Optional[List[str]]:
 
 
 @router.get("")
-def state(brain: AIVtuberBrain = Depends(get_brain)) -> Dict[str, Any]:
+def first_run(brain: AIVtuberBrain = Depends(get_brain)) -> Dict[str, Any]:
     config = brain.config
     needed = not can_think(brain)
     return {

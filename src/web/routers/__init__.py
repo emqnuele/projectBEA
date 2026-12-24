@@ -15,6 +15,7 @@ from fastapi import APIRouter
 from src.web.routers import (
     auth,
     chat,
+    discord,
     donations,
     dreams,
     health,
@@ -42,6 +43,7 @@ ALL: Tuple[APIRouter, ...] = (
     persona.router,
     chat.router,
     voice.router,
+    discord.router,
     welcome.router,
     tuning.router,
     donations.router,

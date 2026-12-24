@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Check, ExternalLink } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import { api } from '../api';
 import { cn } from '../lib/cn';
 import { SERVICES, guessLanguage, keyNote, looksWhole, serviceOf } from '../lib/welcome';
@@ -8,6 +8,7 @@ import { Glass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
 import { Field, SecretInput, Select, TextInput } from '../components/ui/fields';
 import { Spinner } from '../components/ui/feedback';
+import { OpenSite, Problem, Step } from '../components/ui/steps';
 import { useBrain } from '../state/BrainProvider';
 
 /**
@@ -217,12 +218,7 @@ function Key({ service, onOther, onDone }) {
         >
             <ol className="space-y-3 text-[14px] leading-snug text-text">
                 <Step n={1}>
-                    <a
-                        href={service.page} target="_blank" rel="noreferrer"
-                        className="inline-flex items-center gap-2 rounded-b2 border border-line-strong bg-fill-2 px-3.5 py-2 font-semibold hover:bg-fill-3"
-                    >
-                        Open {service.pageName} <ExternalLink size={14} aria-hidden="true" />
-                    </a>
+                    <OpenSite href={service.page}>Open {service.pageName}</OpenSite>
                 </Step>
                 {service.steps.map((text, index) => <Step key={text} n={index + 2}>{text}</Step>)}
                 <Step n={service.steps.length + 2}>
@@ -303,10 +299,7 @@ function Local({ state, onDone }) {
             <div className="mt-5 text-[14px] leading-snug text-text">
                 <ol className="space-y-3">
                     <Step n={1}>
-                        <a href="https://ollama.com/download" target="_blank" rel="noreferrer"
-                            className="inline-flex items-center gap-2 rounded-b2 border border-line-strong bg-fill-2 px-3.5 py-2 font-semibold hover:bg-fill-3">
-                            Get Ollama <ExternalLink size={14} aria-hidden="true" />
-                        </a>
+                        <OpenSite href="https://ollama.com/download">Get Ollama</OpenSite>
                         <span className="mt-1.5 block text-[12px] text-dim">{models ? 'It is running here already.' : 'Install it and leave it open.'}</span>
                     </Step>
                     <Step n={2}>In Ollama, pick the model <strong>qwen3:8b</strong> and send it one message. It downloads about 5 GB.</Step>
@@ -329,34 +322,5 @@ function Local({ state, onDone }) {
                 {busy ? 'Waking the model. The first time takes a minute' : 'Start talking'}
             </Button>
         </form>
-    );
-}
-
-function Step({ n, children }) {
-    return (
-        <li className="flex items-start gap-3">
-            <span aria-hidden="true" className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border border-line-strong text-[12px] font-semibold text-dim">{n}</span>
-            <div className="min-w-0 flex-1 self-center">{children}</div>
-        </li>
-    );
-}
-
-function Problem({ children, detail }) {
-    const said = React.Children.toArray(children).length > 0;
-    return (
-        <div role="alert">
-            {said && (
-                <div className="mt-4 rounded-b2 border p-3.5 text-[14px] leading-snug text-text"
-                    style={{ borderColor: 'color-mix(in srgb, var(--flux-err) 40%, transparent)', background: 'color-mix(in srgb, var(--flux-err) 9%, transparent)' }}>
-                    {children}
-                    {detail && (
-                        <details className="mt-1.5 text-[12px] text-dim">
-                            <summary className="cursor-pointer">Their exact words</summary>
-                            <p className="mt-1 break-words font-mono text-[11px]">{detail}</p>
-                        </details>
-                    )}
-                </div>
-            )}
-        </div>
     );
 }

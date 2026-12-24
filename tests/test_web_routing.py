@@ -40,7 +40,7 @@ EXPECTED_PATHS = {
     "/history", "/sessions", "/sessions/{session_id}",
     "/sessions/{session_id}/activate",
     "/sessions/{session_id}/messages", "/chat", "/interrupt",
-    "/voice/ws", "/companion/voice", "/companion/listening", "/audio", "/voice/transcript", "/voice/early", "/discord/chat", "/discord/audio",
+    "/voice/ws", "/companion/voice", "/companion/listening", "/audio", "/voice/transcript", "/voice/early", "/discord/chat", "/discord/audio", "/discord/setup",
     "/webhook/donation",
     "/status", "/dream/run", "/dream/wake", "/dreams", "/dreams/{dream_id}", "/context", "/skills", "/skills/{name}/toggle",
     "/skills/logs", "/events", "/events/stream", "/overview", "/health",

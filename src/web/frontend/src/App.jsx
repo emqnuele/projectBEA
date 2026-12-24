@@ -13,6 +13,7 @@ const MemoryPage = lazy(() => import('./pages/MemoryPage'));
 const PersonPage = lazy(() => import('./pages/PersonPage'));
 const DreamsPage = lazy(() => import('./pages/DreamsPage'));
 const SkillsPage = lazy(() => import('./pages/SkillsPage'));
+const DiscordPage = lazy(() => import('./pages/DiscordPage'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
@@ -36,12 +37,13 @@ export default function App() {
                 <Route path="dreams" element={<DreamsPage />} />
                 <Route path="dreams/:dreamId" element={<DreamsPage />} />
                 <Route path="skills" element={<SkillsPage />} />
+                <Route path="skills/discord" element={<DiscordPage />} />
                 <Route path="maintenance" element={<MaintenancePage />} />
                 <Route path="onboarding" element={<OnboardingPage />} />
                 <Route path="settings" element={<SettingsPage />} />
                 <Route path="settings/:section" element={<SettingsPage />} />
             </Route>
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            <Route path="*" element={<Navigate to="/dashboard/companion" replace />} />
         </Routes>
     );
 }
