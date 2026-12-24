@@ -335,9 +335,11 @@ class DreamSkill(Skill):
 
     def _matters_pass(self, journal: Journal) -> Optional[MattersPass]:
         """Owes itself tonight's sittings before the consolidation marks them read."""
-        if self.dreamer is None or self.dreamer.llm is None:
+        if self.dreamer is None:
             return None
         try:
+            if self.dreamer.llm is None:
+                return None
             going = MattersPass(self.dreamer.llm, self.brain.memory, self.config,
                                 note=journal.note)
             going.owe(self.dreamer.pending())
