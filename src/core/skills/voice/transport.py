@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import errno
 import os
 import re
@@ -8,19 +6,13 @@ import socket
 import subprocess
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, Optional
+from typing import Any, Dict, Optional
 
 from src.core.config import BrainConfig
 from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
 from src.setup.node import executable
-from src.utils.late import late
 from src.utils.logger import get_logger
 from src.web.security.policy import is_loopback
-
-if TYPE_CHECKING:
-    import aiohttp
-else:
-    aiohttp = late("aiohttp")
 
 logger = get_logger("bea.skills.voice.transport")
 
@@ -146,7 +138,7 @@ class DiscordTransport:
         self.api_url = f"http://{LOOPBACK}:{self._port()}"
         # minted per process and handed to the subprocess: never written to disk
         self.api_token = secrets.token_urlsafe(32)
-        self._session: Optional[aiohttp.ClientSession] = None
+        self._session: Any = None
         # whether the bot has already been asked to leave. The signal path asks
         # first (`begin_shutdown`) and `stop` asks again on its way down; the
         # bot reads a second signal as "now, not cleanly", so it is only sent
@@ -323,8 +315,10 @@ class DiscordTransport:
     def _headers(self) -> Dict[str, str]:
         return {"Authorization": f"Bearer {self.api_token}"}
 
-    async def _get_session(self) -> aiohttp.ClientSession:
+    async def _get_session(self) -> Any:
         if self._session is None or self._session.closed:
+            import aiohttp
+
             self._session = aiohttp.ClientSession()
         return self._session
 

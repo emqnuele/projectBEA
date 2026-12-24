@@ -8,21 +8,15 @@ One loop: find what the channel is streaming, follow its chat until it ends,
 look for the next stream. A connection that drops picks up where it left off.
 """
 
-from __future__ import annotations
-
 import asyncio
 import time
 from collections import OrderedDict
-from typing import TYPE_CHECKING, Any, Awaitable, Callable, Dict, List, Optional
+from typing import Any, Awaitable, Callable, Dict, List, Optional
+
+import aiohttp
 
 from src.core.skills.youtube import parse
-from src.utils.late import late
 from src.utils.logger import get_logger
-
-if TYPE_CHECKING:
-    import aiohttp
-else:
-    aiohttp = late("aiohttp")
 
 logger = get_logger("bea.skills.youtube.live")
 

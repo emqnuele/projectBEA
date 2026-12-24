@@ -6,18 +6,12 @@ given, which is about five hundred messages: when they run out she stops
 trying for a while instead of failing at every line.
 """
 
-from __future__ import annotations
-
 import time
-from typing import TYPE_CHECKING, Any, Callable, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
-from src.utils.late import late
+import aiohttp
+
 from src.utils.logger import get_logger
-
-if TYPE_CHECKING:
-    import aiohttp
-else:
-    aiohttp = late("aiohttp")
 
 logger = get_logger("bea.skills.youtube.api")
 
