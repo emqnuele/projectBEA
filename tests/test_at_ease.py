@@ -88,7 +88,8 @@ async def test_an_engine_is_told_how_much_of_the_line_is_in_hand(monkeypatch):
 
     monkeypatch.setattr(ScriptedTTS, "generate_audio", generate)
     await expression(script).speak("neutral", "Ma tu guarda questa cosa. Non ci posso credere davvero.")
-    assert told[0] == 0.0 and 0.0 < told[1] <= 0.2
+    # the piece is 0.2 s; adding it to a clock and taking the clock away rounds the last digits
+    assert told[0] == 0.0 and 0.0 < told[1] <= 0.2 + 1e-6
     # a new line starts from nothing again
     await expression(script).speak("neutral", "Un'altra frase da capo.")
     assert told[2] == 0.0
