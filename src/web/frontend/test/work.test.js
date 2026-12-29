@@ -21,6 +21,15 @@ describe('her work in the conversation', () => {
         assert.deepEqual([entry.label, entry.detail], ['Wrote on telegram', 'eccomi']);
     });
 
+    it('a message held back before it went is not shown as written', () => {
+        const held = event('send_message', { metadata: {
+            tool: 'send_message', arguments: { platform: 'telegram', text: 'eccomi' },
+            result: 'FAILED: not sent.', page: true, held: true,
+        } });
+
+        assert.deepEqual(workOf([held]), []);
+    });
+
     it('speaking is not listed twice', () => {
         assert.deepEqual(workOf([event('speak')]), []);
     });

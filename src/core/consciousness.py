@@ -54,7 +54,6 @@ _STREAM_ID_CAP = 5000
 # it — the window replays her lines with the bare "Spoken." / "Sent."
 GO_ON = ("The turn is still yours: do now what you said you would, answer what "
          "is still waiting — or, if that was all, end the turn by calling nothing.")
-# not a failure: on the dashboard those are shown as something that broke
 UNSAID_NEWS = ("Not said: they wrote or spoke to you while you were still saying the line "
                "before it. What they said is next: answer that, and say this only if it "
                "still fits.")
@@ -120,6 +119,12 @@ def _block(what: str, produce) -> str:
 def _tool_failed(call: Dict[str, Any]) -> bool:
     """A tool observation that says the call did not land."""
     return str(call.get("result", "")).startswith(("ERROR", "FAILED"))
+
+
+# calls of hers sent back on purpose: the rule worked, nothing broke
+NOT_SENT = "FAILED: not sent"
+NOT_YET = "FAILED: not yet"
+_HELD = (NOT_SENT, NOT_YET, UNSAID_NEWS, UNSAID_STOPPED)
 
 
 # how a game action says it did not get there
@@ -2051,12 +2056,14 @@ class Consciousness:
         failed = result.startswith(("ERROR", "FAILED"))
         if not failed and getattr(tool, "reaches", False) and call.name not in self._MIND_TOOLS:
             self._answered_by_skill(tool, call.arguments)
+        # sent back on purpose it is still not done, but it is no error of anybody's
+        held = result.startswith(_HELD)
         self.events.publish(
-            EventCategory.ERROR if failed else EventCategory.TOOL, "consciousness",
-            f"{call.name}({call.arguments}) → {result}" if failed
-            else f"{call.name}({call.arguments})",
+            EventCategory.ERROR if failed and not held else EventCategory.TOOL, "consciousness",
+            f"{call.name}({call.arguments}) → {result.removeprefix('FAILED: ') if held else result}"
+            if failed or held else f"{call.name}({call.arguments})",
             metadata={"tool": call.name, "arguments": call.arguments, "result": result,
-                      "page": self._answering_page()},
+                      "page": self._answering_page(), **({"held": True} if held else {})},
         )
         # something she typed is something she said: the turn goes on after it too
         return f"{result} {GO_ON}" if said and not _went_wrong(result) else result
@@ -2091,7 +2098,7 @@ class Consciousness:
         if tool is None:
             return f"ERROR: unknown tool '{call.name}'."
         if call.name in self._held_back:
-            return f"FAILED: {call.name} has to wait: do something first, then talk about it."
+            return f"{NOT_YET}, {call.name} has to wait: do something first, then talk about it."
         wrong = self._wrong_room(call.name, tool)
         if wrong:
             return wrong
@@ -2134,7 +2141,7 @@ class Consciousness:
         self._room_checked.add(name)
         came = "; ".join(dict.fromkeys(self._provenance(p) for p in batch))
         logger.info(f"{name} held once: nothing in this turn came from {room} ({came}).")
-        return (f"FAILED: not sent, nobody wrote to you in {room} this turn. What you are answering "
+        return (f"{NOT_SENT}, nobody wrote to you in {room} this turn. What you are answering "
                 f"came {came}: answer it there ({self._doors()}). Only if you really mean "
                 f"to write in {room} as well, call {name} again.")
 
@@ -2485,7 +2492,7 @@ class Consciousness:
             return None
         self._chatty.add(key)
         logger.info(f"A second message to {key} held once: nobody there wrote since her last.")
-        return ("FAILED: not sent. You already wrote here this turn and nobody has "
+        return (f"{NOT_SENT}. You already wrote here this turn and nobody has "
                 "written back since: they are reading you, not waiting for more. "
                 "Wait for their answer, and end the turn by calling nothing. Only if "
                 "this is something new that cannot wait, call send_message again.")

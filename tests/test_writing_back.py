@@ -8,6 +8,7 @@ behind it and came back as a second reply.
 
 import asyncio
 
+from src.core.agent.types import ToolCall
 from src.core.attention.gate import Attention
 from src.core.consciousness import Consciousness
 from src.core.events import EventCategory
@@ -15,6 +16,7 @@ from src.core.expression.humanizer import TextHumanizer
 from src.core.memory.store import MemoryStore
 from src.core.mind.tools import MindTools
 from src.core.perception.bus import PerceptionBus
+from src.core.perception.types import Author, Perception, PerceptionKind
 from src.core.skills.base import SkillRegistry
 from src.core.skills.platform import PlatformSkill
 from tests.fakes import FakeExpression, FakeHistory, FakeLLMClient, RecordingEvents
@@ -115,6 +117,34 @@ async def test_a_delivery_that_failed_reaches_the_log():
 
 async def test_an_empty_answer_is_refused_outright():
     assert (await mind(Slow())._send_text("telegram", "99", "   ")).startswith("FAILED")
+
+
+# --- a message held on purpose is not an error ------------------------------
+
+
+async def test_a_second_message_held_back_is_logged_as_held_and_not_as_an_error():
+    platform = Slow(beat=0.01)
+    m = mind(platform)
+    m._batch = [Perception(PerceptionKind.CHAT, "chat:telegram", "[ema] scusa",
+                           author=Author("telegram", "1", "ema"),
+                           meta={"platform": "telegram", "channel_id": "99"})]
+
+    def write(text):
+        return m._dispatch(ToolCall(id="c", name="send_message", arguments={
+            "platform": "telegram", "channel": "99", "text": text}))
+
+    await write("di cosa scusa")
+    held = await write("non hai fatto niente di male")
+
+    assert held.startswith("FAILED: not sent. You already wrote here")
+    assert not [e for e in m.events.events if e[0] is EventCategory.ERROR]
+    first, second = [e for e in m.events.events if e[0] is EventCategory.TOOL]
+    assert "→" not in first[2] and "→ not sent." in second[2]
+
+    # asked again, it goes
+    assert (await write("non hai fatto niente di male")).startswith("Sending")
+    await asyncio.sleep(0.1)
+    assert platform.sent == ["di cosa scusa", "non hai fatto niente di male"]
 
 
 # --- only somewhere she can actually write ---------------------------------

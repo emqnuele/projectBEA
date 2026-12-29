@@ -19,6 +19,8 @@ function describe(event) {
     if (event.category === 'error') {
         return { kind: 'lost', label: t('work.failed', { tool: meta.tool }), detail: outcome(meta) };
     }
+    // sent back to her before it happened: nothing was written or done
+    if (meta.held) return null;
     // her spoken lines are the bubbles themselves
     if (meta.tool === 'speak') return null;
     if (meta.tool === 'stay_silent' || meta.tool === 'say_nothing') {
