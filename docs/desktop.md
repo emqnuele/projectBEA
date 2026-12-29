@@ -79,6 +79,16 @@ If a blue window says that Windows protected your PC, press **More info**, then
 The `.deb` opens with a double click. The AppImage has to be allowed to run first:
 right click, **Properties**, **Executable as program**.
 
+## While she installs
+
+The bar is what she runs on coming down: how much of it is there, and which of the
+big ones are still missing. A Mac downloads the most. It happens once, and if it is
+interrupted it goes on from there. You can leave the window: the app tells you when
+she is ready.
+
+If you use `uv` already it may still download everything: each version of `uv` keeps
+packages in its own way, and the app brings one of its own.
+
 ## When something goes wrong
 
 The app says what, with a button to try again and one for the log. There are two:
