@@ -1027,8 +1027,7 @@ async def check_updates(config: BrainConfig) -> Finding:
         return passed("in Docker: `make docker-update` on the host updates her")
 
     return warned(reason, "She runs fine. `uv run bea --update` will not work — "
-                          "install her "
-                          "again with the one-line installer if you want in-place updates.")
+                          "run the installer again to put back what is missing.")
 
 
 CHECKS: List[Tuple[str, Callable]] = [

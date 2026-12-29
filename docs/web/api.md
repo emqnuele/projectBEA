@@ -1286,8 +1286,9 @@ minutes; `?force=true` refetches.
 }
 ```
 
-`supported` is false with a populated `reason` for a zip download, a missing
-`origin`, a detached HEAD, or `updates.check` switched off.
+`supported` is false with a populated `reason` when the updater itself is missing
+or `updates.check` is switched off. A check that could not reach the remote keeps
+`supported` true and says why in `reason`.
 
 In a Docker container there is no git to ask. The version published on `main` is
 compared with the running one: `latest_version` holds it, `command` is what to run

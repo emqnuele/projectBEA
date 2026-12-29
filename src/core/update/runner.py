@@ -31,8 +31,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, List, Mapping, Optional
 
-from src.core.update import backup, lock, state
-from src.core.update.gitrepo import GitError, Repo, open_repo
+from src.core.update import adopt, backup, lock, state
+from src.core.update.gitrepo import MAIN, GitError, Repo, open_repo
 from src.core.update.reconcile import (
     CONFLICT,
     PROMPTS,
@@ -69,6 +69,9 @@ GENERATED_RESET = (
     "src/web/frontend/package-lock.json",
     "src/core/skills/voice/bot/package-lock.json",
 )
+
+# uv writes the package index into its lockfile, so a mirror changes every line of it
+PYTHON_LOCK = "uv.lock"
 
 # runtime state that used to live in the source tree: the discord bot writes
 # it while running, so a tracked copy reads as local changes on every update.
@@ -224,12 +227,12 @@ def _unsupported(repo: Repo) -> str:
         return f"She is running in Docker: update her with `{DOCKER_COMMAND}` in her folder on the host."
     if not repo.available():
         return "The part of her that downloads updates is missing. Run the installer again to put it back."
+    if adopt.is_hers(repo.root):
+        return ""
     if not repo.is_repo():
-        return "This is not a git checkout — it was most likely downloaded as a zip."
+        return "This is not a git checkout, and her files are not here to make it one."
     if not repo.has_remote():
         return "This checkout has no `origin` remote to pull from."
-    if repo.branch() is None:
-        return "This checkout is on a detached HEAD. Check out a branch first."
     return ""
 
 
@@ -244,7 +247,7 @@ def supported(root: Path = ROOT) -> str:
 
 def _target_ref(repo: Repo) -> str:
     """What we are updating towards: the tracking branch, or origin's main."""
-    return repo.upstream() or "origin/main"
+    return repo.upstream() or f"origin/{MAIN}"
 
 
 # --- checking ----------------------------------------------------------------
@@ -274,16 +277,17 @@ def check(root: Path = ROOT, force: bool = False, fetch: bool = True) -> Availab
     result = Availability(supported=True, version=current_version(), busy=busy, checked_at=time.time())
 
     try:
+        if fetch and not busy:
+            adopt.prepare(repo.root, repo)
+        result.current = repo.head()
         # an update running right now is rewriting the very refs we would read
         if fetch and not busy:
             if repo.is_shallow():
                 repo.unshallow()
             repo.fetch()
 
-        result.current = repo.head()
         target = repo.resolve(_target_ref(repo))
         if not target:
-            result.supported = False
             result.reason = f"Could not find `{_target_ref(repo)}` — is the remote reachable?"
             _cached = result
             return result
@@ -293,7 +297,7 @@ def check(root: Path = ROOT, force: bool = False, fetch: bool = True) -> Availab
         result.commits = [c.describe() for c in repo.commits_between(result.current, target)]
         result.reviews = pending_reviews(root, repo)
     except GitError as e:
-        result.supported = False
+        # being offline does not make this an install that cannot be updated
         result.reason = str(e)
 
     _cached = result
@@ -392,10 +396,15 @@ def _run(root: Path, repo: Repo, step, steps: List[Step], rebuild: bool,
         step("preflight", FAILED, reason)
         return Report(status=BLOCKED, headline="This install cannot update itself",
                       detail=reason, steps=steps)
+    adopt.prepare(repo.root, repo)
 
     # generated files are taken from upstream, always: a lockfile npm rewrote
     # during a plain install is not a patch to the engine
-    generated_dirty = [p for p in repo.modified_tracked() if p in GENERATED_RESET]
+    dirty = repo.modified_tracked()
+    generated_dirty = [p for p in dirty if p in GENERATED_RESET]
+    # with the project file changed too, somebody added a package: that one is theirs
+    if PYTHON_LOCK in dirty and "pyproject.toml" not in dirty:
+        generated_dirty.append(PYTHON_LOCK)
     if generated_dirty:
         repo.checkout_paths(generated_dirty)
         logger.info(f"Discarded local changes to generated file(s): {', '.join(generated_dirty)}")
@@ -448,6 +457,14 @@ def _run(root: Path, repo: Repo, step, steps: List[Step], rebuild: bool,
         return Report(status=BLOCKED, headline="Your checkout has diverged",
                       detail=detail, steps=steps, from_sha=base_sha, to_sha=target)
 
+    detached = repo.branch() is None
+    if detached and (theirs := repo.resolve(f"refs/heads/{MAIN}")) and not repo.is_ancestor(theirs, target):
+        _restore_legacy_state(root, repo, kept_state, target=None)
+        detail = f"Your `{MAIN}` branch has commits that are not upstream. Merge or reset it by hand."
+        step("download", FAILED, detail)
+        return Report(status=BLOCKED, headline="Your checkout has diverged",
+                      detail=detail, steps=steps, from_sha=base_sha, to_sha=target)
+
     commits = [c.describe() for c in repo.commits_between(base_sha, target)]
     step("download", DONE, f"{repo.count_between(base_sha, target)} new commit(s)")
 
@@ -474,6 +491,8 @@ def _run(root: Path, repo: Repo, step, steps: List[Step], rebuild: bool,
                       detail=detail, steps=steps, blocked_paths=drifted,
                       backup=snapshot.name)
 
+    if detached:
+        repo.attach(MAIN, base_sha)
     repo.checkout_paths(edited)
     backup.mark_phase(root, "merge")
     repo.merge_ff_only(target)

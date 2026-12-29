@@ -519,6 +519,7 @@
         "sheIsUpToDate": "Elle est à jour",
         "checked": "Vérifié {value}",
         "neverChecked": "Jamais vérifié",
+        "lookingForANewVersion": "Recherche d'une nouvelle version…",
         "thisInstallCannotUpdateItself": "Cette installation ne peut pas se mettre à jour seule",
         "updatingFromHereIsNot": "La mise à jour n'est pas possible d'ici.",
         "aNewVersionIsReady": "Une nouvelle version est prête",

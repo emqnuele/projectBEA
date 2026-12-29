@@ -120,7 +120,7 @@ rendered by both the terminal and the dashboard.
 
 | Step | Does | Refuses when |
 |---|---|---|
-| `preflight` | recovers an interrupted run, classifies local changes | not a git checkout, no `origin`, detached HEAD, run from inside a container, **any modified tracked file outside `data/prompts/` — except the generated lockfiles and the legacy whitelist, which are handled, not refused** |
+| `preflight` | recovers an interrupted run, classifies local changes | a folder that is not hers, run from inside a container, **any modified tracked file outside `data/prompts/` — except the generated lockfiles and the legacy whitelist, which are handled, not refused** |
 | `download` | `fetch` (un-shallowing a `--depth 1` clone first), resolves the target | the target is not a descendant of `HEAD` — a diverged checkout is reported, never rewritten |
 | `backup` | snapshots edited prompts, `config.json`, `.env` and the database; opens the journal | — |
 | `apply` | re-reads the prompts, `checkout HEAD -- data/prompts`, `merge --ff-only` | a prompt changed between the first read and this one |
@@ -152,13 +152,26 @@ does not free those. The step is reported as skipped, the report carries
 `dependencies_on_restart: true`, and the restart banner says to close her and
 start her with `uv run bea --web`, which syncs before anything is loaded.
 
+### Copies that are not a clone
+
+Every install outside Docker can update, however it got there. `adopt.py` and the
+`apply` step give a copy what it lacks:
+
+* **A zip** has no `.git`. The first check downloads the history, finds the commit
+  the files came from by comparing their contents, and leaves an ordinary checkout
+  on `main`. Only `.git` is written. When two commits fit equally well the older
+  one is the base: too old merges a change twice, too new loses one.
+* **No `origin`**: the published repository is added.
+* **A detached HEAD**, such as a clone of one release: `main` is put where `HEAD`
+  is. A local `main` with commits of its own is reported instead.
+
 ### Refusals
 
 Local modifications to tracked files outside `data/prompts/` abort the run with
 the list. The updater merges prose, not source: if someone has patched the
 engine, that is their patch to reconcile.
 
-Two paths are handled instead of refused:
+Three paths are handled instead of refused:
 
 * **The lockfiles** (`src/web/frontend/package-lock.json`,
   `src/core/skills/voice/bot/package-lock.json`). `npm install` rewrites a
@@ -168,6 +181,10 @@ Two paths are handled instead of refused:
   upstream copy, always, and rebuilds with `npm ci`, which installs exactly
   what the lockfile says and never rewrites it. A rebuild therefore leaves no
   local changes behind for the next update to trip over.
+* **`uv.lock`**, as long as `pyproject.toml` is untouched. `uv` writes the address
+  of the package index into it, so a machine behind a mirror has every line
+  changed. With `pyproject.toml` changed too, somebody added a package, and both
+  are refused as theirs.
 * **The legacy whitelist** (`src/core/skills/voice/bot/whitelist.json`). A
   whitelist in the source tree reads as local changes. It is stashed before the fast-forward and migrated to the
   untracked `data/discord_whitelist.json` after it — kept, not discarded. When

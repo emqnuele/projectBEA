@@ -16,7 +16,7 @@ import os
 from pathlib import Path
 from typing import Any, Iterable, List, Optional, Sequence, cast
 
-from src.core.update.gitrepo import NETWORK_TIMEOUT, Commit, GitError, Repo
+from src.core.update.gitrepo import MAIN, NETWORK_TIMEOUT, Commit, GitError, Repo
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.update.git")
@@ -245,7 +245,41 @@ class GitlessRepo(Repo):
         except (GitError, KeyError):
             return False
 
+    def object(self, sha: bytes) -> Any:
+        return self._repo[sha]
+
+    def entries(self, rev: str) -> Iterable[Any]:
+        return self._entries(rev)
+
+    def history(self, rev: str) -> Iterable[Any]:
+        """Every commit up to `rev`, newest first."""
+        return (entry.commit for entry in self._repo.get_walker(include=[self._commit(rev).id]))
+
+    def index(self) -> Any:
+        return self._repo.open_index()
+
+    def close(self) -> None:
+        if self._opened is not None:
+            self._opened.close()
+            self._opened = None
+
     # --- writing -------------------------------------------------------------
+
+    def add_remote(self, name: str, url: str) -> None:
+        config = self._repo.get_config()
+        section = (b"remote", name.encode())
+        config.set(section, b"url", url.encode())
+        config.set(section, b"fetch", f"+refs/heads/{MAIN}:refs/remotes/{name}/{MAIN}".encode())
+        config.write_to_path()
+
+    def attach(self, branch: str, rev: str) -> None:
+        ref = f"refs/heads/{branch}".encode()
+        self._repo.refs[ref] = self._commit(rev).id
+        self._repo.refs.set_symbolic_ref(b"HEAD", ref)
+        config = self._repo.get_config()
+        config.set((b"branch", branch.encode()), b"remote", b"origin")
+        config.set((b"branch", branch.encode()), b"merge", ref)
+        config.write_to_path()
 
     def _fetch(self, remote: str, depth: Optional[int] = None) -> None:
         """Brings down the one branch this checkout follows, and no other."""
@@ -254,7 +288,7 @@ class GitlessRepo(Repo):
         url = self._remote_url(remote)
         if url is None:
             raise GitError(f"there is no remote called {remote}")
-        upstream = self.upstream() or f"{remote}/main"
+        upstream = self.upstream() or f"{remote}/{MAIN}"
         name = upstream.removeprefix(f"{remote}/").encode()
         ref = b"refs/heads/" + name
 
