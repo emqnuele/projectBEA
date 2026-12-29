@@ -54,6 +54,10 @@ _STREAM_ID_CAP = 5000
 # it — the window replays her lines with the bare "Spoken." / "Sent."
 GO_ON = ("The turn is still yours: do now what you said you would, answer what "
          "is still waiting — or, if that was all, end the turn by calling nothing.")
+UNSAID_NEWS = ("Not said: they wrote or spoke to you while you were still saying the line "
+               "before it. What they said is next: answer that, and say this only if it "
+               "still fits.")
+UNSAID_STOPPED = "Not said: you were stopped. Nobody heard this line."
 SPOKEN_GO_ON = f"Spoken — they heard it; do not say it again. {GO_ON}"
 # a written answer is read, not heard, and the other side writes back: what is
 # left of the turn is what she promised to do, never more to add to it
@@ -115,6 +119,15 @@ def _block(what: str, produce) -> str:
 def _tool_failed(call: Dict[str, Any]) -> bool:
     """A tool observation that says the call did not land."""
     return str(call.get("result", "")).startswith(("ERROR", "FAILED"))
+
+
+# how many messages in a row she may send somebody who has not written back
+IN_A_ROW = 2
+
+# calls of hers sent back on purpose: the rule worked, nothing broke
+NOT_SENT = "FAILED: not sent"
+NOT_YET = "FAILED: not yet"
+_HELD = (NOT_SENT, NOT_YET, UNSAID_NEWS, UNSAID_STOPPED)
 
 
 # how a game action says it did not get there
@@ -291,7 +304,7 @@ class Consciousness:
         self._held_back: Set[str] = set()
         self._room_checked: Set[str] = set()
         self._chatty: Set[str] = set()
-        self._heard_at: Dict[Tuple[str, str], int] = {}
+        self._heard_at: Dict[Tuple[str, str], Tuple[int, int]] = {}
         # the turn whose actions share one queue: what she asks for across the
         # steps of one turn is one plan, until something new reaches her
         self._plan_id = 0
@@ -888,6 +901,8 @@ class Consciousness:
         steps = 0
         spent = Usage()
         self._clear_the_turn()
+        self._owes_a_line = any(self._talks_to_her(p) for p in batch)
+        self._stops_seen = getattr(self.expression, "stops", 0)
         self._note("shown", annotated)
         self._wait_for(annotated, 0)
         last: Optional[AssistantMessage] = None
@@ -899,6 +914,9 @@ class Consciousness:
             if steer:
                 self.correlations.extend_batch(steer)
                 self._remember(steer)
+                if any(self._talks_to_her(p) for p in steer):
+                    self._owes_a_line = True
+                    self._stops_seen = getattr(self.expression, "stops", 0)
                 if self._needs_mind(steer):
                     answered = self._answered()
                     still_coming = [p for p in steer if not self._is_answered(p, answered)]
@@ -1022,14 +1040,18 @@ class Consciousness:
         self._unheard_words = False
         self._rescued = False
         self._gave_way = False
+        # somebody who hears her said something she has not answered out loud yet
+        self._owes_a_line = False
+        # how many times she had been stopped when she last read what they said
+        self._stops_seen = getattr(self.expression, "stops", 0)
         # left set it was one push for the whole run: she stood still for an hour
         self._pushed = False
         self._held_back = set()
         # the reply tools already sent back once for the wrong room, this turn
         self._room_checked: Set[str] = set()
-        # the chats a second message was already held back from once, this turn
+        # the chats one message too many was already held back from once, this turn
         self._chatty: Set[str] = set()
-        self._heard_at: Dict[Tuple[str, str], int] = {}
+        self._heard_at: Dict[Tuple[str, str], Tuple[int, int]] = {}
         self._plan_id += 1
 
     def _note(self, what: str, detail: Any) -> None:
@@ -1254,7 +1276,8 @@ class Consciousness:
                     self._line_opened = True
                 line.say(words)
                 shown = talk.live_text(line.written)
-                if shown:
+                # behind a line still being heard, what she adds appears when she gets to it
+                if shown and (self._owes_a_line or self._voice_is_free(line)):
                     talk.publish_talk(self.events, "writing", line_id=line.line_id,
                                       text=shown, mood=line.mood)
             # the closing quote is the end of the line. Waiting for the response
@@ -1277,11 +1300,70 @@ class Consciousness:
             if route is None:
                 return None
             feeling = self.affect.current if self.affect else None
+            if route != "call":
+                self._make_way(None)
             return self.expression.open_line(
                 normalize_mood(mood), route=route, feeling=feeling)
         except Exception as e:
             logger.error(f"Could not start speaking early: {e}")
             return None
+
+    # --- one line after another, out loud ------------------------------------
+
+    def _talks_to_her(self, p: Perception) -> bool:
+        """Whether this is somebody who hears her, saying something to her here."""
+        return (p.kind in (PerceptionKind.CHAT, PerceptionKind.VOICE)
+                and p.is_memorable and not p.is_partial
+                and conversation_key(p) == STAGE and self._hears_her(p))
+
+    def _voice_is_free(self, line: Optional[LiveLine]) -> bool:
+        """Whether a line would be heard now. In a call the channel keeps the order."""
+        free = getattr(self.expression, "is_free", None)
+        if free is None or (line is not None and line.route == "call"):
+            return True
+        return free(line.line_id if line is not None else None)
+
+    def _make_way(self, line: Optional[LiveLine]) -> None:
+        """An answer does not wait for a whole speech: she ends at the sentence she is on."""
+        finish = getattr(self.expression, "finish_sentence", None)
+        if self._owes_a_line and finish is not None:
+            finish(line.line_id if line is not None else None)
+
+    async def _my_turn_to_talk(self, line: Optional[LiveLine]) -> Optional[str]:
+        """Holds a local line until the one being heard is about to end.
+
+        She writes in a second what takes ten to say. Answers why the line must
+        not be said after all, or None: she was stopped, or somebody said
+        something while it was waiting, and it was written before reading them.
+        An answer to them is never held back that way, only kept in order.
+        """
+        until_free = getattr(self.expression, "until_free", None)
+        route = line.route if line is not None else self.expression.voice_route
+        if until_free is None or route == "call":
+            return None
+        self._make_way(line)
+        if not self._voice_is_free(line):
+            line_id = line.line_id if line is not None else None
+            free = asyncio.ensure_future(until_free(line_id))
+            waits = {free}
+            if not self._owes_a_line:
+                if self.bus.has_queued(self._talks_to_her):
+                    free.cancel()
+                    return UNSAID_NEWS
+                waits.add(self.bus.arrival(self._talks_to_her))
+            try:
+                await asyncio.wait(waits, return_when=asyncio.FIRST_COMPLETED)
+                spoken_to = any(w.done() for w in waits if w is not free)
+            finally:
+                for wait in waits:
+                    wait.cancel()
+            if spoken_to:
+                return UNSAID_NEWS
+        # one that was already sounding was said, as far as it got
+        begun = line is not None and line.voiced
+        if not self._owes_a_line and not begun and self.expression.stops != self._stops_seen:
+            return UNSAID_STOPPED
+        return None
 
     async def _drop_unspoken(self) -> None:
         """Throws away a line she started and then decided against."""
@@ -1977,12 +2059,14 @@ class Consciousness:
         failed = result.startswith(("ERROR", "FAILED"))
         if not failed and getattr(tool, "reaches", False) and call.name not in self._MIND_TOOLS:
             self._answered_by_skill(tool, call.arguments)
+        # sent back on purpose it is still not done, but it is no error of anybody's
+        held = result.startswith(_HELD)
         self.events.publish(
-            EventCategory.ERROR if failed else EventCategory.TOOL, "consciousness",
-            f"{call.name}({call.arguments}) → {result}" if failed
-            else f"{call.name}({call.arguments})",
+            EventCategory.ERROR if failed and not held else EventCategory.TOOL, "consciousness",
+            f"{call.name}({call.arguments}) → {result.removeprefix('FAILED: ') if held else result}"
+            if failed or held else f"{call.name}({call.arguments})",
             metadata={"tool": call.name, "arguments": call.arguments, "result": result,
-                      "page": self._answering_page()},
+                      "page": self._answering_page(), **({"held": True} if held else {})},
         )
         # something she typed is something she said: the turn goes on after it too
         return f"{result} {GO_ON}" if said and not _went_wrong(result) else result
@@ -2017,7 +2101,7 @@ class Consciousness:
         if tool is None:
             return f"ERROR: unknown tool '{call.name}'."
         if call.name in self._held_back:
-            return f"FAILED: {call.name} has to wait: do something first, then talk about it."
+            return f"{NOT_YET}, {call.name} has to wait: do something first, then talk about it."
         wrong = self._wrong_room(call.name, tool)
         if wrong:
             return wrong
@@ -2060,7 +2144,7 @@ class Consciousness:
         self._room_checked.add(name)
         came = "; ".join(dict.fromkeys(self._provenance(p) for p in batch))
         logger.info(f"{name} held once: nothing in this turn came from {room} ({came}).")
-        return (f"FAILED: not sent, nobody wrote to you in {room} this turn. What you are answering "
+        return (f"{NOT_SENT}, nobody wrote to you in {room} this turn. What you are answering "
                 f"came {came}: answer it there ({self._doors()}). Only if you really mean "
                 f"to write in {room} as well, call {name} again.")
 
@@ -2194,6 +2278,14 @@ class Consciousness:
         # is nothing to take back from her history when it is
         if not self._line_heard(line):
             try:
+                unsaid = await self._my_turn_to_talk(line)
+                if unsaid:
+                    logger.info(unsaid)
+                    if line is not None:
+                        await self._discard(line)
+                    # stopped is stopped: she does not go on with something else
+                    self._gave_way = self._gave_way or unsaid == UNSAID_STOPPED
+                    return unsaid
                 await self.expression.wait_for_floor()
                 await self._until_certain()
             except asyncio.CancelledError:
@@ -2231,6 +2323,7 @@ class Consciousness:
                 route=line.route if line is not None else
                 (self.expression.voice_route or "local"), ts=time.time())
             self.events.publish(EventCategory.OUTPUT, "consciousness", shown, metadata={"mood": mood})
+        self._owes_a_line = False
         self._said = {"mood": mood, "message": message}
         self._spoken.append(self._said)
         self._note("said", self._said)
@@ -2364,7 +2457,7 @@ class Consciousness:
         if again:
             return again
         sent = {"platform": platform, "channel": str(channel), "text": text}
-        self._heard_at[(key, quoted)] = sum(1 for p in self._batch if conversation_key(p) == key)
+        self._heard_at[(key, quoted)] = (self._heard_from(key), self._in_a_row(key, quoted) + 1)
         self._sent.append({**sent, "reply_to": quoted} if quoted else sent)
         self._note("sent", self._sent[-1])
         self._answered_in(key)
@@ -2385,24 +2478,32 @@ class Consciousness:
                     f"those yet. {SENT_GO_ON}")
         return f"Sending ({messages} message(s)). {SENT_GO_ON}"
 
+    def _heard_from(self, key: str) -> int:
+        """How many lines of this turn came from that chat."""
+        return sum(1 for p in self._batch if conversation_key(p) == key)
+
+    def _in_a_row(self, key: str, quoted: str) -> int:
+        """How many messages she sent this person since anybody there last wrote."""
+        heard, sent = self._heard_at.get((key, quoted), (0, 0))
+        return sent if heard == self._heard_from(key) else 0
+
     def _said_enough(self, key: str, quoted: str) -> Optional[str]:
-        """A second message into the same chat, with nothing new from there.
+        """A third message into the same chat, with nothing new from there.
 
         Measured on discord: two to five messages for every one received,
         each one answering the result of the one before it rather than
-        anybody in the chat. A person who has answered waits for the other
-        side. So the second message to the same person, when nobody there has
-        written since the first, is sent back once; called again, it goes.
-        Answering somebody else in the same chat is not held.
+        anybody in the chat. A person adds a second thought, then waits for
+        the other side. So the third message to the same person, when nobody
+        there has written since the first, is sent back once; called again, it
+        goes. Answering somebody else in the same chat is not held.
         """
-        heard = sum(1 for p in self._batch if conversation_key(p) == key)
-        before = self._heard_at.get((key, quoted))
+        heard = self._heard_from(key)
         # a message she starts on her own is hers to shape; this is about answers
-        if not heard or before is None or key in self._chatty or heard > before:
+        if not heard or key in self._chatty or self._in_a_row(key, quoted) < IN_A_ROW:
             return None
         self._chatty.add(key)
-        logger.info(f"A second message to {key} held once: nobody there wrote since her last.")
-        return ("FAILED: not sent. You already wrote here this turn and nobody has "
+        logger.info(f"One message too many to {key} held once: nobody there wrote since her last.")
+        return (f"{NOT_SENT}. You already wrote here {IN_A_ROW} times this turn and nobody has "
                 "written back since: they are reading you, not waiting for more. "
                 "Wait for their answer, and end the turn by calling nothing. Only if "
                 "this is something new that cannot wait, call send_message again.")

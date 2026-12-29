@@ -107,6 +107,11 @@ class PerceptionBus:
         self._arrivals.append((wanted, future))
         return future
 
+    def has_queued(self, wanted: Callable[[Perception], bool]) -> bool:
+        """Whether something `wanted` accepts is already queued, without taking it."""
+        queued = getattr(self._queue, "_queue", None) or []
+        return any(not p.is_withdrawn and wanted(p) for _, p in list(queued))
+
     def drain_nowait(self) -> List[Perception]:
         """Returns everything currently queued without waiting (steering input)."""
         return [p for _, p in self._waiting()]

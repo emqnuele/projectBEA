@@ -8,6 +8,7 @@ behind it and came back as a second reply.
 
 import asyncio
 
+from src.core.agent.types import ToolCall
 from src.core.attention.gate import Attention
 from src.core.consciousness import Consciousness
 from src.core.events import EventCategory
@@ -15,6 +16,7 @@ from src.core.expression.humanizer import TextHumanizer
 from src.core.memory.store import MemoryStore
 from src.core.mind.tools import MindTools
 from src.core.perception.bus import PerceptionBus
+from src.core.perception.types import Author, Perception, PerceptionKind
 from src.core.skills.base import SkillRegistry
 from src.core.skills.platform import PlatformSkill
 from tests.fakes import FakeExpression, FakeHistory, FakeLLMClient, RecordingEvents
@@ -115,6 +117,51 @@ async def test_a_delivery_that_failed_reaches_the_log():
 
 async def test_an_empty_answer_is_refused_outright():
     assert (await mind(Slow())._send_text("telegram", "99", "   ")).startswith("FAILED")
+
+
+# --- a message held on purpose is not an error ------------------------------
+
+
+async def test_a_third_message_in_a_row_is_held_once_and_not_logged_as_an_error():
+    platform = Slow(beat=0.01)
+    m = mind(platform)
+    m._batch = [Perception(PerceptionKind.CHAT, "chat:telegram", "[ema] scusa",
+                           author=Author("telegram", "1", "ema"),
+                           meta={"platform": "telegram", "channel_id": "99"})]
+
+    def write(text):
+        return m._dispatch(ToolCall(id="c", name="send_message", arguments={
+            "platform": "telegram", "channel": "99", "text": text}))
+
+    await write("di cosa scusa")
+    assert (await write("dai, vieni qui")).startswith("Sending")
+    held = await write("non hai fatto niente di male")
+
+    assert held.startswith("FAILED: not sent. You already wrote here")
+    assert not [e for e in m.events.events if e[0] is EventCategory.ERROR]
+    *went, last = [e for e in m.events.events if e[0] is EventCategory.TOOL]
+    assert len(went) == 2 and not any("→" in e[2] for e in went)
+    assert "→ not sent." in last[2]
+
+    # asked again, it goes
+    assert (await write("non hai fatto niente di male")).startswith("Sending")
+    await asyncio.sleep(0.1)
+    assert platform.sent == ["di cosa scusa", "dai, vieni qui", "non hai fatto niente di male"]
+
+
+async def test_two_more_messages_are_hers_once_they_have_written_back():
+    m = mind(Slow(beat=0.01))
+    line = Perception(PerceptionKind.CHAT, "chat:telegram", "[ema] ciao",
+                      author=Author("telegram", "1", "ema"),
+                      meta={"platform": "telegram", "channel_id": "99"})
+    m._batch = [line]
+    for text in ("uno", "due"):
+        assert (await m._send_text("telegram", "99", text)).startswith("Sending")
+    m._batch.append(line)
+
+    for text in ("tre", "quattro"):
+        assert (await m._send_text("telegram", "99", text)).startswith("Sending")
+    assert (await m._send_text("telegram", "99", "cinque")).startswith("FAILED: not sent")
 
 
 # --- only somewhere she can actually write ---------------------------------

@@ -18,7 +18,7 @@ from src.core.expression.live import LiveLine, Rendered
 from src.core.expression.pcm import ENVELOPE_FPS, CallResampler, Opening, duration_ms, envelope
 from src.core.expression.player import DEFAULT_BUFFER_MS, DEFAULT_IDLE_CLOSE_S, LocalPlayer, selector_of
 from src.core.expression.prosody import for_mood
-from src.core.expression.wire import RECENT_SECONDS
+from src.core.expression.wire import RECENT_SECONDS, Utterance
 from src.core.mind.moods import DEFAULT_MOOD, normalize_mood
 from src.core.skills.voice.latency import FLOOR, MIND, TTS
 from src.interfaces.base_interfaces import AvatarInterface, CaptionInterface, TTSInterface
@@ -37,6 +37,10 @@ logger = get_logger("bea.expression")
 # The longest turn the bot sends: past it they are not pausing, they are giving
 # a speech, and she may start while they go on.
 FLOOR_HOLD_MAX_S = 30.0
+
+# how long her next local line waits for the one being heard before it is settled anyway.
+# It still queues behind it: this only bounds how long the mind stands still for it
+LOCAL_HOLD_MAX_S = 30.0
 
 # call lines whose face is remembered; only the newest is ever current
 CALL_VISUALS_KEPT = 4
@@ -109,7 +113,11 @@ class Expression:
         self._is_speaking = False
         self.current_typing_task: Optional[asyncio.Task] = None
         self.current_speech_task: Optional[asyncio.Task] = None
-        self.audio_lock = asyncio.Lock()
+        # the lines of the local output, oldest first: only the first is heard,
+        # and the others wait for the room to hear the end of it
+        self._aloud: List[LiveLine] = []
+        # how many times she has been told to stop
+        self.stops = 0
 
         # the sound card: one stream kept open, fed off the loop, timed by what reaches the speaker
         self.player = LocalPlayer(**self._player_settings(config))
@@ -365,6 +373,42 @@ class Expression:
             return
         await call.until_heard(utterance_id, CALL_PACE_SHARE)
 
+    def _ahead_of(self, line_id: Optional[str]) -> List[LiveLine]:
+        """The local lines still being said that `line_id` would come after."""
+        ahead = []
+        for line in self._aloud:
+            if line.line_id == line_id:
+                break
+            ahead.append(line)
+        return ahead
+
+    def is_free(self, line_id: Optional[str] = None) -> bool:
+        """Whether a local line would be heard now rather than behind another one."""
+        return not self._ahead_of(line_id)
+
+    async def until_free(self, line_id: Optional[str] = None,
+                         timeout: float = LOCAL_HOLD_MAX_S) -> bool:
+        """Waits until the lines before this one are about to end. False at the limit.
+
+        "About to end" is all of it handed to the output, the last moments still
+        to be heard: enough to have the next line ready as this one finishes.
+        """
+        ahead = self._ahead_of(line_id)
+        if not ahead:
+            return True
+        waits = [asyncio.ensure_future(line.delivered()) for line in ahead]
+        try:
+            _, late_ones = await asyncio.wait(waits, timeout=timeout)
+            return not late_ones
+        finally:
+            for wait in waits:
+                wait.cancel()
+
+    def finish_sentence(self, line_id: Optional[str] = None) -> None:
+        """She has something newer to say: no local line before it goes past the sentence it is on."""
+        for line in self._ahead_of(line_id):
+            line.wrap_up()
+
     async def speak(self, mood: str, message: str, *, route: str = "local", feeling=None,
                     line_id: Optional[str] = None):
         """Renders a spoken turn. Returns the Utterance when route='call'."""
@@ -422,37 +466,65 @@ class Expression:
 
     def playback_lock(self, line: LiveLine):
         """Only one line at a time may hold the local output."""
-        return self.audio_lock if line.route != "call" else contextlib.nullcontext()
+        return self._in_order(line) if line.route != "call" else contextlib.nullcontext()
+
+    @contextlib.asynccontextmanager
+    async def _in_order(self, line: LiveLine):
+        """Holds a local line until the room has heard the end of the ones before it."""
+        while ahead := self._ahead_of(line.line_id):
+            await ahead[0].state["over"].wait()
+        if not line.state.get("on_stage"):
+            self._take_stage(line)
+        yield
+
+    def _leave(self, line: LiveLine) -> None:
+        """This local line is over, however it ended: the next one may start."""
+        if line in self._aloud:
+            self._aloud.remove(line)
+        over = line.state.get("over")
+        if over is not None:
+            over.set()
 
     def line_opened(self, line: LiveLine) -> None:
-        """She has started saying something: dress the stage for it."""
+        """She has started saying something: dress the stage for it.
+
+        A local line behind another one is only made meanwhile. It takes the
+        stage when its turn comes, or she would cut herself off mid-sentence.
+        """
+        if line.route != "call":
+            line.state["over"] = asyncio.Event()
+            self._aloud.append(line)
+            if self._aloud[0] is line:
+                self._take_stage(line)
+            return
+
         self._line = line
         self._mood = line.mood
-        if line.route != "call":
-            self._recent_lines.append([line, time.monotonic()])
+        preview = tags.strip(line.caption or "")[:50]
+        line.state = {"id": line.line_id, "seq": 0, "spoken_ms": 0, "frames": []}
+        self._call_visuals[line.state["id"]] = CallVisual(line.mood)
+        while len(self._call_visuals) > CALL_VISUALS_KEPT:
+            self._call_visuals.popitem(last=False)
+        self.event_manager.publish(
+            EventCategory.OUTPUT, "tts", f"Speaking in the call: {preview}...",
+            metadata={"utterance_id": line.state["id"]},
+        )
+
+    def _take_stage(self, line: LiveLine) -> None:
+        """A local line is the one being said from here: her face, the caption, the output."""
+        line.state["on_stage"] = True
+        self._line = line
+        self._mood = line.mood
+        self._recent_lines.append([line, time.monotonic()])
         words = tags.strip(line.caption or "")
         preview = words[:50]
-
-        if line.route == "call":
-            line.state = {"id": line.line_id, "seq": 0, "spoken_ms": 0, "frames": []}
-            self._call_visuals[line.state["id"]] = CallVisual(line.mood)
-            while len(self._call_visuals) > CALL_VISUALS_KEPT:
-                self._call_visuals.popitem(last=False)
-            self.event_manager.publish(
-                EventCategory.OUTPUT, "tts", f"Speaking in the call: {preview}...",
-                metadata={"utterance_id": line.state["id"]},
-            )
-            return
 
         self.is_speaking = True
         logger.info(f"Mood: {line.mood}")
 
+        # the line before has been heard; its caption may still be on screen
         if self.current_typing_task and not self.current_typing_task.done():
-            logger.info("Interrupting previous typing task...")
             self.current_typing_task.cancel()
-        if self.current_speech_task and not self.current_speech_task.done():
-            logger.info("Interrupting previous speech task...")
-            self.current_speech_task.cancel()
 
         output = self.browser if self.browser.listening else self.player
         line.state["output"] = output
@@ -678,8 +750,14 @@ class Expression:
             if recent[0] is line:
                 # a long line is still coming back at the mic when it ends, not when it starts
                 recent[1] = time.monotonic()
-        if not (line.cancelled or line.abandoned):
+        if line.cut_short and not line.cancelled:
+            self._ended_early(line)
+        elif not (line.cancelled or line.abandoned):
             talk.publish_talk(self.event_manager, "voiced", line_id=line.line_id, voiced=line.voiced)
+        elif line.route != "call" and not line.voiced and not line.cut_reported:
+            # stopped before a sound of it: on screen it must not read as something she said
+            line.cut_reported = True
+            talk.publish_talk(self.event_manager, "cut", line_id=line.line_id, heard="")
 
         if line.route == "call":
             state = line.state
@@ -697,13 +775,16 @@ class Expression:
             task.add_done_callback(self._visual_tasks.discard)
             return self.call.utterances.get(state["id"])
 
-        if not line.cancelled:
-            output = self._output_of(line)
-            if output is self.browser:
-                self._tell_page(line)
-                self.browser.end(line.line_id)
-            # the last piece handed over before it finished: the line ends when the room hears it end
-            await output.drained()
+        try:
+            if not line.cancelled:
+                output = self._output_of(line)
+                if output is self.browser:
+                    self._tell_page(line)
+                    self.browser.end(line.line_id)
+                # the last piece handed over before it finished: the line ends when the room hears it end
+                await output.drained()
+        finally:
+            self._leave(line)
 
         if self.current_typing_task and not self.current_typing_task.done():
             try:
@@ -711,11 +792,26 @@ class Expression:
             except asyncio.CancelledError:
                 logger.info("Output tasks cancelled (Interruption).")
 
-        if mine:
-            self.caption.clear()
-            self.avatar.show(self._mood, self._resting)
-            self.is_speaking = False
+        # a line that started meanwhile owns the stage, and one next in the queue is about to
+        if mine and self._line is None and not self._aloud:
+            self._leave_stage()
         return None
+
+    def _leave_stage(self) -> None:
+        self.caption.clear()
+        self.avatar.show(self._mood, self._resting)
+        self.is_speaking = False
+
+    def _ended_early(self, line: LiveLine) -> None:
+        """A line that stopped at the end of a sentence: the page and the mind are told where."""
+        heard = tags.strip(line.spoken)
+        whole = tags.strip(line.written)
+        line.cut_reported = True
+        talk.publish_talk(self.event_manager, "cut", line_id=line.line_id, heard=heard)
+        # the same record an interruption leaves, on a clock of a second per character
+        self.interrupted = Utterance(
+            id=line.line_id, text=whole, state="stopped",
+            sent_ms=len(whole) * 1000, played_ms=len(heard) * 1000)
 
     async def line_cancelled(self, line: LiveLine) -> None:
         """A line dropped halfway still has to be ended where it was being heard.
@@ -723,8 +819,17 @@ class Expression:
         Without its last frame the bot holds the utterance open, waiting for
         more of a line that is never coming.
         """
-        if line.route != "call" and self._output_of(line) is self.browser:
-            self.browser.end(line.line_id)
+        if line.route != "call":
+            if self._output_of(line) is self.browser:
+                self.browser.end(line.line_id)
+            self._leave(line)
+            if self._line is line:
+                self._line = None
+                if self.current_typing_task and not self.current_typing_task.done():
+                    self.current_typing_task.cancel()
+            # also for one dropped just as it was about to take over: nobody else would rest her face
+            if self._line is None and not self._aloud and self._is_speaking:
+                self._leave_stage()
         call = self.call
         # by id, not seq: the channel tracks it before the socket has taken the first frame
         if line.route != "call" or call is None or not line.state.get("id"):
@@ -880,7 +985,7 @@ class Expression:
 
     async def silence_unwanted(self) -> None:
         """Cuts the line in progress when the owner has just closed the door it goes out of."""
-        line = self._line
+        line = self._line or next(iter(self._aloud), None)
         if line is not None and not outlets.allowed(self.config, line.route):
             await self.interrupt()
 
@@ -894,13 +999,22 @@ class Expression:
 
         # stop making the rest of the line before stopping the sound: whatever
         # is still being synthesised is already words nobody will hear
+        self.stops += 1
         line, self._line = self._line, None
+        # the ones waiting their turn go with it: she was told to stop, not to go on to the next
+        queued = [other for other in self._aloud if other is not line]
         # a page is asked before the line is cancelled: cancelling it drops what is being asked about
         if line is not None and line.route != "call":
             self._tell_page(line)
         in_page = self.browser.begin_stop(ramp_ms)
+        # newest first: a line cancelled before the ones behind it would hand them its turn
+        for other in reversed(queued):
+            await other.cancel(end=False)
         if line is not None:
             await line.cancel(end=False)
+        for other in [*queued, *([line] if line is not None else [])]:
+            if other.route != "call":
+                self._leave(other)
 
         # never blocks: the chunk being written fades out and the rest is dropped
         self.player.flush()
@@ -929,8 +1043,9 @@ class Expression:
         for cut in (in_call, in_page):
             if cut is None or cut.complete:
                 continue
-            if line is not None and line.line_id == cut.id:
-                line.cut_reported = True
+            for known in (line, *queued):
+                if known is not None and known.line_id == cut.id:
+                    known.cut_reported = True
             talk.publish_talk(self.event_manager, "cut", line_id=cut.id,
                               heard=spoken_prefix(cut.text, cut.played_ms, cut.sent_ms))
         return "Interrupted"
@@ -954,8 +1069,8 @@ class Expression:
         # a line still open must stop being rendered: what it had queued would
         # otherwise keep synthesising against a model pool this shutdown closes
         line, self._line = self._line, None
-        if line is not None:
-            line.abandoned = True
+        for open_line in [*self._aloud, *([line] if line is not None else [])]:
+            open_line.abandoned = True
         try:
             self.player.close()
         except Exception as e:

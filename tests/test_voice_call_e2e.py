@@ -144,6 +144,30 @@ async def test_a_sentence_later_than_the_player_waits_is_still_heard(call):
     assert utterance.played_ms == 1000, "the count started over halfway"
 
 
+class SevenTenths(TTSInterface):
+    async def generate_audio(self, text, prosody=None):
+        return (np.sin(np.arange(16800) / 7) * 0.2).astype(np.float32), 24000
+
+    def reload_config(self, config):
+        pass
+
+
+async def test_messages_written_faster_than_they_are_said_are_all_heard_whole(call):
+    """She has the next one ready long before the room has heard this one."""
+    e = Expression(Config(), SevenTenths(), FakeAvatar(), FakeCaption(), Events())
+    e.set_call(call)
+    said = []
+    for text in ("Aspetta, hai pianificato tutto?", "Sembra una uscita da film.", "Quando partiamo?"):
+        # the pace of the mind: the next line starts once most of this one was heard
+        said.append(await asyncio.wait_for(e.speak("neutral", text, route="call"), timeout=10))
+        await asyncio.wait_for(e.until_mostly_heard(said[-1].id), timeout=10)
+    await asyncio.wait_for(said[-1].done.wait(), timeout=10)
+
+    assert [u.state for u in said] == ["done", "done", "done"]
+    # one player frame of tolerance, the same `Utterance.complete` gives
+    assert all(u.played_ms >= u.sent_ms - 60 for u in said), [(u.played_ms, u.sent_ms) for u in said]
+
+
 class SlowAfterTheFirst(TTSInterface):
     """Two seconds of voice for the first piece; the rest never finish."""
 

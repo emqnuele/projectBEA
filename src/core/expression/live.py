@@ -98,6 +98,11 @@ class LiveLine:
         # the line stopped being worth finishing — the room moved on
         self.abandoned = False
 
+        # she ends at the sentence she is on: whoever she was telling has said something new
+        self._wrapping = False
+        # that ending left something of the line unsaid
+        self.cut_short = False
+
         # a whole piece of it turned out to be the model's own scaffolding
         self.tainted = False
 
@@ -150,6 +155,15 @@ class LiveLine:
         await asyncio.gather(*self._tasks, return_exceptions=True)
         return await self.sink.line_closed(self)
 
+    def wrap_up(self) -> None:
+        """Finish the sentence she is on and leave the rest of the line unsaid."""
+        self._wrapping = True
+
+    async def delivered(self) -> None:
+        """Waits until all of it has been handed to the output, or it was called off."""
+        if self._tasks:
+            await asyncio.wait(self._tasks)
+
     async def cancel(self, *, end: bool = True) -> None:
         """Somebody talked over her: stop, and stop paying for the rest.
 
@@ -201,6 +215,13 @@ class LiveLine:
 
     # --- internals ----------------------------------------------------------
 
+    def _left_unsaid(self, beat: Beat) -> bool:
+        """Whether this beat comes after the sentence she stopped at."""
+        if not (self._wrapping and self._spoken):
+            return False
+        self.cut_short = self.cut_short or beat.kind is BeatKind.SAY
+        return True
+
     def _enqueue(self, piece: str) -> None:
         """One chunk of writing becomes speech and direction, in written order."""
         for beat in parse(piece):
@@ -230,7 +251,7 @@ class LiveLine:
                 beat = await self._beats.get()
                 if beat is None:
                     break
-                if self.abandoned:
+                if self.abandoned or self._left_unsaid(beat):
                     continue
                 if beat.kind is not BeatKind.SAY:
                     if beat.kind is BeatKind.MOOD:
@@ -306,7 +327,7 @@ class LiveLine:
                 item = await self._ready.get()
                 if item is None:
                     return
-                if self.abandoned:
+                if self.abandoned or self._left_unsaid(item.beat):
                     # still read to the end, or the renderer waits on a full queue
                     if item.job is not None:
                         item.job.cancel()

@@ -196,11 +196,17 @@ async def test_a_quick_lookup_answers_inside_the_turn(make):
 
 async def test_a_slow_lookup_lets_her_go_and_comes_back_by_itself(make):
     s = make(wait_seconds=0.05, batch=[telegram_marco()])
-    s.fetcher.fetch = serves(page(), delay=0.2)
+    # the page comes only once she has been let go: waiting for it would never end
+    let_go = asyncio.Event()
 
-    started = asyncio.get_running_loop().time()
-    answer = await call(s, "web_fetch", url="https://example.com/news")
-    assert asyncio.get_running_loop().time() - started < 0.15
+    async def fetch(url):
+        await let_go.wait()
+        return page()
+
+    s.fetcher.fetch = fetch
+    answer = await asyncio.wait_for(call(s, "web_fetch", url="https://example.com/news"), 5)
+    assert s.bus.drain_nowait() == []
+    let_go.set()
     assert "Still looking up" in answer
     assert "do not call it again" in answer
 
@@ -219,13 +225,15 @@ async def test_a_slow_lookup_lets_her_go_and_comes_back_by_itself(make):
 
 async def test_a_slow_lookup_that_fails_comes_back_as_a_failure(make):
     s = make(wait_seconds=0.01)
+    let_go = asyncio.Event()
 
     async def fetch(url):
-        await asyncio.sleep(0.05)
+        await let_go.wait()
         raise FetchError("the site took too long to answer")
 
     s.fetcher.fetch = fetch
     await call(s, "web_fetch", url="https://slow.example/")
+    let_go.set()
     back = await arrival(s)
     assert "FAILED" in back.content
     assert "keep_as" not in back.meta

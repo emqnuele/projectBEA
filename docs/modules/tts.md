@@ -89,6 +89,27 @@ Parts of one piece are converted to the call's 48 kHz by one `CallResampler` and
 lip-synced as one piece, so a streamed sentence sounds and moves like one made
 whole.
 
+### One line after another
+
+She writes three messages in the time it takes to say one, so local lines queue
+(`Expression._aloud`), on the sound card and in a page alike. In a call the
+[channel keeps the order](../skills/discord.md#one-line-after-another).
+
+- **A line never cuts the one before it.** It is synthesised while it waits, so
+  it starts as soon as the room has heard the end of the other. The face, the
+  caption and `is_speaking` change hands at that moment, not when it is opened.
+- **Her next message waits, her hands do not.** `Consciousness._speak` settles a
+  line only when the one being heard has been handed to the output whole
+  (`Expression.until_free`, at most `LOCAL_HOLD_MAX_S`). Until then it is not in
+  the history or on the dashboard. The first line of an answer to a quiet room
+  waits for nothing.
+- **Somebody writes or speaks to her meanwhile**: the message still waiting is
+  dropped, she is told it was not said, and she reads theirs at once. When she
+  answers, the line being heard ends at the sentence it is on
+  (`Expression.finish_sentence`) and the dashboard shows where.
+- **Stopping her** (`Expression.interrupt`) takes the waiting lines too, and the
+  turn ends there.
+
 ### In a dashboard page (`expression/browser.py`)
 
 A dashboard page can claim the voice over its WebSocket. While one holds it,
