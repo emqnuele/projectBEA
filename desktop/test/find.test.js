@@ -45,6 +45,13 @@ test('one installed in an odd place is found by the command she left', (t) => {
     assert.deepEqual(findHer(home), [{ folder: hers, state: 'old', used: 0 }]);
 });
 
+test('one in the folder somebody keeps their projects in is found with nothing to say so', (t) => {
+    const home = user(t);
+    const hers = put(path.join(home, 'projects', 'projectBEA'));
+    const renamed = put(path.join(home, 'my-bea'), 1_000);
+    assert.deepEqual(folders(findHer(home)), [renamed, hers]);
+});
+
 test('one from before that command is found where people put things', (t) => {
     const home = user(t);
     const hers = put(path.join(home, 'Desktop', 'projectBEA'));

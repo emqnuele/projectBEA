@@ -6,7 +6,7 @@
  * them a second one that remembers nothing, so she is looked for first, in the
  * places she says she is and a few likely ones. The disk is not searched.
  */
-import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { originOf } from './address.js';
 import { inside, isHers, stateOf } from './home.js';
@@ -53,10 +53,24 @@ export function lastUsed(folder) {
     }));
 }
 
+// a mac asks for permission before anybody looks in these
+const PRIVATE = ['Desktop', 'Documents', 'Downloads', 'Library', 'Movies', 'Music', 'Pictures', 'Public'];
+
+/** The folders in the person's own one: `projects`, `code`, whatever they call theirs. */
+function around(user) {
+    try {
+        return readdirSync(user, { withFileTypes: true })
+            .filter((one) => one.isDirectory() && !one.name.startsWith('.') && !PRIVATE.includes(one.name))
+            .map((one) => path.join(user, one.name));
+    } catch {
+        return [];
+    }
+}
+
 /** Every Bea there is, the last one used first. `places` are folders she may have been put in. */
 export function findHer(user, places = []) {
     const found = new Map();
-    for (const folder of [commanded(user), ...[user, ...places].map(inside)]) {
+    for (const folder of [commanded(user), ...[user, ...around(user), ...places].map(inside)]) {
         if (!folder || !isHers(folder)) continue;
         // two ways to the same folder are one Bea
         found.set(realpathSync.native(folder), folder);
