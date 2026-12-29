@@ -7,7 +7,7 @@ from src.core.agent.tools import Tool
 from src.core.events import EventCategory
 from src.core.expression import outlets
 from src.core.floor import FloorController
-from src.core.floor.manners import Manners, manners_of, may_cut_in
+from src.core.floor.manners import CROWD, Manners, finishes, manners_of, may_cut_in, whole_lines_of
 from src.core.perception.types import Author, Guess, Perception, PerceptionKind
 from src.core.skills.platform import PlatformSkill
 from src.core.skills.voice.channel import VoiceChannel
@@ -20,6 +20,10 @@ from src.setup import node, toolchain
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.skills.voice")
+
+# how far into an answer somebody going on means they had only paused; past it they
+# are talking over her, and the bot decides what to make of that
+GIVES_WAY_MS = 700
 
 # how much quieter someone she has not been introduced to arrives
 STRANGER_DAMPING = 0.55
@@ -88,6 +92,8 @@ class VoiceSurface(PlatformSkill):
         self.channel.calls_allowed = lambda: outlets.in_calls(self.config)
         self.channel.on_first_sound = self._on_first_sound
         self.channel.manners = lambda: self.manners
+        self.channel.group_size = lambda: self.group_size
+        self.channel.bot_manners = lambda: self.bot_manners
         if self.expression is not None:
             self.expression.set_call(self.channel)
             self.expression.latency = self.latency
@@ -153,8 +159,40 @@ class VoiceSurface(PlatformSkill):
     @property
     def manners(self) -> Manners:
         """How she takes her turn among people talking, read live."""
+        return manners_of(self._setting("talk_over"))
+
+    def _setting(self, key: str, default: Any = None) -> Any:
         skills = getattr(self.config, "skills", None) or {}
-        return manners_of(skills.get("discord", {}).get("talk_over"))
+        return (skills.get("discord") or {}).get(key, default)
+
+    def _count(self, key: str, default: int, least: int) -> int:
+        try:
+            return max(least, int(self._setting(key, default)))
+        except (TypeError, ValueError):
+            return default
+
+    @property
+    def group_size(self) -> int:
+        """From how many people on the call is a group."""
+        return self._count("group_size", CROWD, 2)
+
+    @property
+    def gives_way_ms(self) -> int:
+        """How far into her line the person she answers can still take it back. 0 is never."""
+        return self._count("give_way_ms", GIVES_WAY_MS, 0)
+
+    @property
+    def finishes_her_line(self) -> bool:
+        """Whether nobody talking in this call, as it is now, stops a line she has started."""
+        return finishes(whole_lines_of(self._setting("finish_lines")), self.channel.crowded)
+
+    @property
+    def bot_manners(self) -> Dict[str, Any]:
+        """The part of her manners that is applied where the audio is."""
+        after = self.manners.cut_in_after_s
+        return {"group_size": self.group_size,
+                "finish_lines": whole_lines_of(self._setting("finish_lines")),
+                "cut_in_after_ms": 0 if after is None else int(after * 1000)}
 
     def _on_first_sound(self) -> None:
         """Sound actually reached the room: that, and not the send, ends the clock."""
@@ -373,6 +411,8 @@ class VoiceSurface(PlatformSkill):
         while self.active:
             try:
                 self.floor.tick()
+                # settings change mid-call, and the bot applies some of them
+                await self.channel.announce_manners()
             except asyncio.CancelledError:
                 raise
             except Exception as e:

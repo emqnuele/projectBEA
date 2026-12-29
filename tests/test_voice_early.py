@@ -272,6 +272,16 @@ async def test_a_turn_sent_early_is_perceived_once_the_bot_says_it_ended():
     assert brain.voice.log == [("perceive", "e poi il server"), ("transcribed", "u")]
 
 
+async def test_a_sound_that_was_no_words_still_says_they_are_done():
+    brain = BrainStub(heard=("grazie",))
+    ended = []
+    brain.voice.perceive = lambda *a, **kw: None
+    brain.voice.finished = lambda user, user_id, *a: ended.append(user_id)
+    brain.voice.pieces.settle("t1", END)
+    await _interaction(brain, "t1")
+    assert ended == ["u"], "she had stopped for them, and nothing ever told her to go on"
+
+
 async def test_a_turn_in_two_pieces_reaches_her_as_one_line():
     brain = BrainStub(heard=("e poi", "il server"))
     brain.voice.pieces.settle("t1", MORE)

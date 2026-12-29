@@ -135,6 +135,7 @@ class VoiceSurfaceStub:
 
     def perceive(self, transcript, user, **kw):
         self.log.append(("perceive", transcript))
+        return transcript
 
     def transcribed(self, user_id):
         self.log.append(("transcribed", user_id))

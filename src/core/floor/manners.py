@@ -11,7 +11,8 @@ Pure: numbers in, numbers out.
 from dataclasses import dataclass
 from typing import Any, Optional
 
-# from this many people on, silence is not something to wait for
+# from this many people on, silence is not something to wait for, unless
+# `skills.discord.group_size` says another number
 CROWD = 3
 
 # how many times one turn in a crowd is started over for the rest of a sentence
@@ -47,8 +48,24 @@ def manners_of(raw: Any) -> Manners:
     return MANNERS.get(str(raw or "").strip().lower(), MANNERS[NATURAL])
 
 
-def is_crowd(listeners: int) -> bool:
-    return listeners >= CROWD
+def is_crowd(listeners: int, group_size: int = CROWD) -> bool:
+    return listeners >= group_size
+
+
+NEVER = "never"
+IN_A_GROUP = "group"
+ALWAYS = "always"
+
+
+def whole_lines_of(raw: Any) -> str:
+    """When a line she has started is said to its end; anything unknown is the default."""
+    chosen = str(raw or "").strip().lower()
+    return chosen if chosen in (NEVER, IN_A_GROUP, ALWAYS) else IN_A_GROUP
+
+
+def finishes(when: str, crowded: bool) -> bool:
+    """Whether nobody talking in the call stops a line of hers."""
+    return when == ALWAYS or (when == IN_A_GROUP and crowded)
 
 
 def may_cut_in(*, talking_for_s: float, manners: Manners,

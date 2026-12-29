@@ -109,6 +109,7 @@ class VoiceManager {
         this.apiBaseUrl = config.BRAIN_API_URL;
         // the owner may want her writing only; the brain says so as soon as it connects
         this.callsAllowed = true;
+        this.behave({});
 
         // two stages of being talked over: turn down, then stop
         this.DUCK_THRESHOLD_MS = config.DUCK_THRESHOLD_MS;
@@ -370,6 +371,8 @@ class VoiceManager {
                 // the turn going out in pieces: the last one's id, and whether
                 // the brain has been told more follows it
                 pieces: null,
+                // whether the brain knows this run of talking is more than a noise
+                voiced: false,
             };
             data.speakers.set(userId, speaker);
         }
@@ -393,10 +396,26 @@ class VoiceManager {
         }
     }
 
+    /** Her manners, as the brain has them set: they can change in the middle of a call. */
+    behave({ group_size: groupSize, finish_lines: finishLines, cut_in_after_ms: cutInAfterMs }) {
+        this.groupSize = groupSize || CROWD;
+        this.finishLines = finishLines || 'group';
+        this.cutInAfterMs = cutInAfterMs || 0;
+    }
+
+    crowded(guildId) {
+        return this.listenerCount(guildId) >= this.groupSize;
+    }
+
+    // whether nobody talking over her stops the line she is saying
+    finishesHerLine(guildId) {
+        return this.finishLines === 'always' || (this.finishLines === 'group' && this.crowded(guildId));
+    }
+
     // how much longer than usual she goes on under somebody talking over her
     patienceOf(guildId, data) {
         const over = Boolean(data.speech && data.speech.over);
-        return over || this.listenerCount(guildId) >= CROWD ? HOLDS_HER_GROUND : 1;
+        return over || this.crowded(guildId) ? HOLDS_HER_GROUND : 1;
     }
 
     // whether sound of hers is actually reaching the room. The player keeps a
@@ -440,9 +459,17 @@ class VoiceManager {
             // told the moment it is believed, not when the turn is over: the
             // turn reaches the brain seconds later, and by then she may already
             // be answering the half of the sentence that came before it
-            if (!opened && speaker.buffer.open) this.hearing(userId, 'start');
+            if (!opened && speaker.buffer.open) {
+                this.hearing(userId, 'start');
+                speaker.voiced = false;
+            }
+            // and again once it cannot be a cough: there will be words to answer
+            if (!speaker.voiced && speaker.buffer.certain) {
+                speaker.voiced = true;
+                this.hearing(userId, 'voiced');
+            }
             // they went on after a piece went out: it was a breath, not the end
-            const resumed = speaker.buffer.resumed();
+            const resumed = speaker.buffer.resumed({ cutInMs: this.cutInAfterMs });
             if (resumed) this.morePieces(speaker, resumed);
             this.act(guildId, userId, report);
         });
@@ -471,12 +498,13 @@ class VoiceManager {
             // she is the one talking over them: turning herself down for it is no way to cut in
             if (!(data && data.speech && data.speech.over)) {
                 console.log('[VoiceManager] Someone is talking over her — ducking');
-                const crowded = this.listenerCount(guildId) >= CROWD;
-                this.duck(crowded ? CROWD_DUCK_GAIN : DUCK_GAIN, DUCK_RAMP_MS);
+                this.duck(this.crowded(guildId) ? CROWD_DUCK_GAIN : DUCK_GAIN, DUCK_RAMP_MS);
             }
         }
 
-        if (report.interrupt) {
+        // where she finishes what she is saying they are not ignored: the turn is
+        // marked as said to her, and she answers it when she is done
+        if (report.interrupt && !this.finishesHerLine(guildId)) {
             console.log('[VoiceManager] Sustained speech — interrupting her');
             this.stopSpeaking(STOP_RAMP_MS);
             this.tellBrain('/interrupt');
@@ -608,7 +636,8 @@ class VoiceManager {
     }
 
     /**
-     * Somebody talking, as it happens: `start` when they are believed, `sent`
+     * Somebody talking, as it happens: `start` when they are believed, `voiced`
+     * once they have said enough to be sent as a turn, `sent`
      * when a turn of theirs leaves to be transcribed, `end` when they stop.
      * Best effort over the push channel: a brain that misses one only waits
      * less, and it times the state out on its own.

@@ -139,6 +139,23 @@ test('a turn that has gone on for long is cut at the next pause, even a short on
     assert.strictEqual(buf.resumed(), 'more');
 });
 
+test('somebody who goes on and on is cut at a short pause, so she can break in', () => {
+    const after = 6000;
+    for (const pause of [160, 260]) {
+        const clock = { at: 0 };
+        const buf = createSpeechBuffer({ earlyMs: 60 });
+        const cuts = [];
+        while (clock.at < 16000) {
+            talk(1800, buf, clock);
+            if (buf.resumed({ cutInMs: after }) === 'more') cuts.push(clock.at);
+            quiet(pause, buf, clock);
+        }
+        const first = cuts.find((at) => at >= after);
+        assert.ok(first && first < after + SHORT_MS + 2500, `the first way in came at ${first} ms`);
+        for (let i = 1; i < cuts.length; i += 1) assert.ok(cuts[i] - cuts[i - 1] >= SHORT_MS);
+    }
+});
+
 test('what is said over her is said to her once she has stopped for it', () => {
     const clock = { at: 0 };
     const buf = createSpeechBuffer({ earlyMs: 60 });
@@ -233,7 +250,7 @@ test('a turn sent early ends on its piece, not uploaded a second time', async ()
     assert.strictEqual(uploads.length, 1, 'the audio went up once');
     assert.ok(uploads[0].earlyId && !uploads[0].follows);
     assert.deepStrictEqual(settled, [{ id: uploads[0].earlyId, verdict: 'end' }]);
-    assert.deepStrictEqual(hearing(), ['start', 'sent', 'end'], 'one turn on its way, not two');
+    assert.deepStrictEqual(hearing(), ['start', 'voiced', 'sent', 'end'], 'one turn on its way, not two');
     mgr.cleanup('g');
 });
 
@@ -268,7 +285,7 @@ test('a breath sends the next stretch as a piece that follows the first', async 
         { id: uploads[1].earlyId, verdict: 'end' },
     ]);
     assert.ok(uploads[1].ms < uploads[0].ms + 500, 'the second piece is only what came after');
-    assert.deepStrictEqual(hearing(), ['start', 'sent', 'sent', 'end']);
+    assert.deepStrictEqual(hearing(), ['start', 'voiced', 'sent', 'sent', 'end']);
     mgr.cleanup('g');
 });
 
@@ -279,7 +296,7 @@ test('with early transcription off a turn goes up once it is over, as it always 
 
     assert.deepStrictEqual(uploads.map((u) => [u.earlyId, u.follows]), [[null, null]]);
     assert.deepStrictEqual(settled, []);
-    assert.deepStrictEqual(hearing(), ['start', 'sent', 'end']);
+    assert.deepStrictEqual(hearing(), ['start', 'voiced', 'sent', 'end']);
     mgr.cleanup('g');
 });
 

@@ -76,10 +76,10 @@ test('somebody talking is told as it starts, then as their turn leaves, then as 
     say(voice(800));
     await new Promise((resolve) => setImmediate(resolve));
     await silence(mgr, 60);
-    assert.deepStrictEqual(hearing(), ['start:u'], 'the brain was not told they started');
+    assert.deepStrictEqual(hearing(), ['start:u', 'voiced:u'], 'the brain was not told they started');
 
     await silence(mgr, HANGOVER_MS + 300);
-    assert.deepStrictEqual(hearing(), ['start:u', 'sent:u', 'end:u']);
+    assert.deepStrictEqual(hearing(), ['start:u', 'voiced:u', 'sent:u', 'end:u']);
     packets.end();
 });
 

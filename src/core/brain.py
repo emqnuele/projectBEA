@@ -736,8 +736,11 @@ class AIVtuberBrain:
                 if not whole and voice.finished(username, user_id, whitelisted, listeners):
                     return ""
 
-            voice.perceive(transcript or "[Unintelligible]", username, user_id=user_id,
-                           whitelisted=whitelisted, listeners=listeners)
+            heard = voice.perceive(transcript or "[Unintelligible]", username, user_id=user_id,
+                                   whitelisted=whitelisted, listeners=listeners)
+            if heard is None:
+                # a sound that was no words: whoever she stopped or waited for is done
+                voice.finished(username, user_id, whitelisted, listeners)
             return transcript
         finally:
             if guess is not None and self.consciousness:

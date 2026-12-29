@@ -252,7 +252,7 @@ async def test_a_pause_in_the_middle_of_a_sentence_does_not_get_answered(monkeyp
         await asyncio.wait_for(e.speak("neutral", "Ti rispondo subito.", route="call"), timeout=15)
 
     states = [state for state, _ in heard]
-    assert states == ["start", "sent", "end", "start", "sent", "end"], states
+    assert states == ["start", "voiced", "sent", "end", "start", "voiced", "sent", "end"], states
     last_end = [at for state, at in heard if state == "end"][-1]
     assert len(brain.turns) == 2, "the sentence was not split, so this proves nothing"
     assert played and played[0] >= last_end, "she talked over the second half of the sentence"
@@ -339,7 +339,7 @@ class PiecesBrain:
         self.voice = SimpleNamespace(
             channel=channel, transport=SimpleNamespace(api_token="tok"),
             pieces=TurnPieces(), latency=None, transcribed=channel.transcribed,
-            perceive=lambda text, user, **kw: self.perceived.append(text))
+            perceive=lambda text, user, **kw: self.perceived.append(text) or text)
 
     def _surface(self, name):
         return self.voice
@@ -366,5 +366,5 @@ async def test_a_sentence_with_a_breath_reaches_her_whole_when_sent_in_pieces(mo
         await asyncio.sleep(0.5)
 
     assert brain.perceived == ["la prima metà e la seconda"], brain.perceived
-    assert heard == ["start", "sent", "sent", "end"], heard
+    assert heard == ["start", "voiced", "sent", "sent", "end"], heard
     assert brain.voice.pieces.pending() == 0, "a piece of the turn was left behind"

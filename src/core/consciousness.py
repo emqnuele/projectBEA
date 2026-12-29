@@ -68,9 +68,8 @@ MIND_COOLS_S = 60.0
 MIND_WARM_TIMEOUT_S = 10.0
 WARM_UP = "[Nothing happened. Reply with the single word ok and call no tool.]"
 
-# how far into an answer somebody going on means they had only paused; past it they
-# are talking over her, and the bot decides what to make of that
-GIVES_WAY_MS = 700
+# how long somebody who starts again has to say something, and her fade when they do
+STARTS_AGAIN_S = 0.7
 GIVES_WAY_RAMP_MS = 100
 
 # enough of each dropped line to know which one it was
@@ -701,17 +700,30 @@ class Consciousness:
         Half a second of silence is the end of most turns, not of all of them.
         Her line may be a few milliseconds old, or on its way out: the floor was
         free when it left, so this watches for it instead of looking once.
+
+        A cough starts like a word does. She stops only once the bot has heard
+        enough voice to send it as a turn (`voiced`): stopping for less would
+        leave her silent, with nothing on its way to answer.
         """
+        limit = getattr(self.surfaces.get("voice:discord"), "gives_way_ms", 0)
+        if limit <= 0 or self._finishes_her_line:
+            return
         call = getattr(self.expression, "call", None)
         talking = getattr(call, "talking", {})
-        until = time.monotonic() + GIVES_WAY_MS / 1000
+        voiced = getattr(call, "voiced", set())
+        hers = None
+        until = time.monotonic() + STARTS_AGAIN_S
         while time.monotonic() < until and user_id in talking and self._is_answering(user_id):
             line = getattr(call, "current", None)
             if line is not None:
-                if not line.over and line.played_ms <= GIVES_WAY_MS:
+                # judged by where she was when they started, not when it was sure
+                if line is not hers and (line.over or line.played_ms > limit):
+                    return
+                hers = line
+                if user_id in voiced:
                     self._gave_way = True
                     await self._give_way(user_id)
-                return
+                    return
             await asyncio.sleep(0.02)
 
     async def _give_way(self, user_id: str) -> None:
@@ -776,6 +788,10 @@ class Consciousness:
         channel = getattr(self.surfaces.get("voice:discord"), "channel", None)
         return bool(getattr(channel, "crowded", False))
 
+    @property
+    def _finishes_her_line(self) -> bool:
+        return bool(getattr(self.surfaces.get("voice:discord"), "finishes_her_line", False))
+
     def _cuts_in_on_her(self, p: Perception, among: List[Perception]) -> bool:
         """Whether a line from the call is one to drop everything for."""
         if p.kind is not PerceptionKind.VOICE or p.is_partial:
@@ -793,7 +809,7 @@ class Consciousness:
         if not self.expression.is_speaking:
             return False
         current = getattr(getattr(self.expression, "call", None), "current", None)
-        if getattr(current, "over", False):
+        if getattr(current, "over", False) or (current is not None and self._finishes_her_line):
             return any(p.kind == PerceptionKind.VOICE and p.surface != "voice:discord"
                        for p in batch)
         return any(self._cuts_in_on_her(p, []) for p in batch)

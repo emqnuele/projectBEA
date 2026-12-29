@@ -21,6 +21,7 @@ function call(people, speech = {}) {
         ducking: new Set(),
         link: { send: (m) => sent.push(m) },
     });
+    mgr.behave({});
     const data = { channelId: 'c', speech: { id: 'x', gain: { rampTo: (g) => gains.push(g) }, ...speech } };
     mgr.connections = new Map([['g', data]]);
     return { mgr, data, gains, sent };
@@ -48,6 +49,36 @@ test('it takes longer to stop her in a group, or when she cut in on purpose', ()
     assert.ok(group.mgr.patienceOf('g', group.data) > 1);
     const over = call(1, { over: true });
     assert.ok(over.mgr.patienceOf('g', over.data) > 1);
+});
+
+/** Whether somebody who keeps talking over her stops her. */
+function stops(people, manners) {
+    const { mgr } = call(people);
+    let stopped = false;
+    mgr.stopSpeaking = () => { stopped = true; };
+    mgr.tellBrain = () => {};
+    mgr.behave(manners);
+    mgr.act('g', 'u0', { interrupt: true });
+    return stopped;
+}
+
+test('in a group she finishes what she is saying, with one person she stops', () => {
+    assert.equal(stops(1, {}), true);
+    assert.equal(stops(3, {}), false);
+});
+
+test('when she finishes her lines is the owner\'s choice, and so is what a group is', () => {
+    assert.equal(stops(5, { finish_lines: 'never' }), true);
+    assert.equal(stops(1, { finish_lines: 'always' }), false);
+    assert.equal(stops(3, { group_size: 4 }), true);
+});
+
+test('her manners arrive from the brain, in the middle of a call too', () => {
+    const { mgr } = call(1);
+    const { BrainLink } = require('../classes/BrainLink');
+    new BrainLink(mgr).dispatch(JSON.stringify({ type: 'manners', finish_lines: 'always', cut_in_after_ms: 6000 }), false);
+    assert.equal(mgr.finishesHerLine('g'), true);
+    assert.equal(mgr.cutInAfterMs, 6000);
 });
 
 test('the brain is told who is in there', () => {

@@ -228,19 +228,33 @@ def answering(c, ch, played_ms):
     return stops
 
 
+def with_manners(c, ch, people=1, **discord):
+    """The real surface, and its settings, around the call `c` is in."""
+    s = _call_surface()
+    s.config.skills = {"discord": {"enabled": True, **discord}}
+    s.channel, ch.listeners = ch, people
+    ch.group_size = lambda: s.group_size
+    c.surfaces.register(s)
+    return s
+
+
 async def test_she_gives_way_when_they_were_only_catching_their_breath():
     c, ch = mind(FakeLLMClient([]))
+    with_manners(c, ch)
     stops = answering(c, ch, played_ms=60)
     ch.on_message(hearing("start"))
+    ch.on_message(hearing("voiced"))
     await until(lambda: stops)
     c._turn_task.cancel()
 
 
 async def test_she_gives_way_when_her_line_leaves_just_as_they_go_on():
     c, ch = mind(FakeLLMClient([]))
+    with_manners(c, ch)
     stops = answering(c, ch, played_ms=0)
     line_of_hers, ch.current = ch.current, None
     ch.on_message(hearing("start"))
+    ch.on_message(hearing("voiced"))
     await asyncio.sleep(0.05)
     assert not stops
     ch.current = line_of_hers
@@ -250,8 +264,10 @@ async def test_she_gives_way_when_her_line_leaves_just_as_they_go_on():
 
 async def test_well_into_her_line_somebody_talking_is_a_barge_in_and_not_a_pause():
     c, ch = mind(FakeLLMClient([]))
+    with_manners(c, ch)
     stops = answering(c, ch, played_ms=2000)
     ch.on_message(hearing("start"))
+    ch.on_message(hearing("voiced"))
     await asyncio.sleep(0.05)
     c._turn_task.cancel()
     assert not stops
@@ -259,11 +275,42 @@ async def test_well_into_her_line_somebody_talking_is_a_barge_in_and_not_a_pause
 
 async def test_somebody_else_talking_does_not_take_her_line_away():
     c, ch = mind(FakeLLMClient([]))
+    with_manners(c, ch)
     stops = answering(c, ch, played_ms=60)
     ch.on_message(hearing("start", user="leo"))
+    ch.on_message(hearing("voiced", user="leo"))
     await asyncio.sleep(0.05)
     c._turn_task.cancel()
     assert not stops
+
+
+async def gives_way(played_ms=60, people=1, voiced=True, **discord):
+    c, ch = mind(FakeLLMClient([]))
+    with_manners(c, ch, people, **discord)
+    stops = answering(c, ch, played_ms)
+    ch.on_message(hearing("start"))
+    if voiced:
+        ch.on_message(hearing("voiced"))
+    await asyncio.sleep(0.1)
+    ch.on_message(hearing("end"))
+    c._turn_task.cancel()
+    return bool(stops)
+
+
+async def test_a_cough_does_not_take_her_line_away():
+    assert not await gives_way(voiced=False), "she stopped for a noise nobody will answer for"
+
+
+async def test_how_long_she_gives_way_for_is_a_setting():
+    assert await gives_way(played_ms=1500, give_way_ms=2000)
+    assert not await gives_way(give_way_ms=0)
+
+
+async def test_she_does_not_give_way_where_she_finishes_her_lines():
+    assert not await gives_way(finish_lines="always")
+    assert not await gives_way(people=3)
+    assert await gives_way(people=2)
+    assert not await gives_way(people=2, group_size=2)
 
 
 # --- the model, after a silence ------------------------------------------------------------

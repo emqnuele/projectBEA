@@ -270,10 +270,11 @@ and people pause longer than that inside a sentence. So the bot also tells the
 brain about speech *as it happens*, over `/voice/ws`:
 
 ```
-{"type": "hearing", "state": "start" | "sent" | "end", "user_id": "..."}
+{"type": "hearing", "state": "start" | "voiced" | "sent" | "end", "user_id": "..."}
 ```
 
-`start` is sent when a speaker's run is believed (≈60 ms in), `sent` when a
+`start` is sent when a speaker's run is believed (≈60 ms in), `voiced` once they
+have said enough to be sent (`MIN_SPEECH_MS`; a cough never is), `sent` when a
 turn of theirs leaves for transcription, and `end` when the run is over.
 `VoiceChannel.busy()` is true while somebody is talking or a turn of theirs has
 not been transcribed yet. Both routes call `VoiceSurface.transcribed()` after
@@ -368,9 +369,10 @@ wrong one.
 
 **Giving way.** A pause longer than the hangover is not always the end, and
 quick answers land in the middle of it. When the person she is answering goes on
-within `GIVES_WAY_MS` (700 ms) of the start of her line, she stops at once, ends
-the turn, and answers the whole of it when they are done. In a crowd nobody
-gives way.
+within `give_way_ms` (700) of the start of her line, she stops, ends the turn, and
+answers the whole of it when they are done. She waits for `voiced` before she
+stops: a cough has nothing to answer behind it, and would only leave her silent.
+In a crowd, and wherever she finishes her lines (`finish_lines`), nobody gives way.
 
 **After a silence** of `MIND_COOLS_S` (60 s) the model's connection is about to
 close and its prompt cache may be gone. The moment somebody starts talking she
@@ -384,7 +386,7 @@ sentences.
 #### In a crowd
 
 With one person, waiting for silence is manners. With eight, silence never
-comes. From `CROWD` (3) people in the call, `src/core/floor/manners.py` decides
+comes. From `group_size` (3) people in the call, `src/core/floor/manners.py` decides
 how long she holds back, by `talk_over`:
 
 | `talk_over` | A line that is ready waits | Lets who she is answering finish | May cut into a long speech |
@@ -400,7 +402,8 @@ how long she holds back, by `talk_over`:
   transcription](#early-transcription-in-pieces) let her read what somebody is
   saying before they finish. Past the limit above she is offered it as a
   partial perception (`meta.partial`), and may speak or let it go. She is asked
-  at most once every `CUT_IN_GAP_S` (45 s).
+  at most once every `CUT_IN_GAP_S` (45 s). Past that limit the bot cuts at any
+  pause with `SHORT_MS` (3 s) before it, so a way in does not wait for a long one.
 - **Her line says it goes over somebody.** `play` carries `"over": true`, and
   the bot neither ducks for the voice she is knowingly talking over nor stops at
   the usual threshold: it doubles, as it does in any crowd.
@@ -416,6 +419,13 @@ and how long people wait for her.
 **Barge-in, in two stages.** After `duck_threshold_ms` of overlapping speech
 she ducks to 0.25 gain; after `interrupt_threshold_ms` she fades out over
 200 ms (plus the fade lag) and the bot calls `POST /interrupt`.
+
+**Finishing her line.** `finish_lines` says when the second stage does not
+happen: `group` (the default) in a crowd, `always` with anybody, `never` not at
+all. She is still turned down, and the turn is still marked as said to her: she
+answers it once she is done. The brain sends the bot this, `group_size` and the
+cut-in limit as a `manners` message when it connects and whenever they change, so
+none of them needs a restart.
 
 Both thresholds measure **overlap**: voiced milliseconds where both sides are
 speaking, accumulated from `SpeechBuffer` `voicedMs` frames. The counter resets
@@ -497,6 +507,9 @@ change to the updater.
 | `brain_api_url` | `http://127.0.0.1:8000` | Where the bot calls back into the engine. An untouched value follows `--host`/`--port` (with `0.0.0.0` dialled back as `127.0.0.1`); a customized one wins, and a mismatch with the running engine is logged at startup |
 | `duck_threshold_ms` | `400` | Overlapping voiced speech before ducking to 0.25 gain |
 | `interrupt_threshold_ms` | `4000` | Overlapping voiced speech before `POST /interrupt`. Overlap, not turn length: see [Barge-in](#the-bot) |
+| `finish_lines` | `group` | When nobody talking over her stops a line she has started: `never`, `group` or `always` |
+| `give_way_ms` | `700` | How far into her line the person she is answering can still take the turn back. `0` is never. See [thinking ahead](#thinking-ahead) |
+| `group_size` | `3` | From how many people, without her, the call is a crowd |
 | `early_stt_ms` | `-1` | How far into a silence a piece goes to be transcribed. `0` waits the hangover out first; `-1` picks 60 for Parakeet and SenseVoice, 300 for local whisper and 150 for a remote transcriber. See [early transcription](#early-transcription-in-pieces) |
 | `think_ahead` | `true` | Whether she starts thinking in the silence, before the turn is known to be over. See [thinking ahead](#thinking-ahead) |
 | `fill_silences` | `true` | Whether she may speak into a quiet call unasked |

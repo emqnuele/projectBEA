@@ -143,6 +143,7 @@ function createSpeechBuffer(options = {}) {
     let interrupted = false;
     let overheard = false;
     let started = false;
+    let startedAt = null;
 
     // how long they have been talking *over her*, which is not how long they
     // have been talking. See `act`.
@@ -204,6 +205,7 @@ function createSpeechBuffer(options = {}) {
         interrupted = false;
         overheard = false;
         started = false;
+        startedAt = null;
         overlapMs = 0;
     }
 
@@ -269,6 +271,11 @@ function createSpeechBuffer(options = {}) {
             return voicedMs;
         },
 
+        /** Whether this much voice goes out as a turn: a cough or a click does not. */
+        get certain() {
+            return started && voicedMs >= minSpeechMs;
+        },
+
         /** She has stopped to listen: what they are saying is said to her after all. */
         addressed() {
             overheard = false;
@@ -304,6 +311,7 @@ function createSpeechBuffer(options = {}) {
                 }
             }
 
+            if (frame.started && startedAt === null) startedAt = now;
             voicedMs += frame.voicedMs;
             if (frame.voicedMs > 0) {
                 lastVoiceAt = now;
@@ -352,12 +360,17 @@ function createSpeechBuffer(options = {}) {
          * cutting, so the piece stands and another follows it; `again` anywhere
          * else, so the piece is taken back and its audio goes out whole with
          * the next. Null while nothing has been said since.
+         *
+         * Past `cutInMs` of talking without a stop, any pause is worth a cut:
+         * the words so far are what she may break in on, and she only gets
+         * them from a piece that stands. Zero is never.
          */
-        resumed() {
+        resumed({ cutInMs = 0 } = {}) {
             if (!pieceOut || voicedMs <= pieceOut.voicedMs) return null;
             const held = pieceOut.ms - cutMs;
             const pause = pieceOut.resumedAt - pieceOut.voiceAt;
-            if ((pause >= cutAfterMs && held >= shortMs) || held >= longMs) {
+            const goingOn = cutInMs > 0 && startedAt !== null && pieceOut.resumedAt - startedAt >= cutInMs;
+            if (((pause >= cutAfterMs || goingOn) && held >= shortMs) || held >= longMs) {
                 cutHere();
                 return 'more';
             }
