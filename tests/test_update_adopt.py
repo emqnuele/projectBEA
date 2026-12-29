@@ -1,7 +1,5 @@
 """Copies of her that were never a proper clone, and have to update all the same."""
 
-import shutil
-
 import pytest
 
 from src.core.update import adopt, runner
@@ -24,7 +22,8 @@ def hers(world, monkeypatch):
 
 
 def unzipped(clone):
-    shutil.rmtree(clone / ".git")
+    adopt.discard(clone / ".git")
+    assert not (clone / ".git").exists()
     return clone
 
 

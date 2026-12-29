@@ -6,7 +6,9 @@ history down, works out which commit the files came out of, and leaves an
 ordinary checkout. No file of the person's is written, only `.git`.
 """
 
+import os
 import shutil
+import stat
 import tempfile
 import threading
 from pathlib import Path
@@ -46,6 +48,14 @@ def prepare(root: Path, repo: Repo) -> None:
         logger.info("This checkout had no origin; it follows the published one now")
 
 
+def discard(folder: Path) -> None:
+    """Deletes a folder with a repository in it: git's objects are read-only, and windows minds."""
+    for path in folder.rglob("*"):
+        if path.is_file() and not path.is_symlink():
+            os.chmod(path, stat.S_IREAD | stat.S_IWRITE)
+    shutil.rmtree(folder, ignore_errors=True)
+
+
 def _adopt(root: Path) -> None:
     from dulwich.repo import Repo as Dulwich
 
@@ -75,7 +85,7 @@ def _adopt(root: Path) -> None:
     except OSError as e:
         raise GitError("her history could not be put beside her files", str(e)) from e
     finally:
-        shutil.rmtree(workshop, ignore_errors=True)
+        discard(workshop)
 
 
 def _came_from(repo: Any, root: Path) -> str:
