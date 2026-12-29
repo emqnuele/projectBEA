@@ -798,24 +798,26 @@ Marks onboarding as done.
 ### The first run
 
 What the welcome page calls. `src/web/routers/welcome.py`.
+Not under `/welcome`: that is the address of the page, and an endpoint there would
+answer a refresh with JSON.
 
-#### `GET /welcome`
+#### `GET /first-run`
 `{ needed, provider, language, owner, languages, providers, local_models }`.
 `needed` is true while she has no model to think with. `local_models` lists what an
 Ollama on this machine offers, `null` without one.
 
-#### `GET /welcome/local`
+#### `GET /first-run/local`
 `{ models }`: the same list, asked again.
 
-#### `POST /welcome/you`
+#### `POST /first-run/you`
 `{ language, owner? }`. Sets the language of her voice and ears with it, and starts
 downloading a body when she has none.
 
-#### `POST /welcome/mind`
+#### `POST /first-run/mind`
 `{ provider, key?, model?, base_url? }`. Tries the key by using it, and keeps it only
 if it works: `{ ok, message, ... }`, with a reason written for the person who typed it.
 
-#### `GET /welcome/ears` · `POST /welcome/ears`
+#### `GET /first-run/ears` · `POST /first-run/ears`
 The transcriber that would run on this machine for her language and its size, and
 downloading it and switching to it (`202`).
 

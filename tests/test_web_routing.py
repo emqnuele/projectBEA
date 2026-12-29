@@ -8,6 +8,7 @@ anywhere. These pin both — the full set of paths, and that nothing is shadowed
 """
 
 import re
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, List, Optional, cast
 
@@ -74,7 +75,7 @@ EXPECTED_PATHS = {
     "/usage", "/usage/jobs",
     "/auth/session", "/auth/login", "/auth/logout", "/auth/setup", "/auth/open", "/auth/password",
     "/system", "/system/restart", "/system/icon", "/system/stop",
-    "/welcome", "/welcome/you", "/welcome/mind", "/welcome/ears", "/welcome/local",
+    "/first-run", "/first-run/you", "/first-run/mind", "/first-run/ears", "/first-run/local",
     "/auth/stage-key", "/stage/session",
     "/{full_path:path}",
 }
@@ -202,6 +203,47 @@ def test_the_paths_that_could_have_swallowed_each_other(leaves, method, url, exp
     found = resolve(leaves, method, url)
     assert found is not None, f"{method} {url} reaches nothing at all"
     assert found.name == expected
+
+
+# --- and no screen shares its address with an endpoint -----------------------
+
+
+APP_JSX = Path(__file__).resolve().parent.parent / "src/web/frontend/src/App.jsx"
+
+
+def screens() -> List[str]:
+    """Every address App.jsx gives a screen, with its parameters filled in."""
+    found, parent = ["/dashboard"], "/dashboard/"
+    for path in re.findall(r'<Route path="([^"]+)"', APP_JSX.read_text(encoding="utf-8")):
+        if path not in ("*", "/dashboard"):
+            found.append(path if path.startswith("/") else parent + path)
+    return [re.sub(r":\w+", "x", path) for path in found]
+
+
+def test_every_screen_survives_a_refresh(leaves):
+    """An endpoint on a screen's address answers the browser with raw JSON."""
+    addresses = screens()
+    assert {"/", "/welcome", "/dashboard/settings/x"} <= set(addresses)
+    taken = {url: getattr(resolve(leaves, "GET", url), "path", None) for url in addresses}
+    assert {url: path for url, path in taken.items() if path != "/{full_path:path}"} == {}
+
+
+def test_opening_the_welcome_screen_gets_the_page_and_its_request_the_json(tmp_path, monkeypatch):
+    from src.web import app as web
+    from src.web import deps
+    from src.web.routers import welcome
+    from tests.web import local_client
+
+    (tmp_path / "index.html").write_text("<!doctype html><title>Bea</title>", encoding="utf-8")
+    monkeypatch.setattr(web, "frontend_path", tmp_path)
+    monkeypatch.setattr(deps, "brain_instance", SimpleNamespace(config=SimpleNamespace()))
+    monkeypatch.setattr(welcome, "can_think", lambda _brain: True)
+    client = local_client(app)
+
+    page = client.get("/welcome", headers={"Accept": "text/html"})
+    assert page.headers["content-type"].startswith("text/html")
+    assert "<title>Bea</title>" in page.text
+    assert client.get("/first-run").json()["needed"] is False
 
 
 # --- the brain the routers depend on ----------------------------------------

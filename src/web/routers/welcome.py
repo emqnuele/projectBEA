@@ -33,7 +33,7 @@ from src.web.routers.status import can_hear, can_think
 
 logger = get_logger("bea.web.welcome")
 
-router = APIRouter(prefix="/welcome", tags=["welcome"])
+router = APIRouter(prefix="/first-run", tags=["welcome"])
 
 # who transcribes with the same key that thinks
 SAME_KEY_EARS = {"openrouter": "openrouter", "groq": "groq", "openai": "openai"}
