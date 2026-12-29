@@ -519,6 +519,7 @@
         "sheIsUpToDate": "She is up to date",
         "checked": "Checked {value}",
         "neverChecked": "Never checked",
+        "lookingForANewVersion": "Looking for a new version…",
         "thisInstallCannotUpdateItself": "This install cannot update itself",
         "updatingFromHereIsNot": "Updating from here is not available.",
         "aNewVersionIsReady": "A new version is ready",

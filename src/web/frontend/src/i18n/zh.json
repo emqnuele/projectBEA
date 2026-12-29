@@ -519,6 +519,7 @@
         "sheIsUpToDate": "已是最新版本",
         "checked": "检查时间：{value}",
         "neverChecked": "从未检查",
+        "lookingForANewVersion": "正在检查新版本…",
         "thisInstallCannotUpdateItself": "当前安装方式不支持自动更新",
         "updatingFromHereIsNot": "无法从这里更新。",
         "aNewVersionIsReady": "有新版本可用",

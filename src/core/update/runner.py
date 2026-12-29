@@ -274,16 +274,15 @@ def check(root: Path = ROOT, force: bool = False, fetch: bool = True) -> Availab
     result = Availability(supported=True, version=current_version(), busy=busy, checked_at=time.time())
 
     try:
+        result.current = repo.head()
         # an update running right now is rewriting the very refs we would read
         if fetch and not busy:
             if repo.is_shallow():
                 repo.unshallow()
             repo.fetch()
 
-        result.current = repo.head()
         target = repo.resolve(_target_ref(repo))
         if not target:
-            result.supported = False
             result.reason = f"Could not find `{_target_ref(repo)}` — is the remote reachable?"
             _cached = result
             return result
@@ -293,7 +292,7 @@ def check(root: Path = ROOT, force: bool = False, fetch: bool = True) -> Availab
         result.commits = [c.describe() for c in repo.commits_between(result.current, target)]
         result.reviews = pending_reviews(root, repo)
     except GitError as e:
-        result.supported = False
+        # being offline does not make this an install that cannot be updated
         result.reason = str(e)
 
     _cached = result

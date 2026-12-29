@@ -519,6 +519,7 @@
         "sheIsUpToDate": "최신 버전이에요",
         "checked": "{value} 확인함",
         "neverChecked": "확인한 적 없음",
+        "lookingForANewVersion": "새 버전을 확인하는 중…",
         "thisInstallCannotUpdateItself": "이 설치본은 스스로 업데이트할 수 없어요",
         "updatingFromHereIsNot": "여기서는 업데이트할 수 없어요.",
         "aNewVersionIsReady": "새 버전이 나왔어요",

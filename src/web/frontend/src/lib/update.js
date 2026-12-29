@@ -11,6 +11,14 @@ export const offered = (status, dismissed) => Boolean(status?.available) && !dis
 // a new set every time: react only draws again for a value it has not seen
 export const putOff = (dismissed, id) => new Set(dismissed).add(id);
 
+/** What a check came to. No answer yet, or a failed one, is not an install that cannot update. */
+export function checkState(status, checking) {
+    if (!status) return checking ? 'checking' : 'failed';
+    if (!status.supported) return 'unsupported';
+    if (status.available) return 'available';
+    return status.reason ? 'failed' : 'current';
+}
+
 export function updateLabel(status) {
     return t('update.update', { value: status?.command ? status.latest_version : status?.behind });
 }

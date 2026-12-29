@@ -27,7 +27,7 @@ const PROGRESS_EVERY = 900;
 export function UpdateProvider({ children }) {
     const [status, setStatus] = useState(null);
     const [run, setRun] = useState(null);
-    const [checking, setChecking] = useState(false);
+    const [checking, setChecking] = useState(true);
     // survives a page change, not a reload: the point is to stop the pill
     // reappearing on every navigation, not to hide an update forever
     const [dismissed, setDismissed] = useState(() => new Set());

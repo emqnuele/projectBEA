@@ -519,6 +519,7 @@
         "sheIsUpToDate": "最新の状態です",
         "checked": "最終確認：{value}",
         "neverChecked": "未確認",
+        "lookingForANewVersion": "新しいバージョンを確認しています…",
         "thisInstallCannotUpdateItself": "この環境では自動アップデートできません",
         "updatingFromHereIsNot": "ここからはアップデートできません。",
         "aNewVersionIsReady": "新しいバージョンがあります",

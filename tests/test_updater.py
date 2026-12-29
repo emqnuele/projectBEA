@@ -815,6 +815,17 @@ def test_a_check_is_cached_between_calls(world, monkeypatch):
     assert runner.check(root=clone).supported
 
 
+def test_a_check_that_cannot_reach_the_remote_still_supports_updating(world, tmp_path):
+    _, clone = world
+    git(clone, "remote", "set-url", "origin", str(tmp_path / "gone"))
+
+    status = runner.check(root=clone, force=True)
+
+    assert status.supported and not status.available
+    assert status.reason
+    assert status.current == Repo(clone).head()
+
+
 def test_a_check_reports_the_conflicts_waiting_for_a_decision(world):
     upstream, clone = world
     replace(clone, OPERATING, "She is curious.", "She is sarcastic.")

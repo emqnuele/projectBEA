@@ -14,7 +14,7 @@ import { SecretInput } from '../ui/fields';
 import { Badge, Spinner } from '../ui/feedback';
 import { PromptReview, ReviewList } from './PromptReview';
 import { SETTLE } from '../../lib/springs';
-import { dockerUpdate } from '../../lib/update';
+import { checkState, dockerUpdate } from '../../lib/update';
 import { CopyField } from '../../pages/settings/parts';
 import { locale, t } from '../../i18n/index.js';
 import { Rich } from '../../i18n/Rich';
@@ -57,6 +57,7 @@ export function UpdatePanel() {
     // exposed to the network without the machine allowing it, nothing here may change code
     const locked = exposed && !needsPassword;
     const docker = dockerUpdate(status);
+    const state = checkState(status, checking);
     const offering = available && !docker && !running && !finished;
 
     const install = async (event) => {
@@ -78,12 +79,12 @@ export function UpdatePanel() {
                         {status?.version || '—'}
                     </h2>
                     <p className="mt-1 font-mono text-[12px] text-faint">
-                        {docker ? t('updatePanel.runningInDocker') : status?.current ? t('updatePanel.commit', { current: status.current }) : t('updatePanel.notAGitCheckout')}
+                        {docker ? t('updatePanel.runningInDocker') : status?.current ? t('updatePanel.commit', { current: status.current }) : state === 'unsupported' ? t('updatePanel.notAGitCheckout') : ''}
                     </p>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">
-                    {status?.supported && !running && (
+                    {(status?.supported || state === 'failed') && !running && (
                         <Button variant="ghost" size="sm" onClick={() => refresh(true)} loading={checking}>
                             <RefreshCw size={13} /> {t('updatePanel.checkAgain')}
                         </Button>
@@ -102,7 +103,11 @@ export function UpdatePanel() {
                         <Fade key="run"><RunBody run={run} report={report} /></Fade>
                     ) : docker ? (
                         <Fade key="docker"><InDocker {...docker} offer={status.available && !status.busy} /></Fade>
-                    ) : !status?.supported ? (
+                    ) : state === 'checking' ? (
+                        <Fade key="checking"><Checking /></Fade>
+                    ) : state === 'failed' ? (
+                        <Fade key="failed"><CheckFailed reason={status?.reason} /></Fade>
+                    ) : state === 'unsupported' ? (
                         <Fade key="unsupported"><Unsupported reason={status?.reason} /></Fade>
                     ) : available ? (
                         <Fade key="available"><WhatIsNew status={status} /></Fade>
@@ -194,7 +199,34 @@ function UpToDate({ checkedAt }) {
     );
 }
 
+function Checking() {
+    return (
+        <div className="flex items-center gap-3" role="status">
+            <span
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-b2"
+                style={{ background: 'var(--fill-2)', color: 'var(--text-faint)' }}
+            >
+                <Spinner size={16} />
+            </span>
+            <p className="text-[13px] font-semibold text-text">{t('updatePanel.lookingForANewVersion')}</p>
+        </div>
+    );
+}
+
+function CheckFailed({ reason }) {
+    return <Warning title={t('update.couldNotLookForA')} detail={reason} />;
+}
+
 function Unsupported({ reason }) {
+    return (
+        <Warning
+            title={t('updatePanel.thisInstallCannotUpdateItself')}
+            detail={reason || t('updatePanel.updatingFromHereIsNot')}
+        />
+    );
+}
+
+function Warning({ title, detail }) {
     return (
         <div className="flex items-start gap-3">
             <span
@@ -204,10 +236,8 @@ function Unsupported({ reason }) {
                 <AlertTriangle size={16} />
             </span>
             <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-text">{t('updatePanel.thisInstallCannotUpdateItself')}</p>
-                <p className="mt-0.5 text-[12px] leading-relaxed text-dim">
-                    {reason || t('updatePanel.updatingFromHereIsNot')}
-                </p>
+                <p className="text-[13px] font-semibold text-text">{title}</p>
+                {detail && <p className="mt-0.5 text-[12px] leading-relaxed text-dim">{detail}</p>}
             </div>
         </div>
     );

@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { dockerUpdate, offered, putOff, updateId, updateLabel } from '../src/lib/update.js';
+import { checkState, dockerUpdate, offered, putOff, updateId, updateLabel } from '../src/lib/update.js';
 
 const DOCKER = { supported: true, command: 'make docker-update', latest: '', latest_version: '2.27.0', available: true };
 const GIT = { supported: true, command: '', latest: '96f7125b', latest_version: '', behind: 3, available: true };
@@ -37,6 +37,23 @@ describe('an update of a checkout', () => {
         assert.equal(dockerUpdate(GIT), null);
         assert.equal(updateLabel(GIT), 'Update · 3');
         assert.equal(updateId(GIT), '96f7125b');
+    });
+});
+
+describe('what a check came to', () => {
+    it('never calls an install unable to update before there is an answer', () => {
+        assert.equal(checkState(null, true), 'checking');
+        assert.equal(checkState(null, false), 'failed');
+    });
+
+    it('a check that failed is neither up to date nor unsupported', () => {
+        assert.equal(checkState({ supported: true, available: false, reason: 'offline' }, false), 'failed');
+    });
+
+    it('tells the real answers apart', () => {
+        assert.equal(checkState({ supported: false, reason: 'a zip' }, false), 'unsupported');
+        assert.equal(checkState(GIT, false), 'available');
+        assert.equal(checkState({ ...GIT, available: false, reason: '' }, false), 'current');
     });
 });
 
