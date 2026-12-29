@@ -10,6 +10,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from PIL import Image
 
 from src import desktop
 from src.commands import browser
@@ -140,3 +141,12 @@ def test_inside_the_app_there_is_no_icon_to_make(monkeypatch):
     monkeypatch.setenv(launcher.APP_FLAG, "1")
     can = system.what_can_be_done()
     assert can["has_icon"] and not can["can_make_icon"] and can["can_restart"]
+
+
+@pytest.mark.parametrize("name", ["icon.png", "icon-mac.png", "icon.ico"])
+def test_every_system_shows_her_face(name):
+    # the mac's was once a black square, and no build complains about that
+    icon = Image.open(ROOT / "desktop" / "build" / name).convert("RGBA").resize((64, 64))
+    pixels = [icon.getpixel((x, y)) for x in range(64) for y in range(64)]
+    red_hair = [1 for r, g, b, a in pixels if a == 255 and r > 90 and r > 2 * g and r > 2 * b]
+    assert len(red_hair) > 64 * 64 / 10
