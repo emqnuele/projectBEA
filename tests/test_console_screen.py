@@ -253,12 +253,18 @@ async def test_the_screen_follows_her_start_carries_the_chat_and_stops_her():
         assert progress.online
         await until(pilot, lambda: any(line.message == "she is up" for line in app.log_kept)
                     and any("hi bea" in line.plain for line in app.feed_kept)
-                    and not app.query_one("#open").disabled)
+                    and not app.query_one("#open").disabled
+                    and not app.query_one("#say").disabled)
 
         assert steps == [s for s, _ in lifecycle.STEPS]
         assert any("hi bea" in line.plain for line in app.feed_kept)
         assert any(line.message == "she is up" for line in app.log_kept)
         assert not app.query_one("#open").disabled
+
+        # at once, not a moment later: the first letter typed after it would be lost
+        app.action_write()
+        assert app.focused is app.query_one("#say")
+        app.action_leave_input()
 
         await pilot.press("w", "h", "e", "y", "enter")
         deadline = time.monotonic() + 5

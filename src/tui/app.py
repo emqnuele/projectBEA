@@ -700,7 +700,8 @@ class BeaConsole(App):
         if say.disabled:
             self.notify("You can write to her once she is up.", severity="warning")
             return
-        say.focus()
+        # `say.focus()` waits for the next turn of the loop, and a letter typed before it is lost
+        self.set_focus(say)
 
     def action_leave_input(self) -> None:
         self.set_focus(None)
