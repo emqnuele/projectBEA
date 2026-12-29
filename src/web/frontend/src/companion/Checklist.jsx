@@ -42,14 +42,14 @@ export default function Checklist({ name, items, blocked, companionBody, voiceOf
                         <span className="mt-0.5 shrink-0">{MARK[row.state]}</span>
                         <div className="min-w-0 flex-1">
                             <p className="text-[12.5px]">{row.label}</p>
-                            {row.note && <p className="break-words text-[11px] text-faint">{row.note}</p>}
+                            {row.note && <p className="break-words text-[12px] text-faint">{row.note}</p>}
                         </div>
                         {row.test && (
                             <Button size="sm" variant="outline" disabled={busy[row.id]} onClick={() => run(row.id)}>
                                 {row.test}
                             </Button>
                         )}
-                        <Link to={`/dashboard/settings/${row.settings}`} className="shrink-0 py-1.5 text-[11px] text-dim underline underline-offset-2 hover:text-text">
+                        <Link to={`/dashboard/settings/${row.settings}`} className="shrink-0 py-1.5 text-[12px] text-dim underline underline-offset-2 hover:text-text">
                             {t('common.settings')}
                         </Link>
                     </li>

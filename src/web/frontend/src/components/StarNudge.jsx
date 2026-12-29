@@ -85,7 +85,7 @@ export function StarNudge() {
                         <h2 className="font-display text-[13px] font-semibold text-text">
                             {t('starNudge.enjoyingHerStarTheRepo')}
                         </h2>
-                        <p className="mt-0.5 text-[11px] leading-snug text-faint">
+                        <p className="mt-0.5 text-[12px] leading-snug text-faint">
                             {t('starNudge.itIsFreeItTakes')}
                         </p>
                     </div>

@@ -43,7 +43,7 @@ export function PayoutBanner() {
                 <p className="mt-0.5 break-words text-[13px] text-dim">
                     <Rich id="payoutBanner.sheSaysWon" values={{ outcome: payout.outcome, payout: stakes(payout) }} tags={{ b: (text) => <strong className="text-text">{text}</strong> }} />
                 </p>
-                <p className="mt-1 max-w-[80ch] text-[11px] leading-snug text-faint">
+                <p className="mt-1 max-w-[80ch] text-[12px] leading-snug text-faint">
                     {!payout.active && `${t('payoutBanner.theDirectorIsOffTurn')} `}
                     {t('payoutBanner.aPayoutCannotBeUndone')}
                 </p>

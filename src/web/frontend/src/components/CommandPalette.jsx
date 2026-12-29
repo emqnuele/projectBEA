@@ -231,7 +231,7 @@ export function CommandPalette({ open, onClose }) {
                         type="button"
                         onClick={onClose}
                         aria-label={t('common.close')}
-                        className="shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-faint transition-colors hover:border-line-strong hover:text-text"
+                        className="shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[11px] text-faint transition-colors hover:border-line-strong hover:text-text"
                     >
                         esc
                     </button>
@@ -249,7 +249,7 @@ export function CommandPalette({ open, onClose }) {
                         return (
                             <React.Fragment key={command.id}>
                                 {command.startsGroup && (
-                                    <p className="px-3 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-widest text-faint">
+                                    <p className="px-3 pb-1 pt-3 eyebrow text-faint">
                                         {command.group}
                                     </p>
                                 )}
@@ -266,7 +266,7 @@ export function CommandPalette({ open, onClose }) {
                                     <span className="min-w-0 flex-1">
                                         <span className="block truncate text-[13px] font-medium">{command.label}</span>
                                         {command.hint && (
-                                            <span className="block truncate text-[11px] text-faint">{command.hint}</span>
+                                            <span className="block truncate text-[12px] text-faint">{command.hint}</span>
                                         )}
                                     </span>
                                     {active && <CornerDownLeft size={13} className="shrink-0 text-faint" />}

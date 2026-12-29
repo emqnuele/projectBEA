@@ -66,7 +66,7 @@ export default function ConversationPage() {
                 </Link>
                 <div className="min-w-0 flex-1">
                     <h1 className="truncate text-[13px] font-semibold">{title}</h1>
-                    <p className="text-[11px] text-faint">
+                    <p className="text-[12px] text-faint">
                         {open ? t('conversation.thisIsTheOpenConversation') : t('conversation.readingOnlyIsNotIn', { name })}
                     </p>
                 </div>
@@ -85,7 +85,7 @@ export default function ConversationPage() {
             ) : (
                 <>
                     {saved?.items.length >= MOST_LINES && (
-                        <p className="border-b border-line px-4 py-1.5 text-[11px] text-faint">
+                        <p className="border-b border-line px-4 py-1.5 text-[12px] text-faint">
                             {t('conversation.showingTheLastLines', { MOST_LINES })}
                         </p>
                     )}

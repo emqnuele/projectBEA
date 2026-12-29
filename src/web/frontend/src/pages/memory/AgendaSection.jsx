@@ -98,7 +98,7 @@ function AgendaRow({ item, apply, showPerson }) {
                                 const at = fromLocalInput(e.target.value);
                                 if (at) apply(api.updateAgenda(item.id, { due_ts: at }));
                             }}
-                            className="rounded-b1 border border-line bg-fill px-1.5 py-0.5 font-mono text-[10px] text-text"
+                            className="rounded-b1 border border-line bg-fill px-1.5 py-0.5 font-mono text-[11px] text-text"
                         />
                     ) : (
                         <button type="button" onClick={() => setMoving(true)} className="hover:text-text" title={t('memoryAgenda.moveIt')}>

@@ -51,6 +51,12 @@ src/web/frontend/src/stage/vendor/
     From pixiv Inc., under the MIT License. Its licence is in the LICENSE file
     of that folder.
 
+src/web/frontend/src/components/atmosphere/vendor/
+    The Silk background of React Bits (reactbits.dev), Copyright (c) 2026 David
+    Haz, under MIT + Commons Clause and not under the AGPL: it may be used as part
+    of this application, but not sold or redistributed on its own. Its licence is
+    in the LICENSE file of that folder.
+
 data/minecraft/blueprints/
     The building templates come from mindcraft-bots/mindcraft, under the MIT
     License:

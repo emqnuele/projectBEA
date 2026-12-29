@@ -112,7 +112,7 @@ export function PersonalitySection() {
                         <h2 className="font-display text-[13px] font-semibold text-text">
                             {t('settingsPersonality.sheIsStillTheCharacter')}
                         </h2>
-                        <p className="mt-1 text-[11px] leading-snug text-faint">
+                        <p className="mt-1 text-[12px] leading-snug text-faint">
                             {t('settingsPersonality.answerAFewOpenQuestions')}
                         </p>
                     </div>
@@ -180,7 +180,7 @@ export function PersonalitySection() {
                     />
                 </Field>
 
-                <p className="text-[11px] leading-snug text-faint">
+                <p className="text-[12px] leading-snug text-faint">
                     {t('settingsPersonality.rightNowSheComesRunning')}{' '}
                     {listening.map((word, i) => (
                         <React.Fragment key={word}>
@@ -210,7 +210,7 @@ export function PersonalitySection() {
                         <Sparkles size={13} /> {t('settingsPersonality.startANewCharacter')}
                     </Button>
                 )}
-                <p className="tnum text-[11px] text-faint">
+                <p className="tnum text-[12px] text-faint">
                     <Rich id="settingsPersonality.charactersThePreviousVersion" values={{ count: draft.soul.length }} tags={{ span: (text) => <span className="font-mono">{text}</span> }} />
                 </p>
             </Group>

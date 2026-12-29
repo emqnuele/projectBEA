@@ -117,7 +117,7 @@ export default function NotebookSection({ onChanged }) {
                 <>
                     {byDay(data.items).map((group) => (
                         <section key={group.day} className="space-y-1">
-                            <h3 className="sticky top-0 z-10 px-1 py-1 font-mono text-[10px] uppercase tracking-wider text-faint backdrop-blur-sm">
+                            <h3 className="sticky top-0 z-10 px-1 py-1 eyebrow text-faint backdrop-blur-sm">
                                 {group.day}
                             </h3>
                             <Glass quiet className="space-y-0.5 rounded-b3 p-1.5">
@@ -128,7 +128,7 @@ export default function NotebookSection({ onChanged }) {
                         </section>
                     ))}
                     <div className="flex items-center justify-center gap-3 py-2">
-                        <span className="font-mono text-[10px] text-faint">{t('memoryNotebook.of', { count: data.items.length, total: data.total })}</span>
+                        <span className="font-mono text-[11px] text-faint">{t('memoryNotebook.of', { count: data.items.length, total: data.total })}</span>
                         {data.items.length < data.total && (
                             <Button size="sm" variant="outline" onClick={loadMore} loading={more}>{t('memoryNotebook.loadMore')}</Button>
                         )}
@@ -168,7 +168,7 @@ export function MemoryRow({ item, onSave, onDelete }) {
                 {open || !long ? item.text : `${item.text.slice(0, 360)}…`}
             </p>
             {long && (
-                <button type="button" onClick={() => setOpen(!open)} className="mt-1 text-[11px] font-medium text-dim hover:text-text">
+                <button type="button" onClick={() => setOpen(!open)} className="mt-1 text-[12px] font-medium text-dim hover:text-text">
                     {open ? t('memoryNotebook.showLess') : t('memoryNotebook.readAllOfIt')}
                 </button>
             )}

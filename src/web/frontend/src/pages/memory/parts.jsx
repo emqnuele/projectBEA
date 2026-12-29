@@ -25,10 +25,10 @@ export function Panel({ icon: Icon, title, hint, count, action, tone, className,
                     <h2 className="flex items-center gap-2 font-display text-[13px] font-semibold text-text">
                         {title}
                         {count !== undefined && count !== null && (
-                            <span className="tnum rounded-full bg-fill-2 px-1.5 py-px font-mono text-[10px] font-medium text-faint">{count}</span>
+                            <span className="tnum rounded-full bg-fill-2 px-1.5 py-px font-mono text-[11px] font-medium text-faint">{count}</span>
                         )}
                     </h2>
-                    {hint && <p className="mt-0.5 text-[11px] leading-snug text-faint">{hint}</p>}
+                    {hint && <p className="mt-0.5 text-[12px] leading-snug text-faint">{hint}</p>}
                 </div>
                 {action}
             </header>
@@ -101,7 +101,7 @@ export function EditableRow({ text, meta, onSave, onDelete, confirmDelete, multi
                     className="bare w-full resize-y bg-transparent text-[12.5px] leading-relaxed text-text outline-none"
                 />
                 <div className="mt-1.5 flex items-center justify-end gap-1.5">
-                    <span className="mr-auto font-mono text-[10px] text-faint">
+                    <span className="mr-auto font-mono text-[11px] text-faint">
                         {multiline ? t('memoryParts.ctrlEnterToSave') : t('memoryParts.enterToSave')} · {t('memoryParts.escToCancel')}
                     </span>
                     <Button size="sm" variant="ghost" onClick={() => setEditing(false)}><X size={12} /> {t('common.cancel')}</Button>
@@ -121,7 +121,7 @@ export function EditableRow({ text, meta, onSave, onDelete, confirmDelete, multi
         >
             <div className="pr-16">
                 {children ?? <p className="whitespace-pre-wrap text-[12.5px] leading-snug text-text">{text}</p>}
-                {meta && <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10px] text-faint">{meta}</div>}
+                {meta && <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-faint">{meta}</div>}
             </div>
             <div className="absolute right-1.5 top-1.5 flex gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
                 {onSave && (
@@ -211,13 +211,13 @@ export function Chips({ value, onChange, options, className }) {
                         onClick={() => onChange(option.value)}
                         aria-pressed={active}
                         className={cn(
-                            'inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-semibold transition-colors',
+                            'inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-semibold transition-colors',
                             active ? 'border-line-strong bg-fill-3 text-text' : 'border-line text-faint hover:text-dim',
                         )}
                     >
                         {option.icon}
                         {option.label}
-                        {option.count !== undefined && <span className="tnum font-mono text-[10px] font-medium text-faint">{option.count}</span>}
+                        {option.count !== undefined && <span className="tnum font-mono text-[11px] font-medium text-faint">{option.count}</span>}
                     </button>
                 );
             })}

@@ -67,14 +67,14 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, op
                         return (
                             <React.Fragment key={item.key}>
                                 {newDay && (
-                                    <li className="flex items-center gap-3 py-1 text-[11px] text-faint">
+                                    <li className="flex items-center gap-3 py-1 text-[12px] text-faint">
                                         <span className="h-px flex-1 bg-line" />
                                         {day}
                                         <span className="h-px flex-1 bg-line" />
                                     </li>
                                 )}
                                 {newSitting && (
-                                    <li className="flex items-center gap-3 py-1 text-[11px] text-faint">
+                                    <li className="flex items-center gap-3 py-1 text-[12px] text-faint">
                                         <span className="h-px flex-1 bg-line" />
                                         {t('common.newConversation')}
                                         <span className="h-px flex-1 bg-line" />
@@ -107,7 +107,7 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, op
             {!pinned && (
                 <button
                     onClick={() => setPinned(true)}
-                    className="glass-quiet absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-dim"
+                    className="glass-quiet absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-medium text-dim"
                 >
                     <ArrowDown size={12} /> {t('transcript.jumpToTheLatest')}
                 </button>
@@ -121,7 +121,7 @@ function Work({ entries }) {
         <ul className="flex flex-col gap-1">
             {entries.map((entry) => (
                 <li key={entry.id}>
-                    <details className="text-[11px] text-faint">
+                    <details className="text-[12px] text-faint">
                         <summary
                             className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-line px-2.5 py-1 hover:text-text"
                             style={entry.kind === 'lost' ? { color: 'var(--flux-err)' } : undefined}
@@ -142,7 +142,7 @@ function Work({ entries }) {
 function Note({ item, name }) {
     if (item.kind === 'trouble') return <Trouble text={item.text} />;
     return (
-        <p className="rounded-full border border-line px-3 py-1 text-[11px] text-faint">
+        <p className="rounded-full border border-line px-3 py-1 text-[12px] text-faint">
             {item.kind === 'asleep' ? t('transcript.isAsleepAndDidNot', { name })
                 : item.kind === 'silence' ? t('transcript.heardItAndChoseNot', { name })
                     : item.text}
@@ -163,7 +163,7 @@ function Trouble({ text }) {
             {found?.hint && <p className="mt-0.5 break-words text-dim">{found.hint}</p>}
             <Link to={link.to} className="mt-1 inline-block font-semibold text-text underline underline-offset-2">{link.label}</Link>
             {found && (
-                <details className="mt-1 text-[11px] text-faint">
+                <details className="mt-1 text-[12px] text-faint">
                     <summary className="cursor-pointer">{t('transcript.whatTheProviderSaid')}</summary>
                     <p className="mt-1 break-words font-mono text-[10.5px]">{found.raw}</p>
                 </details>

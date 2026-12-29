@@ -141,7 +141,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                         >
                             {status}
                         </Badge>
-                        <span className="hidden truncate font-mono text-[10px] text-faint sm:block">{serverUrl}</span>
+                        <span className="hidden truncate font-mono text-[11px] text-faint sm:block">{serverUrl}</span>
                         <IconButton label={t('minecraftConsole.closeTheConsole')} onClick={onClose} className="ml-auto">
                             <X size={16} />
                         </IconButton>
@@ -245,7 +245,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                         value={inputs.bridgeDir}
                                         onChange={(e) => setInput('bridgeDir', e.target.value)}
                                         aria-label={t('minecraftConsole.bridgeDirection')}
-                                        className="rounded-b1 border border-line bg-fill px-1.5 text-[11px] text-text outline-none"
+                                        className="rounded-b1 border border-line bg-fill px-1.5 text-[12px] text-text outline-none"
                                     >
                                         {DIRECTIONS.map(([value, label]) => (
                                             <option key={value} value={value}>{label}</option>
@@ -281,7 +281,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                                 key={recipe.item}
                                                 onClick={() => { setInput('craftItem', recipe.item.replace('minecraft:', '')); setInput('craftQty', 1); }}
                                                 title={t('minecraftConsole.upTo', { max_craftable: recipe.max_craftable })}
-                                                className="max-w-[8rem] truncate rounded border border-line px-1.5 py-0.5 font-mono text-[9px] text-dim transition-colors hover:border-line-strong hover:text-text"
+                                                className="max-w-[8rem] truncate rounded border border-line px-1.5 py-0.5 font-mono text-[11px] text-dim transition-colors hover:border-line-strong hover:text-text"
                                             >
                                                 {recipe.item.replace('minecraft:', '')}
                                             </button>
@@ -314,7 +314,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                         value={inputs.equipDest}
                                         onChange={(e) => setInput('equipDest', e.target.value)}
                                         aria-label={t('minecraftConsole.whereToEquipIt')}
-                                        className="rounded-b1 border border-line bg-fill px-1.5 text-[11px] text-text outline-none"
+                                        className="rounded-b1 border border-line bg-fill px-1.5 text-[12px] text-text outline-none"
                                     >
                                         {EQUIP_SLOTS.map((slot) => (
                                             <option key={slot} value={slot}>{t(`minecraftConsole.slots.${slot}`)}</option>
@@ -386,7 +386,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                                 className="h-full w-full object-contain"
                                             />
                                         ) : (
-                                            <span className="font-mono text-[11px] text-faint">{t('minecraftConsole.noImageYet')}</span>
+                                            <span className="font-mono text-[12px] text-faint">{t('minecraftConsole.noImageYet')}</span>
                                         )}
                                     </div>
                                 </div>
@@ -395,7 +395,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                     <h3 className="mb-2 font-display text-[12px] font-semibold text-text">{t('minecraftConsole.log')}</h3>
                                     <div className="min-h-0 flex-1 overflow-y-auto rounded-b2 border border-line bg-sunk p-2">
                                         {logs.length === 0 ? (
-                                            <p className="py-4 text-center font-mono text-[11px] text-faint">{t('minecraftConsole.nothingYet')}</p>
+                                            <p className="py-4 text-center font-mono text-[12px] text-faint">{t('minecraftConsole.nothingYet')}</p>
                                         ) : logs.map((line, index) => (
                                             <p key={index} className="break-words border-b border-line py-0.5 font-mono text-[10.5px] text-dim last:border-0">
                                                 {line}
@@ -430,7 +430,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                     </div>
 
                                     <div className="min-h-0 flex-1 overflow-y-auto rounded-b2 border border-line bg-fill p-2">
-                                        <p className="sticky top-0 bg-transparent pb-1 font-mono text-[9px] uppercase tracking-wider text-faint">
+                                        <p className="sticky top-0 bg-transparent pb-1 eyebrow text-faint">
                                             {t('minecraftConsole.aroundHerClickToTarget')}
                                         </p>
                                         {data.lidar.blocks.slice(0, 60).map((block, index) => (
@@ -440,7 +440,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                                     setMoveTo({ x: block.x, y: block.y + 1, z: block.z });
                                                     setTarget({ x: block.x, y: block.y, z: block.z });
                                                 }}
-                                                className="block w-full truncate rounded px-1 text-left font-mono text-[10px] text-faint transition-colors hover:bg-fill-2 hover:text-text"
+                                                className="block w-full truncate rounded px-1 text-left font-mono text-[11px] text-faint transition-colors hover:bg-fill-2 hover:text-text"
                                             >
                                                 [{block.x},{block.y},{block.z}] {block.name.replace('minecraft:', '')}
                                             </button>
@@ -450,7 +450,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
 
                                 <div className="flex min-h-0 flex-1 flex-col gap-3">
                                     <div className="rounded-b2 border border-line bg-fill p-3">
-                                        <p className="mb-2 font-mono text-[9px] uppercase tracking-wider text-faint">{t('minecraftConsole.hotbar')}</p>
+                                        <p className="mb-2 eyebrow text-faint">{t('minecraftConsole.hotbar')}</p>
                                         <div className="flex flex-wrap justify-center gap-1">
                                             {data.inventory?.hotbar?.map((slot, index) => (
                                                 <Slot
@@ -463,7 +463,7 @@ export default function MinecraftConsole({ serverUrl, onClose }) {
                                         </div>
                                     </div>
                                     <div className="min-h-0 flex-1 overflow-y-auto rounded-b2 border border-line bg-fill p-3">
-                                        <p className="mb-2 font-mono text-[9px] uppercase tracking-wider text-faint">{t('minecraftConsole.inventory')}</p>
+                                        <p className="mb-2 eyebrow text-faint">{t('minecraftConsole.inventory')}</p>
                                         <div className="mx-auto grid w-fit grid-cols-9 gap-1">
                                             {data.inventory?.main?.map((slot, index) => (
                                                 <Slot key={slot?.slot ?? `main-${index}`} slot={slot} />
@@ -483,8 +483,8 @@ function Panel({ title, hint, children }) {
     return (
         <section className="space-y-2">
             <div className="flex items-baseline gap-2">
-                <h3 className="font-mono text-[9px] font-bold uppercase tracking-wider text-faint">{title}</h3>
-                {hint && <span className="truncate text-[10px] text-faint">{hint}</span>}
+                <h3 className="eyebrow text-faint">{title}</h3>
+                {hint && <span className="truncate text-[11px] text-faint">{hint}</span>}
             </div>
             {children}
         </section>
@@ -492,7 +492,7 @@ function Panel({ title, hint, children }) {
 }
 
 const FIELD =
-    'min-w-0 rounded-b1 border border-line bg-fill px-2 py-1 text-[11px] text-text ' +
+    'min-w-0 rounded-b1 border border-line bg-fill px-2 py-1 text-[12px] text-text ' +
     'outline-none transition-colors placeholder:text-faint';
 
 function Coord({ value, onChange, label }) {
@@ -522,7 +522,7 @@ function Text({ value, onChange, placeholder, onEnter }) {
 
 function Check({ checked, onChange, label }) {
     return (
-        <label className="flex cursor-pointer items-center gap-1.5 text-[10px] text-dim">
+        <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-dim">
             <input
                 type="checkbox"
                 checked={checked}
@@ -538,8 +538,8 @@ function Stat({ icon: Icon, label, value, color }) {
     return (
         <div className="flex items-center gap-2">
             <Icon size={12} className="shrink-0 text-faint" />
-            <span className="text-[11px] text-faint">{label}</span>
-            <span className="ml-auto truncate font-mono text-[11px]" style={{ color: color || 'var(--text)' }}>
+            <span className="text-[12px] text-faint">{label}</span>
+            <span className="ml-auto truncate font-mono text-[12px]" style={{ color: color || 'var(--text)' }}>
                 {value}
             </span>
         </div>

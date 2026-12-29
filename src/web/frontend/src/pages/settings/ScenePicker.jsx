@@ -51,7 +51,7 @@ export function ScenePicker({ id, value, onChange }) {
             {obs && !obs.connected && (
                 <>
                     <div className="flex items-center justify-between gap-3">
-                        <p className="text-[11px] leading-snug text-faint">
+                        <p className="text-[12px] leading-snug text-faint">
                             {t('settingsScenePicker.obsIsNotConnectedSo')}
                         </p>
                         <Button size="sm" variant="outline" onClick={() => read()}>

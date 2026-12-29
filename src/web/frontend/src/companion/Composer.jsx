@@ -86,9 +86,9 @@ export default function Composer({
                 )}
             </div>
 
-            {mic.blocked && <p className="mt-1.5 px-1 text-[11px] text-faint">{mic.blocked}</p>}
+            {mic.blocked && <p className="mt-1.5 px-1 text-[12px] text-faint">{mic.blocked}</p>}
             {mic.handsFree && (
-                <label className="mt-2 flex items-center gap-2 px-1 text-[11px] text-dim">
+                <label className="mt-2 flex items-center gap-2 px-1 text-[12px] text-dim">
                     <Switch checked={mic.talkOver} onChange={mic.setTalkOver} label={t('composer.talkingOverStopsTheLine2', { name })} />
                     {t('composer.talkingOverStopsTheLine', { name })}
                 </label>

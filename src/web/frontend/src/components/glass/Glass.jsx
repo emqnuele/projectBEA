@@ -2,7 +2,8 @@ import React, { forwardRef, useCallback, useId, useLayoutEffect, useRef, useStat
 import { motion } from 'framer-motion';
 import { cn } from '../../lib/cn';
 import { lensMap } from '../../lib/lens';
-import { DEFAULTS, useAppearance } from '../../state/AppearanceProvider';
+import { DEFAULTS } from '../../lib/appearance';
+import { useAppearance } from '../../state/AppearanceProvider';
 
 /**
  * A liquid glass surface.

@@ -4,6 +4,7 @@ import { Check, Copy, Eye, EyeOff, X } from 'lucide-react';
 import { cn } from '../../lib/cn';
 import { Glass } from '../../components/glass/Glass';
 import { Button } from '../../components/ui/controls';
+import { OptionCard } from '../../components/ui/OptionCard';
 import { Field, Select, TextInput } from '../../components/ui/fields';
 import { chosenDevice, deviceChoices, deviceFor, latencyNote } from '../../lib/audioDevices';
 import { useToast } from '../../state/ToastProvider';
@@ -16,7 +17,7 @@ export function Group({ title, description, children, className }) {
             {(title || description) && (
                 <div className="mb-4">
                     {title && <h2 className="font-display text-[13px] font-semibold text-text">{title}</h2>}
-                    {description && <p className="mt-1 text-[11px] leading-snug text-faint">{description}</p>}
+                    {description && <p className="mt-1 text-[12px] leading-snug text-faint">{description}</p>}
                 </div>
             )}
             <div className="space-y-4">{children}</div>
@@ -28,38 +29,14 @@ export function Group({ title, description, children, className }) {
 export function ProviderChoice({ value, onChange, options, columns = 2 }) {
     return (
         <div className={cn('grid gap-2.5', columns === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
-            {options.map((option) => {
-                const active = option.id === value;
-                return (
-                    <button
-                        key={option.id}
-                        type="button"
-                        onClick={() => onChange(option.id)}
-                        aria-pressed={active}
-                        className={cn(
-                            // a button centres its content by default: with one blurb a
-                            // line longer than its neighbours, every title sat lower
-                            'relative flex h-full flex-col items-stretch justify-start rounded-b2 border p-3 text-left',
-                            'transition-[background-color,border-color,box-shadow,transform] duration-150 ease-out active:scale-[0.99] active:duration-75',
-                            active ? 'border-transparent' : 'border-line hover:border-line-strong',
-                        )}
-                        style={active ? {
-                            background: 'var(--vital-soft)',
-                            boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--vital) 45%, transparent)',
-                        } : undefined}
-                    >
-                        <span className="flex items-center gap-2">
-                            <span className={cn('text-[13px] font-semibold', active ? 'text-text' : 'text-dim')}>
-                                {option.label}
-                            </span>
-                            {active && (
-                                <Check size={13} className="ml-auto shrink-0" style={{ color: 'var(--vital)' }} />
-                            )}
-                        </span>
-                        <span className="mt-1 block text-[11px] leading-snug text-faint">{option.blurb}</span>
-                    </button>
-                );
-            })}
+            {options.map((option) => (
+                <OptionCard
+                    key={option.id}
+                    name={option.label} note={option.blurb}
+                    chosen={option.id === value} aria-pressed={option.id === value}
+                    onChoose={() => onChange(option.id)}
+                />
+            ))}
         </div>
     );
 }
@@ -67,12 +44,12 @@ export function ProviderChoice({ value, onChange, options, columns = 2 }) {
 /** A secret is either set or not — the value never comes back from the server. */
 export function SecretState({ configured, envHint }) {
     return (
-        <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider">
+        <span className="flex items-center gap-1.5 eyebrow">
             <span
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ background: configured ? 'var(--flux-act)' : 'var(--flux-err)' }}
             />
-            <span style={{ color: configured ? 'var(--flux-act)' : 'var(--flux-err)' }}>
+            <span className="inline-block first-letter:uppercase" style={{ color: configured ? 'var(--flux-act)' : 'var(--flux-err)' }}>
                 {configured ? t('settingsParts.set') : t('settingsParts.missing')}
             </span>
             {envHint && <span className="text-faint">· {envHint}</span>}
@@ -108,7 +85,7 @@ export function TestButton({ label, run }) {
                         initial={{ opacity: 0, x: -6 }}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0 }}
-                        className="flex min-w-0 items-center gap-2 text-[11px]"
+                        className="flex min-w-0 items-center gap-2 text-[12px]"
                         style={{ color: result.ok ? 'var(--flux-act)' : 'var(--flux-err)' }}
                     >
                         {result.ok ? <Check size={12} /> : <X size={12} />}
@@ -152,7 +129,7 @@ export function CopyField({ value, masked, help }) {
                     <Copy size={13} />
                 </Button>
             </div>
-            {help && <p className="mt-1.5 text-[11px] leading-snug text-faint">{help}</p>}
+            {help && <p className="mt-1.5 text-[12px] leading-snug text-faint">{help}</p>}
         </div>
     );
 }
@@ -205,7 +182,7 @@ export function AudioTuning({ config, update }) {
     };
     return (
         <details className="group mt-2.5">
-            <summary className="cursor-pointer list-none px-1 text-[11px] font-semibold uppercase tracking-wider text-faint transition-colors hover:text-dim">
+            <summary className="cursor-pointer list-none px-1 eyebrow text-faint transition-colors hover:text-dim">
                 {t('settingsParts.advanced3More')}
             </summary>
             <div className="mt-2.5 grid gap-3 sm:grid-cols-3">

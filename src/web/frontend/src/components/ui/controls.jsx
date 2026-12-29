@@ -36,7 +36,7 @@ export const Button = forwardRef(function Button(
             style={TINT[variant]}
             className={cn(
                 // pressed shows at once and lets go gently; nothing hops on hover
-                'inline-flex shrink-0 select-none items-center justify-center font-semibold transition-[background-color,border-color,color,opacity,transform,filter] duration-150 ease-out',
+                'inline-flex shrink-0 select-none items-center justify-center whitespace-nowrap font-semibold transition-[background-color,border-color,color,opacity,transform,filter] duration-150 ease-out',
                 'disabled:pointer-events-none disabled:opacity-40 active:scale-[0.97] active:duration-75',
                 VARIANTS[variant], SIZES[size], className,
             )}
@@ -101,9 +101,9 @@ export function Switch({ checked, onChange, label, disabled }) {
 
 /** A row of exclusive choices. Used wherever a dropdown would be overkill. */
 export function Segmented({ value, onChange, options, size = 'md', className }) {
-    const pad = size === 'sm' ? 'px-2.5 py-1 text-[11px]' : 'px-3 py-1.5 text-xs';
+    const pad = size === 'sm' ? 'px-2.5 py-1 text-[12px]' : 'px-3 py-1.5 text-xs';
     return (
-        <div className={cn('inline-flex rounded-b2 border border-line bg-fill p-0.5', className)} role="tablist">
+        <div className={cn('inline-flex max-w-full flex-wrap gap-0.5 rounded-b2 border border-line bg-fill p-0.5', className)} role="tablist">
             {options.map((option) => {
                 const active = option.value === value;
                 return (
@@ -113,7 +113,7 @@ export function Segmented({ value, onChange, options, size = 'md', className }) 
                         aria-selected={active}
                         onClick={() => onChange?.(option.value)}
                         className={cn(
-                            'relative rounded-[calc(var(--r-2)-2px)] font-semibold transition-colors',
+                            'relative whitespace-nowrap rounded-[calc(var(--r-2)-2px)] font-semibold transition-colors',
                             pad, active ? 'text-text' : 'text-faint hover:text-dim',
                         )}
                     >

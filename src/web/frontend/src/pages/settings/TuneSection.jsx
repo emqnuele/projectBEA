@@ -87,7 +87,7 @@ export function TuneSection({ config, update }) {
                             {languages.filter((l) => l.code !== 'auto').map((l) => <option key={l.code} value={l.code}>{t('settingsTune.in', { label: l.label })}</option>)}
                         </Select>
                     </div>
-                    <p role="status" className="text-[11px] text-faint">
+                    <p role="status" className="text-[12px] text-faint">
                         {running
                             ? t('settingsTune.tryingOf', { now: state.now, value: state.done + 1, total: state.total })
                             : state.error || (toDownload ? t('settingsTune.downloadsMbFirst', { toDownload }) : t('settingsTune.enginesAlreadyOnThisMachine', { count: chosen.length }))}
@@ -185,7 +185,7 @@ function KindResults({ kind, state, out, onToggle, best, inUse }) {
                             {best === candidate.id && <Tag strong>{t('settingsTune.bestHere')}</Tag>}
                             {inUse === candidate.id && <Tag>{t('settingsTune.onThePage')}</Tag>}
                             {!candidate.here && (
-                                <span className="flex items-center gap-1 text-[10px] text-faint"><Download size={11} /> {t('settingsTune.mb', { megabytes: candidate.megabytes })}</span>
+                                <span className="flex items-center gap-1 text-[11px] text-faint"><Download size={11} /> {t('settingsTune.mb', { megabytes: candidate.megabytes })}</span>
                             )}
                             {result && !result.error && (
                                 <span className="ml-auto shrink-0 font-mono text-[12px] tabular-nums text-text">{t('common.ms2', { ms: result.ms })}</span>
@@ -201,7 +201,7 @@ function KindResults({ kind, state, out, onToggle, best, inUse }) {
                                         />
                                     </div>
                                 )}
-                                <p className="mt-1 text-[11px] leading-snug text-faint" style={result.error ? { color: 'var(--flux-err)' } : undefined}>
+                                <p className="mt-1 text-[12px] leading-snug text-faint" style={result.error ? { color: 'var(--flux-err)' } : undefined}>
                                     {verdictOf(result)}
                                     {result.heard && result.right < 0.995 && <>: “{result.heard}”</>}
                                 </p>
@@ -215,7 +215,7 @@ function KindResults({ kind, state, out, onToggle, best, inUse }) {
 }
 
 const Tag = ({ strong, children }) => (
-    <span className={cn('shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium', strong ? 'border-transparent bg-text text-bg' : 'border-line text-faint')}>
+    <span className={cn('shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium', strong ? 'border-transparent bg-text text-bg' : 'border-line text-faint')}>
         {children}
     </span>
 );

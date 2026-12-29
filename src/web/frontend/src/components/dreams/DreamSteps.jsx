@@ -10,7 +10,7 @@ export function DreamSteps({ steps, live = false, className }) {
                 const now = live && i === steps.length - 1;
                 return (
                     <li key={step.id} className={cn('flex items-start gap-3 text-[12px] leading-relaxed', live && 'rise')}>
-                        <time className="tnum shrink-0 pt-px font-mono text-[11px] text-faint">{clockTime(step.at)}</time>
+                        <time className="tnum shrink-0 pt-px font-mono text-[12px] text-faint">{clockTime(step.at)}</time>
                         <span
                             aria-hidden="true"
                             className={cn('mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full', now && 'animate-[bea-pulse_1.8s_ease-in-out_infinite]')}
