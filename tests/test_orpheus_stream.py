@@ -106,12 +106,10 @@ async def test_walking_away_from_a_sentence_stops_downloading_it():
     stream = tts.generate_stream("ciao")
     await stream.__anext__()
 
-    started = time.perf_counter()
     await stream.aclose()
-    waited = time.perf_counter() - started
 
     response = tts.client.responses[0]
-    assert waited < 0.2, f"closing waited {waited:.2f}s for the rest of the download"
+    assert response.read < CHUNKS, "closing waited for the rest of the download"
     assert response.closed.wait(1), "the response was left open"
     time.sleep(3 * CHUNK_SECONDS)
     assert response.read < CHUNKS / 2, f"{response.read}/{CHUNKS} chunks read after it was dropped"
@@ -126,13 +124,12 @@ async def test_a_barge_in_does_not_wait_for_audio_nobody_will_hear():
 
     task = asyncio.create_task(consume())
     await asyncio.sleep(5 * CHUNK_SECONDS)
-    started = time.perf_counter()
     task.cancel()
     await asyncio.gather(task, return_exceptions=True)
-    waited = time.perf_counter() - started
 
-    assert waited < 0.2, f"the cancel waited {waited:.2f}s for the rest of the download"
-    assert tts.client.responses[0].closed.wait(1)
+    response = tts.client.responses[0]
+    assert response.read < CHUNKS, "the cancel waited for the rest of the download"
+    assert response.closed.wait(1)
 
 
 async def test_a_real_connection_is_hung_up_when_the_sentence_is_dropped():
@@ -169,9 +166,8 @@ async def test_a_real_connection_is_hung_up_when_the_sentence_is_dropped():
         tts = OrpheusTTSWrapper(api_key="k", endpoint_url=f"http://127.0.0.1:{port}/")
         stream = tts.generate_stream("ciao")
         await stream.__anext__()
-        started = time.perf_counter()
         await stream.aclose()
-        assert time.perf_counter() - started < 0.2
+        assert served["chunks"] < CHUNKS, "closing waited for the whole sentence"
 
         assert served["hung_up"].wait(2), "the endpoint went on sending the whole sentence"
         assert served["chunks"] < CHUNKS

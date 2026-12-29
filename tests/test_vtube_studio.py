@@ -594,13 +594,16 @@ class SlowClient:
 async def test_a_slow_vtube_studio_does_not_make_the_mouth_run_long(tmp_path):
     """Frames are due at fixed times; one that is late is skipped, never played late."""
     avatar = VTubeStudioAvatar(config(), tmp_path / "token.json")
-    avatar._connected = SlowClient(rtt=0.03)
+    avatar._connected = client = SlowClient(rtt=0.1)
     loop = asyncio.get_running_loop()
 
     started = loop.time()
     await avatar._run_mouth([[0.5, 0.5]] * 30, fps=30)
 
-    assert abs((loop.time() - started) - 1.0) < 0.1, "a 1 s line took longer than 1 s"
+    # at 100 ms an answer about ten fit in the second; playing all thirty would take three.
+    # A busy machine only makes them fewer
+    assert len(client.frames) < 20, "late frames were played instead of skipped"
+    assert loop.time() - started > 0.9, "the line ended before its time"
 
 
 async def test_a_call_line_waits_for_the_room_and_follows_it(tmp_path):

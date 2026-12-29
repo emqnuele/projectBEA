@@ -16,6 +16,7 @@ import pytest
 
 from src.core.expression.player import FIRST_FORMAT, LocalPlayer, _post_at, candidates, resolve, selector_of
 from src.utils.aio import wait_for
+from tests.fakes import Held
 
 RATE = 24000
 
@@ -295,41 +296,42 @@ async def test_a_different_rate_reopens_the_stream_after_the_audio_before_it(car
 
 async def test_a_slow_device_never_stops_the_event_loop(card):
     """Opening a bluetooth stream takes tens of ms; the brain, the call and the dashboard share this loop."""
-    card.open_delay = 0.3
+    opening = Held()
+    open_stream = card.OutputStream
+
+    def slow_open(**kwargs):
+        opening.wait()
+        return open_stream(**kwargs)
+
+    card.OutputStream = slow_open
     p = player(card)
-    stalls = []
-    running = True
-
-    async def ticker():
-        last = time.perf_counter()
-        while running:
-            await asyncio.sleep(0.005)
-            now = time.perf_counter()
-            stalls.append(now - last)
-            last = now
-
-    watcher = asyncio.create_task(ticker())
     p.prepare()
-    await p.play(tone(0.1), RATE)
-    await p.drained()
-    running = False
-    await watcher
-    assert max(stalls) < 0.1
+    playing = asyncio.create_task(p.play(tone(0.1), RATE))
+    assert await asyncio.to_thread(opening.reached.wait, 5)
+    # the device is still opening, and the loop goes round all the same
+    for _ in range(20):
+        await asyncio.sleep(0.005)
+    assert not opening.waited_out, "the loop stood still until the device opened"
+    assert card.streams == []
+
+    opening.let_go()
+    await wait_for(playing, 5)
+    await wait_for(p.drained(), 5)
+    assert len(card.streams) == 1
     p.close()
 
 
 async def test_a_stop_is_heard_within_the_buffer_and_nothing_queued_after_it_plays(card):
     p = player(card, "MacBook Speakers", buffer_ms=40)
-    first = asyncio.create_task(p.play(tone(2.0), RATE))
+    first = asyncio.create_task(p.play(tone(5.0), RATE))
     await asyncio.sleep(0.1)
-    stopped = time.monotonic()
+    before = sum(card.streams[-1].written)
     first.cancel()
     await asyncio.gather(first, return_exceptions=True)
-    await p.drained()
-    # loose for slow ci runners, still far under the two seconds an ignored stop takes
-    assert time.monotonic() - stopped < 0.5
-    written = sum(card.streams[-1].written)
-    assert written < RATE * 0.4, "the rest of the sentence kept going after the stop"
+    await wait_for(p.drained(), 10)
+    # counted in samples, with room for a runner that hiccups: an ignored stop writes nearly five seconds
+    written = sum(card.streams[-1].written) - before
+    assert written < RATE * 1.5, "the rest of the sentence kept going after the stop"
     p.close()
 
 
@@ -375,12 +377,11 @@ async def test_an_idle_stream_lets_the_device_go_and_the_writer_leaves(card):
 
 async def test_closing_lets_go_of_the_device_quickly(card):
     p = player(card)
-    asyncio.create_task(p.play(tone(2.0), RATE))
+    asyncio.create_task(p.play(tone(5.0), RATE))
     await asyncio.sleep(0.05)
-    started = time.monotonic()
     p.close()
-    assert time.monotonic() - started < 0.6
     assert card.streams[-1].closed
+    assert sum(card.streams[-1].written) < RATE * 2.5, "closing waited for the sentence to end"
 
 
 async def test_portaudio_keeps_its_quickest_latency_unless_a_bigger_buffer_is_asked_for(card):

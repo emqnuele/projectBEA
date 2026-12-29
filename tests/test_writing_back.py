@@ -78,14 +78,22 @@ def mind(platform) -> Consciousness:
 
 
 async def test_the_turn_does_not_wait_for_three_typing_pauses():
-    platform = Slow(beat=0.15)
-    m = mind(platform)
-    started = asyncio.get_running_loop().time()
-    answer = await m._send_text("telegram", "99", "hey\nallora\ntutto bene?")
-    elapsed = asyncio.get_running_loop().time() - started
+    typed = asyncio.Event()
 
-    assert elapsed < 0.1, f"the mind waited {elapsed:.2f}s for the typing"
+    class StillTyping(Slow):
+        async def _beat(self, _seconds):
+            await typed.wait()
+
+    platform = StillTyping()
+    m = mind(platform)
+    # the typing ends only after this: a mind that waited for it would never answer
+    answer = await asyncio.wait_for(m._send_text("telegram", "99", "hey\nallora\ntutto bene?"), 5)
+
     assert answer.startswith("Sending (3 message(s)).")
+    assert platform.sent == []
+    typed.set()
+    await m._drain_deliveries()
+    assert platform.sent == ["hey", "allora", "tutto bene?"]
 
 
 async def test_every_line_still_goes_out():

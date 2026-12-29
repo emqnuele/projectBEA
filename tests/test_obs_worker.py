@@ -15,7 +15,9 @@ import pytest
 
 from src.modules.avatar.png import PngAvatar
 from src.modules.caption.obs_text import ObsTextCaption
+from src.modules.obs import obs_websocket
 from src.modules.obs.obs_websocket import OBSController
+from tests.fakes import Held
 
 
 def wait_until(predicate, seconds=3.0):
@@ -30,7 +32,8 @@ def wait_until(predicate, seconds=3.0):
 class SlowClient:
     """Answers every request after `delay`, and remembers what it was asked."""
 
-    def __init__(self, delay=0.0, **_):
+    def __init__(self, delay=0.0, held=None, **_):
+        self.held = held
         self.delay = delay
         self.calls = []
         self.fonts = 0
@@ -38,6 +41,8 @@ class SlowClient:
         self.gate.set()
 
     def set_input_settings(self, name, settings, overlay):
+        if self.held is not None:
+            self.held.wait()
         self.gate.wait()
         time.sleep(self.delay)
         self.calls.append((name, dict(settings)))
@@ -55,12 +60,14 @@ def controller(client, **kw):
 
 
 def test_a_request_returns_before_obs_has_answered():
-    client = SlowClient(delay=0.2)
+    answer = Held()
+    client = SlowClient(held=answer)
     obs = controller(client)
     try:
-        started = time.perf_counter()
         obs.set_image("happy.png")
-        assert time.perf_counter() - started < 0.01
+        assert not answer.waited_out, "the request waited for obs to answer"
+        assert client.calls == []
+        answer.let_go()
         assert wait_until(lambda: client.calls == [("avatar", {"file": "happy.png"})])
     finally:
         obs.disconnect()
@@ -229,27 +236,28 @@ def test_a_disconnect_first_sends_what_was_already_asked():
     assert any(name == "caption" and settings["text"] == "" for name, settings in client.calls)
 
 
-def test_a_disconnect_waits_for_obs_only_while_it_is_connected():
-    obs = OBSController("127.0.0.1", free_port(), "", "avatar", timeout=0.5)
+def test_a_disconnect_waits_for_obs_only_while_it_is_connected(monkeypatch):
+    # a flush that waited would take all of this, and no busy machine takes half of it
+    monkeypatch.setattr(obs_websocket, "FLUSH_CEILING", 10.0)
+    obs = OBSController("127.0.0.1", free_port(), "", "avatar", timeout=10.0)
     obs.connect()
     obs.set_image("never.png")
     started = time.monotonic()
     obs.disconnect()
-    assert time.monotonic() - started < 0.1
+    assert time.monotonic() - started < 5.0
 
 
 def test_nothing_is_sent_after_a_disconnect_that_obs_held_up():
-    client = SlowClient()
-    client.gate.clear()
+    answer = Held()
+    client = SlowClient(held=answer)
     obs = controller(client, timeout=0.1)
     obs.set_image("in-flight.png")
     # the same field: sent together they would collapse into one request
-    time.sleep(0.05)
+    assert answer.reached.wait(5)
     obs.set_image("queued.png")
-    started = time.monotonic()
     obs.disconnect()
-    assert time.monotonic() - started < 0.3, "the flush waited past the timeout"
-    client.gate.set()
+    assert not answer.waited_out, "the flush waited past the timeout"
+    answer.let_go()
     time.sleep(0.1)
     assert ("avatar", {"file": "queued.png"}) not in client.calls
 
@@ -349,10 +357,8 @@ async def test_the_loop_keeps_turning_while_a_slow_obs_answers(slow_obs):
 
         gate.clear()
         watchdog.start()
-        started = time.perf_counter()
         caption.clear()
         avatar.show("neutral", "talking")
-        both = time.perf_counter() - started
         assert await asyncio.to_thread(wait_until, lambda: state["received"] >= 1), "obs was never asked"
 
         # obs is now sitting on its answer: the loop must keep turning and keep taking requests
@@ -365,7 +371,6 @@ async def test_the_loop_keeps_turning_while_a_slow_obs_answers(slow_obs):
         # obs answers each request in 200 ms and the caption reads its font first: waited for, not guessed
         told = await asyncio.to_thread(wait_until, lambda: state["requests"] >= 2, 5.0)
 
-        assert both < 0.005, f"the two calls took {both * 1000:.1f} ms on the loop"
         assert held, f"the loop only got through its work once obs answered, {HOLD_CEILING:.0f} s later"
         assert told, "and obs was still told"
     finally:
@@ -375,17 +380,17 @@ async def test_the_loop_keeps_turning_while_a_slow_obs_answers(slow_obs):
 
 def test_an_obs_that_hangs_is_given_up_on_after_the_timeout(slow_obs, caplog):
     port, state = slow_obs
-    state["delay"] = 1.0
+    # it never answers: a socket still waited on would never be replaced
+    state["gate"].clear()
     obs = OBSController("127.0.0.1", port, "", "avatar", timeout=0.2)
     obs.connect()
     try:
         assert wait_until(lambda: obs.connected)
         first = obs.client
-        started = time.monotonic()
         obs.set_image("x.png")
         # a new socket, opened because the old one was given up on
-        assert wait_until(lambda: obs.client is not None and obs.client is not first, seconds=1.0)
-        assert time.monotonic() - started < 0.6, "the socket was waited on past its timeout"
+        assert wait_until(lambda: obs.client is not None and obs.client is not first, seconds=10.0), \
+            "the socket was waited on past its timeout"
         assert any("OBS request failed" in r.message for r in caplog.records)
     finally:
         obs.disconnect()

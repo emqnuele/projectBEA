@@ -18,7 +18,7 @@ from src.core.expression.player import CHUNK_MS, FADE_MS
 from src.core.expression.voice import Expression
 from src.interfaces.base_interfaces import TTSInterface
 from src.setup import doctor
-from tests.fakes import FakeCaption
+from tests.fakes import FakeCaption, Held
 
 RATE = 24000
 
@@ -124,17 +124,29 @@ async def test_a_barge_in_never_waits_on_the_sound_card(card):
     e, avatar, _ = expression(2.0)
     speaking = asyncio.create_task(e.speak("neutral", "Una frase lunghissima che non finisce mai."))
     await asyncio.sleep(0.3)
-    started = time.monotonic()
+    # the device is in the middle of a write that does not come back
+    stream, stuck, writing = card.streams[-1], Held(), []
+    write = stream.write
+
+    def held_write(data):
+        writing.append(len(data))
+        stuck.wait()
+        return write(data)
+
+    stream.write = held_write
+    assert await asyncio.to_thread(stuck.reached.wait, 5)
+    written = sum(stream.written)
+
     await e.interrupt()
-    # the old sd.stop() held the loop 111-146 ms; a shared ci runner gets some room under that
-    assert time.monotonic() - started < 0.1
+
+    assert not stuck.waited_out, "the interruption waited on the sound card"
     assert e.is_speaking is False
-    await asyncio.wait_for(speaking, timeout=1)
-    written = sum(card.streams[-1].written)
+    stuck.let_go()
+    await asyncio.wait_for(speaking, timeout=5)
     await asyncio.sleep(0.3)
-    # at most the chunk already on its way and the fade that ends it
-    tail = RATE * (CHUNK_MS + FADE_MS) // 1000
-    assert sum(card.streams[-1].written) - written <= tail, "she kept talking after being stopped"
+    # at most the write already on its way, a chunk and the fade that ends it
+    tail = writing[0] + RATE * (CHUNK_MS + FADE_MS) // 1000
+    assert sum(stream.written) - written <= tail, "she kept talking after being stopped"
     e.close()
 
 

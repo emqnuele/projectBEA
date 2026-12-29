@@ -14,6 +14,7 @@ from fastapi import HTTPException
 from src.core.config import BrainConfig
 from src.core.stage import StageChannel
 from src.modules.avatar import catalog, library
+from tests.fakes import Held
 from tests.glb import PNG, glb, vrm1, vrma
 
 
@@ -121,26 +122,25 @@ def test_the_catalog_says_what_is_already_installed(tmp_path):
 
 
 def test_a_download_runs_on_its_own_thread_and_only_once_at_a_time(tmp_path):
-    release = threading.Event()
+    fetching = Held()
     seen = []
 
     def slow_fetch(asset, into, progress=None):
         seen.append(threading.current_thread().name)
         progress(5, 10)
-        release.wait(2)
+        fetching.wait()
         return into / asset.filename
 
     downloads = library.Downloads()
     asset = catalog.find("seed-san")
-    started = time.perf_counter()
     assert downloads.start(asset, tmp_path, fetch=slow_fetch)
-    assert time.perf_counter() - started < 0.05, "starting a download waited on it"
+    assert not fetching.waited_out, "starting a download waited on it"
     assert not downloads.start(asset, tmp_path, fetch=slow_fetch), "a second download of the same file started"
-    deadline = time.monotonic() + 1
+    deadline = time.monotonic() + 5
     while downloads.snapshot()["seed-san"]["written"] != 5 and time.monotonic() < deadline:
         time.sleep(0.01)
     assert downloads.snapshot()["seed-san"] == {"state": "running", "written": 5, "total": 10, "error": ""}
-    release.set()
+    fetching.let_go()
     while downloads.snapshot()["seed-san"]["state"] == "running" and time.monotonic() < deadline + 1:
         time.sleep(0.01)
     assert downloads.snapshot()["seed-san"]["state"] == "done"
@@ -333,13 +333,18 @@ async def test_a_slow_download_does_not_hold_the_loop(api, monkeypatch):
     from src.web.routers import library as route
 
     _, stub, tmp_path = api
-    release = threading.Event()
-    monkeypatch.setattr(route.DOWNLOADS, "start",
-                        lambda asset, into: threading.Thread(target=release.wait, args=(2,), daemon=True).start() or True)
-    started = time.perf_counter()
+    fetching = Held()
+    downloads = library.Downloads()
+    start = downloads.start
+    monkeypatch.setattr(downloads, "start",
+                        lambda asset, into: start(asset, into, fetch=lambda *a, **k: fetching.wait()))
+    monkeypatch.setattr(route, "DOWNLOADS", downloads)
+
     await asyncio.to_thread(route.library_download, route.Pick(id="seed-san"), stub)
-    assert time.perf_counter() - started < 0.1
-    release.set()
+
+    assert not fetching.waited_out, "the endpoint waited for the download"
+    assert downloads.snapshot()["seed-san"]["state"] == "running"
+    fetching.let_go()
 
 
 # --- mixamo clips ---------------------------------------------------------------
