@@ -34,7 +34,7 @@ her dashboard.
 - **If the app crashes**, she notices, saves and stops.
 
 **You already have her?** The app looks for her before it offers to install
-anything: in your home folder and in the folders inside it (`projects`, `code`), where the `bea` command of the terminal installer
+anything: in your home folder, where the `bea` command of the terminal installer
 says she is, and in *Desktop*, *Documents* and *Downloads*. It opens that very
 folder, copies nothing and deletes nothing, so the terminal keeps working on the
 same Bea. If there are several, you choose. If it finds none, press **I already have
