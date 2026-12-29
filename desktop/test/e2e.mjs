@@ -54,8 +54,10 @@ async function herPage(page, ms) {
         return page.url().startsWith('http://127.0.0.1:');
     }, ms);
     await until('something drawn on it', () => page.locator('#root > *').count().catch(() => 0), 60_000);
-    // signed in: a closed door would answer 401
-    assert.equal(await page.evaluate(() => fetch('/status').then((r) => r.status)), 200);
+    // signed in, which the page does by itself in its first moments: a closed door answers 401
+    await until('her page to be signed in', () => page.evaluate(
+        () => fetch('/status').then((r) => r.status === 200),
+    ).catch(() => false), 30_000);
     const url = new URL(page.url()).origin;
     assert.ok(await answers(url));
     return url;

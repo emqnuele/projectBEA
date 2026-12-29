@@ -45,7 +45,7 @@ def _hers_alone() -> int:
 def listen(pipe: int, stop: Callable[[], None]) -> None:
     """Calls `stop` once: when told to, or when there is nobody left to tell her."""
     heard = b""
-    while b"stop" not in heard.split(b"\n")[:-1]:
+    while b"stop" not in [line.strip() for line in heard.split(b"\n")[:-1]]:
         try:
             more = os.read(pipe, 256)
         except OSError:

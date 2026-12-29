@@ -67,6 +67,8 @@ jobs:
             else
               # apple silicon runs nothing without a signature, if only its own
               signing=(-c.mac.identity=- -c.mac.notarize=false)
+              # a pull request is built the way main is; there is no certificate here to protect
+              export CSC_FOR_PULL_REQUEST=true
             fi
           elif [ "$RUNNER_OS" = Windows ] && [ -n "$WIN_CERTIFICATE" ]; then
             export CSC_LINK="$WIN_CERTIFICATE" CSC_KEY_PASSWORD="$WIN_CERTIFICATE_PASSWORD"

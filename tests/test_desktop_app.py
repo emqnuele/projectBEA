@@ -94,7 +94,7 @@ def test_a_stop_that_arrives_in_pieces_is_one_stop():
     threading.Thread(target=desktop.listen, args=(reader, asked.set), daemon=True).start()
     os.write(writer, b"st")
     assert not asked.wait(0.2)
-    os.write(writer, b"op\n")
+    os.write(writer, b"op\r\n")
     assert asked.wait(5)
     os.close(writer)
 
