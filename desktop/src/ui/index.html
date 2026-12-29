@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'">
+<title>Bea</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<main>
+  <img src="bea.png" alt="" width="132" height="132">
+  <h1 id="title"></h1>
+  <p id="text"></p>
+  <pre id="problem" tabindex="0" hidden></pre>
+  <div id="where" hidden><span id="where-label"></span> <code id="folder"></code> <button id="change" class="link"></button></div>
+  <ol id="steps" hidden></ol>
+  <p id="detail" aria-hidden="true"></p>
+  <div id="actions"></div>
+</main>
+<script type="module" src="ui.js"></script>
+</body>
+</html>

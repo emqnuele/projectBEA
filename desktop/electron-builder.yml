@@ -1,0 +1,78 @@
+appId: dev.emqnuele.projectbea.app
+productName: Bea
+copyright: Copyright (C) 2026 Emanuele Faraci
+# it never updates itself: she does, and the app around her hardly changes
+publish: null
+directories:
+  output: dist
+  buildResources: build
+files:
+  - src/**
+  - package.json
+extraResources:
+  # uv does the installing and the updating, and nobody has to have it
+  - from: vendor/uv/${os}-${arch}
+    to: uv
+  # the same half of the installer install.sh and install.ps1 hand over to
+  - from: ../tools/bootstrap.py
+    to: bootstrap.py
+  - from: ../LICENSE
+    to: LICENSE
+
+# a shipped app is not a node to run scripts with
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+
+# the names never change, so a link to a download is good for ever
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  artifactName: Bea-Setup.exe
+  # for this person only: no administrator password, no questions
+  oneClick: true
+  perMachine: false
+  createDesktopShortcut: always
+  deleteAppDataOnUninstall: false
+
+mac:
+  icon: build/icon-mac.png
+  category: public.app-category.entertainment
+  # apple silicon only: onnxruntime, which she runs on, has no build for intel macs
+  target:
+    - target: dmg
+      arch: [arm64]
+  minimumSystemVersion: "14.0"
+  hardenedRuntime: true
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  extendInfo:
+    NSMicrophoneUsageDescription: Bea listens to you only while her microphone is on.
+dmg:
+  artifactName: Bea-mac.dmg
+
+linux:
+  icon: build/icon.png
+  category: Utility
+  executableName: bea-app
+  synopsis: Talk to Bea
+  maintainer: Emanuele Faraci <projectbea@users.noreply.github.com>
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
+appImage:
+  artifactName: Bea-linux.AppImage
+deb:
+  artifactName: Bea-linux.deb
+
+# the runtime that needs no libfuse2, which new distributions no longer have
+toolsets:
+  appimage: "1.0.3"

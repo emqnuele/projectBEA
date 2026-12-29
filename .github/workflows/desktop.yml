@@ -1,0 +1,138 @@
+name: Desktop app
+
+# the app somebody downloads and opens: one for windows, one for mac, two for
+# linux. Each is built on its own system and then used there, up to her page
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["desktop/**", "tools/bootstrap.py", "src/desktop.py", ".github/workflows/desktop.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["desktop/**", "tools/bootstrap.py", "src/desktop.py", ".github/workflows/desktop.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: app (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, program: dist/win-unpacked/Bea.exe}
+          - {os: macos-latest, program: dist/mac-arm64/Bea.app/Contents/MacOS/Bea}
+          - {os: ubuntu-latest, program: dist/linux-unpacked/bea-app}
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Tests
+        run: npm test
+
+      # without these secrets the app is not signed, and windows and mac warn
+      # about it the first time (docs/desktop.md). A pull request never has them
+      - name: Build
+        env:
+          MAC_CERTIFICATE: ${{ github.event_name != 'pull_request' && secrets.MAC_CERTIFICATE || '' }}
+          MAC_CERTIFICATE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.MAC_CERTIFICATE_PASSWORD || '' }}
+          WIN_CERTIFICATE: ${{ github.event_name != 'pull_request' && secrets.WIN_CERTIFICATE || '' }}
+          WIN_CERTIFICATE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.WIN_CERTIFICATE_PASSWORD || '' }}
+          APPLE_ID: ${{ github.event_name != 'pull_request' && secrets.APPLE_ID || '' }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ github.event_name != 'pull_request' && secrets.APPLE_TEAM_ID || '' }}
+        run: |
+          signing=()
+          if [ "$RUNNER_OS" = macOS ]; then
+            if [ -n "$MAC_CERTIFICATE" ]; then
+              export CSC_LINK="$MAC_CERTIFICATE" CSC_KEY_PASSWORD="$MAC_CERTIFICATE_PASSWORD"
+            else
+              # apple silicon runs nothing without a signature, if only its own
+              signing=(-c.mac.identity=- -c.mac.notarize=false)
+            fi
+          elif [ "$RUNNER_OS" = Windows ] && [ -n "$WIN_CERTIFICATE" ]; then
+            export CSC_LINK="$WIN_CERTIFICATE" CSC_KEY_PASSWORD="$WIN_CERTIFICATE_PASSWORD"
+          fi
+          # an empty one is not the same as none
+          for name in APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
+            [ -n "${!name}" ] || unset "$name"
+          done
+          npm run dist -- ${signing[@]+"${signing[@]}"}
+
+      # ubuntu 24.04 gives chromium's sandbox to programs it knows; the .deb
+      # brings that permission along, and a folder just built does not
+      - name: Let the sandbox work
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Use it
+        env:
+          BEA_REPO: ${{ github.event.pull_request.head.repo.clone_url || format('https://github.com/{0}.git', github.repository) }}
+          BEA_BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          run=()
+          [ "$RUNNER_OS" = Linux ] && run=(dbus-run-session -- xvfb-run -a -s "-screen 0 1400x1000x24")
+          ${run[@]+"${run[@]}"} node test/e2e.mjs "${{ matrix.program }}"
+
+      - name: What it looked like
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: shots-${{ matrix.os }}
+          path: desktop/shots
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-${{ matrix.os }}
+          path: |
+            desktop/dist/Bea-Setup.exe
+            desktop/dist/Bea-mac.dmg
+            desktop/dist/Bea-linux.AppImage
+            desktop/dist/Bea-linux.deb
+          if-no-files-found: error
+
+  publish:
+    # one moving release under names that never change, like the dashboard's: the
+    # app installs whatever version of her is current, so it has no version to pick
+    name: publish
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: app-*
+          merge-multiple: true
+          path: app
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view desktop >/dev/null 2>&1 || gh release create desktop \
+            --prerelease --latest=false --title "Bea, the app" \
+            --notes "Download the one for your computer and open it: https://projectbea.emqnuele.dev/docs/start"
+          gh release upload desktop app/* --clobber
