@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- What a mac shows when Bea-mac.dmg is opened. dmg.png and dmg@2x.png are this
+     page at 660x500, at one and two pixels a point. The two icons are drawn by the
+     Finder over the empty places, and their names in black, dark mode or not: so it
+     is light. Its bars can hide the last 60 points, and nothing is down there. -->
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    position: relative; width: 660px; height: 500px; overflow: hidden; text-align: center; color: #2a1213;
+    font: 13px/1.45 Inter, system-ui, sans-serif;
+    background: radial-gradient(90% 75% at 50% 0%, #fffaf6 0%, #f6e6dc 55%, #ecd0c4 100%);
+  }
+  body::before {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(circle, rgb(140 32 38 / 22%) 1px, transparent 1.3px) 0 0 / 14px 14px;
+    mask-image: linear-gradient(115deg, #000 0%, transparent 26%, transparent 74%, #000 100%);
+  }
+  h1 { position: absolute; top: 36px; width: 100%; font: 700 27px/1.2 "Inter Display", Inter, system-ui, sans-serif; letter-spacing: -0.02em; }
+  svg { position: absolute; left: 280px; top: 158px; }
+  .first { position: absolute; left: 80px; top: 302px; width: 500px; padding: 13px 18px 14px; border-radius: 14px; background: rgb(255 255 255 / 62%); box-shadow: 0 0 0 1px rgb(120 30 35 / 12%); }
+  small { display: block; margin-top: 7px; font-size: 11.5px; color: #6d4744; }
+  b { font-weight: 650; }
+  code { display: block; margin-top: 8px; padding: 7px 0; border-radius: 8px; background: #3a1417; color: #ffe9e0; font: 12.5px "JetBrains Mono", "DejaVu Sans Mono", monospace; }
+</style>
+<h1>Drag Bea into Applications</h1>
+<svg width="100" height="64" viewBox="0 0 100 64" fill="none" stroke="#a3262d" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M6 40 C 28 18, 58 16, 90 32" /><path d="M74 16 L 91 32 L 70 43" />
+</svg>
+<div class="first"><b>Before opening her the first time</b>, run this in the Terminal, once:
+  <code>xattr -dr com.apple.quarantine /Applications/Bea.app</code>
+  <small>To copy it: projectbea.emqnuele.dev/docs/desktop</small></div>

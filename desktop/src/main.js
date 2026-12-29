@@ -15,7 +15,8 @@ import {
 import { goesOutside, isHerPage, originOf } from './address.js';
 import { Engine } from './engine.js';
 import { findHer, isOn } from './find.js';
-import { Home, inside, isHers, stateOf } from './home.js';
+import { Home, inside, isHers, languageOf, stateOf } from './home.js';
+import { downloading } from './progress.js';
 import { textsFor } from './texts.js';
 
 const HERE = import.meta.dirname;
@@ -37,6 +38,8 @@ let screen = { title: '' };
 let her = { url: '', link: '', attached: false };
 let quitting = false;
 let toldStillOn = false;
+// she is being installed, which people leave alone and come back to
+let waitedFor = false;
 // the ones on this computer, while somebody is choosing
 let found = [];
 
@@ -55,8 +58,9 @@ function uvProgram() {
 }
 
 function start() {
-    t = textsFor(app.getLocale());
     home = new Home(path.join(app.getPath('userData'), 'home.json'), app.getPath('home'));
+    // english for who has just met her, and then the language they gave her, as her page does
+    t = textsFor(home.known && languageOf(home.folder));
     engine = new Engine({
         uv: uvProgram(),
         bootstrap: app.isPackaged
@@ -129,10 +133,19 @@ function sayStillOn() {
     note.show();
 }
 
+function sayReady() {
+    waitedFor = false;
+    if (window?.isFocused() || !Notification.isSupported()) return;
+    const note = new Notification({ title: t.isReady, body: t.isReadyMore });
+    note.on('click', show);
+    note.show();
+}
+
 /** Draws one of the app's own screens, coming back from her page if that is what is shown. */
 function draw(next) {
     screen = { language: t === textsFor('it') ? 'it' : 'en', ...next };
     if (!window) return;
+    window.setProgressBar(-1);
     const now = window.webContents.getURL();
     if (now && now !== PAGE_URL) window.loadFile(PAGE);
     else window.webContents.send('state', screen);
@@ -141,6 +154,8 @@ function draw(next) {
 /** The same screen with something different on it, if it is still the one being shown. */
 function redraw(change) {
     screen = { ...screen, ...change };
+    // on the dock and the taskbar too, for who left the window
+    window?.setProgressBar(screen.progress ?? -1);
     if (window?.webContents.getURL() === PAGE_URL) window.webContents.send('state', screen);
 }
 
@@ -162,9 +177,9 @@ const stepsOf = (names, now) => names.map((name) => ({ name, label: t[name], now
 function heard(said) {
     if (said.event === 'step') {
         // told again by one who is restarting herself: her page is waiting for that on its own
-        if (screen.steps) redraw({ steps: screen.steps.map((step) => ({ ...step, now: step.name === said.step })), detail: '' });
-    } else if (said.event === 'detail') {
-        redraw({ detail: said.text });
+        if (screen.steps) redraw({ steps: screen.steps.map((step) => ({ ...step, now: step.name === said.step })), detail: '', progress: null });
+    } else if (said.event === 'packages') {
+        redraw(downloading(said, t));
     } else if (said.event === 'folder') {
         home.remember(said.path);
     } else if (said.event === 'ready') {
@@ -174,6 +189,7 @@ function heard(said) {
         her = { url: origin, link: said.link, attached: Boolean(said.attached) };
         const already = window && isHerPage(window.webContents.getURL(), origin) && before === origin;
         if (!already) showHer();
+        if (waitedFor) sayReady();
     }
 }
 
@@ -213,7 +229,7 @@ function meet(ones) {
             actions: [['pick:0', state === 'old' ? t.update : t.open], ['elsewhere', t.elsewhere]],
         });
     }
-    const day = new Intl.DateTimeFormat(app.getLocale(), { dateStyle: 'long' });
+    const day = new Intl.DateTimeFormat(screen.language, { dateStyle: 'long' });
     return draw({
         title: t.several, text: t.severalMore,
         choices: found.map(({ folder, used }, i) => [`pick:${i}`, folder, used ? `${t.lastUsed} ${day.format(used)}` : t.neverUsed]),
@@ -250,7 +266,8 @@ async function elsewhere() {
 
 async function install() {
     if (engine.running) return;
-    draw({ title: t.installing, text: t.slow, steps: stepsOf([...INSTALL, ...WAKE], 'download'), began: Date.now() });
+    draw({ title: t.installing, text: t.slowInstall, steps: stepsOf([...INSTALL, ...WAKE], 'download'), began: Date.now() });
+    waitedFor = true;
     const how = await engine.install(home.folder);
     if (how.stopped) return;
     if (how.code !== 0) return problem(t.failed, how.error, { folder: home.folder, whereLabel: t.where, changeLabel: t.change });

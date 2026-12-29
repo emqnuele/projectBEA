@@ -22,6 +22,16 @@ export function stateOf(folder) {
     return existsSync(path.join(folder, 'src', 'desktop.py')) ? 'ready' : 'old';
 }
 
+/** The language chosen for her, '' before there is one or when she picks it by herself. */
+export function languageOf(folder) {
+    try {
+        const { language } = JSON.parse(readFileSync(path.join(folder, 'config.json'), 'utf8'));
+        return typeof language === 'string' && language !== 'auto' ? language : '';
+    } catch {
+        return '';
+    }
+}
+
 /** The folder to put her in when somebody chose `parent`: that one, if she is in it. */
 export const inside = (parent) => (isHers(parent) ? parent : path.join(parent, NAME));
 

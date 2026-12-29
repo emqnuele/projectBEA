@@ -74,10 +74,26 @@ Privacy & Security**, scroll down and press **Open Anyway**.
 If a blue window says that Windows protected your PC, press **More info**, then
 **Run anyway**.
 
+The setup asks nothing and opens her when it is done. Removing the app from the Windows
+settings leaves her in her folder, with what she remembers.
+
 ### On Linux
 
 The `.deb` opens with a double click. The AppImage has to be allowed to run first:
 right click, **Properties**, **Executable as program**.
+
+## While she installs
+
+The bar is what she runs on coming down: how much of it is there, and which of the
+big ones are still missing. A Mac downloads the most. It happens once, and if it is
+interrupted it goes on from there. You can leave the window: the app tells you when
+she is ready.
+
+If you use `uv` already it may still download everything: each version of `uv` keeps
+packages in its own way, and the app brings one of its own.
+
+The app is in English until you give her a language: from its next start it speaks
+that one, if it knows it (Italian, for now).
 
 ## When something goes wrong
 
@@ -97,10 +113,15 @@ npm start          # from the sources
 npm test
 npm run dist       # the files for the system you are on, in desktop/dist
 npm run e2e -- dist/linux-unpacked/bea-app
+npm run pictures   # what the installers show, after changing its pages
 ```
 
-The last one installs her for real in a temporary folder and uses the packaged
-app: first page, restart, turning off, a second start, a crash.
+`e2e` installs her for real in a temporary folder and uses the packaged app: first page, restart, turning off, a second start, a crash.
+
+What a Mac shows when the `.dmg` is opened is `build/dmg.html`, and the window of the
+Windows setup is `build/windows/window.html`, put up by `build/installer.nsh`. When the
+app is built by the workflow both are opened for real, the setup over the released one,
+and photographed: the pictures are the `shots-` artifacts.
 
 | Variable | Effect |
 |---|---|
