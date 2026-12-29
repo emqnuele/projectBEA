@@ -10,6 +10,7 @@ import { cn } from '../lib/cn';
 import { SETTLE } from '../lib/springs';
 import { useToast } from '../state/ToastProvider';
 import { Glass } from '../components/glass/Glass';
+import { ScrollRow } from '../components/ui/ScrollRow';
 import { Button } from '../components/ui/controls';
 import { SectionSkeleton } from './memory/parts';
 import { t } from '../i18n/index.js';
@@ -88,7 +89,7 @@ export default function MemoryPage() {
                 <div className="flex flex-wrap items-center gap-3 px-4 pb-2 pt-3.5">
                     <div className="mr-auto min-w-0">
                         <h1 className="font-display text-[15px] font-semibold text-text">{t('common.memory')}</h1>
-                        <p className="text-[11.5px] text-faint">
+                        <p className="text-[12px] text-faint">
                             {t('memory.everythingSheHasWrittenDown')}
                         </p>
                     </div>
@@ -97,7 +98,7 @@ export default function MemoryPage() {
                     </Button>
                 </div>
 
-                <nav className="flex gap-1 overflow-x-auto px-2.5 pb-2.5 pt-1" aria-label={t('memory.memorySections')}>
+                <ScrollRow className="flex gap-1 px-2.5 pb-2.5 pt-1" aria-label={t('memory.memorySections')} current={section.id}>
                     {SECTIONS.map((s) => {
                         const active = s.id === section.id;
                         const count = overview && s.count ? s.count(overview) : null;
@@ -123,14 +124,14 @@ export default function MemoryPage() {
                                 <s.icon size={14} className="relative" />
                                 <span className="relative">{s.label}</span>
                                 {count !== null && (
-                                    <span className="tnum relative rounded-full bg-fill-2 px-1.5 font-mono text-[10px] font-medium text-faint">
+                                    <span className="tnum relative rounded-full bg-fill-2 px-1.5 font-mono text-[11px] font-medium text-faint">
                                         {compact(count)}
                                     </span>
                                 )}
                             </button>
                         );
                     })}
-                </nav>
+                </ScrollRow>
             </Glass>
 
             {overview && !overview.rag_ready && ['notebook', 'recall'].includes(section.id) && (

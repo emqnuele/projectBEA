@@ -77,7 +77,7 @@ export function PromptReview({ name, open, onClose, onResolve, needsPassword, lo
             footer={
                 <>
                     {locked && (
-                        <span className="mr-auto text-[11px] text-faint">
+                        <span className="mr-auto text-[12px] text-faint">
                             <Rich id="promptReview.offWhileSheIsReachable" tags={{ code: (text) => <code className="font-mono">{text}</code> }} />
                         </span>
                     )}
@@ -104,12 +104,12 @@ export function PromptReview({ name, open, onClose, onResolve, needsPassword, lo
                 <div className="grid h-64 place-items-center"><Spinner size={20} /></div>
             ) : (
                 <div className="-mx-1">
-                    <div className="sticky top-0 z-10 grid grid-cols-2 gap-px bg-line text-[10px] font-mono uppercase tracking-widest">
+                    <div className="sticky top-0 z-10 grid grid-cols-2 gap-px bg-line eyebrow">
                         <span className="bg-bg-raised px-3 py-1.5 text-dim">{t('promptReview.yoursInUse')}</span>
                         <span className="bg-bg-raised px-3 py-1.5 text-dim">{t('promptReview.theNewVersion')}</span>
                     </div>
                     <div className="max-h-[56vh] overflow-auto rounded-b-b2 border border-line border-t-0">
-                        <table className="w-full border-collapse font-mono text-[11.5px] leading-[1.55]">
+                        <table className="w-full border-collapse font-mono text-[12px] leading-[1.55]">
                             <tbody>
                                 {diff.rows.map((row, index) => (
                                     <Row key={index} row={row} />
@@ -118,7 +118,7 @@ export function PromptReview({ name, open, onClose, onResolve, needsPassword, lo
                         </table>
                     </div>
                     {diff.truncated && (
-                        <p className="mt-2 text-[11px] text-faint">
+                        <p className="mt-2 text-[12px] text-faint">
                             {t('promptReview.theseFilesAreTooLong')}
                         </p>
                     )}
@@ -181,11 +181,11 @@ export function ReviewList({ reviews, onOpen }) {
                         <span className="block truncate font-mono text-xs font-semibold text-text">
                             {review.name}
                         </span>
-                        <span className="block truncate text-[11px] text-faint">
+                        <span className="block truncate text-[12px] text-faint">
                             {t('promptReview.yourVersionIsInUse')}
                         </span>
                     </span>
-                    <span className="shrink-0 text-[11px] font-semibold text-dim group-hover:text-text">
+                    <span className="shrink-0 text-[12px] font-semibold text-dim group-hover:text-text">
                         {t('promptReview.compare')}
                     </span>
                 </button>

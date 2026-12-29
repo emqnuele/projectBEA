@@ -84,7 +84,7 @@ export function ToastProvider({ children }) {
                                     <p className="flex items-center gap-1.5 text-[13px] font-semibold leading-tight text-text">
                                         {toast.title}
                                         {toast.repeats > 1 && (
-                                            <span className="rounded-full border border-line px-1.5 font-mono text-[10px] font-normal text-faint">
+                                            <span className="rounded-full border border-line px-1.5 font-mono text-[11px] font-normal text-faint">
                                                 ×{toast.repeats}
                                             </span>
                                         )}

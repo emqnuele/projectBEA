@@ -159,7 +159,7 @@ src/web/frontend/
     ├── layouts/AppShell.jsx    sidebar + status bar + outlet + ⌘K
     ├── components/
     │   ├── glass/              Glass surface, with its own lens filter
-    │   ├── atmosphere/         the ordered-dither backdrop
+    │   ├── atmosphere/         the silk backdrop; vendor/ holds the React Bits shader it draws
     │   ├── motion/             CountUp, SplitText, Magnetic, Spotlight, rings
     │   ├── ui/                 controls, fields, feedback, Modal
     │   ├── abilities/          the presets panel
@@ -314,9 +314,27 @@ dispersion, frost, splay, colour lift) and persisted in `localStorage`, with a
 single switch to turn refraction off entirely on a slow machine. **Splay** is
 the width of the rim the lens bends.
 
-The ground underneath is `DitherField`: a slow two-tone field quantised with an
-8×8 Bayer matrix, drawn at a fifth of the screen resolution and scaled up with
-`image-rendering: pixelated`. Glass needs something behind it worth bending.
+The ground underneath is `Backdrop`: slow folds of silk, nearly neutral with a trace
+of the accent, because glass needs something behind it worth bending. The shader is
+**Silk** from [React Bits](https://reactbits.dev/backgrounds/silk), in
+`components/atmosphere/vendor/` with its own licence (MIT + Commons Clause, see
+`NOTICE`). Every pane blurs it again on each frame, so it is drawn at half the
+resolution and at most 24 times a second, never follows the pointer, and stops while
+nobody is looking (`lib/rest.js`). A scrim (`.backdrop-scrim`) keeps it calm under text
+that sits on the ground itself. It can be turned off in **Settings › Appearance**.
+
+---
+
+## Laying things out
+
+- **It has to fit in 320 px, in Italian.** Labels in other languages are longer: what
+  sits side by side wraps (`flex-wrap`) and a name never breaks in the middle. Buttons
+  and `Segmented` do this already.
+- **Choices are `OptionCard`**: a name, a tag, a note, and a tick that always has its
+  place. The welcome, the providers and the engines all use it.
+- **Tabs that may not fit go in `ScrollRow`**, which fades the end with more in it.
+- **Nothing shows only on hover.** A finger cannot hover: add `pointer-coarse:opacity-100`.
+- **No text under 11 px.** `.eyebrow` is the small label over a group or a number.
 
 ---
 
@@ -332,7 +350,7 @@ so nothing overshoots. A surface enters and leaves along the same path
 hover. Switching theme cross-fades through a view transition where the browser
 has one.
 `prefers-reduced-motion` is honoured globally in `index.css` and checked again
-inside `CountUp`, `Magnetic` and `DitherField`, which would otherwise keep
+inside `CountUp`, `Magnetic` and the backdrop, which would otherwise keep
 animating through it.
 
 ---

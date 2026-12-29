@@ -56,7 +56,7 @@ export default function PeopleSection() {
                     onChange={setSort}
                     options={Object.entries(PEOPLE_SORTS).map(([value, s]) => ({ value, label: s.label }))}
                 />
-                <span className="ml-auto font-mono text-[10px] text-faint">{t('memoryPeople.of', { count: shown.length, total: people.length })}</span>
+                <span className="ml-auto font-mono text-[11px] text-faint">{t('memoryPeople.of', { count: shown.length, total: people.length })}</span>
             </div>
 
             {shown.length === 0 ? (
@@ -96,7 +96,7 @@ function PersonTile({ person }) {
                     <div className="min-w-0 flex-1">
                         <p className="truncate font-display text-[14px] font-semibold text-text">{person.name}</p>
                         {aliases.length > 0 && (
-                            <p className="truncate text-[11px] text-dim" title={aliases.join(', ')}>
+                            <p className="truncate text-[12px] text-dim" title={aliases.join(', ')}>
                                 {t('memoryPeople.also', { value: aliases.join(', ') })}
                             </p>
                         )}
@@ -128,11 +128,11 @@ function PersonTile({ person }) {
 
                 <div className="mt-auto space-y-2 pt-3">
                     {person.mood && (
-                        <p className="flex items-center gap-1.5 text-[11px] italic text-dim">
+                        <p className="flex items-center gap-1.5 text-[12px] italic text-dim">
                             <Thermometer size={11} className="shrink-0 text-faint" /> {person.mood}
                         </p>
                     )}
-                    <p className="flex justify-between font-mono text-[10px] text-faint">
+                    <p className="flex justify-between font-mono text-[11px] text-faint">
                         <span>{t('memoryPeople.facts', { count: person.facts.length })} · {t('memoryPeople.accounts', { count: person.identities.length })}</span>
                         <span>{relativeTime(person.last_updated)}</span>
                     </p>

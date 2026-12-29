@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Check } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { api } from '../api';
-import { cn } from '../lib/cn';
 import { SERVICES, guessLanguage, keyNote, looksWhole, serviceOf } from '../lib/welcome';
 import { Glass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
+import { OptionCard } from '../components/ui/OptionCard';
 import { Field, SecretInput, Select, TextInput } from '../components/ui/fields';
 import { Spinner } from '../components/ui/feedback';
 import { OpenSite, Problem, Step } from '../components/ui/steps';
@@ -41,7 +41,7 @@ export default function WelcomePage() {
     return (
         <main className="h-full overflow-y-auto p-4 sm:p-6">
             <div className="grid min-h-full place-items-center">
-                <Glass className="w-full max-w-lg rounded-b4 p-6 sm:p-9">
+                <Glass className="w-full max-w-xl rounded-b4 p-5 sm:p-9">
                     {!state && !failed && <div className="grid place-items-center py-16"><Spinner size={22} /></div>}
                     {failed && (
                         <div role="alert" className="py-8 text-center">
@@ -59,11 +59,18 @@ export default function WelcomePage() {
 
 function Title({ step, children, text }) {
     return (
-        <header className="flex items-center gap-4">
-            <img src="/bea.png" alt="" width="72" height="72" className="h-[72px] w-[72px] shrink-0 rounded-b3" />
+        <header className="flex items-start gap-4">
+            <img src="/bea.png" alt="" width="72" height="72" className="h-14 w-14 shrink-0 rounded-b2 sm:h-[72px] sm:w-[72px] sm:rounded-b3" />
             <div className="min-w-0">
-                {step && <p className="text-[12px] text-dim">{t('welcome.stepOf2', { step })}</p>}
-                <h1 className="font-display text-[26px] font-extrabold leading-tight tracking-tight text-text">{children}</h1>
+                {step && (
+                    <p className="mb-1 flex items-center gap-2 text-[12px] text-dim">
+                        <span aria-hidden="true" className="flex gap-1">
+                            {[1, 2].map((n) => <span key={n} className={`h-1 w-5 rounded-full ${n <= step ? 'bg-text' : 'bg-fill-3'}`} />)}
+                        </span>
+                        {t('welcome.stepOf2', { step })}
+                    </p>
+                )}
+                <h1 className="font-display text-[23px] font-extrabold sm:text-[26px] leading-tight tracking-tight text-text">{children}</h1>
                 {text && <p className="mt-1 text-[14px] leading-snug text-dim">{text}</p>}
             </div>
         </header>
@@ -141,13 +148,15 @@ function Mind({ state, onBack }) {
                 {state.needed ? t('welcome.giveHerAMind') : t('welcome.aNewKeyForHer')}
             </Title>
 
-            <div role="radiogroup" aria-label={t('welcome.whereTheKeyComesFrom')} className="mt-6 grid gap-2 sm:grid-cols-2">
+            <div role="radiogroup" aria-label={t('welcome.whereTheKeyComesFrom')} className="mt-6 grid gap-2.5 sm:grid-cols-2">
                 {shown.map((entry) => (
-                    <Choice key={entry.id} name={entry.name} price={entry.price} note={entry.note}
+                    <OptionCard key={entry.id} name={entry.name} tag={entry.price} note={entry.note}
+                        role="radio" aria-checked={service === entry.id}
                         chosen={service === entry.id} onChoose={() => setService(entry.id)} />
                 ))}
                 {more && (
-                    <Choice name="This computer" price={t('welcome.freePrivate')} note={t('welcome.usesOllamaNeedsAPowerful')}
+                    <OptionCard name={t('welcome.thisComputer')} tag={t('welcome.freePrivate')} note={t('welcome.usesOllamaNeedsAPowerful')}
+                        role="radio" aria-checked={service === 'local'}
                         chosen={service === 'local'} onChoose={() => setService('local')} />
                 )}
             </div>
@@ -168,25 +177,6 @@ function Mind({ state, onBack }) {
                 <Link to="/dashboard/settings/engine" className="hover:text-text">{t('welcome.setEverythingUpByHand')}</Link>
             </footer>
         </div>
-    );
-}
-
-function Choice({ name, price, note, chosen, onChoose }) {
-    return (
-        <button
-            type="button" role="radio" aria-checked={chosen} onClick={onChoose}
-            className={cn(
-                'rounded-b2 border p-3.5 text-left transition-colors',
-                chosen ? 'border-line-strong bg-fill-3' : 'border-line hover:bg-fill-2',
-            )}
-        >
-            <span className="flex items-center gap-2">
-                <span className="text-[14px] font-semibold text-text">{name}</span>
-                <span className="text-[12px] text-dim">{price}</span>
-                {chosen && <Check size={15} className="ml-auto shrink-0" style={{ color: 'var(--vital)' }} aria-hidden="true" />}
-            </span>
-            <span className="mt-1 block text-[12px] leading-snug text-dim">{note}</span>
-        </button>
     );
 }
 

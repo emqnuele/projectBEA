@@ -303,7 +303,7 @@ function Knob({ knob, value, onChange }) {
                     label={knob.label} min={knob.min} max={knob.max} step={knob.step}
                     value={Number(value ?? knob.min)} onChange={onChange}
                 />
-                {knob.help && <p className="text-[11px] leading-snug text-faint">{knob.help}</p>}
+                {knob.help && <p className="text-[12px] leading-snug text-faint">{knob.help}</p>}
             </div>
         );
     }
@@ -435,7 +435,7 @@ function StylePanel({ config, update, presets, providers }) {
                         </button>
                     ))}
                     {current === null && (
-                        <span className="self-center px-1 text-[11px] text-faint">{t('settingsVoice.yourOwn')}</span>
+                        <span className="self-center px-1 text-[12px] text-faint">{t('settingsVoice.yourOwn')}</span>
                     )}
                 </div>
                 <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
@@ -446,7 +446,7 @@ function StylePanel({ config, update, presets, providers }) {
                                 value={Number(valueOf(dial.key))} onChange={(v) => change({ [dial.key]: v })}
                                 format={dial.min < 0 ? signed : undefined}
                             />
-                            <p className="mt-1 text-[11px] leading-snug text-faint">{dial.help}</p>
+                            <p className="mt-1 text-[12px] leading-snug text-faint">{dial.help}</p>
                         </div>
                     ))}
                 </div>

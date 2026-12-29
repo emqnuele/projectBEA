@@ -85,7 +85,7 @@ export default function BodyPicker({ name, config, onChanged }) {
                     <Button variant="outline" loading={fetching} onClick={fetchAndUse}>
                         {fetching ? t('bodyPicker.downloading') : t('bodyPicker.downloadTheSampleBody', { size: megabytes(offer.size) })}
                     </Button>
-                    <p className="max-w-xs text-[11px] text-faint">{offer.model.licence}</p>
+                    <p className="max-w-xs text-[12px] text-faint">{offer.model.licence}</p>
                 </>
             )}
             {!coming && <Link to="/dashboard/settings/stream" className="text-[12px] text-dim underline underline-offset-2 hover:text-text">

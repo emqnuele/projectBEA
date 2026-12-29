@@ -101,7 +101,7 @@ export default function OnboardingPage() {
     return (
         <div className="mx-auto flex h-full w-full max-w-xl flex-col justify-center py-8">
             <header className="mb-6">
-                <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-faint">
+                <span className="eyebrow text-faint">
                     {draft ? t('onboarding.readHerOver') : t('onboarding.questionOf', { value: step + 1, count: questions.length })}
                 </span>
                 <h1 className="mt-2 font-display text-2xl font-bold tracking-tight text-text">
@@ -143,7 +143,7 @@ export default function OnboardingPage() {
                                 spellCheck="false"
                                 className="font-mono text-[12.5px] leading-relaxed"
                             />
-                            <p className="mt-2 text-[11px] leading-snug text-faint">
+                            <p className="mt-2 text-[12px] leading-snug text-faint">
                                 <span className="font-mono">{'{name}'}</span> {t('onboarding.isWhereHerNameGoes')}
                             </p>
                         </MotionGlass>

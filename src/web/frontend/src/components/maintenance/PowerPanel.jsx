@@ -27,13 +27,13 @@ export function PowerPanel() {
     if (!canRestart && !canTurnOff) return null;
     return (
         <Glass quiet className="flex flex-wrap items-center gap-3 rounded-b3 p-4">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-[1_1_16rem]">
                 <h2 className="font-display text-[13px] font-semibold text-text">{t('powerPanel.onAndOff')}</h2>
                 <p className="mt-1 text-[12px] leading-snug text-dim">
                     {busy === 'restart' ? t('powerPanel.sheIsComingBackThis') : t('powerPanel.whatSheRemembersIsKept')}
                 </p>
             </div>
-            <div className="flex shrink-0 flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2">
                 {iconMissing && icon !== 'made' && <Button size="sm" variant="outline" loading={icon === 'making'} onClick={makeIcon}>{t('powerPanel.putHerIconOnThis')}</Button>}
                 {canRestart && <Button size="sm" variant="outline" loading={busy === 'restart'} disabled={Boolean(busy)} onClick={restart}>{t('powerPanel.restart')}</Button>}
                 {canTurnOff && <Button size="sm" variant="outline" loading={busy === 'off'} disabled={Boolean(busy)} onClick={turnOff}>{t('powerPanel.turnOff')}</Button>}

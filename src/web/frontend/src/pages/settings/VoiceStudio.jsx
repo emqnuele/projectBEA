@@ -57,7 +57,7 @@ export function VoiceStudio({ studio, line, config, providers, update }) {
                         </div>
                     </div>
 
-                    <p role="status" className="text-[11px] leading-snug text-faint" style={studio.error ? { color: 'var(--flux-err)' } : undefined}>
+                    <p role="status" className="text-[12px] leading-snug text-faint" style={studio.error ? { color: 'var(--flux-err)' } : undefined}>
                         {statusOf({ studio, engine, latest })}
                     </p>
 
@@ -66,7 +66,7 @@ export function VoiceStudio({ studio, line, config, providers, update }) {
                             <button
                                 key={id} type="button" aria-pressed={studio.mood === id} onClick={() => studio.setMood(id)}
                                 className={cn(
-                                    'rounded-full border px-3 py-1 text-[11px] font-medium transition-colors',
+                                    'rounded-full border px-3 py-1 text-[12px] font-medium transition-colors',
                                     studio.mood === id ? 'border-transparent bg-text text-bg' : 'border-line text-dim hover:border-line-strong hover:text-text',
                                 )}
                             >
@@ -137,7 +137,7 @@ function Remote({ studio, text, latest, shown }) {
                         {latest && !studio.error
                             ? <Wave take={latest} playing={playing?.id === latest.id ? playing.audio : null} className="h-7 min-w-0 flex-1" onSeek={() => studio.play(latest)} />
                             : (
-                                <span className="block min-w-0 flex-1 truncate text-[11px] text-faint" style={studio.error ? { color: 'var(--flux-err)' } : undefined}>
+                                <span className="block min-w-0 flex-1 truncate text-[12px] text-faint" style={studio.error ? { color: 'var(--flux-err)' } : undefined}>
                                     {studio.error || text}
                                 </span>
                             )}
@@ -185,12 +185,12 @@ function Take({ take, cast, audio, worn, onPlay, onWear, onDrop }) {
             </IconButton>
             <div className="w-32 min-w-0 sm:w-44">
                 <p className="truncate text-[12px] font-semibold text-text">{cast.voice || cast.engine}</p>
-                <p className="truncate text-[10px] text-faint">{[cast.engine, about].filter(Boolean).join(' · ')}</p>
+                <p className="truncate text-[11px] text-faint">{[cast.engine, about].filter(Boolean).join(' · ')}</p>
             </div>
             <Wave take={take} playing={audio} className="h-7 min-w-0 flex-1" onSeek={onPlay} />
-            <span className="hidden w-14 shrink-0 text-right font-mono text-[10px] tabular-nums text-faint sm:block">{t('common.ms2', { ms: take.ms })}</span>
+            <span className="hidden w-14 shrink-0 text-right font-mono text-[11px] tabular-nums text-faint sm:block">{t('common.ms2', { ms: take.ms })}</span>
             {worn
-                ? <span className="w-7 shrink-0 text-center text-[10px] text-faint" title={t('settingsVoiceStudio.theseAreTheSettingsOn')}>{t('settingsVoiceStudio.on')}</span>
+                ? <span className="w-7 shrink-0 text-center text-[11px] text-faint" title={t('settingsVoiceStudio.theseAreTheSettingsOn')}>{t('settingsVoiceStudio.on')}</span>
                 : <IconButton size="sm" label={t('settingsVoiceStudio.useTheseSettings')} onClick={onWear}><Undo2 size={13} /></IconButton>}
             <a
                 href={take.url} download={`${cast.voice || cast.engine}.wav`} title={t('settingsVoiceStudio.download')} aria-label={t('settingsVoiceStudio.download')}

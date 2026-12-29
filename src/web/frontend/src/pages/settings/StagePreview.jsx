@@ -163,7 +163,7 @@ function TryPanel({ frame, stage, gestures }) {
         lineTimer.current = setTimeout(() => post({ patch: { state } }), (frames.length / fps) * 1000);
     };
 
-    if (!ready) return <p className="text-[11px] text-faint">{t('settingsStagePreview.loadingTheModelIntoThe')}</p>;
+    if (!ready) return <p className="text-[12px] text-faint">{t('settingsStagePreview.loadingTheModelIntoThe')}</p>;
     return (
         <div className="space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
@@ -188,7 +188,7 @@ function TryPanel({ frame, stage, gestures }) {
                     ))}
                 </div>
             )}
-            <p className="text-[11px] leading-snug text-faint">
+            <p className="text-[12px] leading-snug text-faint">
                 {t('settingsStagePreview.onlyThisPreviewChangesThe')}
             </p>
         </div>
@@ -242,7 +242,7 @@ function ModelPreview({ hasModel, modelPath, previewId, onStopPreview, stage, ge
             {target ? (
                 <TryPanel key={target} frame={frame} stage={stage} gestures={gestures} />
             ) : (
-                <p className="text-[11px] leading-snug text-faint">
+                <p className="text-[12px] leading-snug text-faint">
                     {t('settingsStagePreview.thisIsTheBrowserSource')}
                 </p>
             )}

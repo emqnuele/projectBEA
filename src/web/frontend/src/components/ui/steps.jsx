@@ -29,7 +29,7 @@ export function Problem({ children, detail }) {
                     {detail && (
                         <details className="mt-1.5 text-[12px] text-dim">
                             <summary className="cursor-pointer">{t('steps.theirExactWords')}</summary>
-                            <p className="mt-1 break-words font-mono text-[11px]">{detail}</p>
+                            <p className="mt-1 break-words font-mono text-[12px]">{detail}</p>
                         </details>
                     )}
                 </div>

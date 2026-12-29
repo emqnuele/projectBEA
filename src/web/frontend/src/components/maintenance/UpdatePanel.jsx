@@ -73,11 +73,11 @@ export function UpdatePanel() {
         <Glass quiet className="rounded-b3 p-5">
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-faint">{t('updatePanel.version')}</p>
+                    <p className="eyebrow text-faint">{t('updatePanel.version')}</p>
                     <h2 className="font-display text-2xl font-bold leading-tight text-text">
                         {status?.version || '—'}
                     </h2>
-                    <p className="mt-1 font-mono text-[11px] text-faint">
+                    <p className="mt-1 font-mono text-[12px] text-faint">
                         {docker ? t('updatePanel.runningInDocker') : status?.current ? t('updatePanel.commit', { current: status.current }) : t('updatePanel.notAGitCheckout')}
                     </p>
                 </div>
@@ -186,7 +186,7 @@ function UpToDate({ checkedAt }) {
             </span>
             <div className="min-w-0">
                 <p className="text-[13px] font-semibold text-text">{t('updatePanel.sheIsUpToDate')}</p>
-                <p className="text-[11px] text-faint">
+                <p className="text-[12px] text-faint">
                     {checkedAt ? t('updatePanel.checked', { value: new Date(checkedAt * 1000).toLocaleTimeString(locale()) }) : t('updatePanel.neverChecked')}
                 </p>
             </div>
@@ -240,7 +240,7 @@ function WhatIsNew({ status }) {
             <ul className="mt-2 max-h-56 space-y-1 overflow-y-auto pr-1">
                 {status.commits.map((commit) => (
                     <li key={commit.sha} className="flex gap-2.5 text-[12px] leading-relaxed">
-                        <span className="shrink-0 font-mono text-[11px] text-faint">{commit.sha}</span>
+                        <span className="shrink-0 font-mono text-[12px] text-faint">{commit.sha}</span>
                         <span className="min-w-0 flex-1 text-dim">{commit.subject}</span>
                     </li>
                 ))}
@@ -284,7 +284,7 @@ function RunBody({ run, report }) {
                     {report.blocked_paths?.length > 0 && (
                         <ul className="mt-2 space-y-0.5">
                             {report.blocked_paths.map((path) => (
-                                <li key={path} className="font-mono text-[11px] text-faint">{path}</li>
+                                <li key={path} className="font-mono text-[12px] text-faint">{path}</li>
                             ))}
                         </ul>
                     )}
@@ -297,7 +297,7 @@ function RunBody({ run, report }) {
                                         className="h-1.5 w-1.5 shrink-0 translate-y-[-1px] rounded-full"
                                         style={{ background: PROMPT_TONE[prompt.state] || 'var(--text-faint)' }}
                                     />
-                                    <span className="font-mono text-[11px] font-semibold text-text">{prompt.name}</span>
+                                    <span className="font-mono text-[12px] font-semibold text-text">{prompt.name}</span>
                                     <span className="min-w-0 flex-1 text-faint">{prompt.detail}</span>
                                 </li>
                             ))}
@@ -313,7 +313,7 @@ function RunBody({ run, report }) {
                     )}
 
                     {report.backup && (
-                        <p className="mt-3 font-mono text-[11px] text-faint">
+                        <p className="mt-3 font-mono text-[12px] text-faint">
                             {t('updatePanel.backupDataBackups', { backup: report.backup })}
                         </p>
                     )}
@@ -340,7 +340,7 @@ function StepRow({ step }) {
                     {step.label}
                 </span>
                 {step.detail && (
-                    <span className="ml-2 text-[11px] text-faint">{step.detail}</span>
+                    <span className="ml-2 text-[12px] text-faint">{step.detail}</span>
                 )}
             </span>
         </li>

@@ -42,7 +42,7 @@ export function UpdatePill() {
                 <button
                     onClick={() => navigate('/dashboard/maintenance')}
                     title={t('updatePill.openMaintenance')}
-                    className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[11px] font-semibold transition-all hover:brightness-110"
+                    className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[12px] font-semibold transition-all hover:brightness-110"
                     style={{
                         color: copy.colour,
                         borderColor: `color-mix(in srgb, ${copy.colour} 34%, transparent)`,
