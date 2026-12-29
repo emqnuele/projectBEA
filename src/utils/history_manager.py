@@ -3,7 +3,7 @@ import threading
 import time
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from src.core.perf import perf_enabled
 from src.utils.files import atomic_write_text, read_text
@@ -36,6 +36,8 @@ class HistoryManager:
         self._last_write = float('-inf')
         self._timer: Optional[threading.Timer] = None
         self._failing = False
+        # each file's line in the list, and the version of the file it was read from
+        self._summaries: Dict[str, Tuple[Tuple[int, int], Dict[str, Any]]] = {}
 
     def create_session(self):
         """Starts a new conversation session."""
@@ -56,32 +58,38 @@ class HistoryManager:
     def list_sessions(self) -> List[Dict[str, Any]]:
         """Lists all available sessions sorted by date (newest first)."""
         sessions = []
+        seen: Dict[str, Tuple[Tuple[int, int], Dict[str, Any]]] = {}
         for file_path in self.storage_dir.glob("*.json"):
             try:
-                data = json.loads(read_text(file_path))
-
-                # create a summary
-                first_msg = ""
-                if data.get("messages"):
-                    # find first user message for title
-                    for msg in data["messages"]:
-                        if msg["role"] == "user":
-                            first_msg = msg["content"]
-                            break
-
-                sessions.append({
-                    "id": data.get("session_id", file_path.stem),
-                    "timestamp": data.get("start_time", ""),
-                    "title": data.get("title", ""),
-                    "preview": first_msg[:50] + "..." if first_msg else "New Conversation",
-                    "message_count": len(data.get("messages", []))
-                })
+                stat = file_path.stat()
+                version = (stat.st_mtime_ns, stat.st_size)
+                known = self._summaries.get(file_path.name)
+                # months of conversations, and only the open one ever changes
+                summary = (known[1] if known and known[0] == version and perf_enabled()
+                           else self._summary(file_path))
+                seen[file_path.name] = (version, summary)
+                sessions.append(dict(summary))
             except Exception as e:
                 logger.error(f"Error reading session file {file_path}: {e}")
+        # replaced whole: another thread may be reading the last one
+        self._summaries = seen
 
         # sort by timestamp descending
         sessions.sort(key=lambda x: x["timestamp"], reverse=True)
         return sessions
+
+    @staticmethod
+    def _summary(file_path: Path) -> Dict[str, Any]:
+        data = json.loads(read_text(file_path))
+        messages = data.get("messages", [])
+        first = next((m["content"] for m in messages if m["role"] == "user"), "")
+        return {
+            "id": data.get("session_id", file_path.stem),
+            "timestamp": data.get("start_time", ""),
+            "title": data.get("title", ""),
+            "preview": first[:50] + "..." if first else "New Conversation",
+            "message_count": len(messages),
+        }
 
     def read_session(self, session_id: str) -> Optional[List[Dict[str, Any]]]:
         """A saved conversation's messages, without making it the open one."""

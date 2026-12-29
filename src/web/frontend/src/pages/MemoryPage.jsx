@@ -1,27 +1,30 @@
-import React, { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
     BookOpen, Brain, CalendarClock, Save, Search, Sparkles, User, Users,
 } from 'lucide-react';
-import { api } from '../api';
+import { api, last } from '../api';
 import { compact } from '../lib/format';
 import { cn } from '../lib/cn';
+import { page } from '../lib/page';
 import { SETTLE } from '../lib/springs';
 import { useToast } from '../state/ToastProvider';
 import { Glass } from '../components/glass/Glass';
 import { ScrollRow } from '../components/ui/ScrollRow';
 import { Button } from '../components/ui/controls';
+import PeopleSection from './memory/PeopleSection';
 import { SectionSkeleton } from './memory/parts';
 import { t } from '../i18n/index.js';
 
-const PeopleSection = lazy(() => import('./memory/PeopleSection'));
-const RosterSection = lazy(() => import('./memory/RosterSection'));
-const NotebookSection = lazy(() => import('./memory/NotebookSection'));
-const RecallSection = lazy(() => import('./memory/RecallSection'));
-const HerselfSection = lazy(() => import('./memory/HerselfSection'));
-const AgendaSection = lazy(() => import('./memory/AgendaSection'));
-const MindSection = lazy(() => import('./memory/MindSection'));
+const RosterSection = page(() => import('./memory/RosterSection'), SectionSkeleton);
+const NotebookSection = page(() => import('./memory/NotebookSection'), SectionSkeleton);
+const RecallSection = page(() => import('./memory/RecallSection'), SectionSkeleton);
+const HerselfSection = page(() => import('./memory/HerselfSection'), SectionSkeleton);
+const AgendaSection = page(() => import('./memory/AgendaSection'), SectionSkeleton);
+const MindSection = page(() => import('./memory/MindSection'), SectionSkeleton);
+
+const LATE = [RosterSection, NotebookSection, RecallSection, HerselfSection, AgendaSection, MindSection];
 
 /**
  * Everything she remembers, and the hand that corrects it.
@@ -45,7 +48,11 @@ export default function MemoryPage() {
     const { section: wanted } = useParams();
     const navigate = useNavigate();
     const section = SECTIONS.find((s) => s.id === wanted) || SECTIONS[0];
-    const [overview, setOverview] = useState(null);
+    const [overview, setOverview] = useState(() => {
+        const counts = last(() => api.memoryOverview());
+        const agenda = last(() => api.agenda());
+        return counts && agenda ? { ...counts, agenda: agenda.pending.length } : null;
+    });
     const [saving, setSaving] = useState(false);
     const toast = useToast();
 
@@ -58,6 +65,8 @@ export default function MemoryPage() {
     }, []);
 
     useEffect(() => { refresh(); }, [refresh]);
+    // whoever opens one section goes through the others
+    useEffect(() => { LATE.forEach((late) => late.preload()); }, []);
 
     const go = (id) => navigate(id === 'people' ? '/dashboard/memory' : `/dashboard/memory/${id}`);
 
@@ -141,9 +150,7 @@ export default function MemoryPage() {
             )}
 
             <div className="min-h-0 flex-1 overflow-y-auto pr-0.5">
-                <Suspense fallback={<SectionSkeleton />}>
-                    <Section onChanged={refresh} />
-                </Suspense>
+                <Section key={section.id} onChanged={refresh} />
             </div>
         </div>
     );

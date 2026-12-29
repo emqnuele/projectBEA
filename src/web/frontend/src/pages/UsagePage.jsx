@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Coins, X } from 'lucide-react';
-import { api } from '../api';
+import { api, last } from '../api';
 import { cn } from '../lib/cn';
 import { compact } from '../lib/format';
 import {
@@ -24,10 +24,15 @@ const PARTS = [
 
 const exact = (n) => n.toLocaleString(locale());
 
+const kept = (range) => {
+    const data = last(() => api.usage(rangeOf(range).hours));
+    return data ? { range, ...data } : null;
+};
+
 export default function UsagePage() {
     const [rangeName, setRangeName] = useState('day');
     const [purpose, setPurpose] = useState(null);
-    const [answer, setAnswer] = useState(null);
+    const [answer, setAnswer] = useState(() => kept('day'));
     const [error, setError] = useState('');
 
     const load = useCallback(async (name, signal) => {
@@ -42,6 +47,7 @@ export default function UsagePage() {
 
     useEffect(() => {
         const gone = new AbortController();
+        setAnswer((was) => kept(rangeName) ?? was);
         load(rangeName, gone.signal);
         const timer = setInterval(() => load(rangeName, gone.signal), REFRESH_MS);
         return () => { gone.abort(); clearInterval(timer); };
@@ -298,7 +304,7 @@ const ORDERS = [
 // `asOf` only says when to ask again: it moves each time the page refreshes
 function Jobs({ since, purpose, asOf }) {
     const [order, setOrder] = useState('cost');
-    const [jobs, setJobs] = useState(null);
+    const [jobs, setJobs] = useState(() => last(() => api.usageJobs({ since, purpose, order: 'cost' }))?.jobs ?? null);
     const [error, setError] = useState('');
 
     useEffect(() => {

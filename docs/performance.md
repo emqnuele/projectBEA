@@ -142,6 +142,37 @@ Linux it is handed back every twenty seconds in which she is not speaking
 (`src/utils/memory.py`), which takes 0.3 to 15 ms: 347 MB to 313 MB after four
 `local` turns.
 
+### The dashboard
+
+`tools/dashboard_bench.py` opens her pages in a real Chromium, over the data of an install
+used for months (300 conversations, 120 people, 500 accounts, 30 days of tokens), on this
+machine and over two slower links. A page is there when what it is about is drawn, not its
+skeleton. 4 virtual cores, **no graphics card**, median of 3 rounds:
+
+```bash
+npm run build --prefix src/web/frontend
+uv run python tools/dashboard_bench.py --link "this machine"
+uv run python tools/dashboard_bench.py --root ../old        # another checkout, built
+```
+
+| | 2.30.1 | 2.30.3 |
+|---|---|---|
+| main thread busy, a minute of looking at the overview | 33.7 s | 0.42 s |
+| going through all 8 pages once more | 473 kB | 20 kB |
+| opening it the first time | 1455 kB, 82 requests | 595 kB, 35 requests |
+| going back to Memory, 150 ms away | 1013 ms | 135 ms |
+| going back to Today, 150 ms away | 459 ms | 57 ms |
+
+Going back to a page takes the same time from another continent as on this machine: nothing
+of it waits for the network. What is left is drawing, two to four frames of it.
+
+**The first row is the software renderer.** With a graphics card the backdrop is cheap and
+goes on moving; without one, or beside a game, the page notices and stops it
+([how](web/frontend.md#what-it-costs-while-nobody-looks)).
+
+How it is kept quick is in
+[the frontend's page](web/frontend.md#what-is-kept-and-what-is-fetched-ahead).
+
 ### Beside a game
 
 `tools/game_bench.py` runs a stand-in for a game on every core, sixty frames a

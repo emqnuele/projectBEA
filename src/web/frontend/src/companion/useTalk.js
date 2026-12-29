@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { api } from '../api';
+import { api, last } from '../api';
 import { useBrain } from '../state/BrainProvider';
 import { useToast } from '../state/ToastProvider';
 import { emptyTalk, talkReducer } from './talk';
@@ -15,8 +15,11 @@ const bubbleId = () => {
 
 /** The conversation: history, the live stream, and what this window sends into it. */
 export function useTalk() {
-    const [state, dispatch] = useReducer(talkReducer, emptyTalk);
-    const [loaded, setLoaded] = useState(false);
+    const [state, dispatch] = useReducer(talkReducer, emptyTalk, (empty) => {
+        const rows = last(() => api.history());
+        return rows ? talkReducer(empty, { type: 'history', rows }) : empty;
+    });
+    const [loaded, setLoaded] = useState(() => Boolean(last(() => api.history())));
     const [waiting, setWaiting] = useState(0);
     const { status, events, subscribeTalk, streamOpened } = useBrain();
     const toast = useToast();

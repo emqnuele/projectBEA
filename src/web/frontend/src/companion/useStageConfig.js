@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '../api';
+import { api, last } from '../api';
 
 const BODY_EVERY = 10000;
 
 /** What the stage says about her body, and a way to ask again right after changing it. */
 export function useStageConfig() {
-    const [config, setConfig] = useState(null);
+    const [config, setConfig] = useState(() => last(() => api.stageConfig()) ?? null);
     const refresh = useCallback(() => api.stageConfig().then(setConfig).catch(() => {}), []);
 
     useEffect(() => {

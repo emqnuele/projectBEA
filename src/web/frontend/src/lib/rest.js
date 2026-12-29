@@ -6,6 +6,9 @@
  * sixty times a second. On the second monitor of somebody playing and streaming, that
  * is taken from the game. So what moves only to look alive rests while the window is
  * behind another or nobody has touched it for a while, and goes on from there after.
+ *
+ * On a computer that cannot draw that many frames it rests for good (`watchFrames`):
+ * there every click waits behind the backdrop, and an answer matters more than a drift.
  */
 
 export const REST_AFTER_MS = 30_000;
@@ -16,9 +19,11 @@ export function watchForRest(win, { after = REST_AFTER_MS } = {}) {
     const root = win.document.documentElement;
     const listeners = new Set();
     let resting = false;
+    let forGood = false;
     let timer = 0;
 
-    const set = (value) => {
+    const set = (wanted) => {
+        const value = wanted || forGood;
         if (value === resting) return;
         resting = value;
         // the stylesheet pauses its own animations by this
@@ -51,6 +56,8 @@ export function watchForRest(win, { after = REST_AFTER_MS } = {}) {
 
     return {
         resting: () => resting,
+        /** From now on nothing moves only to look alive. */
+        restForGood() { forGood = true; set(true); },
         /** Calls `listener` whenever it changes; returns how to stop. */
         subscribe(listener) {
             listeners.add(listener);
@@ -59,10 +66,54 @@ export function watchForRest(win, { after = REST_AFTER_MS } = {}) {
     };
 }
 
+// a frame that takes this long is one in two missed on the slowest common screen
+const LATE_MS = 28;
+const SAMPLE = 12;
+// one bad moment is not a slow computer
+const AGREE = 2;
+const LOOK_EVERY_MS = 20_000;
+// a page that is still arriving is slow on any computer
+const SETTLED_MS = 1500;
+const AGAIN_MS = 400;
+const SLOW_KEY = 'bea.slow';
+
+export function median(list) {
+    return [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
+}
+
+/** Counts a few frames now and then while things move, and calls `restForGood` when most come late. */
+export function watchFrames(win, watcher) {
+    // asked once for each window: a reload would start by finding it out again
+    const known = () => { try { return win.sessionStorage.getItem(SLOW_KEY); } catch { return null; } };
+    if (known()) { watcher.restForGood(); return; }
+
+    let late = 0;
+    const sample = () => {
+        const took = [];
+        let last = 0;
+        const next = (now) => {
+            // frames stop while nobody looks, which says nothing about the computer
+            if (watcher.resting()) { win.setTimeout(sample, LOOK_EVERY_MS); return; }
+            if (last) took.push(now - last);
+            last = now;
+            if (took.length < SAMPLE) { win.requestAnimationFrame(next); return; }
+            late = median(took) < LATE_MS ? 0 : late + 1;
+            if (late < AGREE) { win.setTimeout(sample, late ? AGAIN_MS : LOOK_EVERY_MS); return; }
+            try { win.sessionStorage.setItem(SLOW_KEY, '1'); } catch { /* found out again next time */ }
+            watcher.restForGood();
+        };
+        win.requestAnimationFrame(next);
+    };
+    win.setTimeout(sample, SETTLED_MS);
+}
+
 let shared = null;
 
 /** The one watcher of this page. */
 export function rest() {
-    shared ??= watchForRest(window);
+    if (!shared) {
+        shared = watchForRest(window);
+        watchFrames(window, shared);
+    }
     return shared;
 }

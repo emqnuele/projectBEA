@@ -144,6 +144,14 @@ address (one IPv6 /64) lock it for a minute, doubling up to an hour. Sign-in,
 setup and password change also share a global budget: 30 failures from anywhere
 lock them for five minutes, doubling likewise.
 
+### Asking again
+
+A JSON answer is compressed with gzip when the caller takes it and it is over 1 KB, and a
+`GET` carries an `ETag`: sent back in `If-None-Match`, an answer that did not change is a
+`304` with no body. Neither applies to `/auth/`. `no-store` stays: the tag is for a page
+that kept the answer in its own memory. Files under `/assets/` are named after their
+content and may be kept for ever.
+
 ---
 
 ## Endpoints

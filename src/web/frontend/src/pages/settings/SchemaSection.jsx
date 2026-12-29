@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { AlertTriangle, RotateCcw, Save } from 'lucide-react';
-import { api } from '../../api';
+import { api, last, warm } from '../../api';
 import { Glass, MotionGlass } from '../../components/glass/Glass';
 import { Button, Switch } from '../../components/ui/controls';
 import { CheckRow, Field, Select, Slider, StoredSecret, TextArea, TextInput } from '../../components/ui/fields';
@@ -182,21 +182,23 @@ function LiveSwitch({ label, checked, onChange, busy, help = CONNECTION }) {
 
 export function createSchemaSection(sectionKey) {
     function SchemaSection() {
-        const [described, setSchema] = useState(null);
+        const [described, setSchema] = useState(() => last(() => api.settingsSection(sectionKey)) ?? null);
         const schema = described && sectionText(described);
-        const [values, setValues] = useState({});
-        const [saved, setSaved] = useState('');
+        const [values, setValues] = useState(described?.values ?? {});
+        const [saved, setSaved] = useState(() => (described ? JSON.stringify(described.values) : ''));
         const [errors, setErrors] = useState({});
         const [saving, setSaving] = useState(false);
         const toast = useToast();
         const mounted = useRef(true);
+        // edited since the last save: the form is drawn before the fresh answer lands on it
+        const touched = useRef({});
 
         const load = useCallback(async () => {
             try {
                 const data = await api.settingsSection(sectionKey);
                 if (!mounted.current) return;
                 setSchema(data);
-                setValues(data.values);
+                setValues({ ...data.values, ...touched.current });
                 setSaved(JSON.stringify(data.values));
                 setErrors({});
             } catch (e) {
@@ -216,6 +218,7 @@ export function createSchemaSection(sectionKey) {
         );
 
         const set = (key, value) => {
+            touched.current[key] = value;
             setValues((prev) => ({ ...prev, [key]: value }));
             setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
         };
@@ -225,6 +228,7 @@ export function createSchemaSection(sectionKey) {
             try {
                 const result = await api.saveSettings(sectionKey, patch);
                 const next = { ...values, ...patch };
+                touched.current = {};
                 setValues(next);
                 setSaved(JSON.stringify(next));
                 setErrors({});
@@ -254,6 +258,7 @@ export function createSchemaSection(sectionKey) {
         const save = () => persist(formPatch(schema.settings, values, JSON.parse(saved)));
 
         const discard = () => {
+            touched.current = {};
             setValues(JSON.parse(saved));
             setErrors({});
         };
@@ -390,6 +395,7 @@ export function createSchemaSection(sectionKey) {
     }
 
     SchemaSection.displayName = `SchemaSection(${sectionKey})`;
+    SchemaSection.sendFor = () => warm(() => api.settingsSection(sectionKey));
     return SchemaSection;
 }
 

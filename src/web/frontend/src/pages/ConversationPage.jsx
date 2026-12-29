@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Copy } from 'lucide-react';
-import { api } from '../api';
+import { api, last } from '../api';
 import { useBrain } from '../state/BrainProvider';
 import { useToast } from '../state/ToastProvider';
 import { Glass } from '../components/glass/Glass';
@@ -14,15 +14,23 @@ import { t } from '../i18n/index.js';
 // the engine sends at most this many lines of one conversation
 const MOST_LINES = 500;
 
+const savedAs = (id, rows, sessions) => ({ id, items: savedItems(rows), session: sessions.find((s) => s.id === id) });
+
+function kept(id) {
+    const rows = last(() => api.sessionMessages(id));
+    const sessions = last(() => api.sessions());
+    return rows && sessions ? savedAs(id, rows, sessions) : { id: null };
+}
+
 function useSaved(sessionId) {
-    const [answer, setAnswer] = useState({ id: null });
+    const [answer, setAnswer] = useState(() => kept(sessionId));
     useEffect(() => {
         let current = true;
+        setAnswer((was) => (was.id === sessionId ? was : kept(sessionId)));
         Promise.all([api.sessionMessages(sessionId), api.sessions()])
             .then(([rows, sessions]) => {
                 if (!current) return;
-                const session = sessions.find((s) => s.id === sessionId);
-                setAnswer({ id: sessionId, items: savedItems(rows), session });
+                setAnswer(savedAs(sessionId, rows, sessions));
             })
             .catch((e) => { if (current) setAnswer({ id: sessionId, error: e.message }); });
         return () => { current = false; };

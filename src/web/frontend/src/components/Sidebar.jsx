@@ -4,7 +4,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
     BookOpen, Check, ChevronDown, ChevronLeft, LogOut, MessageSquarePlus, PanelLeft, Pencil, Power, Search, Settings, Trash2, X,
 } from 'lucide-react';
-import { api } from '../api';
+import { api, last, warm } from '../api';
+import { comingTo } from '../pages';
 import { cn } from '../lib/cn';
 import { NAV } from '../lib/nav';
 import { AUTHOR, LINKS, pretty } from '../lib/links';
@@ -37,7 +38,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         () => localStorage.getItem(COLLAPSE_KEY) === '1',
     );
     const [behindPreference, setBehindPreference] = useState(() => localStorage.getItem(BEHIND_KEY));
-    const [sessions, setSessions] = useState(null);
+    const [sessions, setSessions] = useState(() => last(() => api.sessions()) ?? null);
     const [renaming, setRenaming] = useState(null);
     const [draftTitle, setDraftTitle] = useState('');
     const [search, setSearch] = useState('');
@@ -73,7 +74,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         try {
             setSessions(await api.sessions());
         } catch {
-            setSessions([]);
+            setSessions((was) => was ?? []);
         }
     }, []);
 
@@ -218,6 +219,9 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                 to={item.to}
                                 end={item.end}
                                 onClick={onCloseMobile}
+                                onPointerEnter={() => comingTo(item.to)}
+                                onPointerDown={() => comingTo(item.to)}
+                                onFocus={() => comingTo(item.to)}
                                 title={rail ? `${item.label}: ${item.hint}` : item.hint}
                                 className={({ isActive }) => cn(
                                     'group relative flex items-center rounded-b2 py-2 text-[13px] font-medium transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.985] active:duration-75',
@@ -325,6 +329,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                     >
                                         <button
                                             onClick={() => openSession(session.id)}
+                                            onPointerEnter={() => { if (!isActive) warm(() => api.sessionMessages(session.id)); }}
                                             title={t('sidebar.open', { session: sessionLabel(session) })}
                                             className="min-w-0 flex-1 px-1.5 py-1.5 text-left"
                                         >

@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ArrowRight, Heart, Search, Thermometer, User } from 'lucide-react';
-import { api } from '../../api';
+import { api, last, warm } from '../../api';
 import { relativeTime } from '../../lib/format';
 import {
     initials, matchesPerson, PEOPLE_SORTS, platformLabel, platformsOf, sortPeople,
@@ -14,14 +13,14 @@ import { Chips, SearchBox, SectionSkeleton } from './parts';
 import { t } from '../../i18n/index.js';
 
 export default function PeopleSection() {
-    const [people, setPeople] = useState(null);
+    const [people, setPeople] = useState(() => last(() => api.people()) ?? null);
     const [query, setQuery] = useState('');
     const [sort, setSort] = useState('recent');
     const toast = useToast();
 
     useEffect(() => {
         api.people().then(setPeople).catch((e) => {
-            setPeople([]);
+            setPeople((was) => was ?? []);
             toast.error(t('memoryPeople.couldNotReadHerCards'), e.message);
         });
     }, [toast]);
@@ -63,15 +62,10 @@ export default function PeopleSection() {
                 <EmptyState icon={Search} title={t('memoryPeople.nobodyMatches')}>{t('memoryPeople.tryAnotherNameEveryAlias')}</EmptyState>
             ) : (
                 <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-                    {shown.map((person, index) => (
-                        <motion.div
-                            key={person.person_id}
-                            initial={{ opacity: 0, y: 8 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: Math.min(index * 0.025, 0.25) }}
-                        >
+                    {shown.map((person) => (
+                        <div key={person.person_id} className="far-card">
                             <PersonTile person={person} />
-                        </motion.div>
+                        </div>
                     ))}
                 </div>
             )}
@@ -84,7 +78,8 @@ function PersonTile({ person }) {
     const platforms = platformsOf(person.identities);
 
     return (
-        <Link to={`/dashboard/memory/people/${encodeURIComponent(person.person_id)}`} className="group block h-full">
+        <Link to={`/dashboard/memory/people/${encodeURIComponent(person.person_id)}`} className="group block h-full"
+            onPointerEnter={() => warm(() => api.person(person.person_id))}>
             <Glass quiet className="flex h-full flex-col rounded-b3 p-4 transition-colors group-hover:border-line-strong">
                 <div className="flex items-start gap-3">
                     <span

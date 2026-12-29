@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, Reorder, useDragControls } from 'framer-motion';
 import { Ban, Check, GripVertical, Megaphone, Play, Plus, RotateCcw, Trash2, Undo2 } from 'lucide-react';
-import { api } from '../api';
+import { api, last } from '../api';
 import { relativeTime } from '../lib/format';
 import { pollWhileVisible } from '../lib/poll';
 import { cn } from '../lib/cn';
@@ -21,12 +21,12 @@ const STATUS = {
 };
 
 export default function PlanPage() {
-    const [plan, setPlan] = useState(null);
-    const [directive, setDirective] = useState('');
+    const [plan, setPlan] = useState(() => last(() => api.plan()) ?? null);
+    const [directive, setDirective] = useState(plan?.directive || '');
     const [newObjective, setNewObjective] = useState('');
-    const [order, setOrder] = useState([]);
+    const [order, setOrder] = useState(plan?.objectives || []);
     const [savingDirective, setSavingDirective] = useState(false);
-    const [inGame, setInGame] = useState(false);
+    const [inGame, setInGame] = useState(() => Boolean(last(() => api.skills())?.minecraft?.active));
     const [asking, setAsking] = useState(false);
 
     const dirty = useRef(false);
@@ -43,7 +43,7 @@ export default function PlanPage() {
         try {
             apply(await api.plan());
         } catch (e) {
-            setPlan({ directive: '', objectives: [] });
+            setPlan((was) => was ?? { directive: '', objectives: [] });
             toast.error(t('plan.couldNotLoadThePlan'), e.message);
         }
         // asking what she is doing only means anything while she has a body in there

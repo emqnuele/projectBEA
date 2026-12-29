@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { compress } from './compress.js'
 import { inlinable } from './inlining.js'
 
 // this config is an ES module, where __dirname does not exist
@@ -8,18 +9,23 @@ const here = (file) => fileURLToPath(new URL(file, import.meta.url))
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), compress()],
   build: {
     assetsInlineLimit: inlinable,
     rollupOptions: {
       output: {
-        // the libraries change far less often than the pages: split, so an update
-        // re-downloads her code and not react, the router and framer along with it
-        manualChunks: (id) => {
-          if (!id.includes('node_modules')) return undefined
-          if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(id)) return 'react'
-          if (/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(id)) return 'motion'
-          return undefined
+        codeSplitting: {
+          groups: [
+            // shared with the browser source, which must not pull the dashboard in with it
+            { name: 'preload', test: /vite\/(preload-helper|modulepreload-polyfill)/, priority: 4 },
+            // the libraries change far less often than the pages: split, so an update
+            // re-downloads her code and not react, the router and framer along with it
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/, priority: 3 },
+            { name: 'motion', test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/, priority: 2 },
+            // what every page is made of is one file: forty small ones are forty requests,
+            // and a browser makes six at a time
+            { name: 'app', test: /node_modules[\\/]lucide-react[\\/]|[\\/]frontend[\\/]src[\\/](?:(?:lib|state|components|hooks|i18n)[\\/]|api\.js)/, priority: 1 },
+          ],
         },
       },
       // two entry points, not one app with a route: the OBS browser source runs

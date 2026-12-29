@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, NotebookPen, Search } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { dayAndTime } from '../../lib/format';
 import { byDay, SCOPES, scopeLabel, WRITABLE_SCOPES } from '../../lib/memory';
 import { useToast } from '../../state/ToastProvider';
@@ -24,7 +24,7 @@ export default function NotebookSection({ onChanged }) {
     const [source, setSource] = useState('');
     const [query, setQuery] = useState('');
     const [debounced, setDebounced] = useState('');
-    const [data, setData] = useState(null);
+    const [data, setData] = useState(() => last(() => api.entries({ limit: PAGE })) ?? null);
     const [more, setMore] = useState(false);
     const [writing, setWriting] = useState(false);
     const toast = useToast();
@@ -43,7 +43,7 @@ export default function NotebookSection({ onChanged }) {
             setData((prev) => (offset && prev ? { ...page, items: [...prev.items, ...page.items] } : page));
         } catch (e) {
             if (ticket !== latest.current) return;
-            setData({ total: 0, items: [], by_scope: {} });
+            setData((was) => was ?? { total: 0, items: [], by_scope: {} });
             toast.error(t('memoryNotebook.couldNotReadTheNotebook'), e.message);
         }
     }, [scope, source, debounced, toast]);

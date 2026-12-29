@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
-import { api } from '../api';
+import { api, last } from '../api';
 import { discordProgress, wholeToken } from '../lib/discord';
 import { Glass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
@@ -17,7 +17,7 @@ const LOOK_AGAIN_MS = 3000;
 
 /** From nothing to talking in a server: a token to paste, a server to choose. */
 export default function DiscordPage() {
-    const [state, setState] = useState(null);
+    const [state, setState] = useState(() => last(() => api.discord()) ?? null);
     const [failed, setFailed] = useState('');
     const [changing, setChanging] = useState(false);
 

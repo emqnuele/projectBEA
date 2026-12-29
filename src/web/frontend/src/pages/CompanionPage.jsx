@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ListChecks, MessageSquarePlus, PanelRightClose, PanelRightOpen } from 'lucide-react';
-import { api } from '../api';
+import { api, last } from '../api';
 import { cn } from '../lib/cn';
 import { openers } from '../lib/welcome';
 import { useBrain } from '../state/BrainProvider';
@@ -26,7 +26,7 @@ import { Rich } from '../i18n/Rich';
 
 /** Whether the machine the engine runs on has anything to play through. */
 function useNoSpeakers() {
-    const [none, setNone] = useState(false);
+    const [none, setNone] = useState(() => last(() => api.audioDevices())?.length === 0);
     useEffect(() => {
         let current = true;
         api.audioDevices()

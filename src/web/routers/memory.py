@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from src.core.brain import AIVtuberBrain
@@ -56,6 +57,11 @@ def memory_overview(brain: AIVtuberBrain = Depends(get_brain)):
     return counts(brain)
 
 
+def _plain(rows: List[Dict[str, Any]]) -> JSONResponse:
+    """Rows of plain values, sent as they are: on hundreds, checking each took most of the time."""
+    return JSONResponse(rows)
+
+
 @contextmanager
 def answered():
     """The curation's refusals, as the status codes they mean."""
@@ -71,7 +77,7 @@ def answered():
 
 @router.get("/memory/people")
 def memory_people(brain: AIVtuberBrain = Depends(get_brain)):
-    return [curation.person_summary(card) for card in brain.memory.people.all()]
+    return _plain([curation.person_summary(card) for card in brain.memory.people.all()])
 
 
 class MergePeople(BaseModel):
@@ -108,7 +114,7 @@ def memory_people_merge(body: MergePeople, brain: AIVtuberBrain = Depends(get_br
 @router.get("/memory/roster")
 def memory_roster(limit: int = 60, brain: AIVtuberBrain = Depends(get_brain)):
     entries = brain.memory.roster.all()[: max(1, min(limit, 500))]
-    return [
+    return _plain([
         {
             "identity": e.identity,
             "name": e.display_name,
@@ -123,7 +129,7 @@ def memory_roster(limit: int = 60, brain: AIVtuberBrain = Depends(get_brain)):
             "person_id": e.person_id,
         }
         for e in entries
-    ]
+    ])
 
 
 @router.get("/memory/self")

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Cloud, Cpu, Mic, RotateCcw, Square } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { micBlocked, openRecorder } from '../../companion/recorder';
 import { pollWhileVisible } from '../../lib/poll';
 import { earsState, earTraits, readPairs, writePairs } from '../../lib/voice';
@@ -81,7 +81,7 @@ const nameOf = (languages, code) => languages.find((l) => l.code === code)?.labe
 
 /** The transcribers and how hers is doing, asked again while the page is open. */
 function useEars() {
-    const [ears, setEars] = useState(NOTHING);
+    const [ears, setEars] = useState(() => last(() => api.ears()) ?? NOTHING);
     const refresh = useCallback(() => { api.ears().then(setEars).catch(() => { }); }, []);
     useEffect(() => {
         refresh();

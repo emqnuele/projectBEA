@@ -8,12 +8,16 @@ test('every dashboard page except the way in is its own chunk', () => {
     const app = source('../src/App.jsx');
     const eager = [...app.matchAll(/^import (\w+) from '\.\/pages\//gm)].map((m) => m[1]);
     assert.deepEqual(eager, ['BootPage']);
-    const lazy = [...app.matchAll(/^const (\w+) = lazy\(/gm)].map((m) => m[1]);
-    assert.ok(lazy.length >= 10, 'the pages are loaded on demand');
+    const pages = source('../src/pages/index.js');
+    const late = [...pages.matchAll(/^export const (\w+) = page\(\(\) => import\(/gm)].map((m) => m[1]);
+    assert.ok(late.length >= 10, 'the pages are loaded on demand');
+    assert.doesNotMatch(pages, /^import .* from '\.\/\w+Page'/m);
 });
 
 test('a page that is still arriving shows a skeleton, not a blank', () => {
-    assert.match(source('../src/layouts/AppShell.jsx'), /<Suspense fallback=\{<PageLoading \/>\}>/);
+    const late = source('../src/pages/index.js').match(/ = page\(.*/g);
+    // the first run is drawn over nothing, on purpose
+    assert.deepEqual(late.filter((line) => !line.includes(', PageLoading)')), [" = page(() => import('./WelcomePage'));"]);
 });
 
 test('framer animations honour the reduced-motion setting', () => {

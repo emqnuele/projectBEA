@@ -429,7 +429,16 @@ class PeopleStore:
 
     def all(self) -> List[PersonCard]:
         rows = self.db.query("SELECT * FROM people ORDER BY updated_at DESC")
-        return [self.card_from_row(r) for r in rows]
+        # two queries for everybody, not two for each
+        identities: Dict[str, list] = {}
+        for r in self.db.query("SELECT person_id, identity, display_name FROM identities "
+                               "WHERE person_id IS NOT NULL ORDER BY last_seen DESC"):
+            identities.setdefault(r["person_id"], []).append(r)
+        facts: Dict[str, list] = {}
+        for r in self.db.query("SELECT person_id, text FROM facts ORDER BY id"):
+            facts.setdefault(r["person_id"], []).append(r)
+        return [self._card(r, identities.get(r["person_id"], []), facts.get(r["person_id"], []))
+                for r in rows]
 
     def profile_due(self, person_id: str, total: int, *, first: int, every: int) -> bool:
         """Should this person's card be (re)built?
@@ -460,6 +469,9 @@ class PeopleStore:
         facts = self.db.query(
             "SELECT text FROM facts WHERE person_id = ? ORDER BY id", (pid,)
         )
+        return self._card(row, idents, facts)
+
+    def _card(self, row, idents, facts) -> PersonCard:
         names = [row["primary_name"]] if row["primary_name"] else []
         for r in idents:
             # case-insensitive: an alias and an account spelled "Mela" and
@@ -467,7 +479,7 @@ class PeopleStore:
             if r["display_name"] and r["display_name"].lower() not in {n.lower() for n in names}:
                 names.append(r["display_name"])
         return PersonCard(
-            person_id=pid,
+            person_id=row["person_id"],
             identities=[r["identity"] for r in idents],
             display_names=names,
             facts=[f["text"] for f in facts],

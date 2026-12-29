@@ -25,6 +25,8 @@ _URL_USERINFO = re.compile(r"(?<=://)[^/\s\"'<>?#@\\]+(?=@)")
 _KEY_SHAPE = re.compile(
     r"\b(?:sk-[A-Za-z0-9_\-*.]{12,}|gsk_[A-Za-z0-9*]{12,}|AIza[A-Za-z0-9_\-*]{20,}"
     r"|tvly-[A-Za-z0-9_\-*]{12,}|hf_[A-Za-z0-9*]{20,})")
+# how each shape above begins: one added there is added here
+_KEY_STARTS = ("sk-", "gsk_", "AIza", "tvly-", "hf_")
 
 _lock = threading.Lock()
 _sources: List["weakref.WeakMethod[Callable[[], Iterable[str]]]"] = []
@@ -57,8 +59,13 @@ def redact(text: str) -> str:
         for form in (value, json.dumps(value)[1:-1], json.dumps(value, ensure_ascii=False)[1:-1]):
             if form in text:
                 text = text.replace(form, MASK)
-    text = _URL_USERINFO.sub(MASK, text)
-    return _KEY_SHAPE.sub(MASK, text)
+    # looking for the fixed part first is a hundred times quicker than the expression, and
+    # nearly every answer has none
+    if "://" in text and "@" in text:
+        text = _URL_USERINFO.sub(MASK, text)
+    if any(start in text for start in _KEY_STARTS):
+        text = _KEY_SHAPE.sub(MASK, text)
+    return text
 
 
 def _walk(value: Any) -> Any:

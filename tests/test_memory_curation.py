@@ -7,6 +7,7 @@ memory is embedded again, and a missing row is a 404 rather than a silent
 success.
 """
 
+import json
 import time
 from types import SimpleNamespace
 
@@ -316,6 +317,6 @@ def test_the_notebook_needs_the_memory_skill():
 
 def test_the_people_route_still_lists_cards(memory):
     card(memory)
-    people = routes.memory_people(brain_with(memory))
+    people = json.loads(routes.memory_people(brain_with(memory)).body)
     assert people[0]["name"] == "marco" and people[0]["facts"] == ["gioca a minecraft"]
     assert isinstance(RosterEntry, type)

@@ -3,17 +3,24 @@
 The outermost layer, so a refusal, a preflight and a crash get the same
 treatment as a page: the security headers, no secret in any text body, and no
 detail of a failure beyond a number to look up in the log.
+
+A json answer is also compressed here, after it was scrubbed, and carries a tag of
+what it says: a page that already has it gets a 304 and nothing else.
 """
 
+import asyncio
+import gzip
+import hashlib
 import uuid
 from typing import Callable, Dict, List, Tuple
 
-from starlette.datastructures import MutableHeaders
+from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from src.core.redact import redact, redact_events, redact_json
 from src.utils.logger import get_logger
+from src.web.built import accepts
 from src.web.security.gate import Gate, current
 
 logger = get_logger("bea.web.security")
@@ -23,6 +30,12 @@ _CACHEABLE = ("/assets/",)
 _SCRUBBED: Dict[str, Callable[[str], str]] = {"application/json": redact_json,
                                               "text/plain": redact}
 _STREAMED = "text/event-stream"
+# below this the headers weigh more than what is saved
+_WORTH_COMPRESSING = 1024
+# above this it takes long enough to be felt by whoever shares the loop
+_OFF_THE_LOOP = 32 * 1024
+# a key next to something typed is what a compressed length can give away
+_NEVER_COMPRESSED = ("/auth/",)
 
 
 CONTENT_SECURITY_POLICY = "; ".join((
@@ -133,10 +146,32 @@ class _Response:
         held, self._held = self._held, {}
         body = _scrub(bytes(self._body), self._scrubber)
         if self.scope["method"] != "HEAD":
-            MutableHeaders(scope=held)["Content-Length"] = str(len(body))
+            held, body = await self._light(held, body)
         self.started = True
         await self._send(held)
         await self._send({"type": "http.response.body", "body": body})
+
+    async def _light(self, held: Message, body: bytes) -> Tuple[Message, bytes]:
+        """The same answer in as few bytes as this browser needs."""
+        headers = MutableHeaders(scope=held)
+        asked = Headers(scope=self.scope)
+        private = self.scope["path"].startswith(_NEVER_COMPRESSED)
+        if self.scope["method"] == "GET" and held["status"] == 200 and not private:
+            # weak: the same words, however they were compressed
+            tag = f'W/"{hashlib.blake2b(body, digest_size=12).hexdigest()}"'
+            headers["ETag"] = tag
+            if asked.get("if-none-match") == tag:
+                del headers["content-length"]
+                del headers["content-type"]
+                return {**held, "status": 304}, b""
+        if len(body) >= _WORTH_COMPRESSING and not private and "content-encoding" not in headers:
+            headers.add_vary_header("Accept-Encoding")
+            if accepts(asked.get("accept-encoding", ""), "gzip"):
+                body = (await asyncio.to_thread(gzip.compress, body, 6) if len(body) > _OFF_THE_LOOP
+                        else gzip.compress(body, 6))
+                headers["Content-Encoding"] = "gzip"
+        headers["Content-Length"] = str(len(body))
+        return held, body
 
 
 def _scrub(body: bytes, scrubber: Callable[[str], str]) -> bytes:

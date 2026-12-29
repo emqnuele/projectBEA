@@ -4,6 +4,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from src.core.brain import AIVtuberBrain
@@ -53,7 +54,7 @@ def get_history(brain: AIVtuberBrain = Depends(get_brain)):
 @router.get("/sessions")
 def list_sessions(brain: AIVtuberBrain = Depends(get_brain)):
     active = brain.history_manager.session_id
-    return [{**s, "active": s.get("id") == active} for s in brain.list_sessions()]
+    return JSONResponse([{**s, "active": s.get("id") == active} for s in brain.list_sessions()])
 
 
 @router.post("/sessions")

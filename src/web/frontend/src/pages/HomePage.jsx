@@ -5,7 +5,7 @@ import {
     ArrowUpRight, Blocks, Brain, Coins, Cpu, Gauge, ListChecks, Radio, Sparkles, Square, Users,
     Volume2, WifiOff,
 } from 'lucide-react';
-import { API_BASE, api } from '../api';
+import { API_BASE, api, last } from '../api';
 import { cn, fluxOf } from '../lib/cn';
 import { clockTime, compact, duration, relativeTime, titleCase } from '../lib/format';
 import { eventLine } from '../lib/modelError';
@@ -30,7 +30,7 @@ import { locale, t } from '../i18n/index.js';
 import { said } from '../i18n/engine.js';
 
 export default function HomePage() {
-    const { overview, events, isSpeaking, isSleeping, status, connection, interrupt, toggleSleep, refreshOverview } = useBrain();
+    const { overview, events, isSpeaking, isSleeping, connection, interrupt, toggleSleep, refreshOverview } = useBrain();
     const toast = useToast();
     const presence = usePresence();
 
@@ -115,7 +115,7 @@ export default function HomePage() {
                         )}
 
                         <div className="mt-auto grid grid-cols-3 gap-2 pt-5">
-                            <MiniStat label={t('home.runningFor')} value={duration(status?.uptime)} />
+                            <MiniStat label={t('home.runningFor')} value={duration(overview?.status?.uptime)} />
                             <MiniStat label={t('home.thisChat')} value={t('home.messages', { count: session.message_count })} />
                             <MiniStat label={t('home.abilities')} value={`${enabledSkills.length}/${skills.length}`} />
                         </div>
@@ -338,15 +338,20 @@ export default function HomePage() {
     );
 }
 
+const spentToday = (data) => totalOf(within(data.rows, rangeOf('day'), data.now));
+
 /** The last day, restarts included: the run's own counter starts again from zero. */
 function Spend({ lastCost }) {
-    const [total, setTotal] = useState(null);
+    const [total, setTotal] = useState(() => {
+        const data = last(() => api.usage(rangeOf('day').hours));
+        return data ? spentToday(data) : null;
+    });
 
     useEffect(() => {
         const gone = new AbortController();
         const range = rangeOf('day');
         const read = () => api.usage(range.hours, gone.signal)
-            .then((data) => setTotal(totalOf(within(data.rows, range, data.now))))
+            .then((data) => setTotal(spentToday(data)))
             .catch(() => { /* the usage page says why */ });
         read();
         const stop = pollWhileVisible(read, 60_000);
@@ -627,7 +632,7 @@ function LoadingBento() {
  * closes for good, and never blocks the dashboard behind it.
  */
 function MeetHerBanner() {
-    const [needed, setNeeded] = useState(false);
+    const [needed, setNeeded] = useState(() => Boolean(last(() => api.onboarding())?.needed));
     const navigate = useNavigate();
 
     useEffect(() => {

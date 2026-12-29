@@ -4,7 +4,7 @@ import { AnimatePresence } from 'framer-motion';
 import {
     ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, CornerDownLeft, RotateCcw, Save, Search, X,
 } from 'lucide-react';
-import { api } from '../api';
+import { api, last } from '../api';
 import { applyChanges, changes, draft, onSaveKey } from '../lib/draft';
 import { cn } from '../lib/cn';
 import { SETTINGS_GROUPS, SETTINGS_SECTIONS } from '../lib/nav';
@@ -36,16 +36,22 @@ export default function SettingsPage() {
     const { section = null } = useParams();
     const [filter, setFilter] = useState('');
     const navigate = useNavigate();
-    const [config, setConfig] = useState(null);
-    const [saved, setSaved] = useState(null);
-    const [secrets, setSecrets] = useState({});
-    const [devices, setDevices] = useState([]);
+    const [config, setConfig] = useState(() => {
+        const data = last(() => api.config());
+        return data ? applyChanges(data, draft.read()) : null;
+    });
+    const [saved, setSaved] = useState(() => {
+        const data = last(() => api.config());
+        return data ? JSON.stringify(data) : null;
+    });
+    const [secrets, setSecrets] = useState(() => last(() => api.secrets()) ?? {});
+    const [devices, setDevices] = useState(() => last(() => api.audioDevices()) ?? []);
     const [saving, setSaving] = useState(false);
 
     const toast = useToast();
     const { refreshOverview } = useBrain();
     const loadedOnce = useRef(false);
-    const loaded = useRef(false);
+    const loaded = useRef(config !== null);
 
     const loadSecrets = useCallback(() => {
         api.secrets().then(setSecrets).catch(() => { });
@@ -60,11 +66,11 @@ export default function SettingsPage() {
             loaded.current = true;
         } catch (e) {
             toast.error(t('settings.couldNotReadTheSettings'), e.message);
-            setConfig({});
-            setSaved('{}');
+            setConfig((was) => was ?? {});
+            setSaved((was) => was ?? '{}');
         }
         loadSecrets();
-        api.audioDevices().then(setDevices).catch(() => setDevices([]));
+        api.audioDevices().then(setDevices).catch(() => { });
     }, [toast, loadSecrets]);
 
     useEffect(() => {
@@ -183,6 +189,7 @@ export default function SettingsPage() {
                                             key={item.id}
                                             to={`/dashboard/settings/${item.id}`}
                                             title={item.hint}
+                                            onPointerEnter={() => SECTIONS[item.id]?.sendFor?.()}
                                             className={({ isActive }) => cn(
                                                 'flex items-center gap-2.5 rounded-b2 px-2.5 py-1.5 text-[13px] font-medium transition-colors',
                                                 isActive
