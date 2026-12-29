@@ -5,6 +5,7 @@
 ---
 
 New to this? **[Start here](start.md)** is the same thing without the details.
+Rather an app than a terminal? **[The app](desktop.md)**.
 
 ## The installer
 

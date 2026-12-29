@@ -47,8 +47,16 @@ to do, and acts.
 
 ## Quick start
 
-One command, and she opens in your browser. Nothing has to be installed first:
-no git, no Node.js, no Python. **Never used a terminal? [Start here](docs/start.md).**
+**[Windows](https://github.com/emqnuele/projectBEA/releases/download/desktop/Bea-Setup.exe)** ·
+**[Mac, Apple silicon](https://github.com/emqnuele/projectBEA/releases/download/desktop/Bea-mac.dmg)** ·
+**[Linux .deb](https://github.com/emqnuele/projectBEA/releases/download/desktop/Bea-linux.deb)** ·
+**[Linux AppImage](https://github.com/emqnuele/projectBEA/releases/download/desktop/Bea-linux.AppImage)**
+
+Download the app, open it, press *Install her*. [Start here](docs/start.md) walks
+through it, and [this](docs/desktop.md) is how the app works.
+
+Or one command, and she opens in your browser. Nothing has to be installed first:
+no git, no Node.js, no Python.
 
 **macOS / Linux**
 
@@ -596,6 +604,7 @@ same source.
 |---|---|
 | [Architecture](docs/architecture.md) | System design, data flow, the event system |
 | [Start here](docs/start.md) | Installing her and talking to her, for somebody who has never opened a terminal |
+| [The app](docs/desktop.md) | The download for Windows, Mac and Linux: what it does, building and signing it |
 | [Setup & Install](docs/setup.md) | Installation, OBS setup, audio routing |
 | [Configuration](docs/configuration.md) | Every config field, CLI arg and `.env` var |
 | [Command line](docs/cli.md) | `bea config`, `bea skills`, `bea chat`, `bea logs`...: everything the dashboard does, from a terminal |
