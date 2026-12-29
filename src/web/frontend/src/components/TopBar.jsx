@@ -20,17 +20,15 @@ import { useLanguage } from '../i18n/useLanguage';
 
 /** Sleeping · Speaking · Thinking · Awake — derived once, shown everywhere. */
 export function usePresence() {
-    const { events, isSpeaking, isSleeping, now } = useBrain();
+    const { events, isSpeaking, isSleeping, thinking } = useBrain();
     useLanguage();
 
     return (() => {
         if (isSleeping) return { key: 'sleeping', label: t('topBar.sleeping'), detail: events.find((e) => e.source === 'dream')?.message || t('topBar.goingBackOverTheDay'), color: 'var(--flux-think)', icon: Moon, motion: 'breathe' };
         if (isSpeaking) return { key: 'speaking', label: t('topBar.speaking'), detail: t('topBar.audioIsGoingOut'), color: 'var(--vital)', icon: Radio, motion: 'pulse' };
 
-        const latest = events.find((e) => e.source !== 'attention');
-        const fresh = latest && now - latest.timestamp < 6;
-        if (fresh && (latest.category === 'thought' || latest.category === 'input')) {
-            return { key: 'thinking', label: t('common.thinking'), detail: latest.message?.slice(0, 60) || '', color: 'var(--flux-think)', icon: Zap, motion: 'pulse' };
+        if (thinking) {
+            return { key: 'thinking', label: t('common.thinking'), detail: thinking.message?.slice(0, 60) || '', color: 'var(--flux-think)', icon: Zap, motion: 'pulse' };
         }
         return { key: 'listening', label: t('topBar.awake'), detail: t('topBar.saySomethingOrLetHer'), color: 'var(--flux-in)', icon: Radio, motion: 'breathe' };
     })();

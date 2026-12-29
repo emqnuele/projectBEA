@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Check, Cloud, Cpu, Headphones, Plus, RefreshCw, X } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { cn } from '../../lib/cn';
 import {
     MAX_PARTS, dials, dialsOf, presetOf, readBlend, readCast, readPairs, shiftShare, voicesFor, writeBlend, writeCast,
@@ -404,7 +404,7 @@ function Languages({ config, update, providers, languages, lines, studio }) {
 // --- what makes it hers -----------------------------------------------------------
 
 function StylePanel({ config, update, presets, providers }) {
-    const [described, setDescribed] = useState(null);
+    const [described, setDescribed] = useState(() => last(() => api.settingsSection('voice')) ?? null);
     useEffect(() => {
         api.settingsSection('voice').then(setDescribed).catch(() => { });
     }, []);

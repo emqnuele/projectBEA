@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
     ArrowLeft, AtSign, BookOpen, Combine, Heart, ListChecks, MessageSquareQuote, Quote, StickyNote, Tag, Trash2, Unlink, User, X,
 } from 'lucide-react';
-import { api } from '../api';
+import { api, last } from '../api';
 import { compact, dayAndTime, relativeTime } from '../lib/format';
 import { byDay, initials, matchesPerson, platformLabel, platformsOf, WARMTH_CHOICES } from '../lib/memory';
 import { useDialog } from '../state/DialogProvider';
@@ -27,7 +27,7 @@ const FACTS_KEPT = 12;
  */
 export default function PersonPage() {
     const { personId } = useParams();
-    const [person, setPerson] = useState(null);
+    const [person, setPerson] = useState(() => last(() => api.person(personId)) ?? null);
     const [missing, setMissing] = useState(false);
     const [merging, setMerging] = useState(false);
     const navigate = useNavigate();
@@ -46,7 +46,7 @@ export default function PersonPage() {
 
     useEffect(() => {
         const controller = new AbortController();
-        setPerson(null);
+        setPerson(last(() => api.person(personId)) ?? null);
         setMissing(false);
         load(controller.signal);
         return () => controller.abort();

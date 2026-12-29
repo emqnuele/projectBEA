@@ -9,10 +9,10 @@ single-page app.
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
 
 from src.utils.logger import get_logger
 from src.web import routers
+from src.web.built import A_WHILE, BuiltFiles
 from src.web.deps import frontend_path
 from src.web.security.middleware import Enforcement, PolicyCORS
 from src.web.security.outbound import Outbound
@@ -42,7 +42,7 @@ for router in routers.ALL:
 
 # mount static files
 if frontend_path.exists():
-    app.mount("/assets", StaticFiles(directory=str(frontend_path / "assets")), name="assets")
+    app.mount("/assets", BuiltFiles(directory=str(frontend_path / "assets")), name="assets")
 else:
     logger.warning(f"Frontend build not found at {frontend_path}. Run 'npm run build' in src/web/frontend.")
 
@@ -73,6 +73,8 @@ async def catch_all(full_path: str):
         root = frontend_path.resolve()
         candidate = (root / full_path).resolve()
         if candidate.is_file() and candidate.is_relative_to(root):
-            return FileResponse(candidate)
+            # a page names the files of its own build, so it is always asked for again
+            fresh = None if candidate.suffix == ".html" else {"Cache-Control": A_WHILE}
+            return FileResponse(candidate, headers=fresh)
 
     return FileResponse(frontend_path / "index.html")

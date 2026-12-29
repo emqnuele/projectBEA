@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Download, Eye, Loader2, Plus, Trash2, Upload } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { cn } from '../../lib/cn';
 import { Button, IconButton } from '../../components/ui/controls';
 import { useToast } from '../../state/ToastProvider';
@@ -228,7 +228,7 @@ function ClipRow({ clip }) {
 
 export function ModelLibrary({ stage, adoptSaved, onPreview, previewId, onClipsChanged }) {
     const toast = useToast();
-    const [data, setData] = useState(null);
+    const [data, setData] = useState(() => last(() => api.library()) ?? null);
     const [using, setUsing] = useState(null);
     // after "get the free model": the model to put on stage once it has landed, if the stage is still empty
     const wantOnStage = useRef(null);

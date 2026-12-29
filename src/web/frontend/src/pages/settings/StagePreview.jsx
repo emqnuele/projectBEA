@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Eye, MessageCircle, X } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { testEnvelope } from '../../lib/testLine';
 import { Group } from './parts';
 import { Button, IconButton, Segmented } from '../../components/ui/controls';
@@ -119,7 +119,7 @@ const LOOK_KEYS = ['shot', 'background', 'light_preset', 'idle_clip', 'state_cli
 
 function TryPanel({ frame, stage, gestures }) {
     const [ready, setReady] = useState(false);
-    const [moods, setMoods] = useState({});
+    const [moods, setMoods] = useState(() => last(() => api.stageMoods()) ?? {});
     const [mood, setMood] = useState('neutral');
     const [state, setState] = useState('idle');
     const lineTimer = useRef(null);

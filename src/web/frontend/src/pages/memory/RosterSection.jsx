@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Eye, EyeOff, IdCard, Search, Trash2, Users } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { compact, relativeTime } from '../../lib/format';
 import { cn } from '../../lib/cn';
 import { filterRoster, platformLabel, sortRoster } from '../../lib/memory';
@@ -22,7 +22,7 @@ const COLUMNS = [
 ];
 
 export default function RosterSection({ onChanged }) {
-    const [roster, setRoster] = useState(null);
+    const [roster, setRoster] = useState(() => last(() => api.roster(500)) ?? null);
     const [query, setQuery] = useState('');
     const [platform, setPlatform] = useState('all');
     const [only, setOnly] = useState('all');
@@ -31,7 +31,7 @@ export default function RosterSection({ onChanged }) {
     const dialog = useDialog();
 
     const load = useCallback(() => api.roster(500).then(setRoster).catch((e) => {
-        setRoster([]);
+        setRoster((was) => was ?? []);
         toast.error(t('memoryRoster.couldNotReadTheRoster'), e.message);
     }), [toast]);
 

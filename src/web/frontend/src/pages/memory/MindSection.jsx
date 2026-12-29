@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Brain, History, RefreshCw } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { compact, timeOfDay } from '../../lib/format';
 import { cn } from '../../lib/cn';
 import { useToast } from '../../state/ToastProvider';
@@ -23,13 +23,13 @@ const ROLE = {
  * this is what she is thinking with, not what she wrote down.
  */
 export default function MindSection() {
-    const [data, setData] = useState(null);
+    const [data, setData] = useState(() => last(() => api.memoryWindow()) ?? null);
     const [live, setLive] = useState(true);
     const [room, setRoom] = useState('all');
     const toast = useToast();
 
     const load = useCallback(() => api.memoryWindow().then(setData).catch((e) => {
-        setData({ enabled: false, rows: [], status: {}, continuity: '' });
+        setData((was) => was ?? { enabled: false, rows: [], status: {}, continuity: '' });
         toast.error(t('memoryMind.couldNotReadHerWorking'), e.message);
     }), [toast]);
 

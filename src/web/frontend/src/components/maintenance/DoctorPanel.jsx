@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, Check, Stethoscope, X } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { cn } from '../../lib/cn';
 import { useToast } from '../../state/ToastProvider';
 import { Glass } from '../glass/Glass';
@@ -28,7 +28,7 @@ const POLL_EVERY = 700;
  * a minute and a screen that sits still for a minute reads as broken.
  */
 export function DoctorPanel() {
-    const [run, setRun] = useState(null);
+    const [run, setRun] = useState(() => last(() => api.doctor()) ?? null);
     const toast = useToast();
     const polling = useRef(null);
 

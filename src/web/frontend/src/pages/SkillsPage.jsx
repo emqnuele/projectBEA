@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { docsPage, LINKS } from '../lib/links';
 import { useMinecraftConsole } from '../state/ConsoleProvider';
-import { api } from '../api';
+import { api, last } from '../api';
 import { grouped } from '../lib/abilities';
 import { cn, fluxOf } from '../lib/cn';
 import { clockTime, titleCase } from '../lib/format';
@@ -120,8 +120,8 @@ const fromAbility = (event) => event.category === 'skill'
     || (event.category === 'error' && SOURCES.has(event.source));
 
 export default function SkillsPage() {
-    const [skills, setSkills] = useState(null);
-    const [use, setUse] = useState(null);
+    const [skills, setSkills] = useState(() => last(() => api.skills()) ?? null);
+    const [use, setUse] = useState(() => last(() => api.use()) ?? null);
     const gameConsole = useMinecraftConsole();
     const [busy, setBusy] = useState(null);
 
@@ -137,7 +137,7 @@ export default function SkillsPage() {
             setSkills(runtime);
             setUse(purpose);
         } catch (e) {
-            setSkills({});
+            setSkills((was) => was ?? {});
             toast.error(t('skills.couldNotReadHerAbilities'), e.message);
         }
     }, [toast]);

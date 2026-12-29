@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api, openEvents } from '../api';
 import { useDialog } from './DialogProvider';
-import { mergeBatch } from '../lib/feed';
+import { mergeBatch, sameBut } from '../lib/feed';
 import { pollWhileVisible } from '../lib/poll';
 import { chooseLanguage, t } from '../i18n/index.js';
 
@@ -13,6 +13,8 @@ export function useBrain() {
     return value;
 }
 
+// how long after a thought she still counts as thinking
+const THINKING_S = 6;
 const EVENT_LIMIT = 400;
 // ids remembered to drop a replayed event; more than the server can ever replay
 const SEEN_LIMIT = 2000;
@@ -118,7 +120,10 @@ export function BrainProvider({ children }) {
     // --- the snapshots ---
     const refreshStatus = useCallback(async (signal) => {
         try {
-            setStatus(await api.status(signal));
+            const next = await api.status(signal);
+            // it is asked every second and a half, and only the clock in it moves:
+            // the same status is the same object, and no screen is drawn again
+            setStatus((was) => (sameBut('uptime', was, next) ? was : next));
             setNow(Date.now() / 1000);
             setConnection('online');
         } catch (e) {
@@ -190,11 +195,16 @@ export function BrainProvider({ children }) {
     const language = overview?.engine?.language;
     useEffect(() => { if (language) chooseLanguage(language); }, [language]);
 
+    // the clock stops here: what goes out only changes when she starts or stops
+    const latest = useMemo(() => events.find((e) => e.source !== 'attention'), [events]);
+    const thinking = latest && now - latest.timestamp < THINKING_S
+        && (latest.category === 'thought' || latest.category === 'input') ? latest : null;
+
     const value = useMemo(() => ({
         events,
         streaming,
         status,
-        now,
+        thinking,
         overview,
         connection,
         persona,
@@ -210,7 +220,7 @@ export function BrainProvider({ children }) {
         refreshOverview,
         interrupt,
         toggleSleep,
-    }), [events, streaming, status, overview, connection, persona, now, refreshStatus,
+    }), [events, streaming, status, overview, connection, persona, thinking, refreshStatus,
         refreshOverview, refreshPersona, interrupt, toggleSleep, subscribeTalk, streamOpened]);
 
     return <BrainContext.Provider value={value}>{children}</BrainContext.Provider>;

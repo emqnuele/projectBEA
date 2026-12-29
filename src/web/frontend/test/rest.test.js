@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { describe, it, mock } from 'node:test';
 
-import { REST_AFTER_MS, watchForRest } from '../src/lib/rest.js';
+import { REST_AFTER_MS, watchForRest, watchFrames } from '../src/lib/rest.js';
 
 function page(t, focused = true) {
     t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -73,4 +73,47 @@ describe('rest', () => {
         p.does('blur');
         assert.equal(seen.mock.callCount(), 0);
     });
+});
+
+function screen(frameMs, { slow } = {}) {
+    const stored = new Map(slow ? [['bea.slow', '1']] : []);
+    const later = [];
+    let now = 0;
+    const frames = [];
+    return {
+        win: {
+            sessionStorage: { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => stored.set(k, v) },
+            setTimeout: (run) => later.push(run),
+            requestAnimationFrame: (run) => frames.push(run),
+        },
+        run(count) {
+            later.splice(0).forEach((go) => go());
+            for (let i = 0; i < count; i += 1) { now += frameMs; frames.splice(0).forEach((go) => go(now)); }
+        },
+        stored,
+    };
+}
+
+it('a computer that cannot keep up stops what moves only to look alive, and remembers it', () => {
+    const { win, run, stored } = screen(50);
+    let stopped = 0;
+    watchFrames(win, { resting: () => false, restForGood: () => { stopped += 1; } });
+    run(20);
+    assert.equal(stopped, 0, 'one bad moment is not enough');
+    run(20);
+    assert.equal(stopped, 1);
+    assert.equal(stored.get('bea.slow'), '1');
+    watchFrames(screen(50, { slow: true }).win, { resting: () => false, restForGood: () => { stopped += 1; } });
+    assert.equal(stopped, 2);
+});
+
+it('one that keeps up goes on moving, and frames nobody sees prove nothing', () => {
+    let stopped = 0;
+    const quick = screen(16);
+    watchFrames(quick.win, { resting: () => false, restForGood: () => { stopped += 1; } });
+    quick.run(100);
+    const hidden = screen(500);
+    watchFrames(hidden.win, { resting: () => true, restForGood: () => { stopped += 1; } });
+    hidden.run(100);
+    assert.equal(stopped, 0);
 });

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarClock, Check, CheckCircle2, Repeat, RotateCcw } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { dayAndTime } from '../../lib/format';
 import { fromLocalInput, fromNow, REPEATS, repeatLabel, toLocalInput } from '../../lib/memory';
 import { useToast } from '../../state/ToastProvider';
@@ -17,13 +17,13 @@ import { t } from '../../i18n/index.js';
  * writes these herself; here they can be read, moved, closed or added.
  */
 export default function AgendaSection({ onChanged, personId, compact = false }) {
-    const [agenda, setAgenda] = useState(null);
-    const [people, setPeople] = useState([]);
+    const [agenda, setAgenda] = useState(() => last(() => api.agenda()) ?? null);
+    const [people, setPeople] = useState(() => last(() => api.people()) ?? []);
     const [showDone, setShowDone] = useState(false);
     const toast = useToast();
 
     const load = useCallback(() => api.agenda().then(setAgenda).catch((e) => {
-        setAgenda({ pending: [], done: [] });
+        setAgenda((was) => was ?? { pending: [], done: [] });
         toast.error(t('memoryAgenda.couldNotReadHerIntentions'), e.message);
     }), [toast]);
 

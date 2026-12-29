@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api';
+import { api, last } from '../api';
 import { useToast } from '../state/ToastProvider';
 import { Button } from '../components/ui/controls';
 import { arriving, bodyOffer, downloadState } from './bodyOffer';
@@ -12,7 +12,7 @@ const megabytes = (bytes) => t('bodyPicker.mb', { value: Math.round(bytes / 1e6)
 /** Two clicks from a text box to somebody standing there. */
 export default function BodyPicker({ name, config, onChanged }) {
     const toast = useToast();
-    const [library, setLibrary] = useState(null);
+    const [library, setLibrary] = useState(() => last(() => api.library()) ?? null);
     const [fetching, setFetching] = useState(false);
 
     useEffect(() => {

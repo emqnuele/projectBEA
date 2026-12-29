@@ -15,6 +15,10 @@ import '@fontsource-variable/bricolage-grotesque/opsz.css';
 import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import './index.css';
+import { sendFor } from './pages';
+
+// beside the sign-in check, not after it
+sendFor(window.location.pathname);
 
 createRoot(document.getElementById('root')).render(
     <StrictMode>

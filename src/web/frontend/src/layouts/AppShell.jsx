@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { WifiOff } from 'lucide-react';
@@ -13,15 +13,15 @@ import { CommandPalette } from '../components/CommandPalette';
 import { useBrain } from '../state/BrainProvider';
 import { ConsoleProvider } from '../state/ConsoleProvider';
 import { HowToStart } from '../components/HowToStart';
+import { sendForTheRest } from '../pages';
 import { cn } from '../lib/cn';
-import { Skeleton } from '../components/ui/feedback';
 import { t } from '../i18n/index.js';
 
 export default function AppShell() {
     const [menuOpen, setMenuOpen] = useState(false);
     const [paletteOpen, setPaletteOpen] = useState(false);
     const location = useLocation();
-    const { connection, name } = useBrain();
+    const { connection, name, overview } = useBrain();
     const presence = usePresence();
 
     // the page transition is keyed by the section, not the full path: moving
@@ -38,6 +38,10 @@ export default function AppShell() {
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
     }, []);
+
+    // once her first answers are in, nobody is waiting for the network
+    const arrived = Boolean(overview);
+    useEffect(() => { if (arrived) sendForTheRest(); }, [arrived]);
 
     useEffect(() => { setMenuOpen(false); }, [location.pathname]);
 
@@ -87,23 +91,15 @@ export default function AppShell() {
                 <PayoutBanner />
 
                 <main className="relative min-h-0 flex-1">
-                    <AnimatePresence mode="wait">
-                        <motion.div
+                        <div
                             key={sectionKey}
                             // Slide, never fade: this wrapper holds every pane on the
                             // page, and fading it would leave all of them clear (no
                             // frost behind them) until the fade was over.
-                            initial={{ y: 8 }}
-                            animate={{ y: 0, transition: { duration: 0.26, ease: [0.16, 1, 0.3, 1] } }}
-                            exit={{ opacity: 0, transition: { duration: 0 } }}
-                            className="h-full"
+                            className="page-in h-full"
                         >
-                            {/* a page is its own chunk: show its shape while it arrives */}
-                            <Suspense fallback={<PageLoading />}>
-                                <Outlet />
-                            </Suspense>
-                        </motion.div>
-                    </AnimatePresence>
+                            <Outlet />
+                        </div>
                 </main>
             </div>
 
@@ -111,15 +107,5 @@ export default function AppShell() {
             <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
         </div>
         </ConsoleProvider>
-    );
-}
-
-function PageLoading() {
-    return (
-        <div className="grid h-full auto-rows-min grid-cols-1 gap-2.5 md:grid-cols-6 xl:grid-cols-12" aria-busy="true">
-            <Skeleton className="h-48 md:col-span-6 xl:col-span-5 xl:row-span-2 xl:h-auto" />
-            <Skeleton className="h-28 md:col-span-3 xl:col-span-7" />
-            <Skeleton className="h-28 md:col-span-3 xl:col-span-7" />
-        </div>
     );
 }

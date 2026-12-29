@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, BookOpen, Download, Hand, Square, Terminal } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { docsPage, LINKS } from '../../lib/links';
 import { useMinecraftConsole } from '../../state/ConsoleProvider';
 import { Glass } from '../glass/Glass';
@@ -33,7 +33,7 @@ function elapsed(seconds) {
  * and she can never be looking at different games.
  */
 export default function GamePanel() {
-    const [now, setNow] = useState(null);
+    const [now, setNow] = useState(() => last(() => api.minecraftNow()) ?? null);
     const [busy, setBusy] = useState(false);
     const mounted = useRef(true);
     const toast = useToast();

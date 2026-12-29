@@ -594,6 +594,24 @@ textarea.bare:focus-visible {
   animation: bea-icon-breathe 2.6s ease-in-out infinite;
 }
 
+/* a page and a card arriving. Plain css: the browser runs it on its own, while the
+   script is still drawing the rest */
+@keyframes bea-arrive {
+  from {
+    transform: translateY(8px);
+  }
+}
+
+.page-in {
+  animation: bea-arrive 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* a long list of cards: the ones out of sight are not drawn until they come near */
+.far-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 190px;
+}
+
 /* nobody is looking: what moves only to look alive waits (lib/rest.js) */
 :root[data-resting] .icon-breathe,
 :root[data-resting] [class*="bea-pulse"] {
