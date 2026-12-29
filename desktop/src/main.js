@@ -15,9 +15,9 @@ import {
 import { goesOutside, isHerPage, originOf } from './address.js';
 import { Engine } from './engine.js';
 import { findHer, isOn } from './find.js';
-import { Home, inside, isHers, languageOf, stateOf } from './home.js';
+import { chosenFor, Home, inside, isHers, stateOf } from './home.js';
 import { downloading } from './progress.js';
-import { textsFor } from './texts.js';
+import { languageOf, textsFor } from './texts.js';
 
 const HERE = import.meta.dirname;
 const PAGE = path.join(HERE, 'ui', 'index.html');
@@ -31,7 +31,8 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 let window = null;
 let tray = null;
-let t = textsFor('en');
+let language = 'en';
+let t = textsFor(language);
 let home = null;
 let engine = null;
 let screen = { title: '' };
@@ -60,7 +61,8 @@ function uvProgram() {
 function start() {
     home = new Home(path.join(app.getPath('userData'), 'home.json'), app.getPath('home'));
     // english for who has just met her, and then the language they gave her, as her page does
-    t = textsFor(home.known && languageOf(home.folder));
+    language = languageOf(home.known && chosenFor(home.folder));
+    t = textsFor(language);
     engine = new Engine({
         uv: uvProgram(),
         bootstrap: app.isPackaged
@@ -143,7 +145,7 @@ function sayReady() {
 
 /** Draws one of the app's own screens, coming back from her page if that is what is shown. */
 function draw(next) {
-    screen = { language: t === textsFor('it') ? 'it' : 'en', ...next };
+    screen = { language, ...next };
     if (!window) return;
     window.setProgressBar(-1);
     const now = window.webContents.getURL();

@@ -40,8 +40,9 @@ config.language ──┬──► directive()   ──► the ## LANGUAGE block
 
 The interface is written in `config.language`. It changes as soon as the setting
 is saved, with no reload, and on the first screen as soon as a language is
-picked, before anything is saved. With `auto` it follows the browser. English
-and Italian exist today: any other language shows English.
+picked, before anything is saved. With `auto` it follows the browser. It exists
+in [all the languages she can be set to](#supported); a browser set to any other
+one shows English. Only the language in use is downloaded.
 
 Every text lives in `src/web/frontend/src/i18n/`, one JSON file per language,
 grouped by screen. English is the complete one, and a key another file lacks
@@ -57,7 +58,7 @@ provider answered.
 
 **To add a language:** copy `en.json` to `<code>.json`, translate the values and
 keep the keys, the `{placeholders}` and the `<tags>`; copy the `engine` part from
-`it.json` and translate it too; then import the file and add it to `LANGUAGES`
+`it.json` and translate it too; then add a line for it to `FILES`
 in `index.js`. `npm test` and `tests/test_dashboard_language.py` say what is
 missing.
 
@@ -90,7 +91,7 @@ reads a missing language as "detect it" and rejects the literal.
 
 `en` `it` `ja` `es` `fr` `de` `pt` `zh` `ko`
 
-Adding one is a row in `LANGUAGES`, plus voices for it in
+Adding one is a row in `LANGUAGES` and [its texts for the dashboard](#the-dashboard), plus voices for it in
 `src/modules/tts/providers.py` on any engine that can say it.
 
 ---

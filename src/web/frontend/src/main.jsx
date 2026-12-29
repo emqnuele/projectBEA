@@ -14,11 +14,14 @@ import { Backdrop } from './components/atmosphere/Backdrop';
 import '@fontsource-variable/bricolage-grotesque/opsz.css';
 import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
+import { opened } from './i18n/index.js';
 import './index.css';
 import { sendFor } from './pages';
 
 // beside the sign-in check, not after it
 sendFor(window.location.pathname);
+
+await opened;
 
 createRoot(document.getElementById('root')).render(
     <StrictMode>

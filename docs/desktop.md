@@ -93,7 +93,7 @@ If you use `uv` already it may still download everything: each version of `uv` k
 packages in its own way, and the app brings one of its own.
 
 The app is in English until you give her a language: from its next start it speaks
-that one, if it knows it (Italian, for now).
+that one. It knows all [the languages she can be set to](languages.md#supported).
 
 ## When something goes wrong
 

@@ -1,0 +1,3454 @@
+{
+    "api": {
+        "theBrainIsNotAnswering": "엔진이 응답하지 않아요"
+    },
+    "bodyPicker": {
+        "mb": "{value} MB",
+        "didNotGetTheBody": "{name}의 몸을 내려받지 못했어요",
+        "isGettingDressedYouCan": "{name} 준비 중: {value}%. 지금도 대화할 수 있어요.",
+        "hasNoBodyToShow": "{name}에게는 아직 보여 줄 몸이 없어요. 그래도 대화는 할 수 있어요.",
+        "use": "{name} 사용",
+        "downloading": "다운로드 중",
+        "downloadTheSampleBody": "샘플 몸 내려받기({size})",
+        "chooseAnotherInStreamSettings": "방송 설정에서 다른 모델 고르기"
+    },
+    "checklist": {
+        "ready": "준비됨",
+        "notReady": "준비 안 됨",
+        "notChecked": "확인 안 함",
+        "whatNeeds": "{name}에게 필요한 것",
+        "isEverythingWorking": "모두 잘 작동하나요?"
+    },
+    "common": {
+        "settings": "설정",
+        "listening": "듣는 중",
+        "newConversation": "새 대화",
+        "tryAgain": "다시 시도",
+        "talking": "말하는 중",
+        "thinking": "생각하는 중",
+        "wakeHerUp": "깨우기",
+        "nothingWasSaved": "아무것도 저장되지 않았어요",
+        "close": "닫기",
+        "stop": "중지",
+        "back": "뒤로",
+        "saved": "저장됨",
+        "save": "저장",
+        "use": "사용",
+        "dreaming": "꿈꾸는 중",
+        "notNow": "나중에",
+        "hide": "숨기기",
+        "show": "표시",
+        "cost": "비용",
+        "today": "오늘",
+        "donations": "후원",
+        "voice": "목소리",
+        "name": "이름",
+        "memory": "기억",
+        "people": "사람들",
+        "recall": "기억 검색",
+        "intentions": "하려는 일",
+        "rightNow": "지금",
+        "engine": "엔진",
+        "ms2": "{ms} ms",
+        "next": "다음",
+        "rewritten": "직접 수정함",
+        "cancel": "취소",
+        "add": "추가",
+        "unsavedChanges": "저장하지 않은 변경 사항",
+        "discard": "취소하기",
+        "password": "비밀번호",
+        "model": "모델",
+        "couldNotAddIt": "추가하지 못했어요",
+        "language": "언어",
+        "couldNotInterruptHer": "말을 멈추게 하지 못했어요",
+        "couldNotWakeHer": "깨우지 못했어요",
+        "theDreamPassFailed": "꿈을 꾸지 못했어요"
+    },
+    "composer": {
+        "handsFreeIsOnJust": "핸즈프리가 켜졌어요. 그냥 말하세요",
+        "message": "{name}에게 메시지 보내기",
+        "turnHandsFreeOff": "핸즈프리 끄기",
+        "handsFreeListenWithoutHolding": "핸즈프리: 아무것도 누르지 않아도 들어요",
+        "stopTalkingEscape": "{name} 말 멈추기(Esc)",
+        "send": "보내기",
+        "holdToTalkOrHold": "누른 채로 말하세요. 스페이스 바를 눌러도 돼요",
+        "talkingOverStopsTheLine": "말을 겹쳐서 하면 {name}의 말이 멈춰요. 마이크에 스피커 소리가 들어가지 않게 헤드폰을 쓰세요.",
+        "talkingOverStopsTheLine2": "말을 겹쳐서 하면 {name}의 말이 멈춰요"
+    },
+    "room": {
+        "sAvatar": "{name}의 아바타",
+        "answersInWritingHereGive": "{name}의 답은 여기서 글로 나와요. <link>목소리 주기</link>",
+        "thisBrowserCannotPlayS": "이 브라우저에서는 {name}의 목소리를 재생할 수 없어요.",
+        "unmuteThisWindow": "이 창 음소거 해제",
+        "muteThisWindow": "이 창 음소거",
+        "reconnectingVoice": "음성 다시 연결 중",
+        "mutedHere": "여기서 음소거됨",
+        "heardHere": "여기서 재생 중",
+        "useTheSpeakers": "스피커 사용",
+        "takeItHere": "여기로 가져오기",
+        "hearHerHere": "여기서 듣기",
+        "herVoiceLeftThisWindow": "이제 이 창에서는 목소리가 나오지 않아요.",
+        "theBrowserWouldNotStart": "브라우저가 소리를 재생하지 않았어요. 다시 클릭하세요.",
+        "herVoiceComesOutOf": "목소리는 실행 중인 컴퓨터에서 나와요. 누르면 이 페이지에서 들을 수 있어요."
+    },
+    "transcript": {
+        "writeBelowOrHoldThe": "아래에 글을 쓰거나 마이크 버튼을 누른 채 말하세요. 이렇게 시작해도 좋아요:",
+        "saySomethingTo": "{name}에게 말을 걸어 보세요",
+        "isThinking": "{name} 생각 중",
+        "jumpToTheLatest": "최신 메시지로 이동",
+        "nothingMoreWasReported": "추가로 보고된 내용이 없어요.",
+        "isAsleepAndDidNot": "{name}: 자고 있어서 듣지 못했어요.",
+        "heardItAndChoseNot": "{name}: 들었지만 대답하지 않기로 했어요.",
+        "checkTheEngine": "엔진 확인",
+        "whatTheProviderSaid": "제공업체의 응답",
+        "writingDownWhatYouSaid": "말한 내용을 받아 적는 중",
+        "notSent": "보내지 못함: {error}",
+        "cutOffHereTheFaded": "여기서 끊겼어요. 흐린 부분은 들리지 않았어요.",
+        "noSoundCameOutCheck": "소리가 나오지 않았어요. <link>{name}의 목소리 확인</link>",
+        "copyThisMessage": "이 메시지 복사"
+    },
+    "bodyOffer": {
+        "theDownloadFailed": "다운로드하지 못했어요"
+    },
+    "presence": {
+        "notConnected": "연결되지 않음",
+        "asleep": "자는 중",
+        "listeningToYou": "듣고 있어요",
+        "hereWithYou": "곁에 있어요"
+    },
+    "readiness": {
+        "yourVoiceArrivedAsWords": "목소리가 글로 잘 전달됐어요.",
+        "holdTheMicrophoneAndSay": "마이크를 누른 채 아무 말이나 해 보세요.",
+        "thereIsNothingToDraw": "아직 보여 줄 것이 없어요.",
+        "tryIt": "해 보기",
+        "hearingYou": "내 목소리 듣기",
+        "beingSeen": "모습 보이기",
+        "mind": "생각",
+        "voice": "목소리"
+    },
+    "recorder": {
+        "thisPageCannotReachA": "이 페이지에서는 마이크를 쓸 수 없어요. localhost나 https로 대시보드를 여세요.",
+        "thisBrowserCannotRecordAudio": "이 브라우저는 녹음할 수 없어요."
+    },
+    "saved": {
+        "you": "나"
+    },
+    "useEars": {
+        "canHearYouNow": "이제 {name}에게 목소리가 들려요",
+        "holdTheMicrophoneButtonAnd": "마이크 버튼을 누른 채 말하세요.",
+        "stillCannotHearYou": "{name}에게 아직 목소리가 들리지 않아요",
+        "theDownloadDidNotFinish": "다운로드가 끝나지 않았어요. 다시 시도하세요.",
+        "letHearYou": "{name}에게 목소리를 들려줄까요?",
+        "toTurnYourVoiceInto": "목소리를 글로 바꾸려면 {name}에게 약 {megabytes} MB를 한 번 내려받아야 해요. 처음 한 번뿐이고, 말한 내용은 이 컴퓨터를 벗어나지 않아요. 그동안 글은 계속 쓸 수 있어요.",
+        "downloadIt": "내려받기",
+        "cannotHearYouYet": "{name}에게 아직 목소리가 들리지 않아요"
+    },
+    "useMic": {
+        "noMicrophone": "마이크 없음",
+        "theBrowserRefusedAccessTo": "브라우저가 마이크 접근을 거부했어요.",
+        "handsFreeCouldNotOpen": "핸즈프리에서 마이크를 열지 못했어요."
+    },
+    "useTalk": {
+        "couldNotLoadTheConversation": "대화를 불러오지 못했어요"
+    },
+    "work": {
+        "nobodyHeardThatTurn": "아무도 듣지 못한 대답이에요",
+        "failed": "{tool} 실패",
+        "whyNothingWasSaid": "말하지 않은 이유",
+        "wroteOn": "{platform}에 글을 씀",
+        "used": "{value} 사용함"
+    },
+    "attentionFlux": {
+        "wokeHer": "관심을 보임",
+        "noted": "알아챔",
+        "ignored": "무시함",
+        "nothingHasReachedHerYet": "아직 아무것도 전달되지 않았어요",
+        "wokeHer2": "{value}%에 관심을 보임"
+    },
+    "commandPalette": {
+        "goTo": "이동",
+        "everySectionWithASearch": "검색할 수 있는 전체 섹션",
+        "settings": "설정 · {label}",
+        "opensInANewTab": "새 탭에서 열림",
+        "goesWith": "{label} 관련",
+        "goesWithThisPage": "이 페이지 관련",
+        "docsFor": "{label} 문서",
+        "howThisScreenWorks": "이 화면 사용법",
+        "help": "도움말",
+        "allTheDocs": "전체 문서",
+        "setupEveryAbilityAndEvery": "설치 방법과 모든 능력, 모든 설정에 대한 설명",
+        "getTheMinecraftModLatest": "Minecraft 모드 받기(최신)",
+        "beacraftOnModrinth": "Modrinth의 BeaCraft",
+        "openTheMinecraftConsole": "Minecraft 콘솔 열기",
+        "driveHerBodyInThe": "게임 속 캐릭터를 직접 조종해요",
+        "do": "동작",
+        "startANewConversation": "새 대화 시작",
+        "closesTheCurrentOneAnd": "지금 대화를 닫고, 배운 것은 간직해요",
+        "newConversationStarted": "새 대화를 시작했어요",
+        "putHerToSleep": "재우기",
+        "backToTheLiveLoop": "다시 활동하게 해요",
+        "runsADreamPassOver": "꿈속에서 기억을 되짚어 봐요",
+        "switchToTheLightTheme": "밝은 테마로 전환",
+        "switchToTheDarkTheme": "어두운 테마로 전환",
+        "saveThisConversationToMemory": "이 대화를 지금 기억에 저장",
+        "doesNotWaitForThe": "다음 꿈을 기다리지 않아요",
+        "savedToLongTermMemory": "장기 기억에 저장했어요",
+        "stopHerTalking": "말 멈추기",
+        "cutsTheAudioAndThe": "소리와 입력을 바로 멈춰요",
+        "thatCommandFailed": "명령을 실행하지 못했어요",
+        "whereToOrWhatShould": "어디로 갈까요, 아니면 무엇을 시킬까요?",
+        "searchCommands": "명령 검색",
+        "nothingMatches": "‘{query}’와 일치하는 항목이 없어요."
+    },
+    "howToStart": {
+        "openHerFromHerIcon": "아이콘으로 열거나 터미널에서 <code>bea --web</code>을 실행하세요. 이 페이지는 저절로 다시 열려요."
+    },
+    "refineBox": {
+        "nothingChanged": "바뀐 것이 없어요",
+        "sayWhatToChangeLess": "바꿀 점을 말하세요: ‘덜 공손하게, 욕도 하게’",
+        "whatToChange": "바꿀 내용",
+        "changeIt": "바꾸기"
+    },
+    "sidebar": {
+        "startANewConversation": "새 대화를 시작할까요?",
+        "theCurrentOneIsSaved": "지금 대화는 저장하고 닫아요. 여기서 배운 것은 잊지 않아요.",
+        "startNew": "새로 시작",
+        "newConversationStarted": "새 대화를 시작했어요",
+        "couldNotStartAConversation": "대화를 시작하지 못했어요",
+        "couldNotRenameIt": "이름을 바꾸지 못했어요",
+        "youAreStillSignedIn": "로그아웃하지 못했어요",
+        "delete": "‘{session}’ 대화를 삭제할까요?",
+        "theTranscriptIsRemovedFrom": "대화 기록이 디스크에서 지워져요. 이미 기억한 내용은 남아요.",
+        "delete2": "삭제",
+        "conversationDeleted": "대화를 삭제했어요",
+        "couldNotDeleteIt": "삭제하지 못했어요",
+        "sections": "섹션",
+        "collapseTheSidebar": "사이드바 접기",
+        "closeTheMenu": "메뉴 닫기",
+        "behindTheScenes": "무대 뒤",
+        "conversations": "대화 목록",
+        "savedTranscriptsTheCompanion": "저장된 대화 기록이에요. 함께하기 화면에는 항상 지금 대화가 나와요.",
+        "nothingYetSaySomethingTo": "아직 없어요. 말을 걸면 여기에 나타나요.",
+        "findAConversation": "대화 찾기",
+        "noConversationByThatName": "그런 이름의 대화가 없어요.",
+        "conversationName": "대화 이름",
+        "saveTheName": "이름 저장",
+        "open": "‘{session}’ 열기",
+        "messages": {
+            "one": "메시지 {count}개",
+            "other": "메시지 {count}개"
+        },
+        "rename": "이름 바꾸기",
+        "expandTheSidebar": "사이드바 펼치기",
+        "settingsChangesNotSavedYet": "설정: 저장하지 않은 변경 사항 있음",
+        "changesNotSavedYet": "저장하지 않은 변경 사항 있음",
+        "docsAndGuides": "문서와 가이드",
+        "setupGuidesAndHowEverything": "설치 가이드와 모든 기능의 작동 방식",
+        "turnHerOff": "끄기",
+        "signOut": "로그아웃",
+        "controlRoom": "{name} 컨트롤 룸",
+        "by": "제작: {author}",
+        "untitled": "제목 없음",
+        "controlRoom2": "컨트롤 룸"
+    },
+    "starNudge": {
+        "enjoyingHerStarTheRepo": "마음에 드나요? 저장소에 별을 눌러 주세요",
+        "itIsFreeItTakes": "무료이고 1초면 돼요. 다른 사람들이 이 프로젝트를 찾는 데 도움이 돼요.",
+        "dontAskAgain": "다시 묻지 않기",
+        "starOnGithub": "GitHub에서 별 누르기"
+    },
+    "topBar": {
+        "sleeping": "자는 중",
+        "goingBackOverTheDay": "하루를 되돌아보는 중",
+        "speaking": "말하는 중",
+        "audioIsGoingOut": "소리가 나오고 있어요",
+        "awake": "깨어 있음",
+        "saySomethingOrLetHer": "말을 걸거나, 그냥 두세요",
+        "openMenu": "메뉴 열기",
+        "abilitiesRunning": {
+            "one": "능력 {count}개 실행 중",
+            "other": "능력 {count}개 실행 중"
+        },
+        "herVoicePlaysInThis": "엔진의 스피커 대신 이 창에서 목소리가 나와요. 클릭하면 되돌려요.",
+        "heardHere": "여기서 재생 중",
+        "reconnectingVoice": "음성 다시 연결 중",
+        "tokensUsedByHerModel": "엔진이 시작된 뒤 모델이 사용한 토큰",
+        "tokensThisRun": "토큰(이번 실행)",
+        "live": "실시간",
+        "polling": "주기적 새로고침",
+        "offline": "오프라인",
+        "putHerToSleepShe": "재우기: 하루를 되돌아보고 기억을 정리해요",
+        "putHerToSleepAnd": "재우고 기억 정리하기",
+        "wake": "깨우기",
+        "sleep": "재우기",
+        "searchAndCommands": "검색과 명령",
+        "searchPagesSettingsAndActions": "페이지, 설정, 동작 검색(Ctrl+K)",
+        "searchOrJumpTo": "검색하거나 이동하기…",
+        "switchToTheLightTheme": "밝은 테마로 전환",
+        "switchToTheDarkTheme": "어두운 테마로 전환",
+        "youAreHere": "현재 위치",
+        "howWorksInTheDocs": "{label} 작동 방식(문서)",
+        "docsFor": "{label} 문서",
+        "docs": "문서"
+    },
+    "usePanel": {
+        "setUpAs": "{label}(으)로 설정했어요",
+        "everySwitchBelowIsStill": "아래 스위치는 언제든 바꿀 수 있어요.",
+        "nothingWasChanged": "아무것도 바뀌지 않았어요",
+        "whatIsSheFor": "무엇을 하게 할까요?",
+        "pickTheClosestOneAnd": "가장 가까운 것을 고르면 아래 스위치가 알아서 맞춰져요. 그 뒤에 무엇이든 바꿀 수 있어요.",
+        "inUseNow": "사용 중",
+        "asSheIsSetUp": "지금 설정 그대로",
+        "showMeHow": "방법 보기",
+        "doesSheTalk": "소리 내어 말할까요?",
+        "turnsOn": "{on} 켜기.",
+        "turnsOff": "{off} 끄기.",
+        "inYourWords": "직접 쓰기",
+        "sheReadsThisEveryTurn": "매번 이 글을 읽어요. 여기에는 할 일을 쓰세요. 어떤 사람인지는 <link>설정, 성격</link>에 있어요.",
+        "youPlayMinecraftWithMy": "너는 내 친구들과 Minecraft를 해. 누가 보고 있는 것처럼 굴지 마."
+    },
+    "gamePanel": {
+        "playing": "플레이 중",
+        "standingStill": "가만히 서 있음",
+        "notInTheGame": "게임에 없음",
+        "inTheGame": "게임 속",
+        "shePlaysThroughBeacraftA": "내 Minecraft에 설치하는 모드인 BeaCraft로 플레이해요. 네 단계면 들어와요:",
+        "theNewestBeacraftForFabric": "Fabric, NeoForge, Forge용 최신 BeaCraft는 Modrinth 페이지 맨 위에 있어요. 내 Minecraft 버전에 맞는 jar를 고르세요.",
+        "getTheMod": "모드 받기",
+        "intoMinecraftModsWithThe": "<code>.minecraft/mods/</code>에 넣고, 맞는 로더도 설치하세요.",
+        "dropItInYourMods": "mods 폴더에 넣기",
+        "theModListensOnWs": "모드는 <code>ws://127.0.0.1:8080</code>에서 기다려요. 아래 에이전트 URL도 같아야 해요.",
+        "startMinecraftAndJoinA": "Minecraft를 켜고 월드에 들어가기",
+        "sheConnectsAndThisPanel": "연결되면 이 패널에 하는 일이 나와요.",
+        "turnMinecraftOnJustBelow": "바로 아래에서 Minecraft 켜기",
+        "getBeacraftLatest": "BeaCraft 받기(최신)",
+        "installGuide": "설치 가이드",
+        "openTheConsole": "콘솔 열기",
+        "herHandsAreFreeShe": "지금은 할 일이 없어요. 다음에 뭘 할지는 스스로 정해요.",
+        "lastFinished": "마지막으로 끝낸 일: {last}",
+        "sheDidNotStop": "멈추지 않았어요",
+        "askHerWhatSheIs": "무엇을 하는지 물어보기",
+        "sheDidNotAnswer": "대답하지 않았어요",
+        "console": "콘솔"
+    },
+    "minecraftConsole": {
+        "connectedToTheMod": "모드에 연결됨",
+        "theModSentSomethingThat": "모드가 JSON이 아닌 것을 보냈어요",
+        "notConnectedNothingWasSent": "연결되지 않아 아무것도 보내지 못했어요",
+        "minecraftConsole": "Minecraft 콘솔",
+        "herBody": "캐릭터",
+        "closeTheConsole": "콘솔 닫기",
+        "move": "이동",
+        "go": "가기",
+        "stopEverything": "모두 멈추기",
+        "target": "대상",
+        "theBlockTheActionsBelow": "아래 동작이 적용될 블록이에요.",
+        "blockNameEGDirt": "블록 이름, 예: dirt",
+        "mine": "캐기",
+        "place": "놓기",
+        "find": "찾기",
+        "wood": "wood",
+        "mayPillar": "쌓아 올라가기 허용",
+        "mayBridge": "다리 놓기 허용",
+        "terrain": "지형",
+        "pillarUp": "쌓아 올라가기",
+        "mineDown": "아래로 파기",
+        "bridgeDirection": "다리 방향",
+        "bridge": "다리 놓기",
+        "bridgeToTheTarget": "대상까지 다리 놓기",
+        "craft": "제작",
+        "recipesSheCanMakeRight": "지금 만들 수 있는 조합법 {count}개",
+        "stick": "stick",
+        "qty": "수량",
+        "upTo": "최대 {max_craftable}개",
+        "containers": "보관함",
+        "input": "재료",
+        "fuel": "연료",
+        "smelt": "제련",
+        "item": "아이템",
+        "store": "넣기",
+        "take": "꺼내기",
+        "inventory": "인벤토리",
+        "itemToEquip": "장착할 아이템",
+        "whereToEquipIt": "장착 위치",
+        "equip": "장착",
+        "itemToThrowAway": "버릴 아이템",
+        "throwItAway": "버리기",
+        "eatSomething": "음식 먹기",
+        "fight": "전투",
+        "entityIdOrName": "엔티티 ID 또는 이름",
+        "attack": "공격",
+        "saySomething": "말하기",
+        "intoTheGameChat": "게임 채팅에 쓰기",
+        "sendToGameChat": "게임 채팅으로 보내기",
+        "whatSheSees": "보고 있는 화면",
+        "refresh": "새로고침",
+        "herCurrentViewOfThe": "지금 바라보는 세상",
+        "noImageYet": "아직 이미지 없음",
+        "log": "로그",
+        "nothingYet": "아직 없음",
+        "position": "위치",
+        "health": "체력",
+        "food": "허기",
+        "aroundHerClickToTarget": "주변 대상: 클릭하면 선택돼요",
+        "hotbar": "핫바",
+        "slots": {
+            "mainhand": "주로 쓰는 손",
+            "offhand": "다른 손",
+            "armor": "갑옷"
+        }
+    },
+    "payoutBanner": {
+        "notConfirmed": "확정하지 못했어요",
+        "notRefused": "거절하지 못했어요",
+        "aPayoutToConfirm": "확정할 지급이 있어요",
+        "sheSaysWon": "승자는 <b>{outcome}</b>(이)라고 해요. {payout}",
+        "aPayoutCannotBeUndone": "지급은 되돌릴 수 없어요. 답하기 전까지 포인트가 묶여 있고, 다른 예측도 시작할 수 없어요. 24시간 안에 승자를 정하지 않으면 Twitch가 모두에게 포인트를 돌려줘요.",
+        "theDirectorIsOffTurn": "연출이 꺼져 있어요. 켜고 확정하거나 Twitch에서 직접 처리하세요.",
+        "refuse": "거절",
+        "refused": "거절했어요",
+        "nobodyWasPaidThePoints": "아무에게도 지급하지 않았어요. 포인트는 아직 Twitch에 묶여 있어요.",
+        "confirmAndPay": "확정하고 지급",
+        "paidOut": "지급했어요",
+        "thePointsWentTo": "포인트가 ‘{outcome}’에 지급됐어요."
+    },
+    "dreamBanner": {
+        "whileSheSlept": "자는 동안, {ended_at}",
+        "dismiss": "닫기",
+        "readTheDream": "꿈 읽기"
+    },
+    "dreamReport": {
+        "whatSheIsDoing": "지금 하는 일",
+        "whatSheWokeUpStill": "깨어났을 때 떠올리던 것",
+        "whatSheDecidedAboutPeople": "사람들에 대해 내린 결론",
+        "whatSheWorkedOutAbout": "자신에 대해 알게 된 것",
+        "herIs": "{key}: {value}",
+        "sheAlreadyKnew": "이미 알고 있었어요: {value}",
+        "whatIsOpenWithPeople": "사람들과 아직 끝나지 않은 일",
+        "with": "{name}, {said}",
+        "toRememberForAFew": "며칠 동안 기억할 것",
+        "onHerMindWhenShe": "깨어났을 때 마음에 걸린 것",
+        "whatSheWentBackOver": "되짚어 본 것",
+        "everyStepMinuteByMinute": "분 단위로 보는 모든 단계",
+        "asleepFor": "{asleep} 동안 잠",
+        "faded": "{until} 잊음",
+        "until": "{until}까지",
+        "wroteThemDownForThe": "처음으로 카드를 만들었어요",
+        "notedButNotCloseEnough": "적어 두었지만 카드를 만들 만큼 가깝지는 않아요",
+        "howSheSeesThem": "이 사람을 보는 시선: <span>{attitude}</span>",
+        "before": "(이전: {attitudeWas})",
+        "letGoOfToMake": "자리를 만들려고 놓아준 것: {value}",
+        "readingItNow": "지금 읽는 중",
+        "leftHalfRead": "읽다가 멈춤",
+        "untitled": "제목 없음",
+        "toLines": "{from}부터 {to}까지, {lines}줄",
+        "itWasTooLongTo": {
+            "one": "다 읽기에는 너무 길어서 처음 {count}개는 건너뛰었어요",
+            "other": "다 읽기에는 너무 길어서 처음 {count}개는 건너뛰었어요"
+        },
+        "sheCouldNotMakeSense": "이해하지 못했어요: {why}.",
+        "sheWillNotTryAgain": "다시 시도하지 않아요.",
+        "sheWillTryAgainIn": "다음 꿈에서 다시 시도해요.",
+        "readHerDiaryPage": "일기 읽기"
+    },
+    "dreamWatcher": {
+        "sheWokeUp": "깨어났어요"
+    },
+    "moonPhase": {
+        "failed": "실패",
+        "thingsKept": {
+            "one": "{count}개 기억함",
+            "other": "{count}개 기억함"
+        }
+    },
+    "doctorPanel": {
+        "theChecksCouldNotStart": "검사를 시작하지 못했어요",
+        "diagnosis": "진단",
+        "isEverythingWorking": "모두 잘 작동하나요?",
+        "keysTheMindHerVoice": "키, 생각, 목소리, 청각, 기억, 몸, OBS, 대시보드를 서로 의존하는 순서대로 확인해요. 작동을 막을 첫 번째 문제에서 멈춰요.",
+        "runAgain": "다시 검사",
+        "runTheChecks": "검사 시작",
+        "ofChecked": "{total}개 중 {count}개 확인…",
+        "starting": "시작하는 중…",
+        "someOfTheseCallYour": "일부는 제공업체를 호출하니 잠시 기다려 주세요",
+        "nothingHasBeenCheckedYet": "아직 확인하지 않았어요. 검사는 목소리를 만들고, 한 문장을 받아 적고, 생각 모델에 질문을 하나 해요. 그래서 제공업체 요청을 몇 번 사용해요."
+    },
+    "powerPanel": {
+        "herIconIsThere": "아이콘을 만들었어요",
+        "onYourDesktopOrAmong": "바탕 화면이나 프로그램 목록에 있어요. 클릭하면 열려요.",
+        "noIconWasMade": "아이콘을 만들지 못했어요",
+        "onAndOff": "켜고 끄기",
+        "sheIsComingBackThis": "다시 켜지는 중이에요. 이 페이지는 저절로 새로고침돼요.",
+        "whatSheRemembersIsKept": "어느 쪽이든 기억은 그대로 남아요.",
+        "putHerIconOnThis": "이 컴퓨터에 아이콘 만들기",
+        "restart": "다시 시작",
+        "turnOff": "끄기"
+    },
+    "promptReview": {
+        "nothingWasChanged": "아무것도 바뀌지 않았어요",
+        "lineDifferSheIsRunning": {
+            "one": "{count}줄이 달라요 · 왼쪽 버전을 사용 중이에요",
+            "other": "{count}줄이 달라요 · 왼쪽 버전을 사용 중이에요"
+        },
+        "loadingBothVersions": "두 버전을 불러오는 중…",
+        "offWhileSheIsReachable": "외부에서 접속할 수 있는 동안에는 꺼져 있어요. 여기서 처리하려면 <code>BEA_ALLOW_REMOTE_UPDATE=1</code>로 시작하세요.",
+        "yourPassword": "비밀번호",
+        "decideLater": "나중에 결정",
+        "useTheNewVersion": "새 버전 사용",
+        "keepMine": "내 버전 유지",
+        "yoursInUse": "내 버전 · 사용 중",
+        "theNewVersion": "새 버전",
+        "theseFilesAreTooLong": "파일이 너무 길어 줄을 맞추기 어려워서 나란히 보여 드려요.",
+        "yourVersionIsInUse": "내 버전을 사용 중이에요. 새 버전과 비교해 보세요.",
+        "compare": "비교"
+    },
+    "updatePanel": {
+        "theUpdateCouldNotStart": "업데이트를 시작하지 못했어요",
+        "version": "버전",
+        "runningInDocker": "Docker에서 실행 중",
+        "commit": "커밋 {current}",
+        "notAGitCheckout": "git으로 받은 것이 아님",
+        "checkAgain": "다시 확인",
+        "installUpdate": "업데이트 설치",
+        "updatingFromTheDashboardIs": "여기서는 대시보드 업데이트가 꺼져 있어요. 실행 중인 컴퓨터에서 <code>uv run bea --update</code>를 실행하세요.",
+        "yourPassword": "비밀번호",
+        "yourPasswordToInstallIt": "설치하려면 비밀번호를 입력하세요",
+        "anUpdateChangedTheSame": "업데이트가 직접 수정한 줄을 똑같이 바꿔서 아무것도 건드리지 않았어요. 쓰신 내용 그대로 사용하고 있고, 새 버전은 옆에 준비돼 있어요.",
+        "yourVersionStays": "내 버전을 유지해요",
+        "theNewVersionIsIn": "새 버전으로 바꿨어요",
+        "sheIsUpToDate": "최신 버전이에요",
+        "checked": "{value} 확인함",
+        "neverChecked": "확인한 적 없음",
+        "thisInstallCannotUpdateItself": "이 설치본은 스스로 업데이트할 수 없어요",
+        "updatingFromHereIsNot": "여기서는 업데이트할 수 없어요.",
+        "aNewVersionIsReady": "새 버전이 나왔어요",
+        "itTakesAMinuteOr": "1~2분 걸려요. 기억, 설정, 직접 쓴 모든 것을 먼저 백업하고 그대로 유지해요.",
+        "sheIsOnTheNew": "새 버전이지만 재구성의 일부가 실행되지 않았어요.",
+        "backupDataBackups": "백업 · data/.backups/{backup}",
+        "sheIsComingBackThis": "다시 켜지는 중이에요. 이 페이지는 저절로 새로고침돼요.",
+        "theNewVersionIsReady": "새 버전이 준비됐어요. 다시 시작할 때까지는 이전 버전으로 작동해요.",
+        "closeHerAndStartHer": "종료한 뒤 <code>uv run bea --web</code>으로 다시 시작하세요.",
+        "restartHerNow": "지금 다시 시작",
+        "promptsKept": {
+            "one": "프롬프트 {count}개는 내 버전을 유지했어요",
+            "other": "프롬프트 {count}개는 내 버전을 유지했어요"
+        },
+        "whatChanged": {
+            "one": "바뀐 점: 커밋 {count}개, {latest}까지",
+            "other": "바뀐 점: 커밋 {count}개, {latest}까지"
+        },
+        "closeHerAndStartHerWithPackages": "종료한 뒤 <code>uv run bea --web</code>으로 다시 시작하세요. 이 버전에 필요한 새 패키지도 함께 설치돼요."
+    },
+    "updatePill": {
+        "updating": "업데이트 중…",
+        "restartToFinish": "다시 시작하면 끝나요",
+        "openMaintenance": "유지 관리 열기"
+    },
+    "feedback": {
+        "loading": "불러오는 중"
+    },
+    "fields": {
+        "forgottenWhenYouSave": "저장하면 삭제돼요",
+        "storedTypeToReplaceIt": "저장되어 있어요. 입력하면 바뀌어요",
+        "keepTheStoredOne": "저장된 것 유지",
+        "forgetTheStoredOne": "저장된 것 삭제"
+    },
+    "steps": {
+        "theirExactWords": "한 말 그대로"
+    },
+    "appShell": {
+        "isOff": "{name}: 꺼져 있어요."
+    },
+    "abilities": {
+        "whereSheTalks": "말하는 곳",
+        "whatSheDoes": "하는 일",
+        "whatSheRemembers": "기억하는 것"
+    },
+    "access": {
+        "sessionsEndAfterUnusedOr": "세션은 {idle} 동안 쓰지 않거나 {lifetime} 지나면 끝나요.",
+        "sessionsEndAfter": "세션은 {lifetime} 뒤에 끝나요.",
+        "tooManyAttempts": "시도 횟수가 너무 많아요.",
+        "thatSetupCodeWasNot": "설정 코드가 맞지 않아요. 처음 시작한 콘솔에 표시되어 있어요.",
+        "thatUsernameAndPasswordDo": "사용자 이름과 비밀번호가 맞지 않아요.",
+        "hours": {
+            "one": "{count}시간",
+            "other": "{count}시간"
+        },
+        "days": {
+            "one": "{count}일",
+            "other": "{count}일"
+        }
+    },
+    "activity": {
+        "perceptions": "지각",
+        "thoughts": "생각",
+        "speech": "말",
+        "actions": "행동",
+        "tools": "도구",
+        "errors": "오류",
+        "attention": "주의",
+        "noClipboard": "클립보드 없음",
+        "linesCopied": {
+            "one": "{count}줄 복사했어요",
+            "other": "{count}줄 복사했어요"
+        },
+        "couldNotCopyTheLog": "로그를 복사하지 못했어요",
+        "saveItToAFile": "대신 파일로 저장하세요.",
+        "attentionGate": "주의 필터",
+        "everyPerceptionAndTheVerdict": "모든 지각과 그에 대한 판단",
+        "events": "이벤트",
+        "session": "세션",
+        "live": "실시간",
+        "polling": "주기적 새로고침",
+        "filter": "필터",
+        "filterTheLog": "로그 필터",
+        "clearFilter": "필터 지우기",
+        "resumeTheFeed": "실시간 표시 다시 시작",
+        "freezeTheFeed": "실시간 표시 멈추기",
+        "copyTheseLines": "이 줄들 복사",
+        "saveTheseLinesToA": "이 줄들을 파일로 저장",
+        "nothingYet": "아직 없음",
+        "eventsAllFilteredOut": {
+            "one": "이벤트 {count}개가 모두 필터로 숨겨졌어요",
+            "other": "이벤트 {count}개가 모두 필터로 숨겨졌어요"
+        },
+        "eventsLandHereTheMoment": "무언가 전달되는 순간 여기에 나타나요.",
+        "turnAFilterBackOn": "필터를 다시 켜거나 검색을 지우면 볼 수 있어요.",
+        "showEverything": "모두 표시",
+        "shownOf": "{total}개 중 {count}개 표시",
+        "frozenNewEventsAreStill": "멈춤, 새 이벤트는 계속 들어오고 있어요",
+        "fields": {
+            "one": "필드 {count}개",
+            "other": "필드 {count}개"
+        },
+        "providerSaid": "제공업체 응답"
+    },
+    "audioDevices": {
+        "aboutMsFromHerVoice": "목소리가 스피커에 닿기까지 약 {latency_ms} ms 걸려요. 블루투스에서는 보통이에요. 입과 표정은 여기에 맞춰져요. 방송에는 유선 출력이나 가상 케이블이 더 빨라요."
+    },
+    "cn": {
+        "in": "입력",
+        "perception": "지각",
+        "think": "생각",
+        "thought": "생각",
+        "out": "출력",
+        "speech": "말",
+        "act": "행동",
+        "action": "행동",
+        "tool": "도구",
+        "toolCall": "도구 호출",
+        "fail": "실패",
+        "error": "오류",
+        "sys": "시스템",
+        "system": "시스템",
+        "cost": "비용",
+        "dream": "꿈",
+        "dream2": "꿈",
+        "wake": "반응",
+        "wokeHer": "관심을 보임",
+        "note": "알아챔",
+        "noted": "알아챔",
+        "drop": "무시",
+        "ignored": "무시함"
+    },
+    "days": {
+        "yesterday": "어제",
+        "earlier": "이전"
+    },
+    "director": {
+        "twitchHasNotSaidYet": "Twitch가 아직 걸린 포인트를 알려 주지 않았어요.",
+        "stakes": "{points}가 걸렸고, 그중 {winning}가 이 결과에 걸렸어요({people}).",
+        "points": {
+            "one": "{points}포인트",
+            "other": "{points}포인트"
+        },
+        "people": {
+            "one": "{count}명",
+            "other": "{count}명"
+        }
+    },
+    "discord": {
+        "herBotIsCalled": "봇 이름: {name}",
+        "herBot": "봇",
+        "sheIsOnline": "온라인이에요",
+        "gettingWhatSheNeedsFor": "Discord에 필요한 것을 준비하는 중",
+        "goingOnline": "접속하는 중",
+        "about150MbTheFirst": "약 150 MB, 처음 한 번만 받아요. 그동안 계속해도 돼요.",
+        "sheIsIn": "{servers}에 있어요",
+        "sheIsNotInA": "아직 어느 서버에도 없어요",
+        "andMore": "{names} 외 {more}개",
+        "bringHerToDiscord": "Discord로 데려가기",
+        "onDiscordSheHasAn": "Discord에서는 봇이라는 자기만의 계정을 써요. Discord 사이트에서 한 번만 만들면 되고 무료예요.",
+        "openDiscordsPageForBots": "Discord의 봇 페이지 열기",
+        "signInIfItAsks": "로그인하라고 하면 로그인하세요. 이름을 정하고 약관에 동의한 뒤 <b>Create</b>를 누르세요.",
+        "inTheMenuOnThe": "왼쪽 메뉴에서 <b>Bot</b>을 여세요. <b2>Reset Token</b2>을 누르고 확인한 다음, 표시되는 긴 코드를 복사하세요.",
+        "comeBackHereAndPaste": "여기로 돌아와 붙여 넣으세요:",
+        "askingDiscordAFewSeconds": "Discord에 확인하는 중이에요. 몇 초면 돼요.",
+        "itIsThePasswordOf": "봇의 비밀번호예요. 이 컴퓨터에만 남아요. 그 페이지의 다른 스위치는 그대로 두면 돼요.",
+        "connectHer": "연결",
+        "done": "완료",
+        "turnDiscordOn": "Discord 켜기",
+        "discordDoesNotLetHer": "아직 Discord에서 메시지를 읽을 수 없어요. <link>봇 페이지</link>를 열고 <b>Message Content Intent</b>를 켠 뒤 Save를 누르세요. 이 페이지가 알아서 감지해요.",
+        "addHerToAnotherServer": "다른 서버에 추가",
+        "chooseAServerForHer": "서버 고르기",
+        "pickOneOfYoursAnd": "내 서버 중 하나를 고르고 승인을 누르세요. 서버가 없나요? Discord에서 서버 목록 아래의 +를 누르면 만들 수 있어요.",
+        "howToTalkToHer": "거기서 대화하는 방법",
+        "inAChannelWrite": "채널에서는 <b>@{name}</b>을 쓰고 하고 싶은 말을 이어서 쓰세요. 개인 메시지에서는 그냥 쓰면 돼요.",
+        "forAVoiceCallEnter": "음성 통화를 하려면 음성 채널에 들어가서 아무 텍스트 채널에 <b>!join</b>이라고 쓰세요. <b2>!leave</b2>를 쓰면 나가요.",
+        "sheCannotHearYetPress": "아직 듣지 못해요. <link>함께하기 화면</link>에서 마이크를 한 번 누르면 들을 수 있게 돼요.",
+        "sheIsOnDiscordWhile": "이 컴퓨터가 켜져 있고 실행 중인 동안 Discord에 있어요.",
+        "useAnotherToken": "다른 토큰 사용",
+        "allDiscordSettings": "Discord 전체 설정"
+    },
+    "dreams": {
+        "leftOpen": "남아 있는 일",
+        "stillOpen": "아직 남아 있음",
+        "letGo": "그만둠",
+        "dreamingNow": "지금 꿈꾸는 중",
+        "andMore": "{title} 외 {more}개",
+        "sheCouldNotDream": "꿈을 꾸지 못했어요",
+        "wokenUpEarly": "일찍 깨어남",
+        "cutShort": "중단됨",
+        "nothingSheCouldMakeSense": "이해할 수 있는 내용이 없었어요",
+        "nothingNew": "새로운 것 없음",
+        "thingsAboutPeople": {
+            "one": "사람들에 관한 것 {count}개",
+            "other": "사람들에 관한 것 {count}개"
+        },
+        "thingsAboutHerself": {
+            "one": "자신에 관한 것 {count}개",
+            "other": "자신에 관한 것 {count}개"
+        },
+        "thingsForTheNextFew": {
+            "one": "며칠 동안 기억할 것 {count}개",
+            "other": "며칠 동안 기억할 것 {count}개"
+        },
+        "changesToWhatIsOpen": {
+            "one": "사람들과 남은 일의 변화 {count}개",
+            "other": "사람들과 남은 일의 변화 {count}개"
+        },
+        "soFar": "지금까지: {read}.",
+        "sheHasJustFallenAsleep": "방금 잠들었어요.",
+        "youWokeHerBeforeShe": "다 끝나기 전에 깨웠어요.",
+        "theDreamWasCutShort": "꿈이 중간에 끊겼어요.",
+        "sheHadAlready": "이미 기억한 것: {things}.",
+        "whateverSheHadNotGot": "아직 보지 못한 내용은 다음 꿈으로 미뤄요.",
+        "nothingHadBeenSaidSince": "지난 꿈 이후로 나눈 말이 없어서 되짚어 볼 것이 없었어요.",
+        "and": "{read}. 기억한 것: {things}.",
+        "butCouldNotMakeSense": "{read}. 하지만 이해하지 못했어요.",
+        "andFoundNothingWorthKeeping": "{read}. 기억할 만한 것은 없었어요.",
+        "ofThemDidNotGo": {
+            "one": "그중 {count}개는 처리하지 못했어요.",
+            "other": "그중 {count}개는 처리하지 못했어요."
+        },
+        "itWasHerUsualHour": "늘 자던 시간이었어요",
+        "youPutHerToSleep": "직접 재웠어요",
+        "sheWentToSleepOn": "스스로 잠들었어요",
+        "sheMadeUpForA": "컴퓨터가 꺼져 있던 밤을 보충했어요",
+        "theLiveRoom": "지금 대화",
+        "couldNotReadHerDreams": "꿈을 읽지 못했어요",
+        "whenSheSleepsSheGoes": "잠들면 하루를 되돌아보고, 기억할 만한 것을 정해 적어 둬요. 매일 밤 저절로 이루어지고, 내린 결론은 여기에 나와요.",
+        "sheHasNotDreamtYet": "아직 꿈을 꾼 적이 없어요",
+        "couldNotReadTheOlder": "이전 꿈을 읽지 못했어요",
+        "dreams": "꿈",
+        "olderDreams": "이전 꿈",
+        "couldNotWakeHer": "깨우지 못했어요",
+        "putHerToSleepNow": "지금 재우기",
+        "couldNotReadThisDream": "이 꿈을 읽지 못했어요",
+        "wentBackOver": {
+            "one": "대화 {count}개를 되짚어 봤어요",
+            "other": "대화 {count}개를 되짚어 봤어요"
+        },
+        "whereChatsLeftOff": {
+            "one": "채팅 {count}개의 진행 상황",
+            "other": "채팅 {count}개의 진행 상황"
+        },
+        "diaryPages": {
+            "one": "일기 {count}쪽",
+            "other": "일기 {count}쪽"
+        },
+        "didNotFinish": "꿈이 끝나지 않았어요: {why}.",
+        "noReasonGiven": "이유가 전달되지 않음",
+        "settled": "해결됨",
+        "placeWith": "{place}, {people}"
+    },
+    "format": {
+        "justNow": "방금",
+        "now": "지금"
+    },
+    "memory": {
+        "dashboard": "대시보드",
+        "alias": "별칭",
+        "unknown": "알 수 없음",
+        "diary": "일기",
+        "diaryPage": "일기",
+        "onePagePerSessionWritten": "세션마다 한 쪽, 꿈꾸는 동안 써요",
+        "recaps": "요약",
+        "oneRecapPerConversation": "대화마다 요약 하나",
+        "notesOnPeople": "사람들에 대한 메모",
+        "whatSheLearnedAboutSomeone": "카드가 있든 없든 누군가에 대해 알게 된 것",
+        "herOwnNotes": "직접 쓴 메모",
+        "noteOfHers": "직접 쓴 메모",
+        "whatSheWroteDownOn": "일부러 적어 둔 것, 또는 대신 적어 준 것",
+        "howItEnded": "결말",
+        "whatWasOpenWithSomebody": "누군가와 남아 있던 일과 그 결과",
+        "once": "한 번",
+        "everyDay": "매일",
+        "everyWeekday": "평일마다",
+        "everyWeek": "매주",
+        "cold": "차가움",
+        "cool": "서먹함",
+        "neutral": "보통",
+        "warm": "따뜻함",
+        "veryWarm": "아주 따뜻함",
+        "recentlyUpdated": "최근 업데이트순",
+        "mostKnown": "잘 아는 순",
+        "undated": "날짜 없음",
+        "thePeopleSheKeepsA": "카드가 있는 사람들",
+        "everyoneMet": "만난 모든 사람",
+        "everyAccountThatEverSpoke": "한 번이라도 말을 건 모든 계정",
+        "notebook": "노트",
+        "diaryPagesRecapsAndNotes": "일기, 요약, 메모를 한 줄씩",
+        "searchHerMemoryTheWay": "스스로 하는 방식 그대로 기억을 검색해요",
+        "herself": "자기 자신",
+        "herSelfLoreHerProfile": "스스로 알게 된 것, 프로필, 지금 사실인 것",
+        "whatSheMeansToDo": "나중에 하려는 일",
+        "herWorkingMemoryTheLive": "작업 기억: 지금의 컨텍스트",
+        "thisConversationWentIntoLong": "이 대화가 장기 기억에 저장됐어요",
+        "everythingSheHasWrittenDown": "적어 둔 모든 것이에요. 아무 줄이나 클릭하면 고칠 수 있어요.",
+        "saveThisChatNow": "지금 이 채팅 저장",
+        "writeTheCurrentConversation": "잠들 때까지 기다리지 않고 지금 대화를 장기 기억에 저장해요",
+        "memorySections": "기억 섹션",
+        "longTermMemoryIsOff": "장기 기억이 꺼져 있어요. 능력에서 기억을 켜면 노트를 쓰고 검색할 수 있어요.",
+        "recap": "요약",
+        "note": "메모",
+        "ending": "결말",
+        "oneMemory": "기억"
+    },
+    "modelError": {
+        "pasteANewKey": "새 키 붙여 넣기",
+        "openProviderSettings": "제공업체 설정 열기",
+        "openModelsSettings": "모델 설정 열기",
+        "hasNoQuotaLeft": "{model}의 사용 한도가 끝났어요",
+        "freePlansStartAgainBy": "무료 요금제는 보통 다음 날 저절로 다시 시작돼요. 아니면 사이트에서 크레딧을 충전하거나 다른 서비스의 키를 쓰세요.",
+        "isReceivingTooManyRequests": "{model}에 요청이 너무 많아요",
+        "waitAMomentAndTry": "잠시 기다렸다가 다시 시도하세요.",
+        "refusedTheApiKey": "{model}에서 API 키를 거부했어요",
+        "itMayHaveBeenDeleted": "키가 삭제됐거나 일부만 복사됐을 수 있어요.",
+        "wasNotFound": "{model}을(를) 찾을 수 없어요",
+        "checkTheModelNameAnd": "모델 이름과 엔드포인트 주소를 확인하세요.",
+        "theProviderOfIsHaving": "{model} 제공업체에 문제가 있어요",
+        "tryAgainInAWhile": "잠시 뒤에 다시 시도하거나 다른 모델을 고르세요.",
+        "rejectedTheRequest": "{model}에서 요청을 거부했어요",
+        "sheHasNoModelTo": "아직 생각할 모델이 없어요",
+        "sheNeedsAKeyFrom": "AI 서비스의 키가 필요해요. 1분이면 돼요.",
+        "giveHerAKey": "키 추가",
+        "theModelDidNotAnswer": "모델이 제시간에 답하지 않았어요",
+        "tryAgainOrPickA": "다시 시도하거나 더 빠른 모델을 고르세요.",
+        "theModelProviderCannotBe": "모델 제공업체에 연결할 수 없어요",
+        "checkTheConnectionAndThe": "인터넷 연결과 엔드포인트 주소를 확인하세요.",
+        "theModelCouldNotAnswer": "모델이 답하지 못했어요"
+    },
+    "nav": {
+        "companion": "함께하기",
+        "seeHerHearHerTalk": "보고, 듣고, 이야기하기",
+        "herVoice": "목소리",
+        "hearing": "청각",
+        "herBody": "몸",
+        "abilities": "능력",
+        "whatSheIsForAnd": "무엇을 위해 있고, 무엇을 할 수 있는지",
+        "allSettings": "전체 설정",
+        "todaysObjectives": "오늘의 목표",
+        "initiative": "주도성",
+        "whoSheKnowsAndWhat": "누구를 알고 무엇을 기억하는지",
+        "memorySettings": "기억 설정",
+        "dreams": "꿈",
+        "whatSheWentOverAnd": "자는 동안 되짚고 내린 결론",
+        "dreamingSettings": "꿈 설정",
+        "overview": "개요",
+        "everythingAtAGlance": "한눈에 보기",
+        "activity": "활동",
+        "whatSheIsPerceivingAnd": "지금 느끼고 하는 일",
+        "attentionSettings": "주의 설정",
+        "usage": "사용량",
+        "whatSheSpendsInTokens": "토큰을 얼마나, 어디에 쓰는지",
+        "models": "모델",
+        "providerAndKeys": "제공업체와 키",
+        "maintenance": "유지 관리",
+        "updatesAndWhetherAnything": "업데이트와 문제 확인",
+        "turnItOnOrOff": "켜거나 끄기",
+        "whoSheIs": "어떤 사람인지",
+        "personality": "성격",
+        "herNameHerPronounsWho": "이름, 대명사, 어떤 사람인지",
+        "talkToHer": "대화하기",
+        "mind": "생각",
+        "languageAndTheFilesBehind": "언어와 바탕이 되는 파일",
+        "whatSheKeepsAndHow": "무엇을 간직하고 어떻게 떠올리는지",
+        "whoSheKnows": "아는 사람들",
+        "knowingWhoIsWhoAnd": "누가 누구인지 알고, 어떻게 대할지 정해요",
+        "theNightlyConsolidationPass": "매일 밤의 기억 정리",
+        "herDreams": "꿈 기록",
+        "mood": "기분",
+        "whetherWhatHappensToHer": "겪은 일이 마음에 남는지",
+        "howSheThinks": "생각하는 방식",
+        "provider": "제공업체",
+        "keysAndTheDefaultModel": "키와 기본 모델",
+        "checkEverythingWorks": "모두 작동하는지 확인",
+        "whatSheCosts": "드는 비용",
+        "whichModelsThinkForHer": "어떤 모델로 얼마나 빨리 생각하는지",
+        "window": "컨텍스트",
+        "theSlidingWindowAndThe": "대화를 얼마나 유지하고 언제 요약하는지",
+        "attention": "주의",
+        "whatWakesHerAndWhat": "무엇에 반응하고 무엇을 흘려보내는지",
+        "whatReachedHer": "무엇이 전달됐는지",
+        "whenSheStartsSomethingHerself": "스스로 무언가를 시작하는 때",
+        "todaysPlan": "오늘의 계획",
+        "idleThoughts": "혼잣말",
+        "whatSheSaysIntoA": "조용할 때 하는 말",
+        "voiceAndStage": "목소리와 무대",
+        "whenSheTalks": "말하는 때",
+        "whetherSheTalksOutLoud": "소리 내어 말할지, 어디서 말할지",
+        "howSheSoundsAndWhere": "어떤 목소리인지, 소리가 어디로 나오는지",
+        "hearHer": "들어 보기",
+        "howSpeechBecomesText": "말이 글로 바뀌는 방식",
+        "tryTheMicrophone": "마이크 테스트",
+        "fitToThisPc": "이 PC에 맞추기",
+        "whichVoiceAndEarsThis": "이 컴퓨터에서 가장 잘 돌아가는 목소리와 청각",
+        "stream": "방송",
+        "obsTheAvatarAndThe": "OBS, 아바타, 말풍선",
+        "theObsLink": "OBS 링크",
+        "settingUpObs": "OBS 설정하기",
+        "whereSheGoes": "활동하는 곳",
+        "voiceDmsAndWhoShe": "음성, 개인 메시지, 누구의 말을 들을지",
+        "groupsDmsPhotosAndVoice": "그룹, 개인 메시지, 사진, 음성 메시지",
+        "chatRaidsAndSubs": "채팅, 레이드, 구독",
+        "liveChatSuperChatsAnd": "라이브 채팅, 슈퍼챗, 멤버십",
+        "herBodyOnTheServer": "서버 속 캐릭터",
+        "getTheModLatest": "모드 받기(최신)",
+        "screen": "화면",
+        "watchingWhileYouPlayOr": "게임하거나 일하는 동안 지켜보기",
+        "director": "연출",
+        "scenesPollsPredictionsAnd": "장면, 투표, 예측, 클립",
+        "theWebhookThatTellsHer": "후원을 알려 주는 웹훅",
+        "web": "웹",
+        "searchAndPagesSheMay": "검색과 읽을 수 있는 페이지",
+        "thisDashboard": "이 대시보드",
+        "access": "접속",
+        "passwordSigningOutAndThe": "비밀번호, 로그아웃, OBS 링크",
+        "appearance": "화면 스타일",
+        "themeGlassAndMotion": "테마, 유리, 움직임",
+        "dreaming": "꿈"
+    },
+    "takes": {
+        "forSOfVoiceFaster": "음성 {value}초에 {spent}, 말하는 속도보다 {value2}배 빨라요",
+        "forSOfVoiceToo": "음성 {value}초에 {spent}: 말하는 속도를 따라가기에는 너무 느려요"
+    },
+    "update": {
+        "update": "업데이트 · {value}",
+        "anUpdateIsRunning": "업데이트 중이에요",
+        "sheRestartsByHerselfWhen": "준비되면 저절로 다시 시작해요.",
+        "couldNotLookForA": "새 버전을 확인하지 못했어요",
+        "sheIsUpToDate": "최신 버전이에요",
+        "versionIsOut": "{latest} 버전이 나왔어요",
+        "sheRunsInDockerSo": "Docker에서 실행 중이라, 실행하는 컴퓨터의 해당 폴더에서 업데이트를 시작해야 해요. 수정한 프롬프트와 설정, 기억은 그대로 남고, 새 버전이 시작되지 않으면 저절로 이전 버전으로 돌아가요."
+    },
+    "usage": {
+        "n24Hours": "24시간",
+        "n7Days": "7일",
+        "n30Days": "30일",
+        "voiceCalls": "음성 통화",
+        "talkingToYouHere": "여기서 나누는 대화",
+        "discordChat": "Discord 채팅",
+        "twitchChat": "Twitch 채팅",
+        "youtubeChat": "YouTube 채팅",
+        "watchingYourScreen": "화면 보기",
+        "runningTheStream": "방송 진행",
+        "speakingUpOnHerOwn": "먼저 말 걸기",
+        "readingTheWeb": "웹 읽기",
+        "dreamingAndDiary": "꿈과 일기",
+        "rememberingPeople": "사람들 기억하기",
+        "summingUpOldConversation": "지난 대화 요약",
+        "startingUp": "시작",
+        "checksAndSetup": "검사와 설정",
+        "whoSheIsAndHow": "어떤 사람이고 어떻게 작동하는지",
+        "theThingsSheCanDo": "할 수 있는 일",
+        "memoriesAndWhatIsGoing": "기억과 지금 상황",
+        "theConversationSoFar": "지금까지의 대화",
+        "wroteAMessage": "메시지를 씀",
+        "stayedSilent": "말하지 않음",
+        "times": "{label}({times}회)",
+        "readFromCache": "캐시에서 읽음",
+        "read": "읽음",
+        "written": "씀",
+        "only": "{purpose}만",
+        "showEverything": "모두 표시",
+        "couldNotRefresh": "새로고침하지 못했어요: {error}",
+        "couldNotReadWhatShe": "사용량을 읽지 못했어요",
+        "everyTimeSheThinksWhat": "생각할 때마다 든 비용이 여기에 나와요. 말을 걸거나 더 긴 기간을 고르세요.",
+        "nothingSpentInThisTime": "이 기간에는 사용량이 없어요",
+        "whatItWentOn": "어디에 썼는지",
+        "pickOneToSeeOnly": "하나를 고르면 그래프에 그것만 나와요",
+        "whatSheReadsEachTime": "매번 읽는 것",
+        "howTheTokensSheReads": "읽는 토큰의 구성(추정)",
+        "whichModel": "모델별",
+        "unknownModel": "알 수 없는 모델",
+        "tokens": "토큰",
+        "onOpenrouter": "OpenRouter 기준",
+        "thePriceIsKnownFor": {
+            "one": "그중 {priced}회의 가격을 알고 있어요",
+            "other": "그중 {priced}회의 가격을 알고 있어요"
+        },
+        "tokens2": "토큰 {total}개",
+        "calls2": "호출",
+        "mostExpensive": "비싼 순",
+        "latest": "최신순",
+        "oneByOne": "하나씩 보기",
+        "openOneToSeeWhat": "열어서 무엇으로 이루어졌는지 보세요",
+        "couldNotReadTheList": "목록을 읽지 못했어요: {error}",
+        "nothingToListInThis": "이 기간에는 표시할 것이 없어요.",
+        "read2": "읽음: {value}",
+        "anUnknownModel": "알 수 없는 모델",
+        "whatSheDid": "한 일: {did}",
+        "showTheNumbers": "숫자 보기",
+        "when": "시간",
+        "callsToTheModel": {
+            "one": "모델 호출 {calls}회",
+            "other": "모델 호출 {calls}회"
+        },
+        "callsAndCache": {
+            "one": "모델 호출 {calls}회, 읽은 내용의 {hit}%는 캐시에서 가져왔어요",
+            "other": "모델 호출 {calls}회, 읽은 내용의 {hit}%는 캐시에서 가져왔어요"
+        },
+        "jobCalls": {
+            "one": "{model} 호출 {calls}회.",
+            "other": "{model} 호출 {calls}회."
+        },
+        "jobCallsAndCache": {
+            "one": "{model} 호출 {calls}회, 캐시에서 읽은 토큰 {cached}개.",
+            "other": "{model} 호출 {calls}회, 캐시에서 읽은 토큰 {cached}개."
+        },
+        "callCount": {
+            "one": "호출 {calls}회",
+            "other": "호출 {calls}회"
+        },
+        "spoke": "말함",
+        "reacted": "반응함"
+    },
+    "voice": {
+        "anyLanguage": "모든 언어",
+        "oneVoiceForAllOf": "모든 언어에 같은 목소리",
+        "mbOnce": "{megabytes} MB, 한 번만",
+        "needsAKey": "키 필요",
+        "listensForNames": "이름을 알아들음",
+        "sheHasNoEarsYet": "아직 귀가 없어요. 엔진을 골라 저장한 뒤 다시 시작하세요.",
+        "isGettingReadyUntilThen": "{loading} 준비 중. 그동안은 {provider}(으)로 들어요.",
+        "stillOn": "아직 {provider} 사용 중: {error}",
+        "itCouldNotBeLoaded": "불러오지 못했어요.",
+        "isListeningSaveToChange": "{provider}(으)로 듣고 있어요. 저장하면 바뀌어요.",
+        "isListening": "{provider}(으)로 듣고 있어요.",
+        "fasterThanSheTalks": "말하는 속도보다 {pace}배 빠름",
+        "slowerThanSheTalks": "말하는 속도보다 느림",
+        "everyWordRight": "모든 단어가 정확함",
+        "right": "{value}% 정확함",
+        "languages": {
+            "one": "언어 {count}개",
+            "other": "언어 {count}개"
+        }
+    },
+    "wayfinding": {
+        "everythingSheCanBeTold": "바꿀 수 있는 모든 행동",
+        "everyoneMet": "만난 모든 사람",
+        "notebook": "노트",
+        "herself": "자기 자신",
+        "savedConversation": "저장된 대화",
+        "setHerUp": "나만의 캐릭터로 만들기",
+        "oneNight": "어느 날 밤",
+        "onePerson": "한 사람"
+    },
+    "welcome": {
+        "free": "무료",
+        "needsAGoogleAccountFree": "Google 계정이 필요해요. 무료이고 하루 한도가 있어요.",
+        "signInWithYourGoogle": "로그인하라고 하면 Google 계정으로 로그인하세요.",
+        "pressCreateApiKeyThen": "‘Create API key’를 누르고 표시된 키를 복사하세요.",
+        "payAsYouGo": "쓴 만큼 결제",
+        "youAddAFewDollars": "몇 달러만 충전해도 오래 써요. 목소리도 들을 수 있어요.",
+        "createAnAccountAndAdd": "계정을 만들고 크레딧을 조금 충전하세요.",
+        "pressCreateApiKeyGive": "‘Create API Key’를 누르고 아무 이름이나 정한 뒤 키를 복사하세요.",
+        "freePlan": "무료 요금제",
+        "veryFastTheFreePlan": "아주 빨라요. 긴 대화에는 무료 요금제가 부족할 수 있어요.",
+        "createAnAccount": "계정을 만드세요.",
+        "notTheSameAsA": "ChatGPT 구독과는 달라요. 별도의 크레딧이 필요해요.",
+        "signInAndAddA": "로그인하고 크레딧을 조금 충전하세요.",
+        "pressCreateNewSecretKey": "‘Create new secret key’를 누르고 키를 복사하세요.",
+        "notTheSameAsA2": "Claude 구독과는 달라요. 별도의 크레딧이 필요해요.",
+        "pressCreateKeyGiveIt": "‘Create Key’를 누르고 아무 이름이나 정한 뒤 키를 복사하세요.",
+        "doesNotLookLikeA": "{shape}: 이 서비스들의 키가 아닌 것 같아요.",
+        "looksCutShortCopyAll": "{shape}: 잘린 것 같아요. 전체를 복사하세요.",
+        "aKeyFrom": "{shape}, {name}의 키예요.",
+        "stepOf2": "2단계 중 {step}단계",
+        "thisIsBea": "Bea를 소개할게요",
+        "twoShortStepsAndYou": "짧은 두 단계만 거치면 대화할 수 있어요.",
+        "yourLanguage": "사용할 언어",
+        "whatShouldSheCallYou": "뭐라고 부를까요?",
+        "aNameOrANickname": "이름이나 별명이요. 비워 둬도 돼요.",
+        "sheThinksWithAnAi": "인터넷의 AI 서비스로 생각해요. 서비스에서 비밀번호처럼 쓰는 긴 코드인 키를 주면 여기에 붙여 넣으면 돼요.",
+        "pasteANewKeyAnd": "새 키를 붙여 넣으면 하던 데서 이어 가요.",
+        "giveHerAMind": "생각하는 힘 주기",
+        "aNewKeyForHer": "새 키 넣기",
+        "whereTheKeyComesFrom": "키를 받을 곳",
+        "thisComputer": "이 컴퓨터",
+        "freePrivate": "무료, 비공개",
+        "usesOllamaNeedsAPowerful": "Ollama를 사용해요. 성능 좋은 컴퓨터가 필요해요.",
+        "iUseSomethingElse": "다른 서비스를 써요",
+        "setEverythingUpByHand": "모두 직접 설정하기",
+        "open": "{pageName} 열기",
+        "comeBackHereAndPaste": "여기로 돌아와 붙여 넣으세요:",
+        "tryingItAFewSeconds": "확인하는 중이에요. 몇 초면 돼요.",
+        "openTheirCreditPage": "충전 페이지 열기",
+        "showTheStepsFor": "{name} 단계 보기",
+        "tryingTheKey": "키 확인 중",
+        "startTalking": "대화 시작",
+        "getOllama": "Ollama 받기",
+        "itIsRunningHereAlready": "이미 여기서 실행 중이에요.",
+        "installItAndLeaveIt": "설치하고 열어 두세요.",
+        "inOllamaPickTheModel": "Ollama에서 <b>qwen3:8b</b> 모델을 고르고 메시지를 하나 보내세요. 약 5 GB를 내려받아요.",
+        "iDidItLookAgain": "다 했어요, 다시 확인",
+        "sheAnswersAsWellAs": "답의 품질은 이 모델에, 속도는 이 컴퓨터에 달려 있어요.",
+        "wakingTheModelTheFirst": "모델을 깨우는 중이에요. 처음에는 1분쯤 걸려요"
+    },
+    "boot": {
+        "beaIsOff": "Bea가 꺼져 있어요",
+        "lookAgain": "다시 확인",
+        "goInAnyway": "그래도 들어가기"
+    },
+    "companion": {
+        "couldNotStop": "{name} 중지 실패",
+        "startANewConversation": "새 대화를 시작할까요?",
+        "theCurrentOneIsSaved": "지금 대화는 저장하고 닫아요. {name}의 기억에는 배운 것이 남아요.",
+        "startNew": "새로 시작",
+        "couldNotStartAConversation": "대화를 시작하지 못했어요",
+        "couldNotStartAudio": "소리를 시작하지 못했어요",
+        "thisConversation": "이 대화",
+        "checkWhatNeeds": "{name}에게 필요한 것 확인",
+        "justHideTheConversation": "{name}만 보기: 대화 숨기기",
+        "showTheConversation": "대화 보기",
+        "isDozingWriteToHer": "{name}: 졸고 있어요. 메시지를 쓰면 깨어나요.",
+        "isAsleepAndWillNot": "{name}: 자고 있어서 대답하지 않아요.",
+        "wake": "{name} 깨우기",
+        "couldNotWake": "{name} 깨우기 실패",
+        "isInADiscordCall": "{name}: Discord 통화 중이라 목소리는 그쪽에서 들려요.",
+        "isLearningToHearYou": "{name}: 목소리를 듣는 법을 준비하고 있어요. 처음 한 번 몇 분 걸려요. 그동안 글을 쓸 수 있어요.",
+        "cannotAnswerYetThereIs": "{name}: 아직 대답할 수 없어요. 생각할 모델의 키가 없어요.",
+        "giveHerOne": "추가하기",
+        "enterSendsShiftAndEnter": "Enter로 보내고, Shift+Enter로 줄을 바꾸고, Esc로 {name}의 말을 멈춰요. <link>마이크가 안 되나요?</link>"
+    },
+    "conversation": {
+        "couldNotOpenThatConversation": "그 대화를 열지 못했어요",
+        "noClipboard": "클립보드 없음",
+        "conversationCopied": "대화를 복사했어요",
+        "couldNotCopyIt": "복사하지 못했어요",
+        "conversation": "대화",
+        "backToTheCompanion": "함께하기로 돌아가기",
+        "thisIsTheOpenConversation": "지금 열려 있는 대화예요.",
+        "readingOnlyIsNotIn": "읽기 전용이에요. {name}: 지금은 이 대화에 없어요.",
+        "copyAll": "모두 복사",
+        "continueThisConversation": "이 대화 이어 가기",
+        "couldNotReadIt": "읽지 못했어요",
+        "showingTheLastLines": "마지막 {MOST_LINES}줄을 표시해요.",
+        "neitherOfYouSaidAnything": "그 대화에서는 둘 다 이 화면에서 말하지 않았어요.",
+        "nothingToRead": "읽을 것이 없어요"
+    },
+    "home": {
+        "sheIsOff": "꺼져 있어요",
+        "asleep": "자는 중",
+        "awake": "깨어 있음",
+        "sheHasNotSaidAnything": "이번 실행에서는 아직 아무 말도 하지 않았어요.",
+        "said": "{timestamp}에 한 말",
+        "runningFor": "실행 시간",
+        "thisChat": "이 채팅",
+        "abilities": "능력",
+        "stopHerTalking": "말 멈추기",
+        "sleepAndConsolidate": "재우고 기억 정리하기",
+        "talkToHer": "대화하기",
+        "attentionGate": "주의 필터",
+        "everythingThatReachedHerAnd": "전달된 모든 것과 그에 대한 반응",
+        "whatSheIsWorkingThrough": "지금 하고 있는 일",
+        "noOrdersForTodayShe": "오늘은 지시가 없어요. 반응은 하지만 스스로 일을 시작하지는 않아요.",
+        "ofClosed": "{total}개 중 {closed}개 완료",
+        "spend": "사용",
+        "last24Hours": "지난 24시간",
+        "live": "실시간",
+        "perceptionsThoughtsActions": "지각, 생각, 행동",
+        "nothingHasHappenedYet": "아직 아무 일도 없었어요.",
+        "whoSheKnows": "아는 사람들",
+        "seen": "만남",
+        "memories": "기억",
+        "thingsSheHasWorkedOut": "자신에 대해 알게 된 것 {self_facts}개, 지금 유효한 사실 {hot_facts}개.",
+        "recallIsOffEnableThe": "기억 검색이 꺼져 있어요. 기억 능력을 켜면 기억한 것을 검색할 수 있어요.",
+        "lastDreamed": "마지막 꿈: {last_night}",
+        "sheHasNotDreamtYet": "아직 꿈을 꾼 적이 없어요",
+        "thinksWith": "생각 모델",
+        "speaksWith": "말하기 엔진",
+        "hearsWith": "듣기 엔진",
+        "context": "컨텍스트",
+        "theOneSlidingWindow": "지금 머릿속에 있는 대화",
+        "theMindIsNotRunning": "생각이 작동하지 않고 있어요.",
+        "callSpeed": "통화 속도",
+        "lastAnswersInACall": "최근 통화 답변 {turns}개",
+        "fromTheyStopToShe": "상대가 말을 멈춘 때부터 목소리가 들릴 때까지",
+        "ofOn": "{total}개 중 {count}개 켜짐",
+        "tokens": "토큰",
+        "onOpenrouter": "OpenRouter에서 {cost}",
+        "noCallToAModel": "아직 모델을 호출하지 않았어요.",
+        "lastTurnTookTokens": "지난 답변에 토큰 {tokens}개를 썼어요.",
+        "sheHasJustFallenAsleep": "방금 잠들었어요.",
+        "watchTheWholeDream": "꿈 전체 보기",
+        "talkTo": "{name}에게 말 걸기",
+        "sAvatar": "{name}의 아바타",
+        "theHandoffIsOffThe": "자동 요약이 꺼져 있어요. 컨텍스트가 계속 늘어나요.",
+        "handingOffToTheNext": "요약하고 새 컨텍스트로 넘어가는 중…",
+        "pastTheCeilingTrimmingThe": "한도를 넘어 가장 오래된 부분을 줄이고 있어요.",
+        "pastTheTriggerTheHandoff": "기준점을 넘어 요약을 시작해요.",
+        "handedOffTheWindowBreathes": "{handoff_swaps}번 요약해서 다시 여유가 생겼어요.",
+        "fillingUpTheHandoffStarts": "차오르는 중이에요. 기준점에 닿으면 요약해요.",
+        "ofTokens": "토큰 {max_tokens}개 중 {total_tokens}개",
+        "triggerAt": "기준점 {trigger_tokens}",
+        "tokensTrimmedAtTheCeiling": "한도에서 토큰 {valve_evicted_tokens}개를 줄임",
+        "nothingMeasuredYetAfterShe": "아직 측정한 것이 없어요. Discord 통화에서 누군가에게 답하면, 얼마나 기다렸고 어디가 느렸는지 여기에 나와요.",
+        "typicalWaitForHerFirst": "첫마디까지 걸리는 보통 시간",
+        "ms": "{label}: {ms} ms",
+        "slow": "느린 부분: {label}.",
+        "noPartOfHerAnswer": "알려진 가장 빠른 설정보다 느린 부분이 없어요.",
+        "makeHerYours": "누구든 될 수 있어요",
+        "sheHasTheCharacterShe": "지금은 기본 캐릭터예요. 여섯 가지 질문에 답하면 나만의 캐릭터가 돼요.",
+        "answerThem": "나만의 캐릭터로 만들기",
+        "callsToTheModel": {
+            "one": "모델 호출 {calls}회.",
+            "other": "모델 호출 {calls}회."
+        },
+        "messages": {
+            "one": "메시지 {count}개",
+            "other": "메시지 {count}개"
+        },
+        "connected": "연결됨",
+        "notConnected": "연결 안 됨"
+    },
+    "onboarding": {
+        "couldNotStartTheSetup": "설정을 시작하지 못했어요",
+        "couldNotWriteHer": "캐릭터를 만들지 못했어요",
+        "isReady": "{name} 준비 완료",
+        "sheIsAlreadyBeingHerself": "새 성격이 이미 적용됐어요.",
+        "readHerOver": "다시 읽어 보기",
+        "questionOf": "질문 {count}개 중 {value}번째",
+        "thisIs": "{name}, 이런 캐릭터예요",
+        "createACharacter": "캐릭터 만들기",
+        "changeAnythingYouDisagree": "마음에 안 드는 부분은 바꾸세요. 저장하기 전에는 아무것도 바뀌지 않아요.",
+        "writeAsMuchOrAs": "쓰고 싶은 만큼만 쓰세요. 비워 둔 부분은 알아서 채워 드려요.",
+        "isWhereHerNameGoes": "자리에 이름이 들어가요. 그대로 두면 나중에 글을 고치지 않고도 이름을 바꿀 수 있어요.",
+        "thisIsOnlyWhatYou": "직접 쓴 내용 그대로예요. 모델이 다듬지 않았어요. {problem}",
+        "backToTheQuestions": "질문으로 돌아가기",
+        "writeAnother": "다시 만들기",
+        "thisIsHer": "이걸로 저장",
+        "skipForNow": "지금은 건너뛰기",
+        "writeHer": "만들기"
+    },
+    "person": {
+        "couldNotReadThisCard": "이 카드를 읽지 못했어요",
+        "deleteSCard": "{name}의 카드를 삭제할까요?",
+        "herFactsAndFeelingsAbout": "이 사람에 대해 알고 느끼는 것이 사라져요. 계정과 기록 횟수는 명단에 남고 노트의 메모도 남아서, 나중에 새 카드를 만들 수도 있어요.",
+        "deleteCard": "카드 삭제",
+        "sCardIsGone": "{name}의 카드를 삭제했어요",
+        "couldNotDeleteTheCard": "카드를 삭제하지 못했어요",
+        "itWasDeletedOrMerged": "삭제됐거나 다른 카드와 합쳐졌어요.",
+        "thisCardIsNotThere": "이 카드는 이제 없어요",
+        "everyoneSheKnows": "아는 사람 전체",
+        "facts": "사실",
+        "notes": "메모",
+        "mentions": "언급",
+        "whatTheySaid": "한 말",
+        "accounts": "계정",
+        "alsoKnownAs": "다른 이름: {value}",
+        "cardSinceUpdated": "카드 생성 {created_at} · 업데이트 {last_updated}",
+        "mergeACardIn": "다른 카드 합치기",
+        "anotherCardIsTheSame": "다른 카드가 같은 사람이면 이 카드에 합쳐요",
+        "onThisPage": "이 페이지의 내용",
+        "whatSheKnowsAboutThem": "이 사람에 대해 아는 것",
+        "theCardSheReadsEvery": "이 사람이 말할 때마다 읽는 카드예요. 최신 사실 {FACTS_KEPT}개를 간직해요.",
+        "noFactsYet": "아직 사실이 없어요.",
+        "somethingTrueAbout": "{name}에 대한 사실 하나",
+        "notesAboutThem": "이 사람에 대한 메모",
+        "whatTheDreamPassWrote": "꿈꾸는 동안 노트에 쓴 것이에요. 이 사람 이야기가 나온 밤마다 메모가 하나씩 있어요.",
+        "noNotesInHerNotebook": "노트에 아직 메모가 없어요.",
+        "whereTheyComeUp": "등장한 곳",
+        "diaryPagesAndRecapsThat": "이 사람이 나오는 일기와 요약({value}).",
+        "noDiaryPageOrRecap": "아직 이 사람이 나오는 일기나 요약이 없어요.",
+        "whatTheySaidToHer": "이 사람이 한 말",
+        "theirLatestLinesFromEvery": "이 카드에 있는 모든 계정의 최근 말이에요.",
+        "nothingOnRecord": "기록이 없어요.",
+        "as": "{name}(으)로",
+        "writtenByYou": "직접 씀",
+        "fromWhenSheMetThem": "처음 만났을 때",
+        "sheNotedIt": "스스로 적음",
+        "fromADream": "꿈에서",
+        "howSheFeelsAboutThem": "이 사람에 대한 감정",
+        "herSettledOpinion": "굳어진 의견",
+        "noOpinionYetHoverTo": "아직 의견이 없어요. 마우스를 올려 직접 써 보세요.",
+        "lately": "요즘",
+        "nothingInParticularNeutral": "특별한 것 없음: 보통.",
+        "over": "이유: ‘{mood_why}’",
+        "setHowSheStandsWith": "지금 이 사람을 대하는 태도 정하기",
+        "itFadesBackTowardNeutral": "평소처럼 며칠에 걸쳐 서서히 보통으로 돌아와요.",
+        "whySheKeepsACard": "카드를 만든 이유",
+        "noReasonWritten": "적힌 이유가 없어요.",
+        "takeOffThisCard": "이 카드에서 {value} 계정을 뺄까요?",
+        "useThisWhenTwoDifferent": "서로 다른 두 사람이 한 카드에 있을 때 쓰세요. 계정은 만난 사람으로 명단에 횟수와 함께 남고, 나중에 자기 카드가 생길 수 있어요.",
+        "takeItOff": "빼기",
+        "couldNotTakeItOff": "빼지 못했어요",
+        "everyAccountSheKnowsIs": "모든 플랫폼에서 이 사람으로 알고 있는 계정이에요.",
+        "noAccountIsLinkedShe": "연결된 계정이 없어요. 이름만 알고 있어요.",
+        "noticed": "강조됨",
+        "messages": {
+            "one": "메시지 {messages}개",
+            "other": "메시지 {messages}개"
+        },
+        "firstLast": "처음 {first_seen} · 마지막 {last_seen}",
+        "donated": "{value} 후원",
+        "notTheSamePersonTake": "같은 사람이 아님: 빼기",
+        "namesSheKnowsThemBy": "알고 있는 이름",
+        "anyOfTheseSaidIn": "채팅에서 이 중 하나가 나오면 이 카드로 이어져요.",
+        "account": "{platform} 계정",
+        "forgetTheName": "{name} 이름 잊기",
+        "forgetThisName": "이 이름 잊기",
+        "couldNotRemoveIt": "지우지 못했어요",
+        "only": "{name}뿐이에요.",
+        "anotherNameTheyGoBy": "이 사람의 다른 이름",
+        "couldNotReadHerCards": "카드를 읽지 못했어요",
+        "mergedInto": "{name} 카드에 합쳤어요",
+        "theirFactsAccountsAndNames": "사실, 계정, 이름이 이제 이 카드에 있어요.",
+        "couldNotMerge": "합치지 못했어요",
+        "mergeCardsInto": "{name} 카드에 합치기",
+        "pickTheCardsThatAre": "같은 사람인 카드를 고르세요. 사실, 계정, 이름이 여기로 옮겨지고 다른 카드는 사라져요.",
+        "merge": "{count}개 합치기",
+        "findACard": "카드 찾기",
+        "noOtherCardMatches": "일치하는 다른 카드가 없어요.",
+        "noAccount": "계정 없음"
+    },
+    "plan": {
+        "toDo": "할 일",
+        "doing": "하는 중",
+        "done": "완료",
+        "dropped": "그만둠",
+        "couldNotLoadThePlan": "계획을 불러오지 못했어요",
+        "theOrdersWereNotSaved": "지시를 저장하지 못했어요",
+        "ordersSaved": "지시를 저장했어요",
+        "askedHer": "물어봤어요",
+        "sheDidNotHearThat": "질문이 전달되지 않았어요",
+        "theObjectiveWasNotAdded": "목표를 추가하지 못했어요",
+        "thatObjectiveDidNotChange": "목표를 바꾸지 못했어요",
+        "theWordingDidNotSave": "문구를 저장하지 못했어요",
+        "removeThisObjective": "이 목표를 지울까요?",
+        "remove": "지우기",
+        "itCouldNotBeRemoved": "지우지 못했어요",
+        "theNewOrderDidNot": "새 순서를 저장하지 못했어요",
+        "clearToday": "오늘 비우기",
+        "theOrdersAndEveryObjective": "지시와 모든 목표가 사라져요. 처음부터 새로 시작해요.",
+        "clearIt": "비우기",
+        "thePlanWasNotCleared": "계획을 비우지 못했어요",
+        "planCleared": "계획을 비웠어요",
+        "todayInHerOwnContext": "늘 머릿속에 있는 오늘의 계획",
+        "saving": "저장 중…",
+        "whatAreYouDoing": "지금 뭐 해?",
+        "closed": "{closed}/{count} 완료",
+        "whatIsTodayAbout": "오늘은 무엇을 하는 날인가요?",
+        "todaysOrders": "오늘의 지시",
+        "sheReadsThisEverySingle": "매번 읽어요. 다른 곳을 클릭하면 저장돼요.",
+        "objectives": "목표",
+        "sheWillStillReactTo": "일어나는 일에는 계속 반응하지만, 스스로 무언가를 시작하지는 않아요.",
+        "nothingOnTheList": "목록이 비어 있어요",
+        "buildABaseBeforeDark": "어두워지기 전에 기지 짓기",
+        "newObjective": "새 목표",
+        "reorder": "순서 바꾸기",
+        "startIt": "시작하기",
+        "markDone": "완료로 표시",
+        "reopen": "다시 열기",
+        "dropIt": "그만두기"
+    },
+    "settings": {
+        "couldNotReadTheSettings": "설정을 읽지 못했어요",
+        "savedRestartToApply": "저장했어요. 다시 시작하면 적용돼요",
+        "switchingProviderNeedsThe": "제공업체를 바꾸려면 엔진을 다시 시작해야 해요.",
+        "settingsSaved": "설정을 저장했어요",
+        "sheIsAlreadyUsingThem": "이미 적용됐어요.",
+        "worthChecking": "확인해 주세요",
+        "changesDiscarded": "변경을 취소했어요",
+        "allSettings": "전체 설정",
+        "noSettingIsAboutTry": "‘{filter}’에 관한 설정이 없어요. 단어를 줄이거나 <action>전체를 보세요</action>.",
+        "settingsSection": "설정 섹션",
+        "whatDoYouWantTo": "무엇을 바꿀까요? ‘목소리’, ‘키’, ‘obs’를 검색해 보세요…",
+        "findASetting": "설정 찾기",
+        "clear": "지우기",
+        "everythingSheCanBeTold": "바꿀 수 있는 모든 행동이 여기 있어요. 섹션을 고르거나 바꾸고 싶은 것을 검색하세요. 능력 전체를 켜고 끄는 것은 <link>능력</link>에 있어요.",
+        "thereIsNoSectionCalled": "‘{missing}’ 섹션이 없어요. 전체 섹션은 다음과 같아요.",
+        "enterOpens": "Enter로 {label} 열기",
+        "nothingIsAboutTheDocs": "‘{query}’에 관한 것이 없어요. <link>문서</link>에 있을지도 몰라요.",
+        "howThisWorks": "작동 방식",
+        "otherSections": "다른 섹션",
+        "previous": "이전"
+    },
+    "signIn": {
+        "theTwoPasswordsAreNot": "두 비밀번호가 달라요.",
+        "createYourAccount": "계정 만들기",
+        "signIn": "로그인",
+        "openTheControlRoom": "컨트롤 룸으로 들어가세요.",
+        "thisIsTheFirstStart": "첫 시작이에요. 계정은 이 컴퓨터에만 남아요.",
+        "nobodyOwnsHerYetThe": "아직 주인이 없어요. 설정 코드는 처음 시작한 콘솔에 있어요.",
+        "setupCode": "설정 코드",
+        "username": "사용자 이름",
+        "n3To32LettersNumbers": "글자, 숫자, 점, 하이픈, 밑줄로 3~32자.",
+        "atLeast12CharactersA": "12자 이상. 서로 관련 없는 단어 몇 개가 좋아요.",
+        "repeatThePassword": "비밀번호 다시 입력",
+        "tryAgainInS": "{wait}초 뒤에 다시 시도하세요.",
+        "createTheAccount": "계정 만들기"
+    },
+    "skills": {
+        "turnItOffAndShe": "끄면 소리 내어 말하지 않고 글만 써요.",
+        "onThisComputer": "이 컴퓨터에서",
+        "inDiscordCalls": "Discord 통화에서",
+        "idleThoughts": "혼잣말",
+        "sheSaysSomethingOnHer": "한동안 조용하면 먼저 말을 꺼내요.",
+        "personCardsTheDiaryAnd": "사람 카드, 일기, 의미로 찾는 기억이에요. 없으면 세션이 바뀔 때마다 모두를 잊어요.",
+        "socialMemory": "사회적 기억",
+        "keepsTrackOfWhoIs": "플랫폼이 달라도 누가 누구인지, 어떤 감정을 느끼는지 기억해요.",
+        "whileAsleepSheRereadsThe": "자는 동안 하루를 다시 읽고, 사람들을 적어 두고, 자신에 대해 알아 가요.",
+        "aBodyOnAVanilla": "바닐라 서버 속 캐릭터예요. 게임을 하고, 게임 채팅으로 사람들과 이야기해요.",
+        "screen": "화면",
+        "sheSeesYourScreenWhile": "게임하거나 일하는 동안 화면을 보고 한마디씩 해요. 화면이 모델로 전송되므로 허락하기 전까지는 꺼져 있어요.",
+        "director": "연출",
+        "sheSwitchesObsScenesRuns": "OBS 장면을 바꾸고, 투표와 예측을 진행하고, 중요한 순간을 클립으로 남겨요.",
+        "readsYourTwitchChatAnd": "Twitch 채팅을 읽고 관련된 말에 대답해요.",
+        "readsTheLiveChatOf": "방송의 라이브 채팅을 읽고, 슈퍼챗과 새 멤버를 알아봐요.",
+        "alertsReachHerAsPerceptions": "후원 알림이 바로 전달돼 실시간으로 반응해요.",
+        "web": "웹",
+        "sheCanSearchTheWeb": "웹을 검색하고 페이지를 읽을 수 있어요. 낯선 사람들이 쓴 글이라 허락하기 전까지는 꺼져 있어요.",
+        "privateConversationsThatRun": "다른 일과 나란히 이어지는 개인 대화예요.",
+        "channelsAndPrivateMessages": "채널과 개인 메시지, 그리고 허용했다면 음성 통화예요.",
+        "couldNotReadHerAbilities": "능력을 읽지 못했어요",
+        "thatSwitchDidNotTake": "변경이 적용되지 않았어요",
+        "running": "실행 중",
+        "idle": "대기 중",
+        "off": "꺼짐",
+        "howToReachHer": "만나는 방법",
+        "bringHerThere": "데려가기",
+        "configure": "설정하기",
+        "console": "콘솔",
+        "getTheMod": "모드 받기",
+        "theNewestBeacraftJarOn": "Modrinth의 최신 BeaCraft jar",
+        "docs": "문서",
+        "howWorks": "{title} 작동 방식",
+        "howWorksInTheDocs": "{title} 작동 방식(문서)",
+        "whatTheyHaveBeenDoing": "최근에 한 일",
+        "noAbilityHasDoneAnything": "이번 실행에서는 아직 아무 능력도 쓰지 않았어요.",
+        "turnOff": "{title} 끄기",
+        "turnOn": "{title} 켜기",
+        "isOn": "{title} 켜짐",
+        "isOff": "{title} 꺼짐"
+    },
+    "ticket": {
+        "openBeaFromHerIcon": "아이콘으로 Bea를 여세요",
+        "sheIsOnThisBrowser": "켜져 있지만 이 브라우저는 아직 허용되지 않았어요. 바탕 화면이나 프로그램 목록에 있는 아이콘을 클릭하면 페이지가 저절로 열려요.",
+        "noIconInATerminal": "아이콘이 없나요? 터미널에서 <code>bea open</code>을 실행해도 돼요.",
+        "lookAgain": "다시 확인"
+    },
+    "memoryAgenda": {
+        "couldNotReadHerIntentions": "하려는 일을 읽지 못했어요",
+        "sheMeansTo": "하려는 일",
+        "shePicksEachOneUp": "때가 되면 스스로 처리해요. 상대가 있으면 메시지를 보내고, 없으면 직접 해요. 기한이 일주일 지나면 그만둬요.",
+        "nothingPlanned": "계획된 일이 없어요.",
+        "doneOrDropped": "완료하거나 그만둔 일 {count}개",
+        "doneOrDropped2": "완료하거나 그만둠",
+        "moveIt": "옮기기",
+        "wasDue": "예정이었음:",
+        "due": "예정:",
+        "overdue": "기한 지남",
+        "with": "{person}",
+        "in": "{conversation_key}에서",
+        "reopen": "다시 열기",
+        "markDone": "완료로 표시",
+        "somethingSheShouldDoLater": "나중에 할 일",
+        "when": "시간",
+        "howOften": "얼마나 자주",
+        "withWhom": "누구와",
+        "withNobody": "상대 없음"
+    },
+    "memoryHerself": {
+        "n1Hour": "1시간",
+        "n6Hours": "6시간",
+        "n1Day": "1일",
+        "n3Days": "3일",
+        "n1Week": "1주",
+        "couldNotReadWhatShe": "자신에 대해 아는 것을 읽지 못했어요",
+        "whatSheHasWorkedOut": "자신에 대해 알게 된 것",
+        "writtenByTheDreamPass": "꿈꾸는 동안 써요. 캐릭터 파일은 바뀌지 않지만 이것은 계속 늘어나요. 최신 15개가 모든 프롬프트에 들어가요.",
+        "nothingYetADreamOnly": "아직 없어요. 꿈에서는 새롭고 구체적인 것만 간직해요.",
+        "notInThePrompt": "프롬프트에 없음",
+        "somethingTrueAboutHer": "자신에 대한 사실 하나",
+        "trueRightNow": "지금 사실인 것",
+        "shortLivedFactsThatFade": "저절로 잊히는 짧은 사실이에요. 남아 있는 동안은 늘 머릿속에 있어요.",
+        "nothingVolatileInHerHead": "지금은 머릿속에 일시적인 것이 없어요.",
+        "you": "나",
+        "fades": "{expires_at} 잊음",
+        "eGTodayIsThe": "예: 오늘은 서버 기념일이다",
+        "howLongItStaysTrue": "유효 기간",
+        "herProfile": "프로필",
+        "theFewStructuredBitsThe": "생일처럼 매일 아침 읽는 몇 가지 고정 정보예요.",
+        "name": "이름",
+        "value": "값"
+    },
+    "memoryMind": {
+        "heard": "들음",
+        "sheSaid": "말함",
+        "did": "함",
+        "note": "메모",
+        "couldNotReadHerWorking": "작업 기억을 읽지 못했어요",
+        "whatIsInHerHead": "지금 머릿속에 있는 것",
+        "linesTokens": {
+            "one": "{count}줄 · 토큰 {used}개",
+            "other": "{count}줄 · 토큰 {used}개"
+        },
+        "of": "/ {max}",
+        "handingOverToAFresh": "새 컨텍스트로 넘어가는 중",
+        "live": "실시간",
+        "refreshOnItsOwn": "자동 새로고침",
+        "howFullTheWindowIs": "컨텍스트가 찬 정도예요. 표시에 닿으면 새 컨텍스트로 넘어가요",
+        "carriedOverFromBefore": "이전에서 이어받은 것",
+        "whenTheWindowFillsShe": "컨텍스트가 차면 요약하고, 그것으로 새 컨텍스트를 시작해요.",
+        "everyRoom": "모든 곳",
+        "herHeadIsEmpty": "머릿속이 비어 있어요",
+        "nothingHasHappenedSinceShe": "마지막으로 잔 뒤로 아무 일도 없었어요.",
+        "theMindIsNotRunning": "생각이 작동하지 않고 있어요.",
+        "did2": "{tool} 사용함",
+        "tok": "{tokens} tok"
+    },
+    "memoryNotebook": {
+        "couldNotReadTheNotebook": "노트를 읽지 못했어요",
+        "sheWillRecallTheCorrected": "이제부터 고친 내용으로 기억해요.",
+        "findWordsInTheNotebook": "노트에서 찾기",
+        "writeSomethingDown": "적어 두기",
+        "everything": "전체",
+        "anyone": "누구든",
+        "toldToHer": "들은 이야기",
+        "herOwnWords": "직접 한 말",
+        "nothingMatches": "일치하는 것이 없어요",
+        "theNotebookIsEmpty": "노트가 비어 있어요",
+        "tryFewerWordsOrAnother": "단어를 줄이거나 다른 필터를 써 보세요.",
+        "pagesLandHereAsShe": "꿈꾸는 동안 여기에 쌓여요. 세션마다 일기 한 쪽, 대화마다 요약 하나, 사람마다 메모 하나예요.",
+        "of": "{total}개 중 {count}개",
+        "loadMore": "더 불러오기",
+        "deleteThis": "이 항목({scope})을 삭제할까요?",
+        "sheWillNotRecallIt": "다시는 떠올리지 못해요. 되돌릴 수 없어요.",
+        "herOwnWords2": "직접 한 말",
+        "match": "{value}% 일치",
+        "notSearchableYet": "아직 검색할 수 없음",
+        "showLess": "접기",
+        "readAllOfIt": "전체 읽기",
+        "sheAlreadyHadThatWritten": "이미 적혀 있는 내용이에요",
+        "writtenDown": "적어 두었어요",
+        "sheCanRecallItFrom": "이제부터 떠올릴 수 있어요.",
+        "couldNotWriteItDown": "적지 못했어요",
+        "kindOfMemory": "기억 종류",
+        "aboutWhomOptional": "누구에 대한 것인지(선택)",
+        "whatSheShouldRememberIn": "기억할 내용을 쉬운 말로 쓰세요",
+        "saveToMemory": "기억에 저장"
+    },
+    "memoryOpenMatters": {
+        "couldNotReadWhatIs": "남아 있는 일을 읽지 못했어요",
+        "couldNotCloseIt": "끝내지 못했어요",
+        "stillOpenWithPeople": "사람들과 아직 남은 일",
+        "promisesDebtsAndQuestions": "지키지 않은 약속, 빚, 답하지 않은 질문이에요. 사람마다 하나씩이에요. 2주 동안 소식이 없으면 놓아줘요. 여기서 끝내면 어떻게 끝났는지 기억하지 못해요.",
+        "nothingLeftHanging": "남은 일이 없어요.",
+        "with": "{person}",
+        "opened": "{opened_at} 시작",
+        "saidToHerInPrivate": "따로 들은 이야기예요. 단둘이 있을 때만 꺼내요",
+        "private": "비공개"
+    },
+    "memoryPeople": {
+        "couldNotReadHerCards": "카드를 읽지 못했어요",
+        "aCardAppearsOnceSomeone": "기억할 만큼 오래 함께한 사람에게 카드가 생겨요. 단골, 후원자, 단둘이 이야기한 사람 등이에요. 꿈꾸는 동안 써요.",
+        "sheHasNotWrittenAnyone": "아직 아무도 적어 두지 않았어요",
+        "findByAnyNameAccount": "이름, 계정, 사실로 찾기",
+        "of": "{total}개 중 {count}개",
+        "tryAnotherNameEveryAlias": "다른 이름으로 찾아보세요. 카드의 모든 별칭과 계정에서 찾아요.",
+        "nobodyMatches": "일치하는 사람이 없어요",
+        "also": "다른 이름: {value}",
+        "noAccount": "계정 없음",
+        "facts": {
+            "one": "사실 {count}개",
+            "other": "사실 {count}개"
+        },
+        "accounts": {
+            "one": "계정 {count}개",
+            "other": "계정 {count}개"
+        }
+    },
+    "memoryRecall": {
+        "recallFailed": "기억을 검색하지 못했어요",
+        "askHerMemorySomething": "기억에 물어보기",
+        "theSameSearchSheRuns": "매번 스스로 하는 검색과 같아요. 단어가 아니라 의미로 찾아요. 남에게 들은 말과 직접 한 말은 따로 보관해요. 일부러 지어내는 말도 있어서, 자기 말이 사실로 돌아오면 안 되거든요. 잘못된 결과는 여기서 바로 고치거나 지울 수 있어요.",
+        "whatDoesSheKnowAbout": "minecraft에 대해 뭘 알지?",
+        "searchHerMemory": "기억 검색",
+        "everything": "전체",
+        "whatPeopleToldHer": "남에게 들은 말",
+        "nothingCloseEnoughInWhat": "남이 한 말 중에는 비슷한 것이 없어요.",
+        "thingsSheSaidHerself": "직접 한 말",
+        "sheHasNotSaidAnything": "비슷한 말을 한 적이 없어요.",
+        "whoPlaysWithHerMost": "누구와 가장 많이 놀았지?",
+        "whatHappenedLastNight": "어젯밤에 무슨 일이 있었지?"
+    },
+    "memoryRoster": {
+        "where": "위치",
+        "messages": "메시지",
+        "sessions": "세션",
+        "lastSeen": "마지막으로 본 때",
+        "couldNotReadTheRoster": "명단을 읽지 못했어요",
+        "couldNotChangeIt": "바꾸지 못했어요",
+        "forget": "{value}: 이 사람을 잊을까요?",
+        "theirTallyAndEveryMemory": "기록 횟수와 이 사람에 대한, 또는 이 사람이 말한 기억이 모두 사라져요. 카드가 있으면 사실은 남지만 이 계정은 빠져요. 되돌릴 수 없어요.",
+        "forgetThem": "이 사람 잊기",
+        "forgot": "{value}: 잊었어요",
+        "memoriesRemoved": {
+            "one": "기억 {count}개 삭제함",
+            "other": "기억 {count}개 삭제함"
+        },
+        "couldNotForgetThem": "잊지 못했어요",
+        "everyoneWhoSaysSomethingOn": "어느 채널에서든 말한 사람은 모두 여기에 기록돼요. 카드를 만들지 정하기 훨씬 전부터요.",
+        "nobodyOnTheRosterYet": "아직 명단에 아무도 없어요",
+        "findSomeone": "사람 찾기",
+        "all": "전체",
+        "anyone": "누구든",
+        "hasACard": "카드 있음",
+        "noCard": "카드 없음",
+        "noticed": "강조됨",
+        "card": "카드",
+        "noticed2": "강조됨",
+        "openTheirCard": "카드 열기",
+        "stopNoticing": "강조 해제",
+        "markAsNoticed": "강조",
+        "nobodyMatchesTheseFilters": "이 필터에 맞는 사람이 없어요."
+    },
+    "memoryParts": {
+        "couldNotSaveTheChange": "변경 사항을 저장하지 못했어요",
+        "delete": "삭제",
+        "couldNotDeleteIt": "삭제하지 못했어요",
+        "edit": "편집",
+        "escToCancel": "Esc로 취소",
+        "ctrlEnterToSave": "Ctrl+Enter로 저장",
+        "enterToSave": "Enter로 저장",
+        "clear": "지우기"
+    },
+    "settingsAccess": {
+        "signInIsOff": "로그인이 꺼져 있어요",
+        "signInWasSwitchedOff": "<code>BEA_AUTH=off</code> 또는 <code>server.auth</code>로 로그인이 꺼져 있어서, 이 컴퓨터의 어떤 프로그램이든 조종할 수 있어요. 계정을 쓰려면 <code>auto</code>로 되돌리고 다시 시작하세요.",
+        "theObsBrowserSource": "OBS 브라우저 소스",
+        "theTwoPasswordsAreNot": "두 비밀번호가 달라요.",
+        "passwordAdded": "비밀번호를 추가했어요",
+        "sheAsksForItFrom": "다음 브라우저부터 물어봐요.",
+        "addAPassword": "비밀번호 추가",
+        "sheHasNoneHerIcon": "비밀번호가 없어요. 이 컴퓨터를 쓰는 누구나 아이콘으로 열 수 있어요. 다른 사람도 쓰거나 브라우저에서 로그인하고 싶다면 추가하세요.",
+        "username": "사용자 이름",
+        "n3To32LettersNumbers": "글자, 숫자, 점, 하이픈, 밑줄로 3~32자.",
+        "atLeast12CharactersA": "12자 이상. 서로 관련 없는 단어 몇 개가 좋아요.",
+        "repeatThePassword": "비밀번호 다시 입력",
+        "addThePassword": "비밀번호 추가",
+        "theTwoNewPasswordsAre": "새 비밀번호 두 개가 달라요.",
+        "passwordChanged": "비밀번호를 바꿨어요",
+        "signInWithTheNew": "새 비밀번호로 로그인하세요.",
+        "tryAgainInS": "{retryAfter}초 뒤에 다시 시도하세요.",
+        "theCurrentPasswordIsNot": "현재 비밀번호가 맞지 않아요.",
+        "account": "계정",
+        "signedInAsTheAccount": "<b>{username}</b> 계정으로 로그인했어요. 환경 변수에서 온 계정이니 거기서 바꾸고 다시 시작하세요.",
+        "changingItSignsOutEvery": "바꾸면 이 브라우저를 포함한 모든 브라우저에서 로그아웃되고 OBS 링크도 바뀌어요.",
+        "currentPassword": "현재 비밀번호",
+        "newPassword": "새 비밀번호",
+        "atLeast12Characters": "12자 이상.",
+        "repeatTheNewPassword": "새 비밀번호 다시 입력",
+        "changeThePassword": "비밀번호 바꾸기",
+        "youAreStillSignedIn": "로그아웃하지 못했어요",
+        "thisBrowser": "이 브라우저",
+        "signedInAs": "{username} 계정으로 로그인했어요. {lasts}",
+        "signOut": "로그아웃"
+    },
+    "settingsAppearance": {
+        "refraction": "굴절",
+        "howFarTheBackdropBends": "배경이 휘는 정도예요. 유리와 반투명 플라스틱의 차이가 여기서 나와요.",
+        "dispersion": "분산",
+        "theRainbowFringeAtThe": "세 색상 채널이 서로 다르게 휘어서 생기는 가장자리의 무지갯빛이에요.",
+        "frost": "서리",
+        "blurBehindTheSurface": "표면 뒤의 흐림 정도예요.",
+        "splay": "퍼짐",
+        "howFarInFromThe": "휘어짐이 가장자리에서 안쪽으로 얼마나 들어오는지예요. 낮을수록 더 많이 휘어요.",
+        "light": "빛",
+        "theSpecularRimThatMakes": "진짜 물체처럼 보이게 하는 가장자리의 반짝임이에요.",
+        "depth": "깊이",
+        "howFarTheSurfaceFloats": "표면이 뒤의 것 위로 떠 있는 높이예요.",
+        "colourLift": "색 강조",
+        "howMuchColourTheSurface": "표면이 배경에서 끌어오는 색의 양이에요.",
+        "pickAnyColour": "원하는 색 고르기",
+        "custom": "직접 지정",
+        "customAccentColour": "직접 지정한 강조 색",
+        "theme": "테마",
+        "darkIsTheDefaultThis": "밤에 OBS 옆에 두는 화면이라 어두운 테마가 기본이에요.",
+        "dark": "어둡게",
+        "accent": "강조 색",
+        "theRoomIsBlackAnd": "화면은 흑백이에요. 이것이 유일한 색이고 뜻도 하나예요. 깨어서 무언가를 하고 있다는 뜻이에요.",
+        "liquidGlass": "리퀴드 글라스",
+        "everySurfaceInTheRoom": "모든 패널은 움직이는 배경 위에 놓인 유리판이에요. 여기서 광학 효과를 조절해요.",
+        "refractTheBackdrop": "배경 굴절",
+        "turnThisOffOnA": "느린 컴퓨터에서는 끄세요. 서리와 가장자리 빛은 그대로예요.",
+        "ground": "배경",
+        "glassNeedsSomethingBehind": "유리 뒤에는 휘어질 만한 무언가가 필요해요.",
+        "lightTheme": "밝게",
+        "silkBackdrop": "실크 배경",
+        "foldsOfSilkMovingSlowly": "강조 색이 은은하게 감도는 실크 주름이 천천히 움직여요. 아무도 보지 않을 때는 멈춰요.",
+        "motionIsDroppedAutomatically": "시스템에서 동작 줄이기를 요청하면 움직임이 저절로 꺼져요.",
+        "backToTheDefaults": "기본값으로 되돌리기",
+        "colours": {
+            "blue": "파랑",
+            "ice": "얼음",
+            "indigo": "남색",
+            "violet": "보라",
+            "emerald": "에메랄드",
+            "rose": "장미",
+            "graphite": "흑연"
+        },
+        "ladder": {
+            "speech": "말",
+            "thought": "생각",
+            "action": "행동",
+            "perception": "지각",
+            "ignored": "무시함",
+            "failure": "오류"
+        }
+    },
+    "settingsHearing": {
+        "whatTurnsSpeechIntoText": "말을 글로 바꾸는 엔진이에요. 새 엔진이 준비될 때까지 지금 엔진으로 계속 들어요.",
+        "onThisMachine": "이 컴퓨터에서",
+        "freeAndNoVoiceLeaves": "무료이고, 목소리가 밖으로 나가지 않아요.",
+        "overTheInternet": "인터넷으로",
+        "nothingToComputeHereWhat": "여기서 계산할 것은 없지만, 사람들이 한 말이 밖으로 전송돼요.",
+        "doesNotUnderstandItWould": "{label}: {languages}을(를) 알아듣지 못해서 엉뚱한 글이 나와요.",
+        "licenceOfTheModel": "모델 라이선스: {licence}.",
+        "parakeetAlwaysWorksItOut": "Parakeet은 항상 소리로 언어를 알아내요. 여기서 고른 것은 다른 엔진과, 실패했을 때의 예비 엔진에 쓰여요.",
+        "autoGuessesOnEveryTurn": "자동은 매번 추측하고, 짧은 말은 자주 틀려요. 통화에서 모두 같은 언어를 쓴다면 그 언어를 고르세요.",
+        "theTestCouldNotRun": "테스트를 실행하지 못했어요",
+        "theMicrophoneWouldNotOpen": "마이크를 열지 못했어요",
+        "tryIt": "해 보기",
+        "sayASentenceWithA": "이름이 들어간 문장을 말해 보세요. 전달되지는 않고, 어떻게 들리는지만 보여 줘요.",
+        "stopAndReadIt": "멈추고 받아 적기",
+        "record": "녹음",
+        "sameWordsAgain": "같은 녹음으로 다시",
+        "listeningToYou": "듣고 있어요",
+        "nothingThatSoundedLikeSpeech": "말소리가 들리지 않았어요",
+        "downloadedOnFirstUseAny": "처음 쓸 때 내려받아요. Hugging Face의 faster-whisper 모델이면 모두 쓸 수 있어요.",
+        "leftEmptyOrWithThe": "비워 두거나 다른 서비스의 모델 이름이 있으면 이 중 첫 번째를 써요.",
+        "default": "{value}(기본)",
+        "modelId": "모델 ID",
+        "device": "장치",
+        "autoUsesTheGpuWhen": "자동은 GPU가 있으면 GPU를 써요. Apple Silicon Mac에서는 medium과 large-v3-turbo만 GPU를 써요. 작은 모델은 GPU에서 더 많이 틀리거든요.",
+        "auto": "자동",
+        "precision": "정밀도",
+        "autoMeansInt8OnA": "자동은 CPU에서 int8, GPU에서 float16이에요. 하나를 고르면 Mac은 CPU를 써요.",
+        "dropSilenceBeforeTranscribing": "받아 적기 전에 침묵 제거",
+        "whisperInventsWordsForSilence": "Whisper는 침묵에서도 말을 지어내요. 작은 목소리가 잘리지 않는다면 켜 두세요.",
+        "namesSheShouldGetRight": "정확히 들어야 할 이름",
+        "listensForTheseAndWhat": "{label}에서 이 이름들에 귀를 기울이고, 받아 적은 글도 한 번 더 비교해요.",
+        "whatWasHeardIsChecked": "들은 말을 이 이름들과 비교해요. 같은 소리의 단어는 올바른 것으로 바꿔요.",
+        "sheAlreadyKnows": "<span>{value}</span>: 이미 알고 있어요.",
+        "alwaysAMistake": "고정 교정",
+        "whenSheKeepsHearingOne": "늘 다르게 듣는 말에 쓰세요. 어떤 엔진이 듣든 이것이 우선이에요.",
+        "heard": "들은 말",
+        "heardBae": "들은 말: bae",
+        "meant": "올바른 말",
+        "addACorrection": "교정 추가",
+        "ifHerEarsFail": "예비 엔진",
+        "whoListensWhenHersCannot": "인터넷이나 크레딧이 없어 원래 엔진이 못 들을 때 대신 들어요. 미리 불러 두므로 항상 메모리를 써요.",
+        "nobodyTheWordsAreLost": "없음: 말을 놓쳐요",
+        "remove": "{word} 지우기",
+        "addAName": "이름 추가",
+        "means": "→"
+    },
+    "settingsModelLibrary": {
+        "mb": "{value} MB",
+        "allow": "허용",
+        "commercialUse": "상업적 사용",
+        "nonCommercial": "비상업적",
+        "redistributable": "재배포 가능",
+        "creditRequired": "출처 표기 필요",
+        "onStage": "사용 중",
+        "vrm": "VRM {vrm}",
+        "notAVrm": "VRM이 아님",
+        "outsideTheLibrary": "라이브러리 밖",
+        "creditOnStream": "방송에 표기할 출처: {credit}",
+        "preview": "미리 보기",
+        "deleteFile": "파일 삭제",
+        "delete": "{file} 삭제",
+        "thatFileWasNotAdded": "파일을 추가하지 못했어요",
+        "wasNotAdded": "{name}: 추가하지 못했어요",
+        "adding": "{sending} 추가 중",
+        "youMustCredit": "출처 표기 필수: {credit}",
+        "of": "{total} 중 {written}",
+        "download": "내려받기",
+        "unreadable": "읽을 수 없음",
+        "mixamoRetargetedWhenItPlays": "Mixamo, 재생할 때 맞춰짐",
+        "idleMotion": "대기 동작",
+        "gesture": "제스처",
+        "couldNotReadTheModel": "모델 라이브러리를 읽지 못했어요",
+        "isOnStage": "{name}: 무대에 올랐어요",
+        "wasNotPutOnStage": "{name}: 무대에 올리지 못했어요",
+        "didNotStartDownloading": "{name}: 다운로드가 시작되지 않았어요",
+        "wasNotDeleted": "{file}: 삭제하지 못했어요",
+        "models": "모델",
+        "readingTheLibrary": "라이브러리 읽는 중",
+        "theVrmFilesInChoosing": "{models_dir}의 .vrm 파일이에요. 하나를 고르면 다시 시작하지 않고도 무대 위의 몸이 바뀌어요.",
+        "noModelYet": "아직 모델이 없어요",
+        "getAndHerIdleMotion": "{name} 모델과 대기 동작 받기({defaultsSize}). {licence}",
+        "getTheFreeModel": "무료 모델 받기",
+        "addYourOwnModel": "내 모델 추가",
+        "dropAVrmHereOr": "여기에 .vrm을 끌어다 놓거나 고르세요. VRoid Studio에서 내보낸 1.0 또는 0.x 파일도 돼요. 라이선스는 파일에서 읽어요.",
+        "freeModels": "무료 모델",
+        "pinnedToAnExactFile": "정해진 파일만 받고 저장 전에 확인해요. 내려받기 전에 라이선스를 보여 줘요.",
+        "motions": "동작",
+        "theVrmaClipsInThe": "{clips_dir}의 .vrma 클립이에요. 대기 동작은 계속 반복되고, <do:…>를 쓰거나 기분이 요구하면 제스처가 재생돼요.",
+        "noClipsYetTheFree": "아직 클립이 없어요. 무료 모델에 대기 동작이 들어 있어요.",
+        "addAMotion": "동작 추가",
+        "dropAVrmaOrA": ".vrma나 Mixamo .fbx를 끌어다 놓으세요. 하는 동작대로 이름을 지으세요. 이름을 보고 제스처를 골라요.",
+        "fromMixamoDownloadFbxBinary": "<link>Mixamo</link>에서 FBX Binary, Without Skin으로 내려받고 파일은 혼자만 쓰세요. Adobe 약관상 공유할 수 없어요. Mixamo의 idle도 대기 동작으로 쓸 수 있어요.",
+        "vroidsFreeMotionPackBooth": "VRoid의 무료 동작 모음(<link>booth.pm</link>)에는 클립이 일곱 개 있어요. 라이선스상 파일을 공유할 수 없고, 방송에서 쓰면 \"Character animation credits to pixiv Inc.'s VRoid Project\"를 표기해야 해요.",
+        "theLibraryTakes": "라이브러리에는 {kinds} 파일을 넣을 수 있어요.",
+        "added": "{file} 추가함",
+        "clip": "{seconds}초, 본 {count}개",
+        "clipWithGaze": "{seconds}초, 본 {count}개, 눈도 움직임",
+        "deleted": "{file} 삭제함"
+    },
+    "settingsPersonality": {
+        "couldNotReadHerPersona": "캐릭터를 읽지 못했어요",
+        "sheIsAlreadyBeingHerself": "새 성격이 이미 적용됐어요.",
+        "sheIsStillTheCharacter": "아직 기본 캐릭터예요",
+        "answerAFewOpenQuestions": "자유로운 질문 몇 개에 답하면 나만의 캐릭터가 돼요.",
+        "setHerUp": "나만의 캐릭터로 만들기",
+        "everythingFollowsThisWhat": "모든 것이 이 이름을 따라요. 대답하는 이름, 메시지를 저장하는 방식, 이 대시보드 구석에 나오는 이름이에요.",
+        "called": "이름",
+        "referredToAs": "대명사",
+        "twoOrThreeFormsSeparated": "영어로 두세 가지 형태를 슬래시로 구분해 쓰세요.",
+        "sheHer": "she/her",
+        "whatSheCallsYou": "나를 부르는 이름",
+        "soSheKnowsWhoIs": "이 대시보드에서 누가 쓰는지, 그리고 Discord와 Telegram 계정과 같은 사람인지 알 수 있어요.",
+        "yourNameOrANickname": "이름이나 별명",
+        "alsoAnswersTo": "대답하는 다른 이름",
+        "extraWordsThatReachHer": "쉬는 시간이든 아니든 관심을 끄는 말이에요. 무엇을 쓰든 자기 이름은 항상 들어가요.",
+        "rightNowSheComesRunning": "지금 바로 달려오는 말",
+        "character": "캐릭터",
+        "writtenInHerSecondPerson": "‘너는…’처럼 말을 거는 식으로 쓰세요. 이름 자리에 {name}을 쓰면 나중에 이름을 바꿔도 괜찮아요. 디스크에 있는 파일이라 여기서 고치든 편집기에서 고치든 같아요.",
+        "startANewCharacter": "새 캐릭터 시작",
+        "charactersThePreviousVersion": "{count}자 · 이전 버전은 옆에 <span>soul.md.bak</span>으로 남아 있어요"
+    },
+    "settingsPromptEditor": {
+        "bold": "굵게",
+        "italic": "기울임",
+        "heading": "제목",
+        "listItem": "목록 항목",
+        "codeBlock": "코드 블록",
+        "instructions": "지시문",
+        "markdownCharactersApplied": "Markdown · {count}자 · 설정을 저장하면 적용돼요",
+        "useTheseInstructions": "이 지시문 사용",
+        "leaveEmptyToUseThe": "비워 두면 기본값을 써요."
+    },
+    "settingsScenePicker": {
+        "scenesSheMayUse": "쓸 수 있는 장면",
+        "noSceneIsChosenSo": "고른 장면이 없어서 장면을 바꿀 수 없어요. 방송에 내보내도 되는 장면을 고르세요.",
+        "obsHasNoSceneWith": "OBS에 이제 이 이름의 장면이 없어요.",
+        "obsIsNotConnectedSo": "OBS가 연결되지 않아 장면 목록을 볼 수 없어요. OBS를 열고 다시 읽거나, OBS에 있는 이름을 그대로 입력하세요.",
+        "readAgain": "다시 읽기",
+        "sceneName": "장면 이름",
+        "aSceneNameThenEnter": "장면 이름을 쓰고 Enter"
+    },
+    "settingsSchema": {
+        "notSet": "설정 안 됨",
+        "emptyUses": "비어 있으면 {fallback} 사용",
+        "commaSeparated": "쉼표로 구분",
+        "nothingSheGoesByHer": "없음: 스스로의 규칙을 따라요",
+        "sheIsConnectedAndReading": "연결되어 읽고 있어요. 끄면 바로 연결이 끊겨요.",
+        "nothingIsConnectedTurnIt": "연결되지 않았어요. 아래 설정을 채운 뒤 켜세요.",
+        "sheCanBeHeardWherever": "아래에서 허용한 곳에서 목소리가 들려요. 끄면 말하는 중에도 바로 멈춰요.",
+        "sheNeverTalksOutLoud": "소리 내어 말하지 않고 글만 써요.",
+        "sheBreaksALongSilence": "긴 침묵을 스스로 깨요. 목소리가 필요해요.",
+        "aSilenceStaysASilence": "무슨 일이 생길 때까지 조용히 있어요.",
+        "sheKnowsWhoIsWho": "누가 누구인지 알아요. 꺼도 아무도 잊지 않아요. 알아보기를 멈출 뿐이에요.",
+        "everybodyIsAStrangerWhat": "모두가 낯선 사람이에요. 알고 있던 것은 다시 켤 때를 위해 남아 있어요.",
+        "isOn": "{label} 켜짐",
+        "isOff": "{label} 꺼짐",
+        "couldNotReadTheseSettings": "이 설정을 읽지 못했어요",
+        "savedRestartToApply": "저장했어요. 다시 시작하면 적용돼요",
+        "someOfThisOnlyTakes": "일부는 다시 시작해야 적용돼요.",
+        "sheIsAlreadyUsingIt": "이미 쓰고 있어요.",
+        "checkTheFieldsMarkedBelow": "아래에 표시된 필드를 확인하세요.",
+        "advancedMore": "고급: {count}개 더",
+        "advanced": "고급",
+        "manualOverridesForTheSlider": "위 슬라이더 대신 직접 지정하는 값이에요. 모두 0으로 두면 슬라이더가 정해요.",
+        "fieldsMarkedRestartOnlyTake": "<span>다시 시작</span> 표시가 있는 필드는 엔진을 다시 시작해야 적용돼요.",
+        "pinned": "직접 지정",
+        "restart": "다시 시작",
+        "everyTurnWouldRecap": "{first}({trigger})와 {second}({hot})의 차이가 없어서 매번 요약하게 돼요. 앞의 값을 올리거나 뒤의 값을 내리세요."
+    },
+    "settingsStageLink": {
+        "theLinkCouldNotBe": "링크를 읽지 못했어요: {problem}",
+        "readingTheLink": "링크 읽는 중…",
+        "replaceTheStageLink": "OBS 링크를 바꿀까요?",
+        "theCurrentOneStopsWorking": "지금 링크는 바로 작동을 멈추고, 새 링크를 OBS에 붙여 넣어야 해요.",
+        "replaceTheLink": "링크 바꾸기",
+        "linkReplaced": "링크를 바꿨어요",
+        "pasteTheNewOneInto": "새 링크를 OBS에 붙여 넣으세요.",
+        "theLinkWasNotReplaced": "링크를 바꾸지 못했어요",
+        "treatItLikeAPassword": "비밀번호처럼 다루세요. 링크가 있으면 누구나 무대를 볼 수 있어요. 바꿀 수는 없어요."
+    },
+    "settingsStagePreview": {
+        "idle": "대기",
+        "nothingIsMappedForOr": "<span>{mood} / {state}</span>에 지정된 것이 없거나 파일이 디스크에 없어요.",
+        "asleep": "자는 중",
+        "loadingTheModelIntoThe": "미리 보기에 모델을 불러오는 중…",
+        "sayATestLine": "테스트 문장 말하기",
+        "onlyThisPreviewChangesThe": "이 미리 보기만 바뀌고 방송은 그대로예요. 저장하지 않은 표정과 구도 설정도 여기에 바로 보여요.",
+        "chooseAModelInThe": "아래 라이브러리에서 모델을 고르거나 무료 모델을 받으세요. projectBEA에는 모델이 들어 있지 않고, <span>make model</span>도 같은 무료 모델을 받아요.",
+        "previewingNotOnStage": "<span>{previewId}</span> 미리 보기 중, 무대에는 없음",
+        "closeThePreview": "미리 보기 닫기",
+        "whatTheStreamSees": "방송에 보이는 모습",
+        "tryThingsOn": "시험해 보기",
+        "modelPreview": "모델 미리 보기",
+        "theBrowserSource": "브라우저 소스",
+        "thisIsTheBrowserSource": "흉내가 아니라 실제 브라우저 소스예요. 체크무늬는 투명한 부분이고, OBS에서는 장면 위에 겹쳐져요. 여기서 저장하면 바로 바뀌어요.",
+        "connectedTo": "<span>{model}</span>에 연결됨. 모델은 VTube Studio가 직접 그리니 그 창에서 확인하세요.",
+        "vtubeStudioRendersInIts": "VTube Studio는 자기 창에서 그리므로 여기에는 보여 줄 것이 없어요. 아래의 <span>연결 테스트</span>로 연결되는지 확인하세요.",
+        "preview": "미리 보기",
+        "whatTheStreamSeesBefore": "OBS를 열지 않고도 방송에 보이는 모습을 확인해요."
+    },
+    "settingsTune": {
+        "herVoice": "목소리",
+        "toStartTalking": "말하기 시작",
+        "herEars": "청각",
+        "toHearASentence": "한 문장 알아듣기",
+        "itCouldNotStart": "시작하지 못했어요",
+        "fitToThisPc": "이 PC에 맞추기",
+        "stopAfterThisOne": "이것까지만 하고 멈추기",
+        "tryThemAgain": "다시 시험하기",
+        "findTheBestForThis": "이 PC에 가장 맞는 엔진 찾기",
+        "in": "{label}",
+        "tryingOf": "{now} 시험 중 · {value}/{total}",
+        "downloadsMbFirst": "먼저 {toDownload} MB를 내려받아요.",
+        "enginesAlreadyOnThisMachine": {
+            "one": "엔진 {count}개가 이미 이 컴퓨터에 있어요.",
+            "other": "엔진 {count}개가 이미 이 컴퓨터에 있어요."
+        },
+        "bestForThisPc": "이 PC에 가장 좋은 엔진",
+        "onThisPageAlready": "이미 선택됨",
+        "wouldStillBeSlowHere": {
+            "one": "{which}: 여기서는 그래도 느려요. 온라인 엔진을 쓰면 이 컴퓨터의 부담이 줄어요.",
+            "other": "{which}: 여기서는 그래도 느려요. 온라인 엔진을 쓰면 이 컴퓨터의 부담이 줄어요."
+        },
+        "noEngineThatRunsHere": "여기서 실행되는 엔진 중에 설정한 언어를 말하는 것이 없어요.",
+        "howLongItTakesShorter": "{timed}까지 걸리는 시간이에요. 짧을수록 좋아요.",
+        "bestHere": "여기서 최고",
+        "onThePage": "선택됨",
+        "mb": "{megabytes} MB",
+        "ms": "{label}: {ms} ms, {result}",
+        "whatItDoes": {
+            "one": "여기서 실행되는 엔진이 이 컴퓨터의 코어 {count}개로 하나씩 문장을 말하고 다시 들어요. 게임과 방송을 켠 채로 시험하세요. 그때가 중요하니까요.",
+            "other": "여기서 실행되는 엔진이 이 컴퓨터의 코어 {count}개로 하나씩 문장을 말하고 다시 들어요. 게임과 방송을 켠 채로 시험하세요. 그때가 중요하니까요."
+        },
+        "useThese": {
+            "one": "사용하기",
+            "other": "사용하기"
+        },
+        "speaksOnly": "정해진 언어가 없는데, {label}에서 말할 수 있는 언어는 {languages}뿐이에요.",
+        "understandsOnly": "정해진 언어가 없는데, {label}에서 알아듣는 언어는 {languages}뿐이에요."
+    },
+    "settingsVoice": {
+        "whoMakesTheSoundShe": "소리를 내는 엔진이에요. 새 엔진이 준비될 때까지 지금 엔진으로 계속 말해요.",
+        "onThisMachine": "이 컴퓨터에서",
+        "freeAndNothingLeavesThe": "무료이고, 아무것도 밖으로 나가지 않아요.",
+        "overTheInternet": "인터넷으로",
+        "nothingToComputeHereHer": "여기서 계산할 것은 없지만, 하는 말이 밖으로 전송돼요.",
+        "hasNoVoiceInThe": "{label}에는 설정한 언어의 목소리가 없어서, 그 언어로 답할 때는 소리가 나지 않아요.",
+        "whereTheAudioGoes": "소리가 나오는 곳",
+        "pointThisAtTheVirtual": "스피커가 아니라 OBS가 듣고 있는 가상 케이블로 지정하세요.",
+        "licenceOfTheVoices": "목소리 라이선스: {licence}.",
+        "testTheVoiceSheHas": "지금 목소리 들어 보기",
+        "pickOneOrWriteThe": "하나를 고르거나 다른 목소리의 ID를 쓰세요.",
+        "askAgain": "다시 가져오기",
+        "voiceId": "목소리 ID",
+        "theVoiceId": "목소리 ID",
+        "anyOtherId": "다른 ID",
+        "closeTheList": "목록 닫기",
+        "listenToTheVoices": "목소리 {count}개 들어 보기",
+        "hear": "{label} 듣기",
+        "everyLanguage": "모든 언어",
+        "theAccentIsThatOf": "억양은 비중이 가장 큰 목소리를 따라요. 같은 언어의 목소리끼리 가장 잘 섞여요.",
+        "addASecondOneAnd": "두 번째 목소리를 추가하면 둘의 중간쯤 되는 목소리로 말해요.",
+        "voice": "목소리 {value}",
+        "takeThisVoiceOut": "이 목소리 빼기",
+        "share": "비중",
+        "blendInAnotherVoice": "다른 목소리 섞기",
+        "aVoiceForEachLanguage": "언어별 목소리",
+        "sheAnswersInTheLanguage": "말을 건 언어로 대답해요. 특정 언어에 목소리를 따로 주면 나머지는 평소 목소리로 말해요.",
+        "engineFor": "{name} 엔진",
+        "voiceFor": "{name} 목소리",
+        "hear2": "{name} 듣기",
+        "remove": "{name} 지우기",
+        "addALanguage": "언어 추가",
+        "addALanguage2": "언어 추가…",
+        "style": "스타일",
+        "onTopOfWhicheverEngine": "어떤 엔진 위에도 적용돼서, 엔진을 바꿔도 고유한 목소리가 유지돼요.",
+        "presets": "프리셋",
+        "yourOwn": "직접 지정",
+        "nobodyTheLineIsLost": "없음: 말을 놓쳐요",
+        "howToSayIt": "발음",
+        "namesAndAcronymsAnEngine": "엔진이 잘못 읽는 이름과 약어예요. 글로는 평소처럼 써요.",
+        "written": "씀",
+        "writtenGg": "표기: GG",
+        "said": "발음",
+        "giGi": "지지",
+        "isSaid": "→",
+        "addAWord": "단어 추가"
+    },
+    "settingsVoiceStudio": {
+        "plain": "평범하게",
+        "happy": "기쁘게",
+        "surprised": "놀라서",
+        "sad": "슬프게",
+        "angry": "화나서",
+        "bored": "지루하게",
+        "studio": "스튜디오",
+        "hearHerAsThisPage": "저장하기 전에 이 페이지의 설정으로 들어 보세요. 방송이 아니라 여기서 재생돼요.",
+        "whatSheSays": "할 말",
+        "howSheFeelsIt": "감정",
+        "takes": "테이크",
+        "hearItWithTheseSettings": "이 설정으로 듣기",
+        "isWorkingOnItThe": "{label}에서 만드는 중이에요. 처음에는 {megabytes} MB를 내려받아요.",
+        "workingOnIt": "만드는 중이에요.",
+        "eachTakeIsARequest": "테이크마다 {label}에 요청을 하나 보내고, 키가 있으면 내 계정에서 차감돼요. Ctrl+Enter로 재생해요.",
+        "pressPlayOrCtrlEnter": "재생을 누르거나 Ctrl+Enter를 누르세요. 아래에서 무언가를 바꾸고 다시 들어 보세요.",
+        "hearIt": "듣기",
+        "playThisTake": "이 테이크 재생",
+        "on": "사용 중",
+        "theseAreTheSettingsOn": "지금 이 페이지의 설정이에요",
+        "useTheseSettings": "이 설정 사용",
+        "download": "내려받기",
+        "forgetThisTake": "이 테이크 지우기",
+        "semitones": "반음"
+    },
+    "settingsEngines": {
+        "endpoint": "엔드포인트",
+        "baseUrl": "기본 URL",
+        "upToAndIncludingV1": "/v1까지 포함해서 쓰세요.",
+        "apiKey": "API 키",
+        "apiKeyOptional": "API 키(선택)",
+        "savedToEnv": ".env에 저장돼요",
+        "getAKey": "키 받기",
+        "remove": "지우기"
+    },
+    "settingsParts": {
+        "set": "설정됨",
+        "missing": "없음",
+        "theTestCouldNotRun": "테스트를 실행하지 못했어요",
+        "copied": "복사했어요",
+        "couldNotCopy": "복사하지 못했어요",
+        "selectTheAddressAndCopy": "주소를 선택해서 직접 복사하세요.",
+        "copy": "복사",
+        "outputDevice": "출력 장치",
+        "isNotPluggedInRight": "{chosen}: 지금 연결되어 있지 않아서, 연결될 때까지 시스템 기본 장치로 말해요.",
+        "systemDefault": "시스템 기본값",
+        "notPluggedIn": "{chosen}(연결 안 됨)",
+        "advanced3More": "고급: 3개 더",
+        "writtenAheadMs": "미리 쓰기(ms)",
+        "howMuchOfHerVoice": "장치에 미리 넣어 두는 음성의 양이에요. 적을수록 말이 겹쳤을 때 빨리 멈춰요. 장치 자체 버퍼가 더 작을 수도 있어요. 최소 20.",
+        "askedLatencyS": "요청 지연 시간(초)",
+        "letGoAfterS": "해제 대기 시간(초)",
+        "secondsOfSilenceBeforeThe": "사운드 카드를 놓아주기까지의 침묵 시간(초)이에요. 0이면 계속 잡고 있어요.",
+        "n0IsTheQuickest": "0이 가장 빨라요. 바쁜 컴퓨터에서 목소리가 끊길 때만 올리세요(0.1). 첫소리가 늦어져요."
+    },
+    "settingsSections": {
+        "sheAlwaysAnswersInThe": "항상 말을 건 언어로 대답해요. 여기서 고르는 것은 먼저 말할 때의 언어이자 이 대시보드의 언어예요. 듣는 언어는 <link>청각</link>에서 정해요.",
+        "speaksFirstIn": "먼저 말할 때 쓰는 언어",
+        "theFilesBehindHer": "바탕이 되는 파일",
+        "herPersonaIsAFile": "캐릭터는 입력란이 아니라 디스크의 파일이에요. 여기서 어떤 파일을 쓸지 정해요.",
+        "soul": "캐릭터",
+        "whoSheIsPrependedTo": "어떤 사람인지예요. 채팅, 게임, 혼잣말 등 모든 컨텍스트의 맨 앞에 들어가요.",
+        "operatingManual": "운영 설명서",
+        "howSheWorksHowPerceptions": "작동 방식이에요. 지각을 읽는 법과 대답하는 법이 들어 있어요.",
+        "chatRules": "채팅 규칙",
+        "onlyUsedWhenTheOperating": "운영 설명서가 없을 때만 써요.",
+        "oneEndpointAlmostAnyModel": "엔드포인트 하나로 거의 모든 모델을 써요.",
+        "gptModelsCalledDirectly": "GPT 모델을 직접 호출해요.",
+        "fastestInferenceFewerModels": "가장 빠르지만 모델이 적어요.",
+        "geminiWithAFreeTier": "무료 사용량이 있는 Gemini예요.",
+        "anthropicCalledDirectly": "Anthropic을 직접 호출해요.",
+        "localModels": "로컬 모델",
+        "ollamaOrLmStudioNo": "Ollama 또는 LM Studio. 키 없이 모두 오프라인이에요.",
+        "customOpenai": "사용자 지정 OpenAI",
+        "anyOpenaiProtocolServer": "OpenAI 프로토콜을 쓰는 모든 서버.",
+        "customAnthropic": "사용자 지정 Anthropic",
+        "anyMessagesProtocolServer": "Messages 프로토콜을 쓰는 모든 서버.",
+        "usuallyEmpty": "보통 비워 둬요",
+        "ifTheEndpointWantsOne": "엔드포인트에서 요구할 때만",
+        "theModelIdTheEndpoint": "엔드포인트가 제공하는 모델 ID",
+        "provider": "제공업체",
+        "whereHerThinkingIsDone": "생각할 때 쓰는 서비스예요.",
+        "credentials": "인증 정보",
+        "endpointUrl": "엔드포인트 URL",
+        "ollamaAnswersAt11434Lm": "Ollama는 :11434, LM Studio는 :1234에서 응답해요. 키도 계정도 필요 없어요.",
+        "theBaseUrlEndingIn": "/v1로 끝나는 기본 URL이에요. /chat/completions는 빼세요.",
+        "apiKeyOptional": "API 키(선택)",
+        "apiKey": "API 키",
+        "savedToEnv": ".env에 저장돼요",
+        "savedToEnvTheOnly": "키를 보관하는 유일한 파일인 .env에 저장돼요. 이 페이지로 다시 보내지 않아요.",
+        "theExactIdentifierTheProvider": "제공업체가 요구하는 정확한 식별자예요.",
+        "askTheModelSomething": "모델에 질문해 보기",
+        "noMoodsAreConfigured": "설정된 기분이 없어요.",
+        "none": "없음",
+        "expressionsHotkeys": "표정 {count}개, 단축키 {count2}개",
+        "notBundledAndNotRequired": "함께 제공되지도, 필수도 아니에요. 쓰고 있다면 조종할 수 있어요. 모델은 그대로 내 것이에요.",
+        "host": "호스트",
+        "port": "포트",
+        "n8001ByDefault": "기본값은 8001이에요.",
+        "theFirstTimeSheConnects": "처음 연결할 때 VTube Studio에서 플러그인을 허용할지 물어봐요. 그 창에서 허용하세요. 토큰은 <span>data/</span>에 저장되고 이 컴퓨터를 벗어나지 않아요.",
+        "testTheConnection": "연결 테스트",
+        "keepHerAliveWithoutA": "웹캠 없이도 살아 있게",
+        "sheMovesHerHeadEyes": "3D 몸처럼 머리, 눈, 눈꺼풀을 스스로 움직이고, VTube Studio에 얼굴을 찾았다고 알려요. 얼굴 추적으로 모델을 움직인다면 꺼 두세요.",
+        "aFacePerMood": "기분별 표정",
+        "expressionsComeFromYourModel": "표정은 내 모델에 있는 것이므로, 실제로 있는 것 중에서 고르세요.",
+        "aBehaviourPerMood": "기분별 동작",
+        "hotkeysAsYourModelDefines": "모델에 정의된 단축키예요.",
+        "images": "이미지",
+        "onePicturePerMoodSwapped": "기분마다 그림 하나, OBS에서 바뀌어요.",
+        "n3dModel": "3D 모델",
+        "aVrmYouBringRendered": "직접 가져온 VRM을 브라우저 소스에 그려요.",
+        "yourOwnLive2dModelDriven": "내 Live2D 모델을 API로 조종해요.",
+        "obsText": "OBS 텍스트",
+        "typedIntoATextSource": "텍스트 소스에 입력해요.",
+        "browserSource": "브라우저 소스",
+        "typedInThePageOne": "페이지에 직접 써요. 글자마다가 아니라 문장마다 메시지 하나예요.",
+        "off": "끔",
+        "sheSpeaksNothingIsWritten": "말만 하고 글은 표시하지 않아요.",
+        "howSheAppears": "보이는 모습",
+        "twoIndependentChoicesTheBody": "서로 독립된 두 가지 선택이에요. 몸과 화면의 글이에요.",
+        "avatar": "아바타",
+        "whatTheAudienceActuallySees": "시청자가 실제로 보는 모습이에요.",
+        "speechBubble": "말풍선",
+        "sheIsAlreadyInThe": "이미 브라우저 소스에 있어요. 글도 거기에 쓰면 글자마다 OBS에 요청하지 않고 문장마다 메시지 하나만 보내요.",
+        "howHerWordsAreShown": "말하는 동안 글을 보여 주는 방식이에요.",
+        "theBrowserSource": "브라우저 소스",
+        "addThisUrlToObs": "이 URL을 OBS에 브라우저 소스로 추가하세요. ‘보이지 않을 때 소스 끄기’를 해제하면 자세가 유지돼요.",
+        "sheSwapsTheAvatarAnd": "WebSocket으로 아바타를 바꾸고 텍스트 소스에 글을 써요.",
+        "connectToObs": "OBS에 연결",
+        "sources": "소스",
+        "theNamesExactlyAsThey": "OBS 장면에 보이는 이름 그대로 쓰세요.",
+        "imageSource": "이미지 소스",
+        "staticPngAvatars": "움직이지 않는 PNG 아바타.",
+        "mediaSource": "미디어 소스",
+        "videoOrAnimatedFiles": "비디오나 애니메이션 파일.",
+        "avatarSource": "아바타 소스",
+        "textSource": "텍스트 소스",
+        "theTextBubble": "말풍선",
+        "howHerWordsAppearOn": "말하는 동안 화면에 글이 나타나는 방식이에요.",
+        "lineWidth": "줄 너비",
+        "fontSize": "글자 크기",
+        "typingDelay": "입력 간격",
+        "secondsBetweenCharacters": "글자 사이의 시간(초)이에요.",
+        "minimumTimeOnScreen": "최소 표시 시간",
+        "secondsAShortLineStays": "짧은 문장이 화면에 머무는 시간(초)이에요.",
+        "oneImagePerMoodOne": "기분마다 대기용과 말하기용 이미지 하나씩이에요.",
+        "drawnIn": "표시 위치",
+        "inTheBrowserSourceThe": "브라우저 소스에서는 입이 목소리를 따라가고 OBS를 기다리지 않아요.",
+        "obsSource": "OBS 소스",
+        "thePictureIsSwappedIn": "이미지나 미디어 소스에서 그림을 바꿔요.",
+        "thePageDrawsHerThe": "페이지가 직접 그려요. 목소리에 맞춰 입이 움직이고, 숨 쉬고, 눈을 깜빡여요.",
+        "imageFolder": "이미지 폴더",
+        "idle": "대기",
+        "mouthShutMidLine": "입 다묾(말하는 중)",
+        "optionalWithoutItTheMouth": "선택 사항이에요. 없으면 대기와 말하기 그림 사이를 오가요.",
+        "blinking": "눈 깜빡임",
+        "optionalShownForAMoment": "선택 사항이에요. 몇 초마다 잠깐 보여요.",
+        "howSheIsShown": "보여 주는 방식",
+        "framingMotionAndTheClips": "구도, 움직임, 클립 폴더예요.",
+        "modelFile": "모델 파일",
+        "setByChoosingAModel": "위에서 모델을 고르면 정해져요. 라이브러리 밖의 .vrm을 쓸 때만 경로를 입력하세요.",
+        "light": "빛",
+        "judgeItInThePreview": "미리 보기에서 확인하세요. 저장하면 브라우저 소스에 바로 적용돼요.",
+        "flat": "평면",
+        "oneLightFromTheCamera": "카메라 쪽 조명 하나와 고른 보조광이에요. 원래 모습이에요.",
+        "soft": "부드럽게",
+        "aWarmKeyACool": "따뜻한 주광, 차가운 보조광, 하늘빛으로 그림자가 부드러워요.",
+        "studio": "스튜디오",
+        "keyFillAndALight": "주광, 보조광, 그리고 윤곽을 그리는 뒤쪽 조명이에요.",
+        "framing": "구도",
+        "computedFromTheHeadBone": "머리 본을 기준으로 계산해서 어떤 모델이든 구도가 같아요.",
+        "bust": "상반신",
+        "headAndShoulders": "머리와 어깨.",
+        "half": "반신",
+        "fromTheHipsUp": "골반 위로.",
+        "full": "전신",
+        "allOfHer": "머리부터 발끝까지.",
+        "behavioursFolder": "동작 폴더",
+        "theVrmaClipsSheCan": "재생할 수 있는 .vrma 클립이에요.",
+        "lipSyncRate": "립싱크 속도",
+        "mouthUpdatesPerSecond": "초당 입 모양 업데이트 횟수예요.",
+        "idleMotion": "대기 동작",
+        "theClipAlwaysPlayingUnder": "T자 자세로 서 있지 않도록 항상 재생되는 클립이에요. 없으면 팔을 내리고 가만히 있어요.",
+        "stillPose": "정지 자세",
+        "notInstalled": "{idle_clip}(설치 안 됨)",
+        "herFace": "표정",
+        "howStronglyAMoodReads": "이 모델에 기분이 얼마나 강하게 드러나는지예요. 저장하면 브라우저 소스에 바로 적용돼요.",
+        "expressionStrength": "표정 강도",
+        "lipSyncUnderAStrong": "강한 감정일 때 립싱크",
+        "softenBlinksUnderASmile": "웃을 때 눈 깜빡임 약하게",
+        "aFaceWhoseEyesAre": "이미 눈을 감은 표정이면 깜빡일 때 다시 감지 않아요.",
+        "optionalLeaveOneEmptyAnd": "선택 사항이에요. 비워 두면 표정만 바꿔요.",
+        "wave": "wave",
+        "howShePlays": "게임하는 방식",
+        "playingAndTalkingAtOnce": "놀면서 말하기, 주변 사람들, 생존 가이드예요.",
+        "instructions": "지시문",
+        "leaveOneEmptyAndShe": "비워 두면 기본 파일을 써요.",
+        "rewrittenCharacters": "직접 수정함: {count}자",
+        "edit": "편집",
+        "hotkeyId": "단축키 ID"
+    },
+    "brain": {
+        "wakeHerUpMidDream": "꿈꾸는 중인데 깨울까요?",
+        "sheWasHavingSuchA": "정말 좋은 꿈을 꾸고 있었어요. 지금 깨우면 결말을 영영 모를 거예요. 아직 되짚지 못한 것은 다음 꿈으로 미뤄요.",
+        "wakeHerAnyway": "그래도 깨우기",
+        "letHerDream": "계속 꿈꾸게 두기",
+        "theEngineGaveNoReason": "엔진이 이유를 알려 주지 않았어요"
+    },
+    "console": {
+        "usingTheDefaultAddress": "기본 주소를 사용 중이에요"
+    },
+    "dialog": {
+        "confirm": "확인"
+    },
+    "toast": {
+        "dismiss": "닫기"
+    },
+    "power": {
+        "sheDidNotComeBack": "다시 켜지지 않았어요",
+        "openHerFromHerIcon": "아이콘으로 여세요.",
+        "sheCouldNotRestart": "다시 시작하지 못했어요",
+        "turnHerOff": "끌까요?",
+        "whatSheRemembersIsSaved": "기억은 저장되어 있어요. 다시 깨우려면 이번처럼 시작하세요.",
+        "whatSheRemembersIsSaved2": "기억은 저장되어 있어요. 다시 깨우려면 아이콘으로 여세요.",
+        "turnOff": "끄기",
+        "sheIsStillOn": "아직 켜져 있어요"
+    },
+    "engine": {
+        "settings": {
+            "any": {
+                "fields": {
+                    "enabled": {
+                        "label": "켜짐"
+                    },
+                    "instructions": {
+                        "label": "내 지시",
+                        "help": "여기서 바라는 것을 자유롭게 쓰세요. 어떻게 행동할지, 무엇을 피할지, 누구를 챙길지요. 켜져 있는 동안 매번 읽어요."
+                    }
+                }
+            },
+            "speak": {
+                "label": "목소리",
+                "blurb": "소리 내어 말할지, 어디서 말할지예요. 끄면 글만 써요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "목소리가 있는지 정해요."
+                    },
+                    "aloud": {
+                        "label": "소리 내어 말하기",
+                        "help": "이 컴퓨터에서 말해요. 스피커, 대시보드, 방송이에요."
+                    },
+                    "calls": {
+                        "label": "Discord 통화에서",
+                        "help": "음성 통화에 들어가 말해도 되는지 정해요. 끄면 들어가지 않아요."
+                    },
+                    "dashboard": {
+                        "label": "대시보드 답변",
+                        "help": "대시보드 채팅에 소리로 답할지 글로만 답할지 정해요. 목소리가 꺼져 있으면 항상 글이에요."
+                    }
+                }
+            },
+            "voice": {
+                "label": "목소리 스타일",
+                "blurb": "어떤 엔진이 말하든 고유한 목소리로 만들어 줘요.",
+                "fields": {
+                    "speed": {
+                        "label": "속도",
+                        "help": "엔진 본래 속도에 더해져요."
+                    },
+                    "pitch": {
+                        "label": "음높이",
+                        "help": "반음 단위예요. 속도는 그대로이고 목소리만 높아지거나 낮아져요."
+                    },
+                    "bass": {
+                        "label": "저음",
+                        "help": "dB 단위예요."
+                    },
+                    "treble": {
+                        "label": "고음",
+                        "help": "dB 단위예요."
+                    },
+                    "warmth": {
+                        "label": "따뜻함",
+                        "help": "약간의 진공관 왜곡과 부드러운 고음이에요."
+                    },
+                    "evenness": {
+                        "label": "고르기",
+                        "help": "작은 말소리를 큰 소리에 맞춰 올려요. 라디오 목소리처럼요."
+                    },
+                    "room": {
+                        "label": "공간",
+                        "help": "말하는 곳이 얼마나 크게 느껴지는지예요."
+                    },
+                    "echo": {
+                        "label": "메아리",
+                        "help": "말이 되돌아와요."
+                    },
+                    "chorus": {
+                        "label": "코러스",
+                        "help": "여러 명이 함께 말하는 것 같아요."
+                    },
+                    "robot": {
+                        "label": "로봇",
+                        "help": "금속성 소리부터 완전한 기계음까지."
+                    },
+                    "radio": {
+                        "label": "라디오",
+                        "help": "작은 스피커로 듣는 소리예요."
+                    },
+                    "gain": {
+                        "label": "음량",
+                        "help": "깨지지 않게 dB 단위로 키우거나 줄여요."
+                    },
+                    "mood_pitch": {
+                        "label": "기분에 따라 음높이 변화",
+                        "help": "스스로 하지 못하는 엔진에서 기분에 따라 목소리를 높이고 낮춰요."
+                    },
+                    "pronunciations": {
+                        "label": "발음",
+                        "help": "엔진이 잘못 읽는 단어예요. 표기=발음으로 쓰세요: GG=지지. 글로는 평소처럼 써요."
+                    },
+                    "languages": {
+                        "label": "언어별 다른 목소리",
+                        "help": "그 언어로 답할 때의 목소리예요. 언어=엔진/목소리로 쓰세요: en=kokoro/af_heart. 미리 불러 두므로 로컬 목소리는 항상 메모리를 써요."
+                    },
+                    "backup": {
+                        "label": "목소리가 안 나올 때",
+                        "help": "인터넷이나 크레딧이 없어 원래 엔진이 말하지 못할 때 대신 말해요. 로컬 엔진은 미리 불러 두므로 항상 메모리를 써요."
+                    }
+                }
+            },
+            "hearing": {
+                "label": "귀 기울이는 것",
+                "blurb": "정확히 듣는 이름들과, 귀가 안 될 때 대신 듣는 엔진이에요.",
+                "fields": {
+                    "vocabulary": {
+                        "label": "이름과 단어",
+                        "help": "사람, 게임, 별명이에요. 자기 이름과 관심 있는 이름은 이미 들어 있어요."
+                    },
+                    "corrections": {
+                        "label": "항상 틀리게 듣는 말",
+                        "help": "들리는 말과 올바른 말이에요. 들은 말=올바른 말로 쓰세요: bae=Bea."
+                    },
+                    "backup": {
+                        "label": "귀가 안 될 때",
+                        "help": "인터넷이나 크레딧이 없어 원래 엔진이 못 들을 때 대신 들어요. 미리 불러 두므로 항상 메모리를 써요."
+                    }
+                }
+            },
+            "telegram": {
+                "label": "Telegram",
+                "blurb": "그룹과 개인 메시지예요. 모두 읽고 필요한 곳에 답해요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "Telegram에 연결할지 정해요."
+                    },
+                    "token": {
+                        "label": "봇 토큰",
+                        "help": "@BotFather에서 받아요. config.json이 아니라 `.env`에 TELEGRAM_TOKEN으로 저장돼요."
+                    },
+                    "owner_id": {
+                        "label": "내 Telegram ID",
+                        "help": "내 숫자 ID예요. 이 ID의 메시지는 주인의 말로 여겨요."
+                    },
+                    "allowed_chats": {
+                        "label": "허용된 채팅",
+                        "help": "말해도 되는 채팅 ID예요. 쉼표로 구분하세요. 비워 두면 모든 채팅이에요."
+                    },
+                    "read_media": {
+                        "label": "사진, 스티커, 음성 메시지 보기",
+                        "help": "끄면 글만 보고 나머지는 전혀 알지 못해요."
+                    },
+                    "reactions": {
+                        "label": "이모지로 반응하기",
+                        "help": "글 대신 반응으로 메시지에 답할 수 있어요."
+                    },
+                    "transcribe_voice": {
+                        "label": "음성 메시지 받아 적기",
+                        "help": "음성 메시지를 글로 바꿔서 답할 수 있게 해요."
+                    },
+                    "group_salience": {
+                        "label": "그룹에 대한 관심",
+                        "help": "평범한 그룹 메시지가 관심을 끄는 정도예요."
+                    }
+                }
+            },
+            "discord": {
+                "label": "Discord",
+                "blurb": "음성과 글이에요. 다른 사람들과 진짜 목소리로 말하는 유일한 곳이에요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "Discord 봇을 실행할지 정해요."
+                    },
+                    "token": {
+                        "label": "봇 토큰",
+                        "help": "Discord 개발자 포털에서 받아요. `.env`에 DISCORD_TOKEN으로 저장돼요."
+                    },
+                    "admin_id": {
+                        "label": "내 Discord ID",
+                        "help": "내 숫자 ID예요. 관리자 명령은 이 ID만 쓸 수 있어요. 봇이 시작할 때 읽으므로 다시 시작해야 해요."
+                    },
+                    "access_mode": {
+                        "label": "누구의 말을 들을지",
+                        "help": "Strict: 허용 목록만. Boost: 모두, 허용 목록 우선. Open: 모두 똑같이. 봇이 시작할 때 읽으므로 다시 시작해야 해요."
+                    },
+                    "talk_over": {
+                        "label": "남의 말에 끼어들기",
+                        "help": "통화에서 말할 차례를 잡는 방식이에요. 예의 바르게: 틈을 기다리고 끼어들지 않아요. 자연스럽게: 여럿이 있으면 잠시 뒤 들어오고, 끝없이 말하는 사람은 끊기도 해요. 대담하게: 더 빨리, 더 자주요."
+                    },
+                    "api_port": {
+                        "label": "봇 API 포트",
+                        "help": "엔진이 봇과 통신하는 로컬 포트예요. 충돌하면 바꾸세요."
+                    },
+                    "brain_api_url": {
+                        "label": "엔진 URL",
+                        "help": "봇이 엔진을 부르는 주소예요. 기본값이면 --host/--port를 따르고, 바꾸면 항상 바꾼 값을 써요."
+                    },
+                    "duck_threshold_ms": {
+                        "label": "소리를 낮추기까지",
+                        "help": "누군가 얼마나 오래 겹쳐 말해야 소리를 낮추는지예요. 짧은 ‘응’ 정도면 계속 말하고 소리도 돌아와요."
+                    },
+                    "interrupt_threshold_ms": {
+                        "label": "멈추기까지",
+                        "help": "누군가 얼마나 계속 말해야 멈추고 듣는지예요."
+                    },
+                    "early_stt_ms": {
+                        "label": "일찍 받아 적기",
+                        "help": "말이 멈춘 뒤 얼마 만에 받아 적기 시작할지예요. 봇은 그동안 말이 끝났는지 확인해요. 0은 먼저 기다리고, -1은 엔진에서 가장 좋게 측정된 값을 써요."
+                    },
+                    "finish_lines": {
+                        "label": "하던 말 끝내기",
+                        "help": "누가 겹쳐 말해도 시작한 말을 끝내는 때예요. 안 함: 계속 말하는 사람이 있으면 멈춰요. 그룹: 여러 명일 때 끝까지 말해요. 항상: 한 명일 때도 끝까지 말해요."
+                    },
+                    "give_way_ms": {
+                        "label": "시작할 때 양보하기",
+                        "help": "말을 시작한 직후 상대가 이어서 말하면, 멈추고 끝까지 들어요. 기침은 치지 않아요. 0이면 양보하지 않아요. 하던 말을 끝내는 경우에는 쓰지 않아요."
+                    },
+                    "group_size": {
+                        "label": "그룹으로 볼 인원",
+                        "help": "자신을 빼고 통화에 몇 명이 있으면, 침묵을 기다리지 않고 여럿이 있을 때처럼 말할지 정해요."
+                    },
+                    "think_ahead": {
+                        "label": "멈춘 사이에 생각하기",
+                        "help": "누군가 조용해지면 바로 생각하기 시작하고, 말을 이으면 그만둬요. 0.5초쯤 빨리 대답해요. 문장 중간에 쉬면 모델 호출 한 번이 낭비될 수 있어요."
+                    },
+                    "fill_silences": {
+                        "label": "침묵 깨기",
+                        "help": "조용한 통화에서 부르지 않아도 말해도 되는지예요. 할 말이 있는지는 스스로 정해요."
+                    },
+                    "silence_seconds": {
+                        "label": "말하기 전 침묵",
+                        "help": "통화가 얼마나 조용해야 말할 수 있는지예요. 낮으면 빈틈을 다 채우고, 높으면 차분해요."
+                    },
+                    "silence_jitter_seconds": {
+                        "label": "침묵 시간의 변화",
+                        "help": "기다리는 시간을 무작위로 바꿔요. 시간이 일정하면 타이머처럼 느껴져요."
+                    },
+                    "silence_min_gap_seconds": {
+                        "label": "침묵을 깨는 간격",
+                        "help": "한 번 침묵을 깬 뒤 다시 깰 수 있을 때까지의 시간이에요."
+                    },
+                    "unprompted_per_minute": {
+                        "label": "분당 먼저 말하는 횟수",
+                        "help": "부르지 않았는데 말하는 횟수의 상한이에요. 한 번이면 얌전하고, 세 번이면 방에서 가장 시끄러워요."
+                    },
+                    "invite_max_age_seconds": {
+                        "label": "초대 유효 기간",
+                        "help": "보내는 초대가 유효한 기간이에요. 무제한은 없어요. 봇이 시작할 때 읽으므로 다시 시작해야 해요."
+                    },
+                    "invite_max_uses": {
+                        "label": "초대 사용 횟수",
+                        "help": "초대 하나로 몇 명이 들어올 수 있는지예요. 봇이 시작할 때 읽으므로 다시 시작해야 해요."
+                    },
+                    "auto_leave_seconds": {
+                        "label": "빈 통화에서 나가기까지",
+                        "help": "음성 채널에 혼자 있다가 나가기까지의 시간(초)이에요. 0이면 계속 있어요."
+                    }
+                }
+            },
+            "twitch": {
+                "label": "Twitch",
+                "blurb": "방송 채팅이에요. 시끄럽고 빠르고, 대화보다는 분위기에 가까워요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "채팅을 읽을지 정해요."
+                    },
+                    "channel": {
+                        "label": "채널",
+                        "help": "읽을 채널이에요. #은 빼세요."
+                    },
+                    "nick": {
+                        "label": "봇 닉네임",
+                        "help": "글을 쓸 때 쓰는 계정이에요. 비워 두면 익명으로 읽기만 해요."
+                    },
+                    "oauth_token": {
+                        "label": "OAuth 토큰",
+                        "help": "글을 쓸 때만 필요해요. 채팅을 읽는 데는 필요 없어요. `.env`에 저장돼요."
+                    },
+                    "say_rate_limit": {
+                        "label": "30초당 메시지",
+                        "help": "20개를 넘으면 Twitch가 계정을 잠시 막아요. 그 아래로 두세요."
+                    },
+                    "announce_raids": {
+                        "label": "레이드 알아보기",
+                        "help": "레이드는 후원처럼 전달돼요. 항상 반응해요."
+                    },
+                    "announce_subs": {
+                        "label": "구독 알아보기",
+                        "help": "새 구독, 재구독, 선물 구독에 감사 인사를 할 수 있어요."
+                    },
+                    "chatter_salience": {
+                        "label": "채팅에 대한 관심",
+                        "help": "평범한 채팅이 관심을 끄는 정도예요. 낮으면 채팅이 많아도 비용이 적게 들어요."
+                    }
+                }
+            },
+            "youtube": {
+                "label": "YouTube",
+                "blurb": "방송의 라이브 채팅이에요. 읽으려면 채널만 있으면 돼요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "라이브 채팅을 읽을지 정해요."
+                    },
+                    "channel": {
+                        "label": "채널",
+                        "help": "@bea 같은 핸들이나 채널 링크예요. 라이브 방송은 스스로 찾아요. 일부 공개 방송은 방송 링크가 따로 필요해요."
+                    },
+                    "client_id": {
+                        "label": "클라이언트 ID",
+                        "help": "글을 쓸 때만 필요해요. 채팅을 읽는 데는 필요 없어요. Google Cloud 프로젝트에서 받아요."
+                    },
+                    "client_secret": {
+                        "label": "클라이언트 비밀번호",
+                        "help": "클라이언트 ID의 나머지 반쪽이에요. `.env`에 저장돼요."
+                    },
+                    "refresh_token": {
+                        "label": "갱신 토큰",
+                        "help": "글을 쓸 때 쓰는 계정이에요. `.env`에 저장돼요."
+                    },
+                    "say_rate_limit": {
+                        "label": "30초당 메시지",
+                        "help": "글을 쓸 수 있는 속도예요. Google은 하루 약 500개까지만 허용해요."
+                    },
+                    "announce_raids": {
+                        "label": "레이드 알아보기",
+                        "help": "다른 채널이 시청자를 보내 주면 알게 돼요."
+                    },
+                    "announce_members": {
+                        "label": "멤버십 알아보기",
+                        "help": "새 멤버, 기념일, 선물 멤버십에 감사 인사를 할 수 있어요."
+                    },
+                    "chatter_salience": {
+                        "label": "채팅에 대한 관심",
+                        "help": "평범한 채팅이 관심을 끄는 정도예요. 낮으면 채팅이 많아도 비용이 적게 들어요."
+                    }
+                }
+            },
+            "minecraft": {
+                "label": "Minecraft",
+                "blurb": "바닐라 서버에서 플레이해요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "게임에 들어가 있을지 정해요."
+                    },
+                    "server_url": {
+                        "label": "에이전트 URL",
+                        "help": "게임 속 BeaCraft 모드의 웹소켓이에요."
+                    },
+                    "idle_nudge_seconds": {
+                        "label": "재촉하기까지",
+                        "help": "게임에서 아무것도 하지 않고 서 있을 때 알려 주기까지의 시간(초)이에요. 0이면 알리지 않아요."
+                    },
+                    "commentary_seconds": {
+                        "label": "한마디 하는 간격",
+                        "help": "긴 행동을 하는 동안 최대 이 간격으로, 바뀐 것이 있을 때만 한마디 해요. 0이면 끝날 때까지 조용해요."
+                    },
+                    "build_scripts": {
+                        "label": "스크립트로 짓기",
+                        "help": "짧은 프로그램으로 건축을 설계할 수 있어요(탑, 계단, 돔). 프로그램은 그리기만 해요. 캐릭터를 움직이거나 컴퓨터를 건드릴 수 없어요."
+                    },
+                    "chat_commands": {
+                        "label": "서버 명령어",
+                        "help": "/tpa, /home, /spawn 같은 서버 명령어를 채팅에 쓸 수 있어요. 서버가 그 계정에 허용한 것은 모두 쓸 수 있어요. 바로 적용돼요."
+                    },
+                    "vision": {
+                        "label": "시각",
+                        "help": "스크린샷으로 게임을 볼 수 있어요. 매번 토큰을 더 쓰고 이미지를 받는 모델이 필요해요. 받지 못하면 저절로 꺼져요."
+                    },
+                    "vision_seconds": {
+                        "label": "보는 간격",
+                        "help": "화면을 두 번 보는 사이의 시간(초)이에요. 가장 최근 것만 써요."
+                    }
+                }
+            },
+            "screen": {
+                "label": "화면",
+                "blurb": "게임하거나 일하는 동안 화면을 봐요. 이미지를 받는 모델이 필요하고, 화면 내용이 그 모델로 전송돼요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "화면을 볼 수 있는지 정해요."
+                    },
+                    "source": {
+                        "label": "무엇을 볼지",
+                        "help": "자동은 이 컴퓨터의 화면을 읽고, 불가능한 곳(Docker, 서버, Wayland)에서는 OBS를 써요."
+                    },
+                    "monitor": {
+                        "label": "모니터",
+                        "help": "모니터가 여러 개일 때 어느 것인지예요. 0은 모두 나란히예요."
+                    },
+                    "obs_source": {
+                        "label": "OBS 소스",
+                        "help": "게임 캡처처럼 이름으로 고른 소스 하나예요. 비워 두면 방송 중인 장면이에요."
+                    },
+                    "look_seconds": {
+                        "label": "보는 간격",
+                        "help": "두 번 보는 사이의 시간(초)이에요. 답할 때 필요하기 전까지 이 컴퓨터에만 있어요."
+                    },
+                    "comment_seconds": {
+                        "label": "한마디 하는 간격",
+                        "help": "최대 이 간격으로, 화면이 바뀌었을 때만요. 0이면 안 하지만, 말을 걸면 화면은 계속 봐요."
+                    }
+                }
+            },
+            "director": {
+                "label": "연출",
+                "blurb": "방송에 나오는 동안 직접 진행해요. 장면, 투표, 예측, 클립이에요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "방송을 다룰 수 있는지 정해요."
+                    },
+                    "switch_scenes": {
+                        "label": "장면 전환",
+                        "help": "OBS의 다른 장면을 방송에 내보낼 수 있어요."
+                    },
+                    "scenes": {
+                        "label": "쓸 수 있는 장면",
+                        "help": "여기 있는 것만 써요. 아무것도 고르지 않으면 장면을 바꿀 수 없어요."
+                    },
+                    "broadcaster_token": {
+                        "label": "Twitch 방송 계정 토큰",
+                        "help": "방송하는 계정의 토큰이에요. 투표, 예측, 클립에 써요. 채팅 토큰과는 달라요. `.env`에 저장돼요."
+                    },
+                    "polls": {
+                        "label": "투표",
+                        "help": "제휴 및 파트너 스트리머만 쓸 수 있어요."
+                    },
+                    "predictions": {
+                        "label": "예측",
+                        "help": "시청자가 채널 포인트를 걸고, 승자를 발표해요. 제휴 및 파트너 스트리머만 쓸 수 있어요."
+                    },
+                    "confirm_payouts": {
+                        "label": "지급하기 전에 묻기",
+                        "help": "이 대시보드에서 승자를 확정해야만 포인트가 지급돼요. 끄면 스스로 지급하고, 되돌릴 수 없어요."
+                    },
+                    "clips": {
+                        "label": "클립",
+                        "help": "Twitch에 저장하거나, OBS 리플레이 버퍼가 켜져 있으면 파일로 저장해요."
+                    },
+                    "auto_clips": {
+                        "label": "중요한 순간 클립으로 남기기",
+                        "help": "레이드, 큰 후원, 게임 속 죽음, 채팅이 폭발하는 순간을 묻지 않고 남겨요."
+                    },
+                    "clip_cooldown": {
+                        "label": "자동 클립 간격",
+                        "help": "초 단위예요. 스스로 만드는 클립은 기다리지 않아요."
+                    }
+                }
+            },
+            "donations": {
+                "label": "후원",
+                "blurb": "후원에는 항상 반응해요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "후원 웹훅이 켜져 있는지예요."
+                    },
+                    "react_from": {
+                        "label": "항상 반응하는 금액",
+                        "help": "이보다 적어도 보고 누가 줬는지 기억하지만, 하던 일을 멈추지는 않아요. 0이면 모두 반응해요."
+                    },
+                    "big_from": {
+                        "label": "큰 후원 기준",
+                        "help": "이 금액부터는 특별하게 축하해요. 0이면 구분하지 않아요."
+                    },
+                    "goal": {
+                        "label": "목표",
+                        "help": "돈을 쓸 곳이에요. 이름을 새로 정하면 0부터 다시 세요."
+                    },
+                    "goal_amount": {
+                        "label": "목표 금액",
+                        "help": "필요한 금액이에요. 얼마나 모였는지 늘 알고, 달성하면 바로 알게 돼요. 0이면 목표가 없어요."
+                    },
+                    "goal_currency": {
+                        "label": "목표 통화",
+                        "help": "이 통화로 받은 후원만 목표에 더해요."
+                    }
+                }
+            },
+            "web": {
+                "label": "웹",
+                "blurb": "찾아보고, 찾은 것을 읽어요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "웹을 검색하고 읽을 수 있는지예요. 페이지는 낯선 사람들이 쓴 거예요."
+                    },
+                    "search_provider": {
+                        "label": "검색 서비스",
+                        "help": "자동은 아래에 키나 URL이 있는 것을 쓰고, 없으면 무료 검색을 써요. 무료 검색은 설정이 필요 없지만 횟수가 제한될 수 있어요."
+                    },
+                    "brave_api_key": {
+                        "label": "Brave Search 키",
+                        "help": "선택 사항이에요. config.json이 아니라 `.env`에 BRAVE_API_KEY로 저장돼요."
+                    },
+                    "tavily_api_key": {
+                        "label": "Tavily 키",
+                        "help": "선택 사항이에요. config.json이 아니라 `.env`에 TAVILY_API_KEY로 저장돼요."
+                    },
+                    "searxng_url": {
+                        "label": "SearXNG 인스턴스",
+                        "help": "선택 사항이에요. json 형식을 켠 내 인스턴스를 쓰세요."
+                    },
+                    "safesearch": {
+                        "label": "세이프서치",
+                        "help": "서비스가 지원하면 성인 결과를 걸러요."
+                    },
+                    "max_results": {
+                        "label": "검색당 결과 수",
+                        "help": "결과가 많을수록 검색할 때마다 컨텍스트를 더 써요."
+                    },
+                    "max_chars": {
+                        "label": "페이지당 최대 길이",
+                        "help": "한 페이지에서 받는 최대 글자 수예요. 더 길면 잘리거나 찾는 내용만 남겨요."
+                    },
+                    "long_pages": {
+                        "label": "긴 페이지",
+                        "help": "무엇을 찾는지 말했을 때예요. `passages`는 맞는 단락을 골라요. 무료이고 즉시 돼요. `model`은 백그라운드 모델이 대신 읽어요. 답은 더 좋지만 페이지마다 몇 초와 호출 한 번이 더 들어요."
+                    },
+                    "wait_seconds": {
+                        "label": "답하기 전 기다리기",
+                        "help": "검색 때문에 답을 얼마나 미루는지예요. 빠른 결과는 같은 답에 들어가고, 느린 것은 뒤에서 끝난 뒤 따로 전달돼요."
+                    }
+                }
+            },
+            "monologue": {
+                "label": "혼잣말",
+                "blurb": "한동안 아무도 말하지 않을 때 소리 내어 하는 말이에요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "침묵을 깨도 되는지 정해요."
+                    },
+                    "interval_seconds": {
+                        "label": "말을 꺼내기까지",
+                        "help": "말을 꺼내기 전의 조용한 시간(초)이에요. 0이면 컨텍스트 설정의 ‘조용하다고 느끼기까지’를 따라요."
+                    },
+                    "in_a_row": {
+                        "label": "연속 혼잣말",
+                        "help": "아무 반응이 없을 때 몇 번까지 말하고 기다리는지예요. 매번 모델을 호출해요. 0이면 제한이 없어요."
+                    },
+                    "topics": {
+                        "label": "꺼낼 이야깃거리",
+                        "help": "말을 시작할 주제예요. 쉼표로 구분하세요. 짧은 시간에 같은 주제가 두 번 나오지 않아요."
+                    },
+                    "sparks": {
+                        "label": "아는 것에서 시작하기",
+                        "help": "자신에 대한 것이나 적어 둔 메모로 말을 시작하게 해요. 일기, 비밀 메모, 사람들에 대해 아는 것은 절대 쓰지 않아요."
+                    }
+                }
+            },
+            "attention": {
+                "label": "주의",
+                "blurb": "무엇에 반응하고, 무엇을 곁눈으로만 보는지예요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "끄면 정말 모든 것에 반응해요. 비싸고 지치는 일이에요."
+                    },
+                    "cooldown_seconds": {
+                        "label": "쉬는 시간",
+                        "help": "말한 뒤 조용히 있는 시간이에요. 말을 걸면 대답해요."
+                    },
+                    "voice_cooldown_seconds": {
+                        "label": "통화 중 쉬는 시간",
+                        "help": "실시간 통화에서의 같은 쉬는 시간이에요. 20초의 침묵은 채팅에서는 얌전해 보이지만 대화에서는 없는 사람 같아요."
+                    },
+                    "trigger_words": {
+                        "label": "대답하는 말",
+                        "help": "이 중 하나를 말하면 쉬는 시간이든 아니든 항상 알아채요. 비워 두면 이름을 써요."
+                    },
+                    "hot_names": {
+                        "label": "관심 있는 이름",
+                        "help": "대화에 끌어들이는 사람과 사물이에요."
+                    },
+                    "quiet_hours": {
+                        "label": "조용히 있는 시간",
+                        "help": "시작과 끝, 두 시각이에요. 말을 걸면 그래도 대답해요."
+                    },
+                    "followup_enabled": {
+                        "label": "답장에는 항상 답하기",
+                        "help": "누가 답장하면 이름을 부르지 않아도 다시 답해요. 끄면 다른 말처럼 점수를 매겨요."
+                    },
+                    "followup_window_seconds": {
+                        "label": "답장으로 보는 시간",
+                        "help": "말한 뒤 얼마 동안 온 말을 답장으로 보는지예요."
+                    },
+                    "followup_max_turns": {
+                        "label": "연속 대답 횟수",
+                        "help": "다시 불릴 때까지 몇 번이나 이어 가는지예요."
+                    },
+                    "followup_max_interposed": {
+                        "label": "사이에 끼어도 되는 말",
+                        "help": "한 말과 답장 사이에 상관없는 말이 몇 개까지 있어도 답장으로 보는지예요."
+                    },
+                    "followup_active_bonus": {
+                        "label": "활기찬 대화 가산점",
+                        "help": "이미 활기찬 대화에 온 답장에 더 무게를 둬요."
+                    },
+                    "followup_lookback": {
+                        "label": "돌아볼 범위",
+                        "help": "답장인지 확인할 때 최근 말을 몇 개까지 읽는지예요."
+                    }
+                }
+            },
+            "rhythm": {
+                "label": "주도성",
+                "blurb": "말을 걸어 주기를 기다리지 않고 스스로 시작하는 때예요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "자기만의 리듬이 있는지예요."
+                    },
+                    "tick_seconds": {
+                        "label": "살펴보는 간격",
+                        "help": "시작할 만한 일이 있는지 얼마나 자주 살피는지예요."
+                    },
+                    "spontaneous_enabled": {
+                        "label": "먼저 대화 시작하기",
+                        "help": "끄면 대답만 해요."
+                    },
+                    "spontaneous_probability": {
+                        "label": "얼마나 자주",
+                        "help": "모든 조건이 맞아도 보통은 하지 않아요."
+                    },
+                    "spontaneous_min_silence": {
+                        "label": "침묵이 이만큼 지난 뒤",
+                        "help": "그곳에서 먼저 조용히 있어야 하는 시간(초)이에요."
+                    },
+                    "spontaneous_min_activity": {
+                        "label": "최소한 이만큼 있을 때",
+                        "help": "최근 메시지 수예요. 아무도 없는 곳에 말하지 않게 해요."
+                    },
+                    "cross_platform": {
+                        "label": "다른 곳으로 따라가기",
+                        "help": "한 곳의 이야기를 다른 곳으로 가져갈 수 있어요. 예를 들어 Discord에서 있었던 일을 Telegram으로 보내요."
+                    }
+                }
+            },
+            "affect": {
+                "label": "기분",
+                "blurb": "겪은 일이 마음에 남는지, 얼마나 오래 남는지예요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "끄면 매번 평온한 상태에서 시작하고 아무것도 남지 않아요."
+                    },
+                    "half_life_minutes": {
+                        "label": "기분이 이어지는 시간",
+                        "help": "기분이 절반으로 줄어드는 시간(분)이에요. 짧으면 흔들리지 않고, 길면 나쁜 일 하나가 저녁 내내 이어져요."
+                    },
+                    "person_half_life_hours": {
+                        "label": "앙금이 남는 시간",
+                        "help": "누군가에 대한 감정이 절반으로 줄어드는 시간(시간 단위)이에요. 드러나는 동안은 이유도 기억해요. 분이 아니라 며칠이 좋아요. 누군가에게 차가운 마음은 기분보다 오래가니까요."
+                    }
+                }
+            },
+            "models": {
+                "label": "모델",
+                "blurb": "어떤 모델로 생각하고 얼마나 빨리 답하는지예요.",
+                "fields": {
+                    "mind": {
+                        "label": "주요 모델",
+                        "help": "제공업체:모델 형식으로, 쉼표로 구분하세요. 모두 도구 호출을 지원해야 해요."
+                    },
+                    "background": {
+                        "label": "백그라운드 모델",
+                        "help": "일기, 꿈, 사람 카드에 써요. 느리고 싼 것으로 충분해요."
+                    },
+                    "reasoning": {
+                        "label": "생각하는 중",
+                        "help": "꺼야 음성 통화를 할 만큼 빨라져요. 자동은 모델마다의 기본값을 그대로 둬요."
+                    },
+                    "openrouter_sort": {
+                        "label": "OpenRouter 호스트",
+                        "help": "OpenRouter가 모델에 쓸 호스트를 고르는 방식이에요. latency는 가장 느린 답을 줄여 주고, default는 OpenRouter가 가격을 보고 골라요."
+                    }
+                }
+            },
+            "consciousness": {
+                "label": "생각",
+                "blurb": "한 번 생각하는 과정이에요.",
+                "fields": {
+                    "context_max_tokens": {
+                        "label": "컨텍스트 크기",
+                        "help": "토큰 단위의 기억 크기예요. 대화를 얼마나 기억하는지 정해요. 올리면 더 많이 기억하지만 답마다 비용이 늘고, 모델의 컨텍스트도 이만큼은 커야 해요. 모델의 한도를 넘으면 호출이 거부돼요.",
+                        "derives": {
+                            "handoff_trigger_tokens": "요약 시작",
+                            "hot_tokens": "그대로 유지"
+                        }
+                    },
+                    "idle_after": {
+                        "label": "조용하다고 느끼기까지",
+                        "help": "조용하다는 것을 알아차리기까지의 시간(초)이에요."
+                    },
+                    "window": {
+                        "label": "기다리는 시간, 실시간",
+                        "help": "생각하기 전에 얼마나 조용해야 하는지예요. 음성 통화에서는 여기서 1초가 늘면 답도 1초 늦어져요."
+                    },
+                    "call_window": {
+                        "label": "기다리는 시간, 음성 통화",
+                        "help": "통화에서 들은 말이 다음 말을 얼마나 기다렸다가 생각하는지예요. 0이 맞아요. 누가 아직 말하고 있으면 통화가 알려 주고, 이 값 없이도 기다려요. 0.1초를 더하면 답도 0.1초 늦어져요."
+                    },
+                    "text_window": {
+                        "label": "기다리는 시간, 글",
+                        "help": "글로 쓴 메시지의 기다리는 시간이에요. 두 줄 사이의 틈은 보통 아직 쓰는 중이라 더 길게 둬요. 0이면 한 줄마다 따로 대답해요."
+                    },
+                    "max_window": {
+                        "label": "최대 대기 시간",
+                        "help": "아무리 바빠도 이만큼만 기다려요. 멈추지 않는 채팅이 답을 영원히 막지 못하게요."
+                    },
+                    "burst_steps": {
+                        "label": "한 번에 밟는 단계 수",
+                        "help": "한 번에 밟을 수 있는 최대 단계예요. 할 일이 없을 때까지 말하고 행동하는데, 끝나지 않는 경우만 막아요."
+                    },
+                    "handoff_trigger_tokens": {
+                        "label": "요약 시작 크기",
+                        "help": "직접 지정하는 값이에요. 기억이 이 크기가 되면 오래된 부분을 요약해요. 0이면 위 슬라이더를 따라요. ‘그대로 유지할 크기’보다 커야 해요."
+                    },
+                    "hot_tokens": {
+                        "label": "그대로 유지할 크기",
+                        "help": "직접 지정하는 값이에요. 요약해도 최근 대화를 얼마나 그대로 남기는지예요. 0이면 위 슬라이더를 따라요. ‘요약 시작 크기’보다 작아야 해요."
+                    },
+                    "context_handoff": {
+                        "label": "기억 요약",
+                        "help": "켜면 가끔 오래된 부분을 요약해 자리를 만들고 대화를 이어 가요. 끄면 위 크기에서 잘릴 때까지 기억이 늘어나기만 해요."
+                    },
+                    "window_persist_after_turn": {
+                        "label": "매번 기억 저장",
+                        "help": "켜면 답할 때마다 기억을 디스크에 저장해요. 끄면 종료할 때만 저장해서, 문제가 생기면 그동안의 대화가 사라져요."
+                    },
+                    "dynamic_context_timeout": {
+                        "label": "기억을 기다리는 시간",
+                        "help": "떠올린 기억을 기다리는 시간(초)이에요. 지나면 기억 없이 답해요."
+                    }
+                }
+            },
+            "memory": {
+                "label": "기억",
+                "blurb": "무엇을 간직하고, 얼마나 쉽게 떠올리는지예요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "끄면 모든 것을 잊어요."
+                    },
+                    "min_similarity": {
+                        "label": "떠올리는 기준",
+                        "help": "기억이 얼마나 비슷해야 떠올리는지예요. 높으면 적게 떠올리지만 더 정확해요."
+                    },
+                    "recall_limit": {
+                        "label": "한 번에 떠올리는 기억",
+                        "help": "한 번에 종류마다 몇 개나 떠올리는지예요. 많으면 기억이 좋아지지만 프롬프트가 매번 길어져요."
+                    },
+                    "notes_shown": {
+                        "label": "한 번에 떠올리는 메모",
+                        "help": "일부러 적어 둔 메모를 몇 개나 함께 떠올리는지예요."
+                    },
+                    "diary_pages": {
+                        "label": "한 번에 떠올리는 일기",
+                        "help": "자기 일기를 몇 쪽까지 함께 떠올리는지예요."
+                    },
+                    "embedding_model": {
+                        "label": "임베딩 모델",
+                        "help": "상대가 영어로 쓰지 않는다면 다국어 모델이어야 해요."
+                    }
+                }
+            },
+            "social_memory": {
+                "label": "사람들",
+                "blurb": "어디서 쓰든 누가 누구인지 알아봐요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "끄면 말을 거는 모두가 매번 낯선 사람이에요."
+                    }
+                }
+            },
+            "dream": {
+                "label": "꿈",
+                "blurb": "밤마다 하루를 되돌아보고 어떤 의미였는지 정해요.",
+                "fields": {
+                    "enabled": {
+                        "label": "켜기",
+                        "help": "밤에 기억을 정리할지 정해요."
+                    },
+                    "hour": {
+                        "label": "시각",
+                        "help": "정리하는 현지 시각이에요."
+                    },
+                    "catch_up": {
+                        "label": "놓친 밤 보충하기",
+                        "help": "그 시각에 컴퓨터가 꺼져 있었다면, 다음 날 10분 동안 아무도 말하지 않을 때 해요. 끊긴 꿈도 같은 방식으로 마저 꿔요."
+                    },
+                    "interrupt": {
+                        "label": "말을 걸면 깨어남",
+                        "help": "‘낮에만’: 낮에 보충하는 꿈에서만 깨어나요. ‘항상’: 어떤 꿈에서든 깨어나요. 채팅이 많으면 거의 못 자요. ‘안 함’: 꿈을 먼저 마치고, 그때까지 답하지 않아요. 깨우기 버튼은 언제나 작동해요."
+                    }
+                }
+            }
+        },
+        "options": {
+            "voice": "음성",
+            "written": "글",
+            "off": "꺼짐",
+            "low": "낮음",
+            "medium": "중간",
+            "high": "높음",
+            "screen": "화면",
+            "polite": "예의 바르게",
+            "natural": "자연스럽게",
+            "bold": "대담하게",
+            "strict": "strict",
+            "boost": "boost",
+            "open": "open",
+            "moderate": "보통",
+            "never": "안 함",
+            "daytime": "낮에만",
+            "always": "항상",
+            "group": "그룹",
+            "studio": "스튜디오",
+            "warm": "따뜻한",
+            "bright": "밝은",
+            "tiny": "조그만",
+            "deep": "깊은",
+            "radio": "라디오",
+            "robot": "로봇",
+            "dream": "꿈",
+            "ghost": "유령",
+            "arena": "경기장",
+            "on": "켜짐",
+            "auto": "자동"
+        },
+        "moods": {
+            "neutral": "평온",
+            "happy": "기쁨",
+            "sad": "슬픔",
+            "angry": "화남",
+            "surprised": "놀람",
+            "disgusted": "혐오",
+            "bored": "지루함"
+        },
+        "voices": {
+            "edge": {
+                "blurb": "무료이고 키가 필요 없으며 모든 언어를 지원해요. 인터넷이 필요해요.",
+                "knobs": {
+                    "tts_pitch": {
+                        "label": "음높이",
+                        "help": "예: +5Hz."
+                    },
+                    "tts_rate": {
+                        "label": "말 빠르기",
+                        "help": "예: +10%."
+                    },
+                    "tts_volume": {
+                        "label": "음량",
+                        "help": "예: +33%."
+                    }
+                }
+            },
+            "supertonic": {
+                "blurb": "이 컴퓨터에서 44.1 kHz로 실행돼요. 여덟 언어를 같은 목소리로 말해요.",
+                "knobs": {
+                    "supertonic_steps": {
+                        "label": "품질",
+                        "help": "문장을 몇 번 다듬는지예요. 단계마다 같은 시간이 더 걸리고, 5보다 낮으면 웅얼거리기 시작해요."
+                    }
+                }
+            },
+            "kokoro": {
+                "blurb": "이 컴퓨터에서 다섯 언어로 실행돼요. 키가 필요 없고 아무것도 밖으로 나가지 않아요.",
+                "knobs": {
+                    "kokoro_speed": {
+                        "label": "속도"
+                    }
+                }
+            },
+            "piper": {
+                "blurb": "이 컴퓨터는 물론 훨씬 낮은 사양에서도 실행돼요. 가장 가볍고 가장 빨리 시작해요."
+            },
+            "elevenlabs": {
+                "blurb": "복제한 목소리를 포함한 내 ElevenLabs 목소리예요. 유료이고 글자 수로 계산해요.",
+                "knobs": {
+                    "elevenlabs_model": {
+                        "label": "모델",
+                        "help": "Turbo와 Flash가 가장 빠르고, v4가 가장 듣기 좋아요."
+                    },
+                    "elevenlabs_stability": {
+                        "label": "안정성",
+                        "help": "낮으면 감정이 풍부하고 예측하기 어려워요."
+                    },
+                    "elevenlabs_similarity": {
+                        "label": "유사도",
+                        "help": "원래 목소리에 얼마나 가까운지예요."
+                    },
+                    "elevenlabs_style": {
+                        "label": "스타일",
+                        "help": "목소리의 말투를 과장해요. 0보다 크면 답이 늦어져요."
+                    }
+                }
+            },
+            "cartesia": {
+                "blurb": "실시간 대화를 위해 만들어졌고 기분도 연기해요. 유료예요.",
+                "knobs": {
+                    "cartesia_model": {
+                        "label": "모델",
+                        "help": "sonic-3.6은 스스로 업데이트돼요."
+                    }
+                }
+            },
+            "deepgram": {
+                "blurb": "빠르고 담백해요. 여섯 언어를 지원해요. 유료이고, 같은 키로 듣기도 할 수 있어요."
+            },
+            "gemini": {
+                "blurb": "배우처럼 말로 연기를 지시할 수 있고 기분을 따라가요. Google AI Studio 키를 써요. 한 부분이 완성돼야 보내서 시작이 늦어요.",
+                "knobs": {
+                    "gemini_tts_model": {
+                        "label": "모델",
+                        "help": "Lite가 더 빨리 답해요."
+                    },
+                    "gemini_tts_style": {
+                        "label": "연기 지시",
+                        "help": "어떻게 말하면 좋을지 자유롭게 쓰세요: 장난스럽게, 조금 숨찬 듯이."
+                    }
+                }
+            },
+            "orpheus": {
+                "blurb": "표현력이 아주 풍부해요. 영어만 되고 Baseten 엔드포인트가 필요해요."
+            },
+            "openai_compat": {
+                "label": "사용자 지정 OpenAI",
+                "blurb": "OpenAI 음성 API를 쓰는 모든 서버예요. URL, 모델, 목소리를 직접 정하세요.",
+                "knobs": {
+                    "tts_compat_model": {
+                        "label": "모델"
+                    },
+                    "tts_compat_speed": {
+                        "label": "속도"
+                    }
+                }
+            }
+        },
+        "ears": {
+            "parakeet": {
+                "blurb": "이 컴퓨터에서 실행되고 말하는 동안만 자원을 써요. 유럽 언어에 가장 좋아요."
+            },
+            "sensevoice": {
+                "blurb": "이 컴퓨터에서 가볍고 아주 빠르게 실행돼요. 일본어, 중국어, 한국어에 가장 좋아요."
+            },
+            "faster_whisper": {
+                "label": "로컬 Whisper",
+                "blurb": "이 컴퓨터에서 모든 언어로, 원하는 크기로 실행돼요. 좋은 모델에는 GPU가 필요해요."
+            },
+            "groq": {
+                "blurb": "호스팅된 아주 빠른 Whisper예요."
+            },
+            "openrouter": {
+                "blurb": "생각할 때 이미 쓰고 있을 수도 있는 키로 쓰는 Whisper예요."
+            },
+            "openai": {
+                "blurb": "OpenAI의 받아쓰기 서비스예요. 정해 둔 단어도 반영해요."
+            },
+            "deepgram": {
+                "blurb": "실시간 대화를 위해 만들어졌고, 정해 둔 단어도 반영해요. 목소리와 같은 키를 써요."
+            },
+            "elevenlabs": {
+                "blurb": "90개 언어를 지원해요. 정해 둔 단어를 쓰면 5분의 1이 더 들어요. 목소리와 같은 키를 써요."
+            },
+            "mistral": {
+                "blurb": "유럽 서비스예요. 정해 둔 단어도 반영해요."
+            },
+            "openai_compat": {
+                "label": "사용자 지정 OpenAI",
+                "blurb": "OpenAI 받아쓰기 API를 쓰는 모든 서버예요: speaches, LocalAI, whisper.cpp."
+            }
+        },
+        "presets": {
+            "companion": {
+                "label": "함께하기",
+                "blurb": "대시보드에서 이야기 나눌 상대예요. 시청자도 방송도 없어요."
+            },
+            "discord": {
+                "label": "Discord 친구",
+                "blurb": "Discord 서버에서 함께 어울리는 친구예요."
+            },
+            "player": {
+                "label": "Minecraft 플레이어",
+                "blurb": "서버에서 플레이하고 게임 채팅으로 이야기해요."
+            },
+            "discord_minecraft": {
+                "label": "Discord와 Minecraft",
+                "blurb": "사람들과 함께 플레이하고 Discord로 계속 연락해요."
+            },
+            "streamer": {
+                "label": "스트리머",
+                "blurb": "시청자 앞에서 방송해요. Twitch 채팅, 후원, 혼잣말이에요."
+            }
+        },
+        "questions": {
+            "name": {
+                "label": "이름이 뭔가요?",
+                "help": "이 이름에 대답하고, 메시지에도 이 이름을 써요. 나중에 바꿀 수 있어요.",
+                "placeholder": "이름"
+            },
+            "idea": {
+                "label": "어떤 사람인가요?",
+                "help": "쓰고 싶은 만큼만 쓰세요. 과거, 직업, 나이, 살던 세계, 몇 년 동안 생각해 온 캐릭터, 단어 세 개도 좋아요. 여기에 쓴 내용이 자동으로 지어낸 것보다 우선이에요.",
+                "placeholder": "예전에 등대를 지켰고, 난파선에 대해 너무 많이 안다…"
+            },
+            "voice": {
+                "label": "말투는 어떤가요?",
+                "help": "설명해도 좋고, 할 법한 말을 몇 줄 붙여 넣으면 더 좋아요. 은어, 사투리, 욕, 길거나 짧은 말투까지 예시가 설명보다 많은 걸 알려 줘요.",
+                "placeholder": "\"아니. 절대 안 돼. 음, 뭐 될지도.\""
+            },
+            "opinions": {
+                "label": "무엇을 좋아하고, 무엇을 못 참나요?",
+                "help": "구체적일수록 좋아요. 밴드, 음식, 어떤 부류의 사람, 끝까지 굽히지 않을 의견이요.",
+                "placeholder": "기차와 자기가 옳은 것을 좋아한다. 음성 메시지를 싫어한다."
+            },
+            "flaws": {
+                "label": "단점은 뭔가요?",
+                "help": "약점, 모순, 본인은 부정할 것. 이런 게 있어야 진짜 사람처럼 느껴져요.",
+                "placeholder": "신경 안 쓴다면서 답장이 왔는지 확인한다."
+            },
+            "people": {
+                "label": "두 사람은 어떤 사이이고, 다른 사람은 어떻게 대하나요?",
+                "help": "나, 친구, 낯선 사람, 무례한 사람.",
+                "placeholder": "함께 자란 사이다. 낯선 사람에게는 10분쯤 수줍다가, 그다음엔 멈추지 않는다."
+            },
+            "never": {
+                "label": "건드리면 안 되는 것이 있나요?",
+                "help": "주제, 단어, 행동이요. 없으면 비워 두세요.",
+                "placeholder": "내 직업으로는 절대 농담하지 않는다."
+            },
+            "owner": {
+                "label": "뭐라고 불러 드릴까요?",
+                "help": "이 대시보드에서 누가 쓰는지 알 수 있어요.",
+                "placeholder": "이름이나 별명"
+            }
+        },
+        "said": {
+            "Detect automatically": "자동 감지",
+            "Never, only in writing": "말하지 않고 글로만",
+            "Only in Discord calls": "Discord 통화에서만",
+            "Yes, out loud": "네, 소리 내어",
+            "Voice": "목소리",
+            "Dashboard": "대시보드",
+            "Your screen": "내 화면",
+            "Your stream": "내 방송",
+            "When it is quiet": "조용할 때",
+            "Talks on this computer": "이 컴퓨터에서 말해요",
+            "Talks on this computer and in Discord calls": "이 컴퓨터와 Discord 통화에서 말해요",
+            "Only talks in Discord calls": "Discord 통화에서만 말해요",
+            "Never talks out loud": "소리 내어 말하지 않아요",
+            "Answers in writing": "글로 답해요",
+            "Answers out loud": "소리 내어 답해요",
+            "Writes, and joins calls": "글을 쓰고 통화에도 들어가요",
+            "Only writes": "글만 써요",
+            "Writes": "글을 써요",
+            "Plays, and talks in the game chat": "플레이하고 게임 채팅으로 말해요",
+            "Plays, and talks in the game chat and out loud": "플레이하고 게임 채팅과 목소리로 말해요",
+            "Answers in the chat": "채팅으로 답해요",
+            "Answers out loud and in the chat": "목소리와 채팅으로 답해요",
+            "Reads the chat, and cannot answer": "채팅을 읽지만 답할 수 없어요",
+            "Watches it, and comments": "보면서 한마디씩 해요",
+            "Sees it when you talk to her": "말을 걸면 화면을 봐요",
+            "Runs scenes, polls, predictions and clips": "장면, 투표, 예측, 클립을 맡아요",
+            "Runs polls, predictions and clips": "투표, 예측, 클립을 맡아요",
+            "Runs the OBS scenes": "OBS 장면을 맡아요",
+            "Keeps clips with the OBS replay buffer": "OBS 리플레이 버퍼로 클립을 남겨요",
+            "Thinks out loud": "혼잣말을 해요",
+            "The voice is on, but there is nowhere to use it. Turn on talking out loud, or Discord with its calls.": "목소리는 켜져 있지만 쓸 곳이 없어요. 소리 내어 말하기나 통화가 되는 Discord를 켜세요.",
+            "Discord is on, but the bot has no token yet.": "Discord는 켜져 있지만 봇에 아직 토큰이 없어요.",
+            "Telegram is on, but the bot has no token yet. Add it in Settings, Telegram.": "Telegram은 켜져 있지만 봇에 아직 토큰이 없어요. 설정의 Telegram에서 추가하세요.",
+            "{name} is on, but no channel is set. Add it in Settings, {name}.": "{name}: 켜져 있지만 채널이 없어요. 설정의 {name}에서 추가하세요.",
+            "The {name} chat is read but never answered: there is no voice and no token to write with.": "{name} 채팅을 읽지만 답하지 못해요. 목소리도, 글을 쓸 토큰도 없어요.",
+            "Donations are on, but there is no way to thank anybody: no voice, and no Twitch or YouTube token to write with.": "후원은 켜져 있지만 감사 인사를 할 방법이 없어요. 목소리도, 글을 쓸 Twitch나 YouTube 토큰도 없어요.",
+            "She watches your screen but cannot comment on it: that is said out loud, and there is no voice.": "화면을 보지만 말할 수 없어요. 소리 내어 해야 하는데 목소리가 없어요.",
+            "Director is on, but there is nothing to direct: OBS is off, and there is no Twitch broadcaster token.": "연출은 켜져 있지만 맡을 것이 없어요. OBS가 꺼져 있고 Twitch 방송 계정 토큰도 없어요.",
+            "She cannot change scene: none is chosen. Choose the ones she may use in Settings, Director.": "고른 장면이 없어서 장면을 바꿀 수 없어요. 설정의 연출에서 쓸 수 있는 장면을 고르세요.",
+            "Idle thoughts are on, but they are said out loud and there is no voice.": "혼잣말은 켜져 있지만 소리 내어 해야 하는데 목소리가 없어요.",
+            "end of turn": "말 끝 확인",
+            "hearing": "듣기",
+            "gathering": "모으기",
+            "briefing": "준비",
+            "thinking": "생각하기",
+            "voice": "음성",
+            "waiting her turn": "차례 기다리기",
+            "to the call": "통화로 보내기",
+            "Python and uv": "Python과 uv",
+            "Config and secrets": "설정과 비밀 정보",
+            "API keys": "API 키",
+            "The mind": "생각",
+            "The operating manual": "운영 설명서",
+            "Audio output": "오디오 출력",
+            "Her voice": "목소리",
+            "Local weights": "로컬 모델",
+            "Her ears": "청각",
+            "Her memory": "기억",
+            "Performance": "성능",
+            "Her body": "몸",
+            "Twitch chat": "Twitch 채팅",
+            "YouTube chat": "YouTube 채팅",
+            "Stream director": "방송 연출",
+            "The dashboard": "대시보드",
+            "Updates": "업데이트",
+            "Paste the key first.": "먼저 키를 붙여 넣으세요.",
+            "That is not a key: it has letters no key has. Copy it again.": "키가 아니에요. 키에 없는 글자가 들어 있어요. 다시 복사하세요.",
+            "{who} answered with something that could not be read. Try again in a minute.": "{who}에서 읽을 수 없는 답이 왔어요. 1분 뒤에 다시 시도하세요.",
+            "There is no provider called {provider}.": "{provider}(이)라는 제공업체는 없어요.",
+            "API Endpoint not found": "API 엔드포인트를 찾을 수 없어요",
+            "Brain not initialized": "엔진이 아직 준비되지 않았어요",
+            "Sign-in is off on this server.": "이 서버에서는 로그인이 꺼져 있어요.",
+            "She asks for a password.": "비밀번호가 필요해요.",
+            "The password comes from BEA_OWNER_PASSWORD: change it there and restart.": "비밀번호는 BEA_OWNER_PASSWORD에서 와요. 거기서 바꾸고 다시 시작하세요.",
+            "She already has an owner.": "이미 주인이 있어요.",
+            "She is already somebody's: open her from her icon, or run `bea open`.": "이미 주인이 있어요. 아이콘으로 열거나 `bea open`을 실행하세요.",
+            "Session not found": "대화를 찾을 수 없어요",
+            "Session not found, or it is the one currently open": "대화를 찾을 수 없거나 지금 열려 있는 대화예요",
+            "Invalid session id": "잘못된 대화 ID예요",
+            "There is no director here": "여기에는 연출 기능이 없어요",
+            "Donations are not enabled": "후원이 켜져 있지 않아요",
+            "No such dream": "그런 꿈은 없어요",
+            "The checks are already running.": "이미 검사하고 있어요.",
+            "Nothing called {name} in the catalog": "목록에 {name}(이)라는 것이 없어요",
+            "{name} is already downloading": "{name}: 이미 내려받는 중이에요",
+            "No picture for that model": "그 모델에는 그림이 없어요",
+            "No model called {name}": "{name}(이)라는 모델이 없어요",
+            "Another upload is still running.": "다른 업로드가 아직 진행 중이에요.",
+            "That file is too large for the library.": "파일이 너무 커서 라이브러리에 넣을 수 없어요.",
+            "{name} is already in the library": "{name}: 이미 라이브러리에 있어요",
+            "Memory skill not initialized": "기억 기능이 아직 준비되지 않았어요",
+            "No such person": "그런 사람은 없어요",
+            "Recall needs the memory skill enabled": "기억을 검색하려면 기억 능력을 켜야 해요",
+            "Browsing needs the memory skill enabled": "기억을 보려면 기억 능력을 켜야 해요",
+            "A card needs a name": "카드에는 이름이 필요해요",
+            "A fact needs some text": "사실의 내용을 쓰세요",
+            "A memory needs at least {count} characters": "기억은 {count}자 이상이어야 해요",
+            "She needs a name.": "이름이 필요해요.",
+            "A persona over {count} characters is not one.": "캐릭터 글이 너무 길어요. {count}자까지 쓸 수 있어요.",
+            "The model gave back something broken. Nothing changed: try again, or say it another way.": "모델이 잘못된 결과를 보냈어요. 바뀐 것은 없어요. 다시 시도하거나 다르게 말해 보세요.",
+            "The model could not be asked. Check the engine log.": "모델에 물어보지 못했어요. 엔진 로그를 확인하세요.",
+            "An objective needs some text": "목표의 내용을 쓰세요",
+            "No such objective": "그런 목표는 없어요",
+            "{provider} has no list of voices": "{provider}에는 목소리 목록이 없어요",
+            "Nothing was saved: {why}.": "아무것도 저장되지 않았어요: {why}.",
+            "Nothing was saved: the secrets could not be written to .env ({why}).": "아무것도 저장되지 않았어요. 키를 .env에 쓰지 못했어요({why}).",
+            "No model is configured": "설정된 모델이 없어요",
+            "Skill not found": "능력을 찾을 수 없어요",
+            "There is no desktop here to put an icon on.": "여기에는 아이콘을 둘 바탕 화면이 없어요.",
+            "Her icon could not be made on this computer.": "이 컴퓨터에 아이콘을 만들지 못했어요.",
+            "She cannot start herself again here: restart her the way she was started.": "여기서는 스스로 다시 시작할 수 없어요. 시작했던 방법으로 다시 시작하세요.",
+            "She is in a container: stop that instead.": "컨테이너에서 실행 중이에요. 컨테이너를 멈추세요.",
+            "Pick at least one engine to try.": "시험할 엔진을 하나 이상 고르세요.",
+            "They are already being tried.": "이미 시험하고 있어요.",
+            "{name} is not waiting for a decision.": "{name}: 결정을 기다리고 있지 않아요.",
+            "Updating from the dashboard is switched off. Run `uv run bea --update` in a terminal.": "대시보드 업데이트가 꺼져 있어요. 터미널에서 `uv run bea --update`를 실행하세요.",
+            "An update is already running.": "이미 업데이트하고 있어요.",
+            "Could not transcribe that. Check the engine log.": "받아 적지 못했어요. 엔진 로그를 확인하세요.",
+            "Say which service the key is from.": "어느 서비스의 키인지 고르세요.",
+            "Type your password to update her.": "업데이트하려면 비밀번호를 입력하세요.",
+            "Updating from the dashboard is off while she is exposed. Run `uv run bea --update` on the machine.": "외부에 공개된 동안에는 대시보드에서 업데이트할 수 없어요. 해당 컴퓨터에서 `uv run bea --update`를 실행하세요.",
+            "Too many attempts.": "시도 횟수가 너무 많아요.",
+            "Discord token not configured (env DISCORD_TOKEN or config).": "Discord 토큰이 설정되지 않았어요(환경 변수 DISCORD_TOKEN 또는 설정 파일).",
+            "The discord bot's packages are not installed. Run `uv run bea --install-node`.": "Discord 봇의 패키지가 설치되지 않았어요. `uv run bea --install-node`를 실행하세요.",
+            "The discord bot is a node program and node is not installed. Run `uv run bea --install-node`.": "Discord 봇에는 Node가 필요한데 설치되지 않았어요. `uv run bea --install-node`를 실행하세요.",
+            "Failed to start Discord bot: {why}": "Discord 봇을 시작하지 못했어요: {why}",
+            "This is not a whole bot token. It is long, with two dots in it, and it is on the “Bot” page, under “Reset Token”.": "봇 토큰이 다 들어 있지 않아요. 점이 두 개 있는 긴 코드이고, ‘Bot’ 페이지의 ‘Reset Token’에 있어요.",
+            "{provider} answered in {ms} ms": "{provider}: {ms} ms 만에 응답했어요",
+            "The model did not answer": "모델이 응답하지 않았어요",
+            "No voice engine is loaded": "불러온 음성 엔진이 없어요",
+            "{provider} made no sound": "{provider}에서 소리가 나지 않았어요",
+            "The log says why.": "이유는 로그에 있어요.",
+            "{provider} rendered {seconds}s in {ms} ms": "{provider}: {seconds}초 분량을 {ms} ms에 만들었어요",
+            "The voice engine failed": "음성 엔진에 문제가 생겼어요",
+            "OBS is not configured": "OBS가 설정되지 않았어요",
+            "Connected to OBS": "OBS에 연결됨",
+            "OBS refused the connection": "OBS가 연결을 거부했어요",
+            "Could not reach OBS": "OBS에 연결하지 못했어요",
+            "Connected, but no model is loaded in VTube Studio": "연결됐지만 VTube Studio에 불러온 모델이 없어요",
+            "Connected to {name}": "{name}에 연결됨",
+            "Could not save memory (Skill disabled or empty session).": "기억을 저장하지 못했어요(능력이 꺼져 있거나 빈 대화예요).",
+            "Ollama is not answering. Open it on this computer, then try again.": "Ollama가 응답하지 않아요. 이 컴퓨터에서 연 뒤 다시 시도하세요.",
+            "{who} could not be reached. Check the internet connection, then try again.": "{who}에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도하세요.",
+            "{model} cannot use tools, and she speaks through them. Pick another model.": "{model}: 도구를 쓰지 못하는 모델이에요. 말하려면 도구가 필요하니 다른 모델을 고르세요.",
+            "The key is right, but the {who} account has no credit on it. Add some on their site, then try again.": "키는 맞지만 {who} 계정에 크레딧이 없어요. 사이트에서 충전한 뒤 다시 시도하세요.",
+            "{who} does not know this key. Copy it again from their page, all of it.": "{who}에서 이 키를 알지 못해요. 페이지에서 전체를 다시 복사하세요.",
+            "The key is right. {who} is asking to slow down: she may need a minute before she answers.": "키는 맞아요. {who}에서 속도를 늦춰 달라고 해요. 대답까지 1분쯤 걸릴 수 있어요.",
+            "Ollama does not have the model {model} yet.": "Ollama에 아직 {model} 모델이 없어요.",
+            "{who} does not have a model called {model} for this key.": "{who}에 이 키로 쓸 수 있는 {model} 모델이 없어요.",
+            "{who} is having trouble right now. Try again in a while.": "{who}에 지금 문제가 있어요. 잠시 뒤에 다시 시도하세요.",
+            "{who} took too long to answer. Try again.": "{who}의 응답이 너무 늦어요. 다시 시도하세요.",
+            "Discord does not know this token. Press “Reset Token” on their page and copy the new one, all of it.": "Discord가 이 토큰을 알지 못해요. 페이지에서 ‘Reset Token’을 누르고 새 토큰 전체를 복사하세요.",
+            "Discord answered with an error ({status}). Try again in a minute.": "Discord에서 오류가 왔어요({status}). 1분 뒤에 다시 시도하세요.",
+            "Discord could not be reached. Check the internet connection and try again.": "Discord에 연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도하세요.",
+            "{engine} has no {name} voice, so it cannot be the one she answers in.": "{engine}에는 {name} 목소리가 없어서 그 언어로 답할 수 없어요.",
+            "The voice {voice} chosen for {name} speaks {spoken}.": "{name}용으로 고른 목소리 {voice}의 언어는 {spoken}예요.",
+            "{engine} needs {key} for the {name} voice and it is not set.": "{engine}의 {name} 목소리에는 {key}가 필요한데 설정되지 않았어요.",
+            "{engine} has no {name} voice, and `language` is set to {code}. She will be silent whenever she answers in it. EdgeTTS speaks every language she supports.": "{engine}에는 {name} 목소리가 없는데 `language`가 {code}예요. 그 언어로 답할 때 소리가 나지 않아요. EdgeTTS는 지원하는 모든 언어를 말해요.",
+            "The voice {voice} speaks {spoken}, but `language` is set to {code}. Pick a voice that matches, or she will read one language in another one's accent.": "목소리 {voice}의 언어는 {spoken}인데 `language`는 {code}예요. 맞는 목소리를 고르지 않으면 다른 언어의 억양으로 읽어요.",
+            "{engine} needs {key} and it is not set.": "{engine}에는 {key}가 필요한데 설정되지 않았어요.",
+            "{engine} does not understand {name}: it would write nonsense. On this machine, {better} does.": "{engine}: {name}을(를) 알아듣지 못해서 엉뚱한 글이 나와요. 이 컴퓨터에서는 {better}(으)로 들을 수 있어요.",
+            "{who} refused: {why}": "{who}에서 거부했어요: {why}",
+            "New Conversation": "새 대화"
+        }
+    }
+}

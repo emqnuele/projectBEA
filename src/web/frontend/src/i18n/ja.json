@@ -1,0 +1,3454 @@
+{
+    "api": {
+        "theBrainIsNotAnswering": "エンジンが応答していません"
+    },
+    "bodyPicker": {
+        "mb": "{value} MB",
+        "didNotGetTheBody": "{name}の体をダウンロードできませんでした",
+        "isGettingDressedYouCan": "{name}は準備中です：{value}%。もう話しかけられます。",
+        "hasNoBodyToShow": "{name}にはまだ表示できる体がありませんが、会話はできます。",
+        "use": "{name}を使う",
+        "downloading": "ダウンロード中",
+        "downloadTheSampleBody": "サンプルの体をダウンロード（{size}）",
+        "chooseAnotherInStreamSettings": "配信設定で別のものを選ぶ"
+    },
+    "checklist": {
+        "ready": "準備完了",
+        "notReady": "準備できていません",
+        "notChecked": "未確認",
+        "whatNeeds": "{name}に必要なもの",
+        "isEverythingWorking": "すべて正常に動いていますか？"
+    },
+    "common": {
+        "settings": "設定",
+        "listening": "聞いています",
+        "newConversation": "新しい会話",
+        "tryAgain": "再試行",
+        "talking": "話しています",
+        "thinking": "考えています",
+        "wakeHerUp": "起こす",
+        "nothingWasSaved": "何も保存されていません",
+        "close": "閉じる",
+        "stop": "停止",
+        "back": "戻る",
+        "saved": "保存しました",
+        "save": "保存",
+        "use": "使う",
+        "dreaming": "夢を見ています",
+        "notNow": "あとで",
+        "hide": "隠す",
+        "show": "表示",
+        "cost": "コスト",
+        "today": "今日",
+        "donations": "投げ銭",
+        "voice": "声",
+        "name": "名前",
+        "memory": "記憶",
+        "people": "人物",
+        "recall": "記憶を検索",
+        "intentions": "予定",
+        "rightNow": "いま",
+        "engine": "エンジン",
+        "ms2": "{ms} ms",
+        "next": "次へ",
+        "rewritten": "書き直し済み",
+        "cancel": "キャンセル",
+        "add": "追加",
+        "unsavedChanges": "未保存の変更",
+        "discard": "破棄",
+        "password": "パスワード",
+        "model": "モデル",
+        "couldNotAddIt": "追加できませんでした",
+        "language": "言語",
+        "couldNotInterruptHer": "話を止められませんでした",
+        "couldNotWakeHer": "起こせませんでした",
+        "theDreamPassFailed": "夢の処理に失敗しました"
+    },
+    "composer": {
+        "handsFreeIsOnJust": "ハンズフリーがオンです。そのまま話してください",
+        "message": "{name}にメッセージ",
+        "turnHandsFreeOff": "ハンズフリーをオフにする",
+        "handsFreeListenWithoutHolding": "ハンズフリー：ボタンを押さずに話せます",
+        "stopTalkingEscape": "{name}の話を止める（Esc）",
+        "send": "送信",
+        "holdToTalkOrHold": "押している間話せます（スペースキーでも可）",
+        "talkingOverStopsTheLine": "話しかけると{name}は話すのをやめます。マイクがスピーカーの音を拾わないよう、ヘッドホンを使ってください。",
+        "talkingOverStopsTheLine2": "話しかけると{name}は話すのをやめます"
+    },
+    "room": {
+        "sAvatar": "{name}のアバター",
+        "answersInWritingHereGive": "ここでは{name}は文字で返事をします。<link>声を付ける</link>",
+        "thisBrowserCannotPlayS": "このブラウザでは{name}の声を再生できません。",
+        "unmuteThisWindow": "このウィンドウのミュートを解除",
+        "muteThisWindow": "このウィンドウをミュート",
+        "reconnectingVoice": "音声を再接続中",
+        "mutedHere": "ここではミュート中",
+        "heardHere": "ここで再生中",
+        "useTheSpeakers": "スピーカーで再生",
+        "takeItHere": "ここに切り替える",
+        "hearHerHere": "ここで声を聞く",
+        "herVoiceLeftThisWindow": "音声の再生先が別の場所に移りました。",
+        "theBrowserWouldNotStart": "ブラウザが音声の再生をブロックしました。もう一度クリックしてください。",
+        "herVoiceComesOutOf": "声は実行中のパソコンから出ています。押すと、このページで聞けます。"
+    },
+    "transcript": {
+        "writeBelowOrHoldThe": "下に入力するか、マイクボタンを押しながら話してください。こんな一言から始めてもいいですよ：",
+        "saySomethingTo": "{name}に話しかける",
+        "isThinking": "{name}は考えています",
+        "jumpToTheLatest": "最新へ移動",
+        "nothingMoreWasReported": "それ以上の情報はありません。",
+        "isAsleepAndDidNot": "{name}は寝ていて、聞こえませんでした。",
+        "heardItAndChoseNot": "{name}には聞こえましたが、返事をしないことにしました。",
+        "checkTheEngine": "エンジンを確認",
+        "whatTheProviderSaid": "プロバイダーからの応答",
+        "writingDownWhatYouSaid": "文字起こし中",
+        "notSent": "送信できませんでした：{error}",
+        "cutOffHereTheFaded": "ここで中断されました。薄い部分は声に出ていません。",
+        "noSoundCameOutCheck": "音が出ませんでした。<link>{name}の声を確認</link>",
+        "copyThisMessage": "このメッセージをコピー"
+    },
+    "bodyOffer": {
+        "theDownloadFailed": "ダウンロードに失敗しました"
+    },
+    "presence": {
+        "notConnected": "未接続",
+        "asleep": "おやすみ中",
+        "listeningToYou": "あなたの話を聞いています",
+        "hereWithYou": "ここにいます"
+    },
+    "readiness": {
+        "yourVoiceArrivedAsWords": "声が文字として届きました。",
+        "holdTheMicrophoneAndSay": "マイクを押したまま何か話してください。",
+        "thereIsNothingToDraw": "まだ表示できるものがありません。",
+        "tryIt": "試す",
+        "hearingYou": "聞き取り",
+        "beingSeen": "体の表示",
+        "mind": "思考",
+        "voice": "声"
+    },
+    "recorder": {
+        "thisPageCannotReachA": "このページからはマイクを使えません。localhostまたはhttpsでダッシュボードを開いてください。",
+        "thisBrowserCannotRecordAudio": "このブラウザでは録音できません。"
+    },
+    "saved": {
+        "you": "あなた"
+    },
+    "useEars": {
+        "canHearYouNow": "{name}にあなたの声が届くようになりました",
+        "holdTheMicrophoneButtonAnd": "マイクボタンを押しながら話してください。",
+        "stillCannotHearYou": "まだ{name}に声が届きません",
+        "theDownloadDidNotFinish": "ダウンロードが完了しませんでした。もう一度お試しください。",
+        "letHearYou": "{name}に声を届けますか？",
+        "toTurnYourVoiceInto": "声を文字にするため、{name}は約{megabytes} MBのダウンロードが必要です。必要なのは一度だけで、あなたの声がこのパソコンの外に出ることはありません。その間も文字で会話できます。",
+        "downloadIt": "ダウンロードする",
+        "cannotHearYouYet": "{name}にはまだ声が届きません"
+    },
+    "useMic": {
+        "noMicrophone": "マイクがありません",
+        "theBrowserRefusedAccessTo": "ブラウザがマイクへのアクセスを拒否しました。",
+        "handsFreeCouldNotOpen": "ハンズフリーでマイクを開けませんでした。"
+    },
+    "useTalk": {
+        "couldNotLoadTheConversation": "会話を読み込めませんでした"
+    },
+    "work": {
+        "nobodyHeardThatTurn": "この返事は誰にも届きませんでした",
+        "failed": "{tool}に失敗しました",
+        "whyNothingWasSaid": "何も言わなかった理由",
+        "wroteOn": "{platform}に書き込みました",
+        "used": "{value}を使用"
+    },
+    "attentionFlux": {
+        "wokeHer": "反応",
+        "noted": "気づいた",
+        "ignored": "無視",
+        "nothingHasReachedHerYet": "まだ何も届いていません",
+        "wokeHer2": "{value}%に反応"
+    },
+    "commandPalette": {
+        "goTo": "移動",
+        "everySectionWithASearch": "すべてのセクション（検索付き）",
+        "settings": "設定 · {label}",
+        "opensInANewTab": "新しいタブで開きます",
+        "goesWith": "{label}に関連",
+        "goesWithThisPage": "このページに関連",
+        "docsFor": "{label}のドキュメント",
+        "howThisScreenWorks": "この画面の使い方",
+        "help": "ヘルプ",
+        "allTheDocs": "すべてのドキュメント",
+        "setupEveryAbilityAndEvery": "セットアップ、機能、設定の詳しい説明",
+        "getTheMinecraftModLatest": "Minecraft modを入手（最新版）",
+        "beacraftOnModrinth": "ModrinthのBeaCraft",
+        "openTheMinecraftConsole": "Minecraftコンソールを開く",
+        "driveHerBodyInThe": "ゲーム内のキャラクターを直接操作します",
+        "do": "操作",
+        "startANewConversation": "新しい会話を始める",
+        "closesTheCurrentOneAnd": "今の会話を終了します。学んだことは残ります",
+        "newConversationStarted": "新しい会話を始めました",
+        "putHerToSleep": "寝かせる",
+        "backToTheLiveLoop": "すぐに活動を再開します",
+        "runsADreamPassOver": "夢の中で記憶を振り返ります",
+        "switchToTheLightTheme": "ライトテーマに切り替え",
+        "switchToTheDarkTheme": "ダークテーマに切り替え",
+        "saveThisConversationToMemory": "この会話を今すぐ記憶に保存",
+        "doesNotWaitForThe": "次の夢を待たずに保存します",
+        "savedToLongTermMemory": "長期記憶に保存しました",
+        "stopHerTalking": "話を止める",
+        "cutsTheAudioAndThe": "音声と入力をすぐに止めます",
+        "thatCommandFailed": "コマンドに失敗しました",
+        "whereToOrWhatShould": "どこへ移動しますか？何をさせますか？",
+        "searchCommands": "コマンドを検索",
+        "nothingMatches": "「{query}」に一致するものはありません。"
+    },
+    "howToStart": {
+        "openHerFromHerIcon": "アイコンから開くか、ターミナルで<code>bea --web</code>を実行してください。このページは自動的に再接続します。"
+    },
+    "refineBox": {
+        "nothingChanged": "変更はありません",
+        "sayWhatToChangeLess": "変えたい点を書いてください：「もっとくだけた口調で、口が悪い感じに」",
+        "whatToChange": "変更内容",
+        "changeIt": "変更する"
+    },
+    "sidebar": {
+        "startANewConversation": "新しい会話を始めますか？",
+        "theCurrentOneIsSaved": "今の会話は保存して終了します。学んだことは覚えています。",
+        "startNew": "始める",
+        "newConversationStarted": "新しい会話を始めました",
+        "couldNotStartAConversation": "会話を始められませんでした",
+        "couldNotRenameIt": "名前を変更できませんでした",
+        "youAreStillSignedIn": "サインアウトできませんでした",
+        "delete": "「{session}」を削除しますか？",
+        "theTranscriptIsRemovedFrom": "会話の記録がディスクから削除されます。すでに覚えたことは残ります。",
+        "delete2": "削除",
+        "conversationDeleted": "会話を削除しました",
+        "couldNotDeleteIt": "削除できませんでした",
+        "sections": "セクション",
+        "collapseTheSidebar": "サイドバーを折りたたむ",
+        "closeTheMenu": "メニューを閉じる",
+        "behindTheScenes": "舞台裏",
+        "conversations": "会話",
+        "savedTranscriptsTheCompanion": "保存された会話の記録です。現在の会話はコンパニオン画面に表示されます。",
+        "nothingYetSaySomethingTo": "まだありません。話しかけると、ここに会話が表示されます。",
+        "findAConversation": "会話を探す",
+        "noConversationByThatName": "その名前の会話はありません。",
+        "conversationName": "会話の名前",
+        "saveTheName": "名前を保存",
+        "open": "「{session}」を開く",
+        "messages": {
+            "one": "{count}件のメッセージ",
+            "other": "{count}件のメッセージ"
+        },
+        "rename": "名前を変更",
+        "expandTheSidebar": "サイドバーを広げる",
+        "settingsChangesNotSavedYet": "設定：未保存の変更があります",
+        "changesNotSavedYet": "未保存の変更があります",
+        "docsAndGuides": "ドキュメントとガイド",
+        "setupGuidesAndHowEverything": "セットアップガイドと各機能の仕組み",
+        "turnHerOff": "電源を切る",
+        "signOut": "サインアウト",
+        "controlRoom": "{name} コントロールルーム",
+        "by": "{author}作",
+        "untitled": "無題",
+        "controlRoom2": "コントロールルーム"
+    },
+    "starNudge": {
+        "enjoyingHerStarTheRepo": "気に入りましたか？リポジトリにスターを",
+        "itIsFreeItTakes": "無料で一瞬です。ほかの人がこのプロジェクトを見つけるきっかけになります。",
+        "dontAskAgain": "今後表示しない",
+        "starOnGithub": "GitHubでスターを付ける"
+    },
+    "topBar": {
+        "sleeping": "睡眠中",
+        "goingBackOverTheDay": "一日を振り返っています",
+        "speaking": "発話中",
+        "audioIsGoingOut": "音声を再生しています",
+        "awake": "起きています",
+        "saySomethingOrLetHer": "話しかけても、そっとしておいても",
+        "openMenu": "メニューを開く",
+        "abilitiesRunning": {
+            "one": "{count}個の機能が動作中",
+            "other": "{count}個の機能が動作中"
+        },
+        "herVoicePlaysInThis": "声はエンジン側のスピーカーではなく、このウィンドウから再生されています。クリックすると元に戻ります。",
+        "heardHere": "ここで再生中",
+        "reconnectingVoice": "音声を再接続中",
+        "tokensUsedByHerModel": "エンジンの起動後にモデルが使ったトークン",
+        "tokensThisRun": "トークン（起動後）",
+        "live": "リアルタイム",
+        "polling": "定期更新",
+        "offline": "オフライン",
+        "putHerToSleepShe": "寝かせる：一日を振り返り、記憶を整理します",
+        "putHerToSleepAnd": "寝かせて記憶を整理する",
+        "wake": "起こす",
+        "sleep": "寝かせる",
+        "searchAndCommands": "検索とコマンド",
+        "searchPagesSettingsAndActions": "ページ、設定、操作を検索（Ctrl+K）",
+        "searchOrJumpTo": "検索または移動…",
+        "switchToTheLightTheme": "ライトテーマに切り替え",
+        "switchToTheDarkTheme": "ダークテーマに切り替え",
+        "youAreHere": "現在のページ",
+        "howWorksInTheDocs": "{label}の仕組み（ドキュメント）",
+        "docsFor": "{label}のドキュメント",
+        "docs": "ドキュメント"
+    },
+    "usePanel": {
+        "setUpAs": "「{label}」として設定しました",
+        "everySwitchBelowIsStill": "下のスイッチはすべて自由に変更できます。",
+        "nothingWasChanged": "何も変更されていません",
+        "whatIsSheFor": "どんなふうに使いますか？",
+        "pickTheClosestOneAnd": "一番近いものを選ぶと、下のスイッチが自動で設定されます。あとから自由に変更できます。",
+        "inUseNow": "使用中",
+        "asSheIsSetUp": "現在の設定",
+        "showMeHow": "やり方を見る",
+        "doesSheTalk": "声で話しますか？",
+        "turnsOn": "オンになるもの：{on}。",
+        "turnsOff": "オフになるもの：{off}。",
+        "inYourWords": "あなたの言葉で",
+        "sheReadsThisEveryTurn": "毎回必ず読む内容です。ここには役割を書いてください。性格は<link>設定の「性格」</link>で決めます。",
+        "youPlayMinecraftWithMy": "私の友達と一緒にMinecraftを遊びます。誰かに見られているような振る舞いはしません。"
+    },
+    "gamePanel": {
+        "playing": "プレイ中",
+        "standingStill": "待機中",
+        "notInTheGame": "ゲーム外",
+        "inTheGame": "ゲーム中",
+        "shePlaysThroughBeacraftA": "Minecraftに入れるmod「BeaCraft」を使って遊びます。4ステップで参加できます：",
+        "theNewestBeacraftForFabric": "Fabric、NeoForge、Forge用の最新版BeaCraftは、Modrinthページの一番上にあります。お使いのMinecraftのバージョンに合うjarを選んでください。",
+        "getTheMod": "modを入手",
+        "intoMinecraftModsWithThe": "対応するローダーをインストールしたうえで、<code>.minecraft/mods/</code>に入れます。",
+        "dropItInYourMods": "modsフォルダーに入れる",
+        "theModListensOnWs": "modは<code>ws://127.0.0.1:8080</code>で待ち受けます。下のエージェントURLと一致させてください。",
+        "startMinecraftAndJoinA": "Minecraftを起動してワールドに入る",
+        "sheConnectsAndThisPanel": "接続されると、このパネルに行動が表示されます。",
+        "turnMinecraftOnJustBelow": "すぐ下でMinecraftをオンにする",
+        "getBeacraftLatest": "BeaCraftを入手（最新版）",
+        "installGuide": "インストールガイド",
+        "openTheConsole": "コンソールを開く",
+        "herHandsAreFreeShe": "手が空いています。次に何をするかは自分で決めます。",
+        "lastFinished": "最後に終えたこと：{last}",
+        "sheDidNotStop": "停止できませんでした",
+        "askHerWhatSheIs": "何をしているか聞く",
+        "sheDidNotAnswer": "返事がありませんでした",
+        "console": "コンソール"
+    },
+    "minecraftConsole": {
+        "connectedToTheMod": "modに接続済み",
+        "theModSentSomethingThat": "modからJSONではないデータが届きました",
+        "notConnectedNothingWasSent": "未接続のため、何も送信していません",
+        "minecraftConsole": "Minecraftコンソール",
+        "herBody": "体",
+        "closeTheConsole": "コンソールを閉じる",
+        "move": "移動",
+        "go": "行く",
+        "stopEverything": "すべて停止",
+        "target": "ターゲット",
+        "theBlockTheActionsBelow": "下の操作の対象になるブロックです。",
+        "blockNameEGDirt": "ブロック名（例：dirt）",
+        "mine": "掘る",
+        "place": "置く",
+        "find": "探す",
+        "wood": "wood",
+        "mayPillar": "足場を積んでもよい",
+        "mayBridge": "橋を架けてもよい",
+        "terrain": "地形",
+        "pillarUp": "足場を積んで上る",
+        "mineDown": "下に掘る",
+        "bridgeDirection": "橋の方向",
+        "bridge": "橋を架ける",
+        "bridgeToTheTarget": "ターゲットまで橋を架ける",
+        "craft": "クラフト",
+        "recipesSheCanMakeRight": "いま作れるレシピ：{count}個",
+        "stick": "stick",
+        "qty": "個数",
+        "upTo": "最大{max_craftable}個",
+        "containers": "コンテナ",
+        "input": "材料",
+        "fuel": "燃料",
+        "smelt": "精錬",
+        "item": "アイテム",
+        "store": "しまう",
+        "take": "取り出す",
+        "inventory": "インベントリ",
+        "itemToEquip": "装備するアイテム",
+        "whereToEquipIt": "装備する場所",
+        "equip": "装備",
+        "itemToThrowAway": "捨てるアイテム",
+        "throwItAway": "捨てる",
+        "eatSomething": "何か食べる",
+        "fight": "戦闘",
+        "entityIdOrName": "エンティティのIDまたは名前",
+        "attack": "攻撃",
+        "saySomething": "何か言う",
+        "intoTheGameChat": "ゲーム内チャットへ",
+        "sendToGameChat": "ゲーム内チャットに送信",
+        "whatSheSees": "見えているもの",
+        "refresh": "更新",
+        "herCurrentViewOfThe": "いま見えているゲームの世界",
+        "noImageYet": "画像はまだありません",
+        "log": "ログ",
+        "nothingYet": "まだ何もありません",
+        "position": "位置",
+        "health": "体力",
+        "food": "満腹度",
+        "aroundHerClickToTarget": "周囲（クリックでターゲットに設定）",
+        "hotbar": "ホットバー",
+        "slots": {
+            "mainhand": "利き手",
+            "offhand": "オフハンド",
+            "armor": "防具"
+        }
+    },
+    "payoutBanner": {
+        "notConfirmed": "確定できませんでした",
+        "notRefused": "却下できませんでした",
+        "aPayoutToConfirm": "確認待ちの払い戻し",
+        "sheSaysWon": "<b>{outcome}</b>が当たったと判定しました。{payout}",
+        "aPayoutCannotBeUndone": "払い戻しは取り消せません。返答するまでポイントは保留され、別の予想も始められません。24時間以内に結果が選ばれない場合、Twitchが全員にポイントを返します。",
+        "theDirectorIsOffTurn": "ディレクターがオフです。オンにして確定するか、Twitchで処理してください。",
+        "refuse": "却下",
+        "refused": "却下しました",
+        "nobodyWasPaidThePoints": "ポイントは配られていません。Twitchで保留されたままです。",
+        "confirmAndPay": "確定して払い戻す",
+        "paidOut": "払い戻しました",
+        "thePointsWentTo": "「{outcome}」にポイントが配られました。"
+    },
+    "dreamBanner": {
+        "whileSheSlept": "眠っている間に（{ended_at}）",
+        "dismiss": "閉じる",
+        "readTheDream": "夢を読む"
+    },
+    "dreamReport": {
+        "whatSheIsDoing": "いましていること",
+        "whatSheWokeUpStill": "目覚めてもまだ考えていたこと",
+        "whatSheDecidedAboutPeople": "人について決めたこと",
+        "whatSheWorkedOutAbout": "自分について気づいたこと",
+        "herIs": "{key}：{value}",
+        "sheAlreadyKnew": "すでに知っていたこと：{value}",
+        "whatIsOpenWithPeople": "人との未解決のこと",
+        "with": "{name}：{said}",
+        "toRememberForAFew": "数日間覚えておくこと",
+        "onHerMindWhenShe": "目覚めたときに気にしていたこと",
+        "whatSheWentBackOver": "振り返ったこと",
+        "everyStepMinuteByMinute": "1分ごとの全ステップ",
+        "asleepFor": "睡眠時間 {asleep}",
+        "faded": "忘れた：{until}",
+        "until": "期限：{until}",
+        "wroteThemDownForThe": "初めてカードを作りました",
+        "notedButNotCloseEnough": "メモしましたが、カードを作るほどではありません",
+        "howSheSeesThem": "どう思っているか：<span>{attitude}</span>",
+        "before": "（以前：{attitudeWas}）",
+        "letGoOfToMake": "場所を空けるために手放したこと：{value}",
+        "readingItNow": "いま読んでいます",
+        "leftHalfRead": "途中まで読みました",
+        "untitled": "無題",
+        "toLines": "{from}〜{to}、{lines}行",
+        "itWasTooLongTo": {
+            "one": "長すぎてすべては読めなかったため、最初の{count}件を飛ばしました",
+            "other": "長すぎてすべては読めなかったため、最初の{count}件を飛ばしました"
+        },
+        "sheCouldNotMakeSense": "うまく理解できませんでした：{why}。",
+        "sheWillNotTryAgain": "再試行はしません。",
+        "sheWillTryAgainIn": "次の夢でもう一度試します。",
+        "readHerDiaryPage": "日記のページを読む"
+    },
+    "dreamWatcher": {
+        "sheWokeUp": "目を覚ましました"
+    },
+    "moonPhase": {
+        "failed": "失敗",
+        "thingsKept": {
+            "one": "{count}件を記憶",
+            "other": "{count}件を記憶"
+        }
+    },
+    "doctorPanel": {
+        "theChecksCouldNotStart": "チェックを開始できませんでした",
+        "diagnosis": "診断",
+        "isEverythingWorking": "すべて正常に動いていますか？",
+        "keysTheMindHerVoice": "キー、思考、声、耳、記憶、体、OBS、ダッシュボードを、依存関係の順に確認します。動作を妨げる問題が見つかると、そこで止まります。",
+        "runAgain": "もう一度実行",
+        "runTheChecks": "チェックを実行",
+        "ofChecked": "{total}件中{count}件を確認…",
+        "starting": "開始しています…",
+        "someOfTheseCallYour": "プロバイダーに接続する項目もあるため、少し時間がかかります",
+        "nothingHasBeenCheckedYet": "まだ何も確認していません。チェックでは声の生成、文字起こし、思考モデルへの質問を行うため、プロバイダーに数回リクエストを送ります。"
+    },
+    "powerPanel": {
+        "herIconIsThere": "アイコンを作成しました",
+        "onYourDesktopOrAmong": "デスクトップかプログラム一覧にあります。クリックすると開きます。",
+        "noIconWasMade": "アイコンを作成できませんでした",
+        "onAndOff": "電源",
+        "sheIsComingBackThis": "再起動しています。このページは自動的に再読み込みされます。",
+        "whatSheRemembersIsKept": "どちらの場合も、覚えたことは残ります。",
+        "putHerIconOnThis": "このパソコンにアイコンを置く",
+        "restart": "再起動",
+        "turnOff": "電源を切る"
+    },
+    "promptReview": {
+        "nothingWasChanged": "何も変更されていません",
+        "lineDifferSheIsRunning": {
+            "one": "{count}行が異なります · 使用中なのは左の版です",
+            "other": "{count}行が異なります · 使用中なのは左の版です"
+        },
+        "loadingBothVersions": "両方の版を読み込んでいます…",
+        "offWhileSheIsReachable": "外部からアクセスできる間は無効です。ここで決めるには、<code>BEA_ALLOW_REMOTE_UPDATE=1</code>を付けて起動してください。",
+        "yourPassword": "パスワード",
+        "decideLater": "あとで決める",
+        "useTheNewVersion": "新しい版を使う",
+        "keepMine": "自分の版を残す",
+        "yoursInUse": "自分の版 · 使用中",
+        "theNewVersion": "新しい版",
+        "theseFilesAreTooLong": "ファイルが長すぎて行を揃えられないため、左右に並べて表示しています。",
+        "yourVersionIsInUse": "自分の版が使われています。新しい版と比べてみてください。",
+        "compare": "比較"
+    },
+    "updatePanel": {
+        "theUpdateCouldNotStart": "アップデートを開始できませんでした",
+        "version": "バージョン",
+        "runningInDocker": "Dockerで実行中",
+        "commit": "コミット {current}",
+        "notAGitCheckout": "gitのチェックアウトではありません",
+        "checkAgain": "もう一度確認",
+        "installUpdate": "アップデートをインストール",
+        "updatingFromTheDashboardIs": "ダッシュボードからのアップデートは無効になっています。実行しているパソコンで<code>uv run bea --update</code>を実行してください。",
+        "yourPassword": "パスワード",
+        "yourPasswordToInstallIt": "インストールするにはパスワードを入力してください",
+        "anUpdateChangedTheSame": "アップデートが、あなたが編集したのと同じ行を変更しました。あなたの文章はそのまま使われています。新しい版は横に用意してあります。",
+        "yourVersionStays": "自分の版を残しました",
+        "theNewVersionIsIn": "新しい版に切り替えました",
+        "sheIsUpToDate": "最新の状態です",
+        "checked": "最終確認：{value}",
+        "neverChecked": "未確認",
+        "thisInstallCannotUpdateItself": "この環境では自動アップデートできません",
+        "updatingFromHereIsNot": "ここからはアップデートできません。",
+        "aNewVersionIsReady": "新しいバージョンがあります",
+        "itTakesAMinuteOr": "1〜2分かかります。先に記憶、設定、あなたが書いたものをすべてバックアップします。内容は変わりません。",
+        "sheIsOnTheNew": "新しいバージョンになりましたが、再構築の一部が実行されませんでした。",
+        "backupDataBackups": "バックアップ · data/.backups/{backup}",
+        "sheIsComingBackThis": "再起動しています。このページは自動的に再読み込みされます。",
+        "theNewVersionIsReady": "新しいバージョンの準備ができました。再起動するまでは今のバージョンで動きます。",
+        "closeHerAndStartHer": "一度閉じて、<code>uv run bea --web</code>で起動し直してください。",
+        "restartHerNow": "今すぐ再起動",
+        "promptsKept": {
+            "one": "{count}件のプロンプトで自分の版を維持",
+            "other": "{count}件のプロンプトで自分の版を維持"
+        },
+        "whatChanged": {
+            "one": "変更点：{latest}まで{count}件のコミット",
+            "other": "変更点：{latest}まで{count}件のコミット"
+        },
+        "closeHerAndStartHerWithPackages": "一度閉じて、<code>uv run bea --web</code>で起動し直してください。この版に必要な新しいパッケージもインストールされます。"
+    },
+    "updatePill": {
+        "updating": "アップデート中…",
+        "restartToFinish": "再起動して完了",
+        "openMaintenance": "メンテナンスを開く"
+    },
+    "feedback": {
+        "loading": "読み込み中"
+    },
+    "fields": {
+        "forgottenWhenYouSave": "保存すると削除されます",
+        "storedTypeToReplaceIt": "保存済み。入力すると置き換わります",
+        "keepTheStoredOne": "保存済みのものを残す",
+        "forgetTheStoredOne": "保存済みのものを削除"
+    },
+    "steps": {
+        "theirExactWords": "実際のメッセージ"
+    },
+    "appShell": {
+        "isOff": "{name}は電源が切れています。"
+    },
+    "abilities": {
+        "whereSheTalks": "話す場所",
+        "whatSheDoes": "できること",
+        "whatSheRemembers": "覚えること"
+    },
+    "access": {
+        "sessionsEndAfterUnusedOr": "セッションは{idle}使わないか、{lifetime}経つと終了します。",
+        "sessionsEndAfter": "セッションは{lifetime}で終了します。",
+        "tooManyAttempts": "試行回数が多すぎます。",
+        "thatSetupCodeWasNot": "セットアップコードが正しくありません。起動したコンソールに表示されています。",
+        "thatUsernameAndPasswordDo": "ユーザー名またはパスワードが違います。",
+        "hours": {
+            "one": "{count}時間",
+            "other": "{count}時間"
+        },
+        "days": {
+            "one": "{count}日",
+            "other": "{count}日"
+        }
+    },
+    "activity": {
+        "perceptions": "知覚",
+        "thoughts": "思考",
+        "speech": "発話",
+        "actions": "行動",
+        "tools": "ツール",
+        "errors": "エラー",
+        "attention": "注意",
+        "noClipboard": "クリップボードを使えません",
+        "linesCopied": {
+            "one": "{count}行をコピーしました",
+            "other": "{count}行をコピーしました"
+        },
+        "couldNotCopyTheLog": "ログをコピーできませんでした",
+        "saveItToAFile": "代わりにファイルに保存してください。",
+        "attentionGate": "注意フィルター",
+        "everyPerceptionAndTheVerdict": "届いたすべての知覚と、その判断",
+        "events": "イベント",
+        "session": "セッション",
+        "live": "リアルタイム",
+        "polling": "定期更新",
+        "filter": "絞り込み",
+        "filterTheLog": "ログを絞り込む",
+        "clearFilter": "絞り込みを解除",
+        "resumeTheFeed": "更新を再開",
+        "freezeTheFeed": "更新を一時停止",
+        "copyTheseLines": "この行をコピー",
+        "saveTheseLinesToA": "この行をファイルに保存",
+        "nothingYet": "まだ何もありません",
+        "eventsAllFilteredOut": {
+            "one": "{count}件のイベントはすべて絞り込みで非表示です",
+            "other": "{count}件のイベントはすべて絞り込みで非表示です"
+        },
+        "eventsLandHereTheMoment": "何かが届くと、すぐここに表示されます。",
+        "turnAFilterBackOn": "表示するには、フィルターをオンに戻すか検索をクリアしてください。",
+        "showEverything": "すべて表示",
+        "shownOf": "{total}件中{count}件を表示",
+        "frozenNewEventsAreStill": "一時停止中（新しいイベントは届いています）",
+        "fields": {
+            "one": "{count}個の項目",
+            "other": "{count}個の項目"
+        },
+        "providerSaid": "プロバイダーの応答"
+    },
+    "audioDevices": {
+        "aboutMsFromHerVoice": "声がスピーカーに届くまで約{latency_ms} msかかります（Bluetoothではよくあることです）。口や表情はそれに合わせます。配信には、有線の出力か仮想ケーブルのほうが速くて向いています。"
+    },
+    "cn": {
+        "in": "入力",
+        "perception": "知覚",
+        "think": "思考",
+        "thought": "思考",
+        "out": "出力",
+        "speech": "発話",
+        "act": "行動",
+        "action": "行動",
+        "tool": "ツール",
+        "toolCall": "ツールの使用",
+        "fail": "失敗",
+        "error": "エラー",
+        "sys": "システム",
+        "system": "システム",
+        "cost": "コスト",
+        "dream": "夢",
+        "dream2": "夢",
+        "wake": "反応",
+        "wokeHer": "反応",
+        "note": "メモ",
+        "noted": "気づいた",
+        "drop": "無視",
+        "ignored": "無視"
+    },
+    "days": {
+        "yesterday": "昨日",
+        "earlier": "それ以前"
+    },
+    "director": {
+        "twitchHasNotSaidYet": "何ポイント賭けられているか、Twitchからまだ通知がありません。",
+        "stakes": "合計{points}、この結果には{people}が{winning}を賭けています。",
+        "points": {
+            "one": "{points}ポイント",
+            "other": "{points}ポイント"
+        },
+        "people": {
+            "one": "{count}人",
+            "other": "{count}人"
+        }
+    },
+    "discord": {
+        "herBotIsCalled": "ボットの名前は{name}です",
+        "herBot": "ボット",
+        "sheIsOnline": "オンラインです",
+        "gettingWhatSheNeedsFor": "Discordに必要なものを準備中",
+        "goingOnline": "オンラインに接続中",
+        "about150MbTheFirst": "約150 MB、初回だけです。その間も操作を続けられます。",
+        "sheIsIn": "{servers}に参加中",
+        "sheIsNotInA": "まだどのサーバーにも参加していません",
+        "andMore": "{names}、ほか{more}件",
+        "bringHerToDiscord": "Discordに連れて行く",
+        "onDiscordSheHasAn": "Discordでは「ボット」という専用アカウントを使います。Discordのサイトで一度作るだけで、無料です。",
+        "openDiscordsPageForBots": "Discordのボット用ページを開く",
+        "signInIfItAsks": "求められたらサインインします。名前を付け、規約に同意して<b>Create</b>を押してください。",
+        "inTheMenuOnThe": "左のメニューで<b>Bot</b>を開きます。<b2>Reset Token</b2>を押して確認し、表示された長いコードをコピーしてください。",
+        "comeBackHereAndPaste": "ここに戻って貼り付けてください：",
+        "askingDiscordAFewSeconds": "Discordに確認しています。数秒かかります。",
+        "itIsThePasswordOf": "これはボットのパスワードで、このパソコンにだけ保存されます。そのページのほかのスイッチはそのままで構いません。",
+        "connectHer": "接続する",
+        "done": "完了",
+        "turnDiscordOn": "Discordをオンにする",
+        "discordDoesNotLetHer": "Discordがまだメッセージの読み取りを許可していません。<link>ボットのページ</link>を開き、<b>Message Content Intent</b>をオンにしてSaveを押してください。このページは自動的に更新されます。",
+        "addHerToAnotherServer": "別のサーバーに追加",
+        "chooseAServerForHer": "参加するサーバーを選ぶ",
+        "pickOneOfYoursAnd": "自分のサーバーを選んで「認証」を押します。まだサーバーがない場合は、Discordのサーバー一覧の下にある「+」で作れます。",
+        "howToTalkToHer": "Discordでの話しかけ方",
+        "inAChannelWrite": "チャンネルでは、<b>@{name}</b>に続けてメッセージを書きます。DMではそのまま書いてください。",
+        "forAVoiceCallEnter": "通話するには、ボイスチャンネルに入って、どこかのテキストチャンネルに<b>!join</b>と書きます。<b2>!leave</b2>で退出します。",
+        "sheCannotHearYetPress": "まだ声を聞き取れません。<link>コンパニオン画面</link>でマイクを一度押すと、聞こえるようになります。",
+        "sheIsOnDiscordWhile": "このパソコンの電源が入っていて、実行中の間だけDiscordにいます。",
+        "useAnotherToken": "別のトークンを使う",
+        "allDiscordSettings": "Discordのすべての設定"
+    },
+    "dreams": {
+        "leftOpen": "未解決",
+        "stillOpen": "まだ未解決",
+        "letGo": "見送り",
+        "dreamingNow": "いま夢を見ています",
+        "andMore": "{title}、ほか{more}件",
+        "sheCouldNotDream": "夢を見られませんでした",
+        "wokenUpEarly": "途中で起こされました",
+        "cutShort": "中断",
+        "nothingSheCouldMakeSense": "うまく理解できるものはありませんでした",
+        "nothingNew": "新しいことはありません",
+        "thingsAboutPeople": {
+            "one": "人に関すること{count}件",
+            "other": "人に関すること{count}件"
+        },
+        "thingsAboutHerself": {
+            "one": "自分に関すること{count}件",
+            "other": "自分に関すること{count}件"
+        },
+        "thingsForTheNextFew": {
+            "one": "数日間覚えておくこと{count}件",
+            "other": "数日間覚えておくこと{count}件"
+        },
+        "changesToWhatIsOpen": {
+            "one": "人との未解決のことの変化{count}件",
+            "other": "人との未解決のことの変化{count}件"
+        },
+        "soFar": "ここまでに：{read}。",
+        "sheHasJustFallenAsleep": "いま眠ったところです。",
+        "youWokeHerBeforeShe": "途中で起こしました。",
+        "theDreamWasCutShort": "夢が中断されました。",
+        "sheHadAlready": "すでに{things}を記憶していました。",
+        "whateverSheHadNotGot": "まだ振り返っていないことは、次の夢に持ち越します。",
+        "nothingHadBeenSaidSince": "前の夢のあと何も会話がなかったので、振り返ることはありませんでした。",
+        "and": "{read}。{things}を記憶しました。",
+        "butCouldNotMakeSense": "{read}が、うまく理解できませんでした。",
+        "andFoundNothingWorthKeeping": "{read}が、覚えておくことは見つかりませんでした。",
+        "ofThemDidNotGo": {
+            "one": "うち{count}件はうまくいきませんでした。",
+            "other": "うち{count}件はうまくいきませんでした。"
+        },
+        "itWasHerUsualHour": "いつもの時間でした",
+        "youPutHerToSleep": "あなたが寝かせました",
+        "sheWentToSleepOn": "自分から眠りました",
+        "sheMadeUpForA": "パソコンの電源が切れていた夜の分を取り戻しました",
+        "theLiveRoom": "現在の会話",
+        "couldNotReadHerDreams": "夢を読み込めませんでした",
+        "whenSheSleepsSheGoes": "眠ると一日を振り返り、覚えておくことを決めて書き留めます。毎晩自動的に行われ、その結果がここに表示されます。",
+        "sheHasNotDreamtYet": "まだ夢を見ていません",
+        "couldNotReadTheOlder": "古い夢を読み込めませんでした",
+        "dreams": "夢",
+        "olderDreams": "以前の夢",
+        "couldNotWakeHer": "起こせませんでした",
+        "putHerToSleepNow": "今すぐ寝かせる",
+        "couldNotReadThisDream": "この夢を読み込めませんでした",
+        "wentBackOver": {
+            "one": "{count}件の会話を振り返りました",
+            "other": "{count}件の会話を振り返りました"
+        },
+        "whereChatsLeftOff": {
+            "one": "{count}件のチャットの続き",
+            "other": "{count}件のチャットの続き"
+        },
+        "diaryPages": {
+            "one": "日記{count}ページ",
+            "other": "日記{count}ページ"
+        },
+        "didNotFinish": "夢は最後まで終わりませんでした：{why}。",
+        "noReasonGiven": "理由は不明です",
+        "settled": "解決済み",
+        "placeWith": "{place}（{people}）"
+    },
+    "format": {
+        "justNow": "たった今",
+        "now": "今"
+    },
+    "memory": {
+        "dashboard": "ダッシュボード",
+        "alias": "別名",
+        "unknown": "不明",
+        "diary": "日記",
+        "diaryPage": "日記のページ",
+        "onePagePerSessionWritten": "セッションごとに1ページ、夢を見ながら書きます",
+        "recaps": "まとめ",
+        "oneRecapPerConversation": "会話ごとに1つのまとめ",
+        "notesOnPeople": "人についてのメモ",
+        "whatSheLearnedAboutSomeone": "誰かについて知ったこと（カードの有無を問わず）",
+        "herOwnNotes": "自分のメモ",
+        "noteOfHers": "自分のメモ",
+        "whatSheWroteDownOn": "自分から書き留めたこと、またはあなたが代わりに書いたこと",
+        "howItEnded": "結末",
+        "whatWasOpenWithSomebody": "誰かとの未解決のことと、その結末",
+        "once": "一度だけ",
+        "everyDay": "毎日",
+        "everyWeekday": "平日",
+        "everyWeek": "毎週",
+        "cold": "冷たい",
+        "cool": "そっけない",
+        "neutral": "普通",
+        "warm": "好意的",
+        "veryWarm": "とても好意的",
+        "recentlyUpdated": "最近の更新順",
+        "mostKnown": "よく知っている順",
+        "undated": "日付なし",
+        "thePeopleSheKeepsA": "カードを作っている人たち",
+        "everyoneMet": "出会った全員",
+        "everyAccountThatEverSpoke": "これまでに話しかけてきた全アカウント",
+        "notebook": "ノート",
+        "diaryPagesRecapsAndNotes": "日記、まとめ、メモを1行ずつ",
+        "searchHerMemoryTheWay": "本人と同じ方法で記憶を検索",
+        "herself": "自分自身",
+        "herSelfLoreHerProfile": "自分について知っていること、プロフィール、いま本当のこと",
+        "whatSheMeansToDo": "あとでするつもりのこと",
+        "herWorkingMemoryTheLive": "作業記憶：現在のコンテキスト",
+        "thisConversationWentIntoLong": "この会話を長期記憶に保存しました",
+        "everythingSheHasWrittenDown": "書き留めたすべてのこと。行をクリックすると修正できます。どの項目も編集できます。",
+        "saveThisChatNow": "この会話を今すぐ保存",
+        "writeTheCurrentConversation": "眠るのを待たずに、現在の会話を長期記憶に保存します",
+        "memorySections": "記憶のセクション",
+        "longTermMemoryIsOff": "長期記憶がオフです。「できること」で記憶をオンにすると、ノートを書いて検索できるようになります。",
+        "recap": "まとめ",
+        "note": "メモ",
+        "ending": "結末",
+        "oneMemory": "記憶"
+    },
+    "modelError": {
+        "pasteANewKey": "新しいキーを貼り付ける",
+        "openProviderSettings": "プロバイダー設定を開く",
+        "openModelsSettings": "モデル設定を開く",
+        "hasNoQuotaLeft": "{model}の利用枠を使い切りました",
+        "freePlansStartAgainBy": "無料プランは自動的に回復します（多くは翌日）。待てない場合は、サービスのサイトでクレジットを追加するか、別のサービスのキーを使ってください。",
+        "isReceivingTooManyRequests": "{model}へのリクエストが多すぎます",
+        "waitAMomentAndTry": "少し待ってから、もう一度お試しください。",
+        "refusedTheApiKey": "{model}がAPIキーを拒否しました",
+        "itMayHaveBeenDeleted": "削除されたか、一部しかコピーされていない可能性があります。",
+        "wasNotFound": "{model}が見つかりません",
+        "checkTheModelNameAnd": "モデル名とエンドポイントのアドレスを確認してください。",
+        "theProviderOfIsHaving": "{model}のプロバイダーで問題が発生しています",
+        "tryAgainInAWhile": "しばらくしてから再試行するか、別のモデルを選んでください。",
+        "rejectedTheRequest": "{model}がリクエストを拒否しました",
+        "sheHasNoModelTo": "考えるためのモデルがまだありません",
+        "sheNeedsAKeyFrom": "AIサービスのキーが必要です。1分ほどで取得できます。",
+        "giveHerAKey": "キーを追加",
+        "theModelDidNotAnswer": "モデルの応答が時間内に届きませんでした",
+        "tryAgainOrPickA": "もう一度試すか、より速いモデルを選んでください。",
+        "theModelProviderCannotBe": "モデルのプロバイダーに接続できません",
+        "checkTheConnectionAndThe": "接続とエンドポイントのアドレスを確認してください。",
+        "theModelCouldNotAnswer": "モデルが応答できませんでした"
+    },
+    "nav": {
+        "companion": "コンパニオン",
+        "seeHerHearHerTalk": "見て、聞いて、話しかける",
+        "herVoice": "声",
+        "hearing": "聴覚",
+        "herBody": "体",
+        "abilities": "できること",
+        "whatSheIsForAnd": "使い道と、できること",
+        "allSettings": "すべての設定",
+        "todaysObjectives": "今日の目標",
+        "initiative": "自発性",
+        "whoSheKnowsAndWhat": "知っている人と、覚えていること",
+        "memorySettings": "記憶の設定",
+        "dreams": "夢",
+        "whatSheWentOverAnd": "眠りの中で振り返ったことと、その結論",
+        "dreamingSettings": "夢の設定",
+        "overview": "概要",
+        "everythingAtAGlance": "全体をひと目で",
+        "activity": "アクティビティ",
+        "whatSheIsPerceivingAnd": "感じ取っていることと、していること",
+        "attentionSettings": "注意の設定",
+        "usage": "使用量",
+        "whatSheSpendsInTokens": "使ったトークンとその内訳",
+        "models": "モデル",
+        "providerAndKeys": "プロバイダーとキー",
+        "maintenance": "メンテナンス",
+        "updatesAndWhetherAnything": "アップデートと不具合の確認",
+        "turnItOnOrOff": "オン／オフを切り替える",
+        "whoSheIs": "どんな存在か",
+        "personality": "性格",
+        "herNameHerPronounsWho": "名前、代名詞、人となり",
+        "talkToHer": "話しかける",
+        "mind": "思考",
+        "languageAndTheFilesBehind": "言語と、人格を決めるファイル",
+        "whatSheKeepsAndHow": "何を残し、どう思い出すか",
+        "whoSheKnows": "知っている人",
+        "knowingWhoIsWhoAnd": "誰が誰かを見分け、どう接するか",
+        "theNightlyConsolidationPass": "夜ごとの記憶の整理",
+        "herDreams": "見た夢",
+        "mood": "気分",
+        "whetherWhatHappensToHer": "出来事が気分にどう影響するか",
+        "howSheThinks": "考え方",
+        "provider": "プロバイダー",
+        "keysAndTheDefaultModel": "キーと既定のモデル",
+        "checkEverythingWorks": "すべて動いているか確認",
+        "whatSheCosts": "かかる費用",
+        "whichModelsThinkForHer": "どのモデルで、どれだけ速く考えるか",
+        "window": "コンテキスト",
+        "theSlidingWindowAndThe": "会話をどこまで保持し、いつ要約するか",
+        "attention": "注意",
+        "whatWakesHerAndWhat": "何に反応し、何を受け流すか",
+        "whatReachedHer": "届いたもの",
+        "whenSheStartsSomethingHerself": "自分から何かを始めるとき",
+        "todaysPlan": "今日の計画",
+        "idleThoughts": "ひとりごと",
+        "whatSheSaysIntoA": "静かなときに話すこと",
+        "voiceAndStage": "声と舞台",
+        "whenSheTalks": "声で話すとき",
+        "whetherSheTalksOutLoud": "声に出して話すかどうか、どこで話すか",
+        "howSheSoundsAndWhere": "声の感じと、音声の出力先",
+        "hearHer": "声を聞く",
+        "howSpeechBecomesText": "声を文字にする方法",
+        "tryTheMicrophone": "マイクを試す",
+        "fitToThisPc": "このPCに最適化",
+        "whichVoiceAndEarsThis": "このパソコンに最適な声と耳のエンジン",
+        "stream": "配信",
+        "obsTheAvatarAndThe": "OBS、アバター、吹き出し",
+        "theObsLink": "OBS用リンク",
+        "settingUpObs": "OBSのセットアップ",
+        "whereSheGoes": "行く場所",
+        "voiceDmsAndWhoShe": "音声、DM、誰の話を聞くか",
+        "groupsDmsPhotosAndVoice": "グループ、DM、写真、ボイスメッセージ",
+        "chatRaidsAndSubs": "チャット、レイド、サブスク",
+        "liveChatSuperChatsAnd": "ライブチャット、スーパーチャット、メンバー",
+        "herBodyOnTheServer": "サーバー上の体",
+        "getTheModLatest": "modを入手（最新版）",
+        "screen": "画面",
+        "watchingWhileYouPlayOr": "遊んだり作業したりする様子を見守ります",
+        "director": "ディレクター",
+        "scenesPollsPredictionsAnd": "シーン、投票、予想、クリップ",
+        "theWebhookThatTellsHer": "投げ銭を知らせるwebhook",
+        "web": "ウェブ",
+        "searchAndPagesSheMay": "検索と、読んでもよいページ",
+        "thisDashboard": "このダッシュボード",
+        "access": "アクセス",
+        "passwordSigningOutAndThe": "パスワード、サインアウト、OBS用リンク",
+        "appearance": "外観",
+        "themeGlassAndMotion": "テーマ、ガラス効果、アニメーション",
+        "dreaming": "夢"
+    },
+    "takes": {
+        "forSOfVoiceFaster": "{value}秒の音声に{spent}（話す速さの{value2}倍）",
+        "forSOfVoiceToo": "{value}秒の音声に{spent}：話す速さに追いつきません"
+    },
+    "update": {
+        "update": "アップデート · {value}",
+        "anUpdateIsRunning": "アップデート中です",
+        "sheRestartsByHerselfWhen": "準備ができると自動的に再起動します。",
+        "couldNotLookForA": "新しいバージョンを確認できませんでした",
+        "sheIsUpToDate": "最新の状態です",
+        "versionIsOut": "バージョン{latest}が公開されました",
+        "sheRunsInDockerSo": "Dockerで動いているため、アップデートは実行しているパソコンのフォルダーから始めます。編集したプロンプト、設定、記憶は保持され、新しいバージョンが起動しない場合は自動的に元に戻ります。"
+    },
+    "usage": {
+        "n24Hours": "24時間",
+        "n7Days": "7日間",
+        "n30Days": "30日間",
+        "voiceCalls": "音声通話",
+        "talkingToYouHere": "ここでの会話",
+        "discordChat": "Discordのチャット",
+        "twitchChat": "Twitchのチャット",
+        "youtubeChat": "YouTubeのチャット",
+        "watchingYourScreen": "画面を見る",
+        "runningTheStream": "配信の進行",
+        "speakingUpOnHerOwn": "自分から話しかける",
+        "readingTheWeb": "ウェブを読む",
+        "dreamingAndDiary": "夢と日記",
+        "rememberingPeople": "人を覚える",
+        "summingUpOldConversation": "古い会話の要約",
+        "startingUp": "起動",
+        "checksAndSetup": "チェックとセットアップ",
+        "whoSheIsAndHow": "人格と動作の指示",
+        "theThingsSheCanDo": "できること",
+        "memoriesAndWhatIsGoing": "記憶と現在の状況",
+        "theConversationSoFar": "これまでの会話",
+        "wroteAMessage": "メッセージを書いた",
+        "stayedSilent": "黙っていた",
+        "times": "{label}（{times}回）",
+        "readFromCache": "キャッシュから読み込み",
+        "read": "読み込み",
+        "written": "書き出し",
+        "only": "{purpose}のみ",
+        "showEverything": "すべて表示",
+        "couldNotRefresh": "更新できませんでした：{error}",
+        "couldNotReadWhatShe": "使用量を読み込めませんでした",
+        "everyTimeSheThinksWhat": "考えるたびに、かかった分がここに表示されます。話しかけるか、もっと長い期間を選んでください。",
+        "nothingSpentInThisTime": "この期間の使用はありません",
+        "whatItWentOn": "使い道",
+        "pickOneToSeeOnly": "1つ選ぶと、それだけをグラフに表示します",
+        "whatSheReadsEachTime": "毎回読んでいるもの",
+        "howTheTokensSheReads": "読み込んだトークンの内訳（推定）",
+        "whichModel": "モデル別",
+        "unknownModel": "不明なモデル",
+        "tokens": "トークン",
+        "onOpenrouter": "OpenRouterで",
+        "thePriceIsKnownFor": {
+            "one": "そのうち{priced}件の料金がわかっています",
+            "other": "そのうち{priced}件の料金がわかっています"
+        },
+        "tokens2": "{total}トークン",
+        "calls2": "呼び出し",
+        "mostExpensive": "高い順",
+        "latest": "新しい順",
+        "oneByOne": "個別に見る",
+        "openOneToSeeWhat": "開くと内訳を確認できます",
+        "couldNotReadTheList": "一覧を読み込めませんでした：{error}",
+        "nothingToListInThis": "この期間に表示するものはありません。",
+        "read2": "読み込み：{value}",
+        "anUnknownModel": "不明なモデル",
+        "whatSheDid": "したこと：{did}",
+        "showTheNumbers": "数値を表示",
+        "when": "日時",
+        "callsToTheModel": {
+            "one": "モデルを{calls}回呼び出し",
+            "other": "モデルを{calls}回呼び出し"
+        },
+        "callsAndCache": {
+            "one": "モデルを{calls}回呼び出し、読んだ内容の{hit}%はキャッシュから",
+            "other": "モデルを{calls}回呼び出し、読んだ内容の{hit}%はキャッシュから"
+        },
+        "jobCalls": {
+            "one": "{model}を{calls}回呼び出し。",
+            "other": "{model}を{calls}回呼び出し。"
+        },
+        "jobCallsAndCache": {
+            "one": "{model}を{calls}回呼び出し、{cached}トークンをキャッシュから読み込み。",
+            "other": "{model}を{calls}回呼び出し、{cached}トークンをキャッシュから読み込み。"
+        },
+        "callCount": {
+            "one": "{calls}回",
+            "other": "{calls}回"
+        },
+        "spoke": "話した",
+        "reacted": "反応した"
+    },
+    "voice": {
+        "anyLanguage": "すべての言語",
+        "oneVoiceForAllOf": "全言語で同じ声",
+        "mbOnce": "{megabytes} MB（初回のみ）",
+        "needsAKey": "キーが必要",
+        "listensForNames": "名前を聞き取れます",
+        "sheHasNoEarsYet": "まだ耳がありません。エンジンを選んで保存し、再起動してください。",
+        "isGettingReadyUntilThen": "{loading}を準備中です。それまでは{provider}が聞き取ります。",
+        "stillOn": "引き続き{provider}を使用中：{error}",
+        "itCouldNotBeLoaded": "読み込めませんでした。",
+        "isListeningSaveToChange": "{provider}が聞き取り中です。変更するには保存してください。",
+        "isListening": "{provider}が聞き取り中です。",
+        "fasterThanSheTalks": "話す速さの{pace}倍",
+        "slowerThanSheTalks": "話す速さより遅い",
+        "everyWordRight": "すべての単語が正解",
+        "right": "{value}%正解",
+        "languages": {
+            "one": "{count}言語",
+            "other": "{count}言語"
+        }
+    },
+    "wayfinding": {
+        "everythingSheCanBeTold": "変更できるすべての設定",
+        "everyoneMet": "出会った全員",
+        "notebook": "ノート",
+        "herself": "自分自身",
+        "savedConversation": "保存された会話",
+        "setHerUp": "自分好みにする",
+        "oneNight": "ある夜",
+        "onePerson": "ある人"
+    },
+    "welcome": {
+        "free": "無料",
+        "needsAGoogleAccountFree": "Googleアカウントが必要です。無料ですが、1日の上限があります。",
+        "signInWithYourGoogle": "求められたらGoogleアカウントでサインインします。",
+        "pressCreateApiKeyThen": "「Create API key」を押して、表示されたキーをコピーします。",
+        "payAsYouGo": "従量課金",
+        "youAddAFewDollars": "数ドルを一度チャージして、少しずつ使います。声の聞き取りにも使えます。",
+        "createAnAccountAndAdd": "アカウントを作り、少額のクレジットを追加します。",
+        "pressCreateApiKeyGive": "「Create API Key」を押し、好きな名前を付けて、キーをコピーします。",
+        "freePlan": "無料プラン",
+        "veryFastTheFreePlan": "とても高速です。無料プランは長い会話には足りないかもしれません。",
+        "createAnAccount": "アカウントを作ります。",
+        "notTheSameAsA": "ChatGPTのサブスクリプションとは別に、専用のクレジットが必要です。",
+        "signInAndAddA": "サインインして、少額のクレジットを追加します。",
+        "pressCreateNewSecretKey": "「Create new secret key」を押して、キーをコピーします。",
+        "notTheSameAsA2": "Claudeのサブスクリプションとは別に、専用のクレジットが必要です。",
+        "pressCreateKeyGiveIt": "「Create Key」を押し、好きな名前を付けて、キーをコピーします。",
+        "doesNotLookLikeA": "{shape}は、これらのサービスのキーではないようです。",
+        "looksCutShortCopyAll": "{shape}は途中で切れているようです。全体をコピーしてください。",
+        "aKeyFrom": "{shape}：{name}のキーです。",
+        "stepOf2": "ステップ {step}/2",
+        "thisIsBea": "Beaです、よろしく",
+        "twoShortStepsAndYou": "2つの簡単なステップで話せるようになります。",
+        "yourLanguage": "あなたの言語",
+        "whatShouldSheCallYou": "何と呼んでほしいですか？",
+        "aNameOrANickname": "名前でもニックネームでも。空欄でも構いません。",
+        "sheThinksWithAnAi": "考えるときに、インターネット上のAIサービスを使います。サービスから「キー」というパスワードのような長いコードをもらい、ここに貼り付けてください。",
+        "pasteANewKeyAnd": "新しいキーを貼り付けると、続きから再開します。",
+        "giveHerAMind": "思考を与える",
+        "aNewKeyForHer": "新しいキー",
+        "whereTheKeyComesFrom": "キーの入手先",
+        "thisComputer": "このパソコン",
+        "freePrivate": "無料・プライベート",
+        "usesOllamaNeedsAPowerful": "Ollamaを使います。高性能なパソコンが必要です。",
+        "iUseSomethingElse": "別のサービスを使う",
+        "setEverythingUpByHand": "すべて手動で設定する",
+        "open": "{pageName}を開く",
+        "comeBackHereAndPaste": "ここに戻って貼り付けてください：",
+        "tryingItAFewSeconds": "確認しています。数秒かかります。",
+        "openTheirCreditPage": "クレジットのページを開く",
+        "showTheStepsFor": "{name}の手順を表示",
+        "tryingTheKey": "キーを確認中",
+        "startTalking": "話し始める",
+        "getOllama": "Ollamaを入手",
+        "itIsRunningHereAlready": "すでにここで動いています。",
+        "installItAndLeaveIt": "インストールして、開いたままにしてください。",
+        "inOllamaPickTheModel": "Ollamaでモデル<b>qwen3:8b</b>を選び、メッセージを1つ送ってください。約5 GBをダウンロードします。",
+        "iDidItLookAgain": "できました。もう一度確認",
+        "sheAnswersAsWellAs": "返事の質はこのモデル、速さはこのパソコンの性能で決まります。",
+        "wakingTheModelTheFirst": "モデルを起動しています。初回は1分ほどかかります"
+    },
+    "boot": {
+        "beaIsOff": "Beaの電源は切れています",
+        "lookAgain": "もう一度確認",
+        "goInAnyway": "このまま入る"
+    },
+    "companion": {
+        "couldNotStop": "{name}を止められませんでした",
+        "startANewConversation": "新しい会話を始めますか？",
+        "theCurrentOneIsSaved": "今の会話は保存して終了します。{name}は学んだことを覚えています。",
+        "startNew": "始める",
+        "couldNotStartAConversation": "会話を始められませんでした",
+        "couldNotStartAudio": "音声を開始できませんでした",
+        "thisConversation": "この会話",
+        "checkWhatNeeds": "{name}に必要なものを確認",
+        "justHideTheConversation": "{name}だけを表示（会話を隠す）",
+        "showTheConversation": "会話を表示",
+        "isDozingWriteToHer": "{name}はうとうとしています。メッセージを送ると目を覚まします。",
+        "isAsleepAndWillNot": "{name}は寝ているので返事をしません。",
+        "wake": "{name}を起こす",
+        "couldNotWake": "{name}を起こせませんでした",
+        "isInADiscordCall": "{name}はDiscordで通話中です。声はそちらで聞こえます。",
+        "isLearningToHearYou": "{name}は声を聞き取る準備をしています。初回だけ数分かかります。その間は文字で話せます。",
+        "cannotAnswerYetThereIs": "{name}はまだ返事ができません。考えるためのモデルのキーがありません。",
+        "giveHerOne": "追加する",
+        "enterSendsShiftAndEnter": "Enterで送信、Shift+Enterで改行、Escで{name}を止めます。<link>マイクの調子が悪いときは</link>"
+    },
+    "conversation": {
+        "couldNotOpenThatConversation": "会話を開けませんでした",
+        "noClipboard": "クリップボードを使えません",
+        "conversationCopied": "会話をコピーしました",
+        "couldNotCopyIt": "コピーできませんでした",
+        "conversation": "会話",
+        "backToTheCompanion": "コンパニオンに戻る",
+        "thisIsTheOpenConversation": "これは現在の会話です。",
+        "readingOnlyIsNotIn": "閲覧のみです。{name}は今この会話にいません。",
+        "copyAll": "すべてコピー",
+        "continueThisConversation": "この会話を続ける",
+        "couldNotReadIt": "読み込めませんでした",
+        "showingTheLastLines": "最後の{MOST_LINES}行を表示しています。",
+        "neitherOfYouSaidAnything": "この会話では、この画面でのやり取りはありませんでした。",
+        "nothingToRead": "表示する内容はありません"
+    },
+    "home": {
+        "sheIsOff": "電源が切れています",
+        "asleep": "睡眠中",
+        "awake": "起きています",
+        "sheHasNotSaidAnything": "起動してからまだ何も話していません。",
+        "said": "{timestamp}の発言",
+        "runningFor": "稼働時間",
+        "thisChat": "この会話",
+        "abilities": "できること",
+        "stopHerTalking": "話を止める",
+        "sleepAndConsolidate": "眠って記憶を整理",
+        "talkToHer": "話しかける",
+        "attentionGate": "注意フィルター",
+        "everythingThatReachedHerAnd": "届いたすべてのことと、その対応",
+        "whatSheIsWorkingThrough": "取り組んでいること",
+        "noOrdersForTodayShe": "今日の指示はありません。反応はしますが、自分から何かを始めることはありません。",
+        "ofClosed": "{total}件中{closed}件完了",
+        "spend": "使用量",
+        "last24Hours": "過去24時間",
+        "live": "リアルタイム",
+        "perceptionsThoughtsActions": "知覚、思考、行動",
+        "nothingHasHappenedYet": "まだ何も起きていません。",
+        "whoSheKnows": "知っている人",
+        "seen": "出会った人",
+        "memories": "記憶",
+        "thingsSheHasWorkedOut": "自分について気づいたこと{self_facts}件、いま有効な事実{hot_facts}件。",
+        "recallIsOffEnableThe": "記憶の検索がオフです。記憶の機能をオンにすると、覚えたことを検索できるようになります。",
+        "lastDreamed": "最後に見た夢：{last_night}",
+        "sheHasNotDreamtYet": "まだ夢を見ていません",
+        "thinksWith": "思考モデル",
+        "speaksWith": "声のエンジン",
+        "hearsWith": "聞き取りエンジン",
+        "context": "コンテキスト",
+        "theOneSlidingWindow": "いま頭にある会話の量",
+        "theMindIsNotRunning": "思考が動いていません。",
+        "callSpeed": "通話の応答速度",
+        "lastAnswersInACall": "通話での直近{turns}回の返事",
+        "fromTheyStopToShe": "相手が話し終えてから声が聞こえるまで",
+        "ofOn": "{total}個中{count}個がオン",
+        "tokens": "トークン",
+        "onOpenrouter": "OpenRouterで{cost}",
+        "noCallToAModel": "まだモデルを呼び出していません。",
+        "lastTurnTookTokens": "直近の返事に{tokens}トークンを使いました。",
+        "sheHasJustFallenAsleep": "いま眠ったところです。",
+        "watchTheWholeDream": "夢をすべて見る",
+        "talkTo": "{name}と話す",
+        "sAvatar": "{name}のアバター",
+        "theHandoffIsOffThe": "自動要約がオフのため、コンテキストは増え続けます。",
+        "handingOffToTheNext": "要約して新しいコンテキストに移っています…",
+        "pastTheCeilingTrimmingThe": "上限を超えたため、古い部分を削っています。",
+        "pastTheTriggerTheHandoff": "しきい値を超えました。要約が始まります。",
+        "handedOffTheWindowBreathes": "{handoff_swaps}回要約し、余裕ができました。",
+        "fillingUpTheHandoffStarts": "徐々に埋まっています。しきい値に達すると要約が始まります。",
+        "ofTokens": "{max_tokens}中{total_tokens}トークン",
+        "triggerAt": "しきい値 {trigger_tokens}",
+        "tokensTrimmedAtTheCeiling": "上限で{valve_evicted_tokens}トークンを削除",
+        "nothingMeasuredYetAfterShe": "まだ計測データがありません。Discordの通話で返事をすると、相手の待ち時間と遅かった部分がここに表示されます。",
+        "typicalWaitForHerFirst": "最初の一言までの一般的な待ち時間",
+        "ms": "{label}: {ms} ms",
+        "slow": "遅い部分：{label}。",
+        "noPartOfHerAnswer": "既知の最速の構成より遅い部分はありません。",
+        "makeHerYours": "どんなキャラクターにもなれます",
+        "sheHasTheCharacterShe": "今は最初から用意されたキャラクターです。6つの質問に答えると、あなただけのキャラクターになります。",
+        "answerThem": "自分好みにする",
+        "callsToTheModel": {
+            "one": "モデルを{calls}回呼び出し。",
+            "other": "モデルを{calls}回呼び出し。"
+        },
+        "messages": {
+            "one": "{count}件",
+            "other": "{count}件"
+        },
+        "connected": "接続済み",
+        "notConnected": "未接続"
+    },
+    "onboarding": {
+        "couldNotStartTheSetup": "セットアップを開始できませんでした",
+        "couldNotWriteHer": "キャラクターを作成できませんでした",
+        "isReady": "{name}の準備ができました",
+        "sheIsAlreadyBeingHerself": "新しい性格はもう反映されています。",
+        "readHerOver": "内容を確認",
+        "questionOf": "質問 {value}/{count}",
+        "thisIs": "{name}です",
+        "createACharacter": "キャラクターを作る",
+        "changeAnythingYouDisagree": "気になるところは自由に直してください。確定するまで保存されません。",
+        "writeAsMuchOrAs": "書く量は自由です。空欄はこちらで補います。",
+        "isWhereHerNameGoes": "は名前が入る場所です。このままにしておくと、あとで改名しても文章を書き直す必要がありません。",
+        "thisIsOnlyWhatYou": "これはあなたが書いた内容そのままで、モデルによる処理はされていません。{problem}",
+        "backToTheQuestions": "質問に戻る",
+        "writeAnother": "別の案を作る",
+        "thisIsHer": "これで決定",
+        "skipForNow": "今はスキップ",
+        "writeHer": "キャラクターを作成"
+    },
+    "person": {
+        "couldNotReadThisCard": "このカードを読み込めませんでした",
+        "deleteSCard": "{name}のカードを削除しますか？",
+        "herFactsAndFeelingsAbout": "この人についての事実と気持ちが消えます。アカウントと発言数は名簿に、メモはノートに残るため、あとで新しいカードが作られることがあります。",
+        "deleteCard": "カードを削除",
+        "sCardIsGone": "{name}のカードを削除しました",
+        "couldNotDeleteTheCard": "カードを削除できませんでした",
+        "itWasDeletedOrMerged": "削除されたか、別のカードに統合されました。",
+        "thisCardIsNotThere": "このカードはもうありません",
+        "everyoneSheKnows": "知っている人全員",
+        "facts": "事実",
+        "notes": "メモ",
+        "mentions": "言及",
+        "whatTheySaid": "発言",
+        "accounts": "アカウント",
+        "alsoKnownAs": "別名：{value}",
+        "cardSinceUpdated": "カード作成：{created_at} · 更新：{last_updated}",
+        "mergeACardIn": "別のカードを統合",
+        "anotherCardIsTheSame": "別のカードが同じ人のものなら、ここにまとめます",
+        "onThisPage": "このページの内容",
+        "whatSheKnowsAboutThem": "この人について知っていること",
+        "theCardSheReadsEvery": "この人が話すたびに読むカードです。最新の{FACTS_KEPT}件の事実を残します。",
+        "noFactsYet": "まだ事実はありません。",
+        "somethingTrueAbout": "{name}について本当のこと",
+        "notesAboutThem": "この人についてのメモ",
+        "whatTheDreamPassWrote": "夢を見ながらノートに書いた、この人についてのメモ。話題に上がった夜ごとに1件です。",
+        "noNotesInHerNotebook": "ノートにはまだメモがありません。",
+        "whereTheyComeUp": "登場する場所",
+        "diaryPagesAndRecapsThat": "この人の名前が出てくる日記とまとめ（{value}）。",
+        "noDiaryPageOrRecap": "この人の名前が出てくる日記やまとめはまだありません。",
+        "whatTheySaidToHer": "この人から言われたこと",
+        "theirLatestLinesFromEvery": "このカードの全アカウントからの最近の発言です。",
+        "nothingOnRecord": "記録はありません。",
+        "as": "（{name}として）",
+        "writtenByYou": "あなたが記入",
+        "fromWhenSheMetThem": "出会ったとき",
+        "sheNotedIt": "自分でメモ",
+        "fromADream": "夢から",
+        "howSheFeelsAboutThem": "この人への気持ち",
+        "herSettledOpinion": "定まった印象",
+        "noOpinionYetHoverTo": "まだ印象はありません。カーソルを合わせると書き込めます。",
+        "lately": "最近",
+        "nothingInParticularNeutral": "特になし（普通）。",
+        "over": "理由：「{mood_why}」",
+        "setHowSheStandsWith": "今の気持ちを設定",
+        "itFadesBackTowardNeutral": "放っておくときと同じように、数日かけて普通の状態に戻っていきます。",
+        "whySheKeepsACard": "カードを作った理由",
+        "noReasonWritten": "理由は書かれていません。",
+        "takeOffThisCard": "このカードから{value}を外しますか？",
+        "useThisWhenTwoDifferent": "別々の2人が1枚のカードになっているときに使います。アカウントは発言数とともに名簿に残り、あとで専用のカードが作られることもあります。",
+        "takeItOff": "外す",
+        "couldNotTakeItOff": "外せませんでした",
+        "everyAccountSheKnowsIs": "この人のものだとわかっている全アカウント（全プラットフォーム）。",
+        "noAccountIsLinkedShe": "リンクされたアカウントはありません。名前だけを知っています。",
+        "noticed": "注目",
+        "messages": {
+            "one": "{messages}件のメッセージ",
+            "other": "{messages}件のメッセージ"
+        },
+        "firstLast": "最初 {first_seen} · 最後 {last_seen}",
+        "donated": "{value}の投げ銭",
+        "notTheSamePersonTake": "別の人なので外す",
+        "namesSheKnowsThemBy": "知っている呼び名",
+        "anyOfTheseSaidIn": "チャットにこのどれかが出てくると、このカードに結び付きます。",
+        "account": "{platform}のアカウント",
+        "forgetTheName": "「{name}」という名前を忘れる",
+        "forgetThisName": "この名前を忘れる",
+        "couldNotRemoveIt": "削除できませんでした",
+        "only": "{name}のみ。",
+        "anotherNameTheyGoBy": "別の呼び名",
+        "couldNotReadHerCards": "カードを読み込めませんでした",
+        "mergedInto": "{name}に統合しました",
+        "theirFactsAccountsAndNames": "事実、アカウント、名前がこのカードにまとまりました。",
+        "couldNotMerge": "統合できませんでした",
+        "mergeCardsInto": "{name}にカードを統合",
+        "pickTheCardsThatAre": "同じ人のカードを選んでください。事実、アカウント、名前がここに移り、ほかのカードはなくなります。",
+        "merge": "{count}件を統合",
+        "findACard": "カードを探す",
+        "noOtherCardMatches": "ほかに一致するカードはありません。",
+        "noAccount": "アカウントなし"
+    },
+    "plan": {
+        "toDo": "未着手",
+        "doing": "進行中",
+        "done": "完了",
+        "dropped": "中止",
+        "couldNotLoadThePlan": "計画を読み込めませんでした",
+        "theOrdersWereNotSaved": "指示を保存できませんでした",
+        "ordersSaved": "指示を保存しました",
+        "askedHer": "質問しました",
+        "sheDidNotHearThat": "質問が届きませんでした",
+        "theObjectiveWasNotAdded": "目標を追加できませんでした",
+        "thatObjectiveDidNotChange": "目標を変更できませんでした",
+        "theWordingDidNotSave": "文章を保存できませんでした",
+        "removeThisObjective": "この目標を削除しますか？",
+        "remove": "削除",
+        "itCouldNotBeRemoved": "削除できませんでした",
+        "theNewOrderDidNot": "並び順を保存できませんでした",
+        "clearToday": "今日の計画を消去",
+        "theOrdersAndEveryObjective": "指示とすべての目標が消えます。まっさらな状態から始められます。",
+        "clearIt": "消去する",
+        "thePlanWasNotCleared": "計画を消去できませんでした",
+        "planCleared": "計画を消去しました",
+        "todayInHerOwnContext": "いつも意識している今日の計画",
+        "saving": "保存中…",
+        "whatAreYouDoing": "いま何してるの？",
+        "closed": "{count}件中{closed}件完了",
+        "whatIsTodayAbout": "今日は何をする日ですか？",
+        "todaysOrders": "今日の指示",
+        "sheReadsThisEverySingle": "毎回必ず読みます。欄の外をクリックすると保存されます。",
+        "objectives": "目標",
+        "sheWillStillReactTo": "起きたことには反応しますが、自分から何かを始めることはありません。",
+        "nothingOnTheList": "目標はありません",
+        "buildABaseBeforeDark": "暗くなる前に拠点を作る",
+        "newObjective": "新しい目標",
+        "reorder": "並べ替え",
+        "startIt": "始める",
+        "markDone": "完了にする",
+        "reopen": "再開する",
+        "dropIt": "中止する"
+    },
+    "settings": {
+        "couldNotReadTheSettings": "設定を読み込めませんでした",
+        "savedRestartToApply": "保存しました。再起動すると反映されます",
+        "switchingProviderNeedsThe": "プロバイダーを切り替えるにはエンジンの再起動が必要です。",
+        "settingsSaved": "設定を保存しました",
+        "sheIsAlreadyUsingThem": "もう反映されています。",
+        "worthChecking": "ご確認ください",
+        "changesDiscarded": "変更を破棄しました",
+        "allSettings": "すべての設定",
+        "noSettingIsAboutTry": "「{filter}」に関する設定はありません。言葉を減らすか、<action>すべて表示</action>してください。",
+        "settingsSection": "設定セクション",
+        "whatDoYouWantTo": "何を変えますか？「声」「APIキー」「obs」など…",
+        "findASetting": "設定を探す",
+        "clear": "クリア",
+        "everythingSheCanBeTold": "変更できるすべての設定です。セクションを選ぶか、変えたいことを検索してください。機能そのもののオン／オフは<link>できること</link>で切り替えます。",
+        "thereIsNoSectionCalled": "「{missing}」というセクションはありません。一覧はこちらです。",
+        "enterOpens": "Enterで{label}を開く",
+        "nothingIsAboutTheDocs": "「{query}」に関するものはありません。<link>ドキュメント</link>に載っているかもしれません。",
+        "howThisWorks": "仕組み",
+        "otherSections": "ほかのセクション",
+        "previous": "前へ"
+    },
+    "signIn": {
+        "theTwoPasswordsAreNot": "2つのパスワードが一致しません。",
+        "createYourAccount": "アカウントを作成",
+        "signIn": "サインイン",
+        "openTheControlRoom": "コントロールルームを開きます。",
+        "thisIsTheFirstStart": "初めての起動です。アカウントはこのパソコンにだけ保存されます。",
+        "nobodyOwnsHerYetThe": "まだ持ち主がいません。セットアップコードは、起動したコンソールに表示されています。",
+        "setupCode": "セットアップコード",
+        "username": "ユーザー名",
+        "n3To32LettersNumbers": "3〜32文字の英数字、ドット、ハイフン、アンダースコア。",
+        "atLeast12CharactersA": "12文字以上。関連のない単語をいくつか並べるのがおすすめです。",
+        "repeatThePassword": "パスワードをもう一度入力",
+        "tryAgainInS": "{wait}秒後にもう一度お試しください。",
+        "createTheAccount": "アカウントを作成"
+    },
+    "skills": {
+        "turnItOffAndShe": "オフにすると声では話さず、文字だけになります。",
+        "onThisComputer": "このパソコンで",
+        "inDiscordCalls": "Discordの通話で",
+        "idleThoughts": "ひとりごと",
+        "sheSaysSomethingOnHer": "しばらく静かになると、自分から何か話します。",
+        "personCardsTheDiaryAnd": "人物カード、日記、記憶の検索。オフにすると、セッションごとに全員のことを忘れます。",
+        "socialMemory": "人の記憶",
+        "keepsTrackOfWhoIs": "プラットフォームをまたいで誰が誰かを把握し、それぞれへの気持ちを覚えます。",
+        "whileAsleepSheRereadsThe": "眠っている間に一日を読み返し、人について書き留め、自分についての気づきを得ます。",
+        "aBodyOnAVanilla": "バニラサーバー上の体。一緒に遊び、ゲーム内チャットで話します。",
+        "screen": "画面",
+        "sheSeesYourScreenWhile": "遊んだり作業したりしている画面を見て、コメントします。画面はモデルに送られるため、許可するまでオフです。",
+        "director": "ディレクター",
+        "sheSwitchesObsScenesRuns": "OBSのシーンを切り替え、投票や予想を行い、盛り上がった場面をクリップします。",
+        "readsYourTwitchChatAnd": "Twitchのチャットを読み、自分に関わることに答えます。",
+        "readsTheLiveChatOf": "配信のライブチャットを読み、スーパーチャットや新しいメンバーに気づきます。",
+        "alertsReachHerAsPerceptions": "通知が直接届くので、その場で反応できます。",
+        "web": "ウェブ",
+        "sheCanSearchTheWeb": "ウェブを検索してページを読みます。知らない人が書いた内容なので、許可するまでオフです。",
+        "privateConversationsThatRun": "ほかのことと並行して進む、個別の会話です。",
+        "channelsAndPrivateMessages": "チャンネルとDM、そして声が許可されていれば通話も。",
+        "couldNotReadHerAbilities": "機能を読み込めませんでした",
+        "thatSwitchDidNotTake": "変更が反映されませんでした",
+        "running": "動作中",
+        "idle": "待機中",
+        "off": "オフ",
+        "howToReachHer": "話しかけ方",
+        "bringHerThere": "連れて行く",
+        "configure": "設定する",
+        "console": "コンソール",
+        "getTheMod": "modを入手",
+        "theNewestBeacraftJarOn": "最新のBeaCraft jar（Modrinth）",
+        "docs": "ドキュメント",
+        "howWorks": "{title}の仕組み",
+        "howWorksInTheDocs": "{title}の仕組み（ドキュメント）",
+        "whatTheyHaveBeenDoing": "最近の動き",
+        "noAbilityHasDoneAnything": "起動してからまだどの機能も使われていません。",
+        "turnOff": "{title}をオフにする",
+        "turnOn": "{title}をオンにする",
+        "isOn": "{title}：オン",
+        "isOff": "{title}：オフ"
+    },
+    "ticket": {
+        "openBeaFromHerIcon": "アイコンからBeaを開いてください",
+        "sheIsOnThisBrowser": "起動していますが、このブラウザはまだ許可されていません。デスクトップかプログラム一覧のアイコンをクリックすると、ページが自動的に開きます。",
+        "noIconInATerminal": "アイコンがない場合は、ターミナルで<code>bea open</code>を実行してください。",
+        "lookAgain": "もう一度確認"
+    },
+    "memoryAgenda": {
+        "couldNotReadHerIntentions": "予定を読み込めませんでした",
+        "sheMeansTo": "するつもりのこと",
+        "shePicksEachOneUp": "時間になると自分から取りかかります。相手がいれば連絡し、いなければ自分で行います。1週間過ぎたものは取りやめになります。",
+        "nothingPlanned": "予定はありません。",
+        "doneOrDropped": "完了または中止：{count}件",
+        "doneOrDropped2": "完了または中止",
+        "moveIt": "日時を変更",
+        "wasDue": "予定日時：",
+        "due": "予定：",
+        "overdue": "期限切れ",
+        "with": "相手：{person}",
+        "in": "場所：{conversation_key}",
+        "reopen": "再開する",
+        "markDone": "完了にする",
+        "somethingSheShouldDoLater": "あとでしてほしいこと",
+        "when": "日時",
+        "howOften": "頻度",
+        "withWhom": "相手",
+        "withNobody": "相手なし"
+    },
+    "memoryHerself": {
+        "n1Hour": "1時間",
+        "n6Hours": "6時間",
+        "n1Day": "1日",
+        "n3Days": "3日",
+        "n1Week": "1週間",
+        "couldNotReadWhatShe": "自分について知っていることを読み込めませんでした",
+        "whatSheHasWorkedOut": "自分について気づいたこと",
+        "writtenByTheDreamPass": "夢を見ながら書いたものです。性格の設定ファイルは変わりませんが、こちらは増えていきます。最新の15件は常にプロンプトに入ります。",
+        "nothingYetADreamOnly": "まだありません。夢では、自分についての新しくて具体的なことだけを残します。",
+        "notInThePrompt": "プロンプトに含まれません",
+        "somethingTrueAboutHer": "本人について本当のこと",
+        "trueRightNow": "いま本当のこと",
+        "shortLivedFactsThatFade": "自然に消えていく短期間の事実です。有効な間は常に意識しています。",
+        "nothingVolatileInHerHead": "いまのところ一時的な事実はありません。",
+        "you": "あなた",
+        "fades": "{expires_at}に消えます",
+        "eGTodayIsThe": "例：今日はサーバーの記念日",
+        "howLongItStaysTrue": "有効な期間",
+        "herProfile": "プロフィール",
+        "theFewStructuredBitsThe": "誕生日など、毎朝確認する基本情報です。",
+        "name": "名前",
+        "value": "値"
+    },
+    "memoryMind": {
+        "heard": "聞いたこと",
+        "sheSaid": "発言",
+        "did": "行動",
+        "note": "メモ",
+        "couldNotReadHerWorking": "作業記憶を読み込めませんでした",
+        "whatIsInHerHead": "いま頭の中にあること",
+        "linesTokens": {
+            "one": "{count}行 · {used}トークン",
+            "other": "{count}行 · {used}トークン"
+        },
+        "of": "／{max}",
+        "handingOverToAFresh": "新しいコンテキストに引き継ぎ中",
+        "live": "リアルタイム",
+        "refreshOnItsOwn": "自動更新",
+        "howFullTheWindowIs": "コンテキストの使用量です。印に達すると、要約して新しいものに移ります",
+        "carriedOverFromBefore": "前からの引き継ぎ",
+        "whenTheWindowFillsShe": "いっぱいになると要約し、この内容から新しく始めます。",
+        "everyRoom": "すべての場所",
+        "herHeadIsEmpty": "頭の中は空っぽです",
+        "nothingHasHappenedSinceShe": "前に眠ってから、まだ何も起きていません。",
+        "theMindIsNotRunning": "思考が動いていません。",
+        "did2": "{tool}を実行",
+        "tok": "{tokens} tok"
+    },
+    "memoryNotebook": {
+        "couldNotReadTheNotebook": "ノートを読み込めませんでした",
+        "sheWillRecallTheCorrected": "これからは修正後の内容を思い出します。",
+        "findWordsInTheNotebook": "ノート内の言葉を検索",
+        "writeSomethingDown": "書き留める",
+        "everything": "すべて",
+        "anyone": "全員",
+        "toldToHer": "人から聞いたこと",
+        "herOwnWords": "自分の発言",
+        "nothingMatches": "一致するものはありません",
+        "theNotebookIsEmpty": "ノートは空です",
+        "tryFewerWordsOrAnother": "言葉を減らすか、別のフィルターを試してください。",
+        "pagesLandHereAsShe": "夢を見るたびにページが増えます。セッションごとに日記1ページ、会話ごとにまとめ1件、人ごとにメモ1件です。",
+        "of": "{total}件中{count}件",
+        "loadMore": "さらに読み込む",
+        "deleteThis": "この{scope}を削除しますか？",
+        "sheWillNotRecallIt": "もう思い出せなくなります。この操作は取り消せません。",
+        "herOwnWords2": "自分の発言",
+        "match": "一致度{value}%",
+        "notSearchableYet": "まだ検索できません",
+        "showLess": "折りたたむ",
+        "readAllOfIt": "すべて読む",
+        "sheAlreadyHadThatWritten": "すでに書き留めてあります",
+        "writtenDown": "書き留めました",
+        "sheCanRecallItFrom": "これから思い出せるようになります。",
+        "couldNotWriteItDown": "書き留められませんでした",
+        "kindOfMemory": "記憶の種類",
+        "aboutWhomOptional": "誰について（任意）",
+        "whatSheShouldRememberIn": "覚えてほしいことを、わかりやすい言葉で",
+        "saveToMemory": "記憶に保存"
+    },
+    "memoryOpenMatters": {
+        "couldNotReadWhatIs": "未解決のことを読み込めませんでした",
+        "couldNotCloseIt": "解決済みにできませんでした",
+        "stillOpenWithPeople": "人との未解決のこと",
+        "promisesDebtsAndQuestions": "果たしていない約束や貸し借り、答えていない質問です。1人につき1件で、2週間動きがなければ忘れます。ここで閉じると、どう終わったかは記憶に残りません。",
+        "nothingLeftHanging": "未解決のことはありません。",
+        "with": "相手：{person}",
+        "opened": "{opened_at}から",
+        "saidToHerInPrivate": "個人的に聞いた話です。その人と2人だけのときにしか話題にしません",
+        "private": "非公開"
+    },
+    "memoryPeople": {
+        "couldNotReadHerCards": "カードを読み込めませんでした",
+        "aCardAppearsOnceSomeone": "常連、投げ銭をくれた人、1対1で話した人など、覚えておきたい人のカードが作られます。書くのは夢を見ている間です。",
+        "sheHasNotWrittenAnyone": "まだ誰のカードもありません",
+        "findByAnyNameAccount": "名前、アカウント、事実で検索",
+        "of": "{total}件中{count}件",
+        "tryAnotherNameEveryAlias": "別の名前を試してください。カードにあるすべての別名とアカウントが検索対象です。",
+        "nobodyMatches": "一致する人はいません",
+        "also": "別名：{value}",
+        "noAccount": "アカウントなし",
+        "facts": {
+            "one": "事実{count}件",
+            "other": "事実{count}件"
+        },
+        "accounts": {
+            "one": "アカウント{count}件",
+            "other": "アカウント{count}件"
+        }
+    },
+    "memoryRecall": {
+        "recallFailed": "記憶を検索できませんでした",
+        "askHerMemorySomething": "記憶に質問する",
+        "theSameSearchSheRuns": "返事のたびに行うのと同じ検索で、言葉ではなく意味で探します。わざと作り話をすることもあるため、人から聞いたことと自分の発言は分けてあります。自分の作り話を事実として思い出さないためです。間違った結果はここで修正や削除ができます。",
+        "whatDoesSheKnowAbout": "minecraftについて何を知ってる？",
+        "searchHerMemory": "記憶を検索",
+        "everything": "すべて",
+        "whatPeopleToldHer": "人から聞いたこと",
+        "nothingCloseEnoughInWhat": "人の発言の中に、近いものはありません。",
+        "thingsSheSaidHerself": "自分の発言",
+        "sheHasNotSaidAnything": "近いことは話していません。",
+        "whoPlaysWithHerMost": "一番よく一緒に遊ぶのは誰？",
+        "whatHappenedLastNight": "昨日の夜は何があった？"
+    },
+    "memoryRoster": {
+        "where": "場所",
+        "messages": "メッセージ",
+        "sessions": "セッション",
+        "lastSeen": "最後の発言",
+        "couldNotReadTheRoster": "名簿を読み込めませんでした",
+        "couldNotChangeIt": "変更できませんでした",
+        "forget": "{value}を忘れますか？",
+        "theirTallyAndEveryMemory": "発言数と、この人についての記憶、この人の発言とされる記憶がすべて消えます。カードがある場合、事実は残りますがこのアカウントは外れます。この操作は取り消せません。",
+        "forgetThem": "忘れる",
+        "forgot": "{value}を忘れました",
+        "memoriesRemoved": {
+            "one": "{count}件の記憶を削除しました",
+            "other": "{count}件の記憶を削除しました"
+        },
+        "couldNotForgetThem": "忘れられませんでした",
+        "everyoneWhoSaysSomethingOn": "どこかのチャンネルで発言した人は、カードが作られるずっと前から、ここで発言数が記録されます。",
+        "nobodyOnTheRosterYet": "名簿にはまだ誰もいません",
+        "findSomeone": "人を探す",
+        "all": "すべて",
+        "anyone": "全員",
+        "hasACard": "カードあり",
+        "noCard": "カードなし",
+        "noticed": "注目",
+        "card": "カード",
+        "noticed2": "注目",
+        "openTheirCard": "カードを開く",
+        "stopNoticing": "注目を外す",
+        "markAsNoticed": "注目する",
+        "nobodyMatchesTheseFilters": "この条件に一致する人はいません。"
+    },
+    "memoryParts": {
+        "couldNotSaveTheChange": "変更を保存できませんでした",
+        "delete": "削除",
+        "couldNotDeleteIt": "削除できませんでした",
+        "edit": "編集",
+        "escToCancel": "Escでキャンセル",
+        "ctrlEnterToSave": "Ctrl+Enterで保存",
+        "enterToSave": "Enterで保存",
+        "clear": "クリア"
+    },
+    "settingsAccess": {
+        "signInIsOff": "サインインはオフです",
+        "signInWasSwitchedOff": "<code>BEA_AUTH=off</code>または<code>server.auth</code>でサインインがオフになっているため、このパソコンのどのプログラムからでも操作できます。アカウントを使うには<code>auto</code>に戻して再起動してください。",
+        "theObsBrowserSource": "OBS用ブラウザソース",
+        "theTwoPasswordsAreNot": "2つのパスワードが一致しません。",
+        "passwordAdded": "パスワードを追加しました",
+        "sheAsksForItFrom": "次に開くブラウザから必要になります。",
+        "addAPassword": "パスワードを追加",
+        "sheHasNoneHerIcon": "パスワードは未設定で、このパソコンを使う人なら誰でもアイコンから開けます。ほかの人も使う場合や、ブラウザからサインインしたい場合は追加してください。",
+        "username": "ユーザー名",
+        "n3To32LettersNumbers": "3〜32文字の英数字、ドット、ハイフン、アンダースコア。",
+        "atLeast12CharactersA": "12文字以上。関連のない単語をいくつか並べるのがおすすめです。",
+        "repeatThePassword": "パスワードをもう一度入力",
+        "addThePassword": "パスワードを追加",
+        "theTwoNewPasswordsAre": "新しいパスワードが一致しません。",
+        "passwordChanged": "パスワードを変更しました",
+        "signInWithTheNew": "新しいパスワードでサインインしてください。",
+        "tryAgainInS": "{retryAfter}秒後にもう一度お試しください。",
+        "theCurrentPasswordIsNot": "現在のパスワードが違います。",
+        "account": "アカウント",
+        "signedInAsTheAccount": "<b>{username}</b>としてサインイン中です。アカウントは環境変数で設定されています。変更はそちらで行い、再起動してください。",
+        "changingItSignsOutEvery": "変更すると、このブラウザを含むすべてのブラウザがサインアウトされ、OBS用リンクも新しくなります。",
+        "currentPassword": "現在のパスワード",
+        "newPassword": "新しいパスワード",
+        "atLeast12Characters": "12文字以上。",
+        "repeatTheNewPassword": "新しいパスワードをもう一度入力",
+        "changeThePassword": "パスワードを変更",
+        "youAreStillSignedIn": "サインアウトできませんでした",
+        "thisBrowser": "このブラウザ",
+        "signedInAs": "{username}としてサインイン中。{lasts}",
+        "signOut": "サインアウト"
+    },
+    "settingsAppearance": {
+        "refraction": "屈折",
+        "howFarTheBackdropBends": "背景の曲がり具合。ガラスとすりプラスチックの違いを生みます。",
+        "dispersion": "分散",
+        "theRainbowFringeAtThe": "3つの色が別々に曲がることで縁に現れる、虹色のにじみです。",
+        "frost": "すりガラス",
+        "blurBehindTheSurface": "背後のぼかし。",
+        "splay": "広がり",
+        "howFarInFromThe": "縁からどこまで曲がるか。小さいほど広い範囲が湾曲します。",
+        "light": "光",
+        "theSpecularRimThatMakes": "本物の物体のように見せる縁の反射です。",
+        "depth": "奥行き",
+        "howFarTheSurfaceFloats": "背景からどれだけ浮いて見えるか。",
+        "colourLift": "彩度",
+        "howMuchColourTheSurface": "背景からどれだけ色を取り込むか。",
+        "pickAnyColour": "好きな色を選ぶ",
+        "custom": "カスタム",
+        "customAccentColour": "カスタムのアクセントカラー",
+        "theme": "テーマ",
+        "darkIsTheDefaultThis": "既定はダークです。夜、OBSの横に置いても眩しくありません。",
+        "dark": "ダーク",
+        "accent": "アクセント",
+        "theRoomIsBlackAnd": "画面は白黒です。唯一の色であるこの色は、起きて何かをしていることを表します。",
+        "liquidGlass": "リキッドグラス",
+        "everySurfaceInTheRoom": "すべてのパネルは、動く背景の上に置かれた1枚のガラスです。ここで見え方を調整します。",
+        "refractTheBackdrop": "背景を屈折させる",
+        "turnThisOffOnA": "動作が遅いパソコンではオフにしてください。すりガラスと縁の光は残ります。",
+        "ground": "背景",
+        "glassNeedsSomethingBehind": "ガラス越しに見えるものです。",
+        "lightTheme": "ライト",
+        "silkBackdrop": "シルクの背景",
+        "foldsOfSilkMovingSlowly": "アクセント色をほのかに帯びた絹のひだが、ゆっくり動きます。誰も見ていないときは止まります。",
+        "motionIsDroppedAutomatically": "システムで「視差効果を減らす」が有効な場合、動きは自動的に止まります。",
+        "backToTheDefaults": "既定に戻す",
+        "colours": {
+            "blue": "ブルー",
+            "ice": "アイス",
+            "indigo": "インディゴ",
+            "violet": "バイオレット",
+            "emerald": "エメラルド",
+            "rose": "ローズ",
+            "graphite": "グラファイト"
+        },
+        "ladder": {
+            "speech": "発話",
+            "thought": "思考",
+            "action": "行動",
+            "perception": "知覚",
+            "ignored": "無視",
+            "failure": "失敗"
+        }
+    },
+    "settingsHearing": {
+        "whatTurnsSpeechIntoText": "声を文字にするエンジンです。新しいものの準備ができるまで、今のエンジンで聞き続けます。",
+        "onThisMachine": "このパソコンで実行",
+        "freeAndNoVoiceLeaves": "無料。声が外部に送られることはありません。",
+        "overTheInternet": "オンライン",
+        "nothingToComputeHereWhat": "このパソコンに負荷はかかりませんが、話した内容は外部に送られます。",
+        "doesNotUnderstandItWould": "{label}は{languages}に対応していないため、正しく文字起こしできません。",
+        "licenceOfTheModel": "モデルのライセンス：{licence}。",
+        "parakeetAlwaysWorksItOut": "Parakeetは常に音から言語を判断します。ここでの選択は、ほかのエンジンと予備のエンジンに使われます。",
+        "autoGuessesOnEveryTurn": "自動の場合は毎回言語を推測するため、短い発言では間違えがちです。通話の全員が同じ言語を話すなら、その言語を選んでください。",
+        "theTestCouldNotRun": "テストを実行できませんでした",
+        "theMicrophoneWouldNotOpen": "マイクを開けませんでした",
+        "tryIt": "試す",
+        "sayASentenceWithA": "名前を含む文を話してください。本人には届かず、どう聞こえるかだけを表示します。",
+        "stopAndReadIt": "停止して文字起こし",
+        "record": "録音",
+        "sameWordsAgain": "同じ音声でもう一度",
+        "listeningToYou": "あなたの話を聞いています",
+        "nothingThatSoundedLikeSpeech": "声は検出されませんでした",
+        "downloadedOnFirstUseAny": "初回使用時にダウンロードします。Hugging Faceにあるfaster-whisperモデルならどれでも使えます。",
+        "leftEmptyOrWithThe": "空欄、または別サービスのモデル名の場合は、この中の最初のものを使います。",
+        "default": "{value}（既定）",
+        "modelId": "モデルID",
+        "device": "デバイス",
+        "autoUsesTheGpuWhen": "自動ではGPUがあれば使います。Apple SiliconのMacでは、小さいモデルだとGPUでの誤りが増えるため、mediumとlarge-v3-turboのときだけ使います。",
+        "auto": "自動",
+        "precision": "精度",
+        "autoMeansInt8OnA": "自動ではCPUでint8、GPUでfloat16になります。どれかを選ぶと、MacではCPUを使います。",
+        "dropSilenceBeforeTranscribing": "文字起こしの前に無音を取り除く",
+        "whisperInventsWordsForSilence": "Whisperは無音から言葉を作り出すことがあります。小さな声が切れてしまう場合以外は、オンのままにしてください。",
+        "namesSheShouldGetRight": "正しく聞き取ってほしい名前",
+        "listensForTheseAndWhat": "{label}はこれらの名前に注意して聞き取り、結果をもう一度照合します。",
+        "whatWasHeardIsChecked": "聞き取った内容をこの一覧と照合し、同じ音の言葉を正しいものに置き換えます。",
+        "sheAlreadyKnows": "すでに知っている名前：<span>{value}</span>。",
+        "alwaysAMistake": "固定の修正",
+        "whenSheKeepsHearingOne": "いつも同じ聞き間違いをするときに使います。どのエンジンでも最後に適用されます。",
+        "heard": "聞こえた言葉",
+        "heardBae": "聞こえた言葉：bae",
+        "meant": "正しい言葉",
+        "addACorrection": "修正を追加",
+        "ifHerEarsFail": "予備のエンジン",
+        "whoListensWhenHersCannot": "ネットの切断やクレジット切れで、いつものエンジンが使えないときに代わりに聞き取ります。あらかじめ読み込むため、常にメモリを使います。",
+        "nobodyTheWordsAreLost": "なし：発言は失われます",
+        "remove": "{word}を削除",
+        "addAName": "名前を追加",
+        "means": "→"
+    },
+    "settingsModelLibrary": {
+        "mb": "{value} MB",
+        "allow": "許可",
+        "commercialUse": "商用利用",
+        "nonCommercial": "非商用",
+        "redistributable": "再配布可",
+        "creditRequired": "クレジット表記が必要",
+        "onStage": "使用中",
+        "vrm": "VRM {vrm}",
+        "notAVrm": "VRMではありません",
+        "outsideTheLibrary": "ライブラリ外",
+        "creditOnStream": "配信でのクレジット表記：{credit}",
+        "preview": "プレビュー",
+        "deleteFile": "ファイルを削除",
+        "delete": "{file}を削除",
+        "thatFileWasNotAdded": "ファイルを追加できませんでした",
+        "wasNotAdded": "{name}を追加できませんでした",
+        "adding": "{sending}を追加中",
+        "youMustCredit": "クレジット表記が必要です：{credit}",
+        "of": "{total}中{written}",
+        "download": "ダウンロード",
+        "unreadable": "読み取れません",
+        "mixamoRetargetedWhenItPlays": "Mixamo（再生時に骨格を自動調整）",
+        "idleMotion": "待機モーション",
+        "gesture": "ジェスチャー",
+        "couldNotReadTheModel": "モデルライブラリを読み込めませんでした",
+        "isOnStage": "{name}に切り替えました",
+        "wasNotPutOnStage": "{name}に切り替えられませんでした",
+        "didNotStartDownloading": "{name}のダウンロードを開始できませんでした",
+        "wasNotDeleted": "{file}を削除できませんでした",
+        "models": "モデル",
+        "readingTheLibrary": "ライブラリを読み込み中",
+        "theVrmFilesInChoosing": "{models_dir}にある.vrmファイルです。選ぶと、再起動せずに体が切り替わります。",
+        "noModelYet": "モデルはまだありません",
+        "getAndHerIdleMotion": "{name}と待機モーションを入手（{defaultsSize}）。{licence}",
+        "getTheFreeModel": "無料モデルを入手",
+        "addYourOwnModel": "自分のモデルを追加",
+        "dropAVrmHereOr": ".vrmファイルをここにドロップするか、選んでください。VRoid Studioから書き出した1.0と0.xに対応しています。ライセンスはファイルから読み取ります。",
+        "freeModels": "無料モデル",
+        "pinnedToAnExactFile": "特定のファイルに固定し、保存前に検証します。ライセンスはダウンロード前に確認できます。",
+        "motions": "モーション",
+        "theVrmaClipsInThe": "{clips_dir}にある.vrmaクリップです。待機モーションは常にループし、ジェスチャーは<do:…>と書いたときや気分に応じて再生されます。",
+        "noClipsYetTheFree": "クリップはまだありません。無料モデルには待機モーションが含まれます。",
+        "addAMotion": "モーションを追加",
+        "dropAVrmaOrA": ".vrmaファイルかMixamoの.fbxをドロップしてください。ジェスチャーは名前で選ばれるので、動きを表す名前を付けてください。",
+        "fromMixamoDownloadFbxBinary": "<link>Mixamo</link>からFBX Binary、Without Skinでダウンロードしてください。Adobeの規約により、ファイルの共有はできません。Mixamoのidleは待機モーションとしても使えます。",
+        "vroidsFreeMotionPackBooth": "VRoidの無料モーション集（<link>booth.pm</link>）には7つのクリップがあります。ライセンスによりファイルの共有はできず、配信で使う場合は\"Character animation credits to pixiv Inc.'s VRoid Project\"の表記が必要です。",
+        "theLibraryTakes": "ライブラリに追加できるのは{kinds}ファイルです。",
+        "added": "{file}を追加しました",
+        "clip": "{seconds}秒、ボーン{count}本",
+        "clipWithGaze": "{seconds}秒、ボーン{count}本、視線の動きあり",
+        "deleted": "{file}を削除しました"
+    },
+    "settingsPersonality": {
+        "couldNotReadHerPersona": "人格の設定を読み込めませんでした",
+        "sheIsAlreadyBeingHerself": "新しい性格はもう反映されています。",
+        "sheIsStillTheCharacter": "まだ最初から用意されたキャラクターのままです",
+        "answerAFewOpenQuestions": "いくつかの質問に答えると、あなただけのキャラクターになります。",
+        "setHerUp": "自分好みにする",
+        "everythingFollowsThisWhat": "反応する名前、メッセージの記録、このダッシュボードの隅に出る名前など、すべてに使われます。",
+        "called": "名前",
+        "referredToAs": "代名詞",
+        "twoOrThreeFormsSeparated": "英語で2つか3つ、スラッシュで区切ります。",
+        "sheHer": "she/her",
+        "whatSheCallsYou": "あなたの呼び方",
+        "soSheKnowsWhoIs": "このダッシュボードの相手が誰か、そしてDiscordやTelegramのあなたと同じ人だとわかるようにします。",
+        "yourNameOrANickname": "名前またはニックネーム",
+        "alsoAnswersTo": "ほかに反応する呼び名",
+        "extraWordsThatReachHer": "クールダウン中でも必ず届く追加の言葉です。何を入れても、本人の名前は常に含まれます。",
+        "rightNowSheComesRunning": "現在すぐに反応する言葉",
+        "character": "キャラクター",
+        "writtenInHerSecondPerson": "「あなたは…」のように、本人に語りかける形で書きます。名前の部分に{name}を使うと、あとで改名してもそのまま使えます。これはディスク上のファイルなので、ここでもエディターでも編集できます。",
+        "startANewCharacter": "新しいキャラクターを作る",
+        "charactersThePreviousVersion": "{count}文字 · 前の版は<span>soul.md.bak</span>として同じ場所に残ります"
+    },
+    "settingsPromptEditor": {
+        "bold": "太字",
+        "italic": "斜体",
+        "heading": "見出し",
+        "listItem": "リスト項目",
+        "codeBlock": "コードブロック",
+        "instructions": "指示",
+        "markdownCharactersApplied": "Markdown · {count}文字 · 設定を保存すると反映されます",
+        "useTheseInstructions": "この指示を使う",
+        "leaveEmptyToUseThe": "空欄にすると既定の内容を使います。"
+    },
+    "settingsScenePicker": {
+        "scenesSheMayUse": "使ってよいシーン",
+        "noSceneIsChosenSo": "シーンが選ばれていないため、切り替えられません。放送に使ってよいシーンを選んでください。",
+        "obsHasNoSceneWith": "今のOBSにこの名前のシーンはありません。",
+        "obsIsNotConnectedSo": "OBSに接続していないため、シーンを一覧表示できません。OBSを開いて読み込み直すか、OBSにあるとおりの名前を入力してください。",
+        "readAgain": "再読み込み",
+        "sceneName": "シーン名",
+        "aSceneNameThenEnter": "シーン名を入力してEnter"
+    },
+    "settingsSchema": {
+        "notSet": "未設定",
+        "emptyUses": "空欄の場合：{fallback}",
+        "commaSeparated": "カンマ区切り",
+        "nothingSheGoesByHer": "空欄：自分のルールで動きます",
+        "sheIsConnectedAndReading": "接続してメッセージを読んでいます。オフにするとすぐに切断します。",
+        "nothingIsConnectedTurnIt": "接続していません。下の設定を入力してからオンにしてください。",
+        "sheCanBeHeardWherever": "下で許可した場所で声が聞こえます。オフにすると、話の途中でもすぐ止まります。",
+        "sheNeverTalksOutLoud": "声には出さず、文字だけで話します。",
+        "sheBreaksALongSilence": "長い沈黙を自分から破ります。声をオンにする必要があります。",
+        "aSilenceStaysASilence": "何か起きるまで静かにしています。",
+        "sheKnowsWhoIsWho": "誰が誰かを把握しています。オフにしても忘れるわけではなく、見分けなくなるだけです。",
+        "everybodyIsAStrangerWhat": "全員が初対面の扱いになります。知っていたことは残っているので、オンに戻せば元どおりです。",
+        "isOn": "{label}：オン",
+        "isOff": "{label}：オフ",
+        "couldNotReadTheseSettings": "設定を読み込めませんでした",
+        "savedRestartToApply": "保存しました。再起動すると反映されます",
+        "someOfThisOnlyTakes": "一部の変更は再起動後に反映されます。",
+        "sheIsAlreadyUsingIt": "もう反映されています。",
+        "checkTheFieldsMarkedBelow": "下の印が付いた項目を確認してください。",
+        "advancedMore": "詳細設定（ほか{count}件）",
+        "advanced": "詳細設定",
+        "manualOverridesForTheSlider": "上のスライダーを手動で上書きします。すべて0のままなら、スライダーに従います。",
+        "fieldsMarkedRestartOnlyTake": "<span>再起動</span>の印がある項目は、エンジンの再起動後に反映されます。",
+        "pinned": "手動",
+        "restart": "再起動",
+        "everyTurnWouldRecap": "{first}（{trigger}）が{second}（{hot}）に近すぎて、毎回要約することになります。前者を上げるか、後者を下げてください。"
+    },
+    "settingsStageLink": {
+        "theLinkCouldNotBe": "リンクを読み込めませんでした：{problem}",
+        "readingTheLink": "リンクを読み込み中…",
+        "replaceTheStageLink": "OBS用リンクを置き換えますか？",
+        "theCurrentOneStopsWorking": "今のリンクはすぐに使えなくなります。新しいリンクをOBSに貼り付けてください。",
+        "replaceTheLink": "リンクを置き換える",
+        "linkReplaced": "リンクを置き換えました",
+        "pasteTheNewOneInto": "新しいリンクをOBSに貼り付けてください。",
+        "theLinkWasNotReplaced": "リンクを置き換えられませんでした",
+        "treatItLikeAPassword": "パスワードと同じように扱ってください。リンクを知っている人は配信画面を見られますが、変更はできません。"
+    },
+    "settingsStagePreview": {
+        "idle": "待機",
+        "nothingIsMappedForOr": "<span>{mood} / {state}</span>に画像が割り当てられていないか、ファイルがありません。",
+        "asleep": "おやすみ中",
+        "loadingTheModelIntoThe": "プレビューにモデルを読み込み中…",
+        "sayATestLine": "テストの一言",
+        "onlyThisPreviewChangesThe": "変わるのはこのプレビューだけで、配信には影響しません。表情や構図の設定は、保存前でも動かすとここに反映されます。",
+        "chooseAModelInThe": "下のライブラリからモデルを選ぶか、無料のものを入手してください。projectBEAにモデルは付属していません。<span>make model</span>でも同じ無料モデルを取得できます。",
+        "previewingNotOnStage": "<span>{previewId}</span>をプレビュー中（未使用）",
+        "closeThePreview": "プレビューを閉じる",
+        "whatTheStreamSees": "配信での見え方",
+        "tryThingsOn": "表情や動きを試す",
+        "modelPreview": "モデルのプレビュー",
+        "theBrowserSource": "ブラウザソース",
+        "thisIsTheBrowserSource": "これは模型ではなく、実際のブラウザソースです。市松模様は透明な部分で、OBSではシーンの上に重なります。ここで保存した変更はすぐに反映されます。",
+        "connectedTo": "<span>{model}</span>に接続中。モデルはVTube Studioが描画するため、そちらのウィンドウで確認してください。",
+        "vtubeStudioRendersInIts": "VTube Studioは専用のウィンドウに描画するため、ここには表示されません。下の<span>接続をテスト</span>で、つながるか確認できます。",
+        "preview": "プレビュー",
+        "whatTheStreamSeesBefore": "OBSを開かなくても、配信での見え方を確認できます。"
+    },
+    "settingsTune": {
+        "herVoice": "声",
+        "toStartTalking": "話し始めるまで",
+        "herEars": "耳",
+        "toHearASentence": "一文を聞き取るまで",
+        "itCouldNotStart": "開始できませんでした",
+        "fitToThisPc": "このPCに最適化",
+        "stopAfterThisOne": "これが終わったら止める",
+        "tryThemAgain": "もう一度試す",
+        "findTheBestForThis": "このPCに最適なものを探す",
+        "in": "{label}",
+        "tryingOf": "{now}を試しています · {value}/{total}",
+        "downloadsMbFirst": "先に{toDownload} MBをダウンロードします。",
+        "enginesAlreadyOnThisMachine": {
+            "one": "{count}個のエンジンがすでにこのパソコンにあります。",
+            "other": "{count}個のエンジンがすでにこのパソコンにあります。"
+        },
+        "bestForThisPc": "このPCに最適",
+        "onThisPageAlready": "すでに選択中",
+        "wouldStillBeSlowHere": {
+            "one": "{which}は、このパソコンではそれでも遅めです。オンラインのエンジンならパソコンの負担を減らせます。",
+            "other": "{which}は、このパソコンではそれでも遅めです。オンラインのエンジンならパソコンの負担を減らせます。"
+        },
+        "noEngineThatRunsHere": "このパソコンで動くエンジンの中に、設定された言語に対応するものはありません。",
+        "howLongItTakesShorter": "{timed}の時間。短いほど良好です。",
+        "bestHere": "このPCで最速",
+        "onThePage": "選択中",
+        "mb": "{megabytes} MB",
+        "ms": "{label}: {ms} ms, {result}",
+        "whatItDoes": {
+            "one": "このパソコンの{count}コアで、各エンジンが順番に一文を話し、それを聞き取ります。本番に近い状態で測れるよう、ゲームと配信を開いたまま試してください。",
+            "other": "このパソコンの{count}コアで、各エンジンが順番に一文を話し、それを聞き取ります。本番に近い状態で測れるよう、ゲームと配信を開いたまま試してください。"
+        },
+        "useThese": {
+            "one": "これを使う",
+            "other": "これを使う"
+        },
+        "speaksOnly": "言語が固定されておらず、{label}が話せるのは{languages}だけです。",
+        "understandsOnly": "言語が固定されておらず、{label}が理解できるのは{languages}だけです。"
+    },
+    "settingsVoice": {
+        "whoMakesTheSoundShe": "声を作るエンジンです。新しいものの準備ができるまで、今の声で話し続けます。",
+        "onThisMachine": "このパソコンで実行",
+        "freeAndNothingLeavesThe": "無料。何も外部に送られません。",
+        "overTheInternet": "オンライン",
+        "nothingToComputeHereHer": "このパソコンに負荷はかかりませんが、話す内容は外部に送られます。",
+        "hasNoVoiceInThe": "{label}には設定された言語の声がないため、その言語で返事をするときは無音になります。",
+        "whereTheAudioGoes": "音声の出力先",
+        "pointThisAtTheVirtual": "配信では、スピーカーではなくOBSが聞いている仮想ケーブルを選んでください。",
+        "licenceOfTheVoices": "声のライセンス：{licence}。",
+        "testTheVoiceSheHas": "今の声を試す",
+        "pickOneOrWriteThe": "1つ選ぶか、ほかの声のIDを入力してください。",
+        "askAgain": "再読み込み",
+        "voiceId": "声のID",
+        "theVoiceId": "声のID",
+        "anyOtherId": "ほかのID",
+        "closeTheList": "一覧を閉じる",
+        "listenToTheVoices": "{count}種類の声を聞く",
+        "hear": "{label}を聞く",
+        "everyLanguage": "すべての言語",
+        "theAccentIsThatOf": "アクセントは割合が最も大きい声のものになります。同じ言語の声どうしがよくなじみます。",
+        "addASecondOneAnd": "2つ目を加えると、その中間のような声になります。",
+        "voice": "声{value}",
+        "takeThisVoiceOut": "この声を外す",
+        "share": "割合",
+        "blendInAnotherVoice": "別の声を混ぜる",
+        "aVoiceForEachLanguage": "言語ごとの声",
+        "sheAnswersInTheLanguage": "話しかけられた言語で返事をします。言語ごとに専用の声を設定でき、それ以外はいつもの声で話します。",
+        "engineFor": "{name}のエンジン",
+        "voiceFor": "{name}の声",
+        "hear2": "{name}を聞く",
+        "remove": "{name}を削除",
+        "addALanguage": "言語を追加",
+        "addALanguage2": "言語を追加…",
+        "style": "スタイル",
+        "onTopOfWhicheverEngine": "どのエンジンにも重ねてかかるので、エンジンを変えてもその声らしさが残ります。",
+        "presets": "プリセット",
+        "yourOwn": "カスタム",
+        "nobodyTheLineIsLost": "なし：その発言は失われます",
+        "howToSayIt": "読み方",
+        "namesAndAcronymsAnEngine": "エンジンが読み間違える名前や略語です。文字では通常どおりに書きます。",
+        "written": "書き出し",
+        "writtenGg": "表記：GG",
+        "said": "読み",
+        "giGi": "ジージー",
+        "isSaid": "→",
+        "addAWord": "言葉を追加"
+    },
+    "settingsVoiceStudio": {
+        "plain": "普通",
+        "happy": "うれしい",
+        "surprised": "驚き",
+        "sad": "悲しい",
+        "angry": "怒り",
+        "bored": "退屈",
+        "studio": "スタジオ",
+        "hearHerAsThisPage": "保存する前に、このページの設定で声を聞けます。配信ではなく、ここで再生されます。",
+        "whatSheSays": "セリフ",
+        "howSheFeelsIt": "感情",
+        "takes": "テイク",
+        "hearItWithTheseSettings": "この設定で聞く",
+        "isWorkingOnItThe": "{label}が生成中です。初回は{megabytes} MBをダウンロードします。",
+        "workingOnIt": "生成中です。",
+        "eachTakeIsARequest": "再生するたびに{label}へリクエストを送ります（キーがある場合はあなたのアカウントを使用）。Ctrl+Enterで再生します。",
+        "pressPlayOrCtrlEnter": "再生ボタンかCtrl+Enterを押してください。下の設定を変えて、もう一度聞いてみましょう。",
+        "hearIt": "聞く",
+        "playThisTake": "このテイクを再生",
+        "on": "使用中",
+        "theseAreTheSettingsOn": "このページの現在の設定です",
+        "useTheseSettings": "この設定を使う",
+        "download": "ダウンロード",
+        "forgetThisTake": "このテイクを削除",
+        "semitones": "st"
+    },
+    "settingsEngines": {
+        "endpoint": "エンドポイント",
+        "baseUrl": "ベースURL",
+        "upToAndIncludingV1": "/v1まで含めて入力します。",
+        "apiKey": "APIキー",
+        "apiKeyOptional": "APIキー（任意）",
+        "savedToEnv": ".envに保存されます",
+        "getAKey": "キーを取得",
+        "remove": "削除"
+    },
+    "settingsParts": {
+        "set": "設定済み",
+        "missing": "未設定",
+        "theTestCouldNotRun": "テストを実行できませんでした",
+        "copied": "コピーしました",
+        "couldNotCopy": "コピーできませんでした",
+        "selectTheAddressAndCopy": "アドレスを選択して手動でコピーしてください。",
+        "copy": "コピー",
+        "outputDevice": "出力デバイス",
+        "isNotPluggedInRight": "{chosen}は現在接続されていません。つながるまではシステムの既定のデバイスを使います。",
+        "systemDefault": "システムの既定",
+        "notPluggedIn": "{chosen}（未接続）",
+        "advanced3More": "詳細設定（ほか3件）",
+        "writtenAheadMs": "先行書き込み（ms）",
+        "howMuchOfHerVoice": "デバイスに先に送っておく音声の量です。小さいほど、割り込まれたときに早く止まります。デバイス自体のバッファーのほうが小さい場合もあります。20以上。",
+        "askedLatencyS": "要求レイテンシ（秒）",
+        "letGoAfterS": "解放までの時間（秒）",
+        "secondsOfSilenceBeforeThe": "無音が続いてからサウンドデバイスを解放するまでの秒数。0なら開いたままにします。",
+        "n0IsTheQuickest": "0が最速です。負荷の高いパソコンで声が途切れる場合だけ上げてください（0.1）。最初の音が少し遅くなります。"
+    },
+    "settingsSections": {
+        "sheAlwaysAnswersInThe": "いつも話しかけられた言語で返事をします。これは自分から話すときの言語で、このダッシュボードの言語でもあります。聞き取る言語は<link>聴覚</link>で設定します。",
+        "speaksFirstIn": "自分から話すときの言語",
+        "theFilesBehindHer": "人格を決めるファイル",
+        "herPersonaIsAFile": "人格は入力欄ではなく、ディスク上のファイルです。ここで使うファイルを指定します。",
+        "soul": "人格",
+        "whoSheIsPrependedTo": "どんな存在か。チャット、ゲーム、ひとりごとなど、すべての場面で最初に読み込まれます。",
+        "operatingManual": "動作マニュアル",
+        "howSheWorksHowPerceptions": "動作の仕組み：知覚の読み取り方と返事のしかた。",
+        "chatRules": "チャットのルール",
+        "onlyUsedWhenTheOperating": "動作マニュアルがないときだけ使います。",
+        "oneEndpointAlmostAnyModel": "1つのエンドポイントで、ほぼすべてのモデルを使えます。",
+        "gptModelsCalledDirectly": "GPTモデルを直接呼び出します。",
+        "fastestInferenceFewerModels": "推論が最速。モデルの種類は少なめです。",
+        "geminiWithAFreeTier": "無料枠のあるGemini。",
+        "anthropicCalledDirectly": "Anthropicを直接呼び出します。",
+        "localModels": "ローカルモデル",
+        "ollamaOrLmStudioNo": "OllamaまたはLM Studio。キー不要、完全オフライン。",
+        "customOpenai": "カスタムOpenAI",
+        "anyOpenaiProtocolServer": "OpenAIプロトコルに対応したサーバー。",
+        "customAnthropic": "カスタムAnthropic",
+        "anyMessagesProtocolServer": "Messagesプロトコルに対応したサーバー。",
+        "usuallyEmpty": "通常は空欄",
+        "ifTheEndpointWantsOne": "エンドポイントが必要とする場合",
+        "theModelIdTheEndpoint": "エンドポイントが提供するモデルのID",
+        "provider": "プロバイダー",
+        "whereHerThinkingIsDone": "思考を行うサービスです。",
+        "credentials": "認証情報",
+        "endpointUrl": "エンドポイントURL",
+        "ollamaAnswersAt11434Lm": "Ollamaは:11434、LM Studioは:1234で応答します。キーもアカウントも不要です。",
+        "theBaseUrlEndingIn": "/v1で終わるベースURL（/chat/completionsは含めません）。",
+        "apiKeyOptional": "APIキー（任意）",
+        "apiKey": "APIキー",
+        "savedToEnv": ".envに保存されます",
+        "savedToEnvTheOnly": "キーは.envにだけ保存され、このページに送り返されることはありません。",
+        "theExactIdentifierTheProvider": "プロバイダーが指定する正確な識別子。",
+        "askTheModelSomething": "モデルに質問してみる",
+        "noMoodsAreConfigured": "気分が設定されていません。",
+        "none": "— なし —",
+        "expressionsHotkeys": "表情{count}個、ホットキー{count2}個",
+        "notBundledAndNotRequired": "付属していませんが、必須でもありません。お使いなら操作できます。モデルはあなたのものです。",
+        "host": "ホスト",
+        "port": "ポート",
+        "n8001ByDefault": "既定は8001です。",
+        "theFirstTimeSheConnects": "初めて接続すると、VTube Studioがプラグインの許可を求めます。そのウィンドウで許可してください。トークンは<span>data/</span>に保存され、このパソコンの外には出ません。",
+        "testTheConnection": "接続をテスト",
+        "keepHerAliveWithoutA": "ウェブカメラなしでも自然に動かす",
+        "sheMovesHerHeadEyes": "3Dの体と同じように頭、目、まぶたを自分で動かし、VTube Studioには顔を検出したと伝えます。フェイストラッキングで動かす場合はオフにしてください。",
+        "aFacePerMood": "気分ごとの表情",
+        "expressionsComeFromYourModel": "表情はモデルによって異なります。用意されているものから選んでください。",
+        "aBehaviourPerMood": "気分ごとの動き",
+        "hotkeysAsYourModelDefines": "モデルに設定されているホットキーです。",
+        "images": "画像",
+        "onePicturePerMoodSwapped": "気分ごとの画像をOBSで切り替えます。",
+        "n3dModel": "3Dモデル",
+        "aVrmYouBringRendered": "自分で用意したVRMをブラウザソースで表示します。",
+        "yourOwnLive2dModelDriven": "自分のLive2DモデルをAPIで動かします。",
+        "obsText": "OBSテキスト",
+        "typedIntoATextSource": "テキストソースに書き込みます。",
+        "browserSource": "ブラウザソース",
+        "typedInThePageOne": "ページに直接表示します。1文字ごとではなく、1回の送信で済みます。",
+        "off": "オフ",
+        "sheSpeaksNothingIsWritten": "声だけで、文字は表示しません。",
+        "howSheAppears": "見た目",
+        "twoIndependentChoicesTheBody": "体と画面上の文字は、それぞれ別に選べます。",
+        "avatar": "アバター",
+        "whatTheAudienceActuallySees": "視聴者に見える姿です。",
+        "speechBubble": "吹き出し",
+        "sheIsAlreadyInThe": "すでにブラウザソースに表示されています。文字もそこに出せば、1文字ごとにOBSへ送る代わりに、1文につき1回の送信で済みます。",
+        "howHerWordsAreShown": "話している間の文字の表示方法です。",
+        "theBrowserSource": "ブラウザソース",
+        "addThisUrlToObs": "このURLをOBSの「ブラウザ」ソースに追加してください。ポーズが保たれるよう、「表示されていないときにソースをシャットダウンする」はオフにします。",
+        "sheSwapsTheAvatarAnd": "WebSocketでアバターを切り替え、テキストソースに書き込みます。",
+        "connectToObs": "OBSに接続",
+        "sources": "ソース",
+        "theNamesExactlyAsThey": "OBSのシーンに表示されているとおりの名前です。",
+        "imageSource": "画像ソース",
+        "staticPngAvatars": "静止画のPNGアバター。",
+        "mediaSource": "メディアソース",
+        "videoOrAnimatedFiles": "動画またはアニメーションファイル。",
+        "avatarSource": "アバターのソース",
+        "textSource": "テキストソース",
+        "theTextBubble": "吹き出し",
+        "howHerWordsAppearOn": "話している間、画面に文字をどう表示するか。",
+        "lineWidth": "行の幅",
+        "fontSize": "文字サイズ",
+        "typingDelay": "文字の表示間隔",
+        "secondsBetweenCharacters": "1文字ごとの間隔（秒）。",
+        "minimumTimeOnScreen": "最短表示時間",
+        "secondsAShortLineStays": "短いセリフを表示し続ける秒数。",
+        "oneImagePerMoodOne": "気分ごとに、待機用と発話用の画像を1枚ずつ。",
+        "drawnIn": "表示先",
+        "inTheBrowserSourceThe": "ブラウザソースなら、OBSを待たずに口が声に合わせて動きます。",
+        "obsSource": "OBSソース",
+        "thePictureIsSwappedIn": "画像ソースまたはメディアソースの画像を切り替えます。",
+        "thePageDrawsHerThe": "ページが描画します。声に合わせて口が動き、呼吸やまばたきもします。",
+        "imageFolder": "画像フォルダー",
+        "idle": "待機",
+        "mouthShutMidLine": "口を閉じた状態（発話中）",
+        "optionalWithoutItTheMouth": "任意。ない場合は、待機用と発話用の画像で口を動かします。",
+        "blinking": "まばたき",
+        "optionalShownForAMoment": "任意。数秒ごとに一瞬だけ表示します。",
+        "howSheIsShown": "表示方法",
+        "framingMotionAndTheClips": "構図、動き、クリップのフォルダー。",
+        "modelFile": "モデルファイル",
+        "setByChoosingAModel": "上でモデルを選ぶと設定されます。ライブラリの外にある.vrmを使う場合だけパスを入力してください。",
+        "light": "光",
+        "judgeItInThePreview": "プレビューで確認してください。保存するとブラウザソースにすぐ反映されます。",
+        "flat": "フラット",
+        "oneLightFromTheCamera": "カメラ側からの1つの光と均一な補助光。元の見た目です。",
+        "soft": "ソフト",
+        "aWarmKeyACool": "暖かいメインライト、冷たい補助光、空の光。影がやわらかくなります。",
+        "studio": "スタジオ",
+        "keyFillAndALight": "メインライト、補助光、そして輪郭を浮かび上がらせる後ろからの光。",
+        "framing": "構図",
+        "computedFromTheHeadBone": "頭のボーンから計算するため、どのモデルでも同じ構図になります。",
+        "bust": "バストアップ",
+        "headAndShoulders": "頭と肩。",
+        "half": "上半身",
+        "fromTheHipsUp": "腰から上。",
+        "full": "全身",
+        "allOfHer": "頭からつま先まで。",
+        "behavioursFolder": "モーションのフォルダー",
+        "theVrmaClipsSheCan": "再生できる.vrmaクリップです。",
+        "lipSyncRate": "リップシンクの頻度",
+        "mouthUpdatesPerSecond": "1秒あたりの口の更新回数。",
+        "idleMotion": "待機モーション",
+        "theClipAlwaysPlayingUnder": "常に再生されるクリップで、Tポーズを防ぎます。ない場合は、腕を下ろして静止します。",
+        "stillPose": "— 静止ポーズ —",
+        "notInstalled": "{idle_clip}（未インストール）",
+        "herFace": "顔",
+        "howStronglyAMoodReads": "このモデルで気分をどれだけはっきり見せるか。保存するとブラウザソースにすぐ反映されます。",
+        "expressionStrength": "表情の強さ",
+        "lipSyncUnderAStrong": "感情が強いときのリップシンク",
+        "softenBlinksUnderASmile": "笑顔のときのまばたきを弱める",
+        "aFaceWhoseEyesAre": "すでに目を閉じている表情では、まばたきで二重に閉じません。",
+        "optionalLeaveOneEmptyAnd": "任意。空欄にすると表情だけが変わります。",
+        "wave": "wave",
+        "howShePlays": "遊び方",
+        "playingAndTalkingAtOnce": "遊びながら話すこと、まわりの人、サバイバルガイド。",
+        "instructions": "指示",
+        "leaveOneEmptyAndShe": "空欄にすると付属のファイルを使います。",
+        "rewrittenCharacters": "書き直し済み：{count}文字",
+        "edit": "編集",
+        "hotkeyId": "ホットキーID"
+    },
+    "brain": {
+        "wakeHerUpMidDream": "夢の途中で起こしますか？",
+        "sheWasHavingSuchA": "とてもいい夢を見ていたところです。今起こすと、結末はわからないままになります。まだ振り返っていないことは、次の夢に持ち越します。",
+        "wakeHerAnyway": "それでも起こす",
+        "letHerDream": "このまま寝かせる",
+        "theEngineGaveNoReason": "エンジンから理由の通知がありません"
+    },
+    "console": {
+        "usingTheDefaultAddress": "既定のアドレスを使用中"
+    },
+    "dialog": {
+        "confirm": "確認"
+    },
+    "toast": {
+        "dismiss": "閉じる"
+    },
+    "power": {
+        "sheDidNotComeBack": "再起動が完了しませんでした",
+        "openHerFromHerIcon": "アイコンから開いてください。",
+        "sheCouldNotRestart": "再起動できませんでした",
+        "turnHerOff": "電源を切りますか？",
+        "whatSheRemembersIsSaved": "覚えたことは保存されています。また起こすときは、今回と同じ方法で起動してください。",
+        "whatSheRemembersIsSaved2": "覚えたことは保存されています。また起こすときは、アイコンから開いてください。",
+        "turnOff": "電源を切る",
+        "sheIsStillOn": "まだ電源が入っています"
+    },
+    "engine": {
+        "settings": {
+            "any": {
+                "fields": {
+                    "enabled": {
+                        "label": "オン"
+                    },
+                    "instructions": {
+                        "label": "あなたからの指示",
+                        "help": "ここでの振る舞い、避けること、気にかけてほしい人などを自由に書いてください。オンの間は毎回必ず読みます。"
+                    }
+                }
+            },
+            "speak": {
+                "label": "声",
+                "blurb": "声に出して話すかどうか、どこで話すか。オフの場合は文字だけになります。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "声を使うかどうか。"
+                    },
+                    "aloud": {
+                        "label": "声に出す",
+                        "help": "このパソコンから：スピーカー、ダッシュボード、配信。"
+                    },
+                    "calls": {
+                        "label": "Discordの通話で",
+                        "help": "通話に参加して話してよいか。オフの場合は参加しません。"
+                    },
+                    "dashboard": {
+                        "label": "ダッシュボードでの返事",
+                        "help": "ダッシュボードのチャットに声で答えるか、文字だけで答えるか。声がオフのときは常に文字です。"
+                    }
+                }
+            },
+            "voice": {
+                "label": "声のスタイル",
+                "blurb": "どのエンジンでも、その声らしさを作る設定です。",
+                "fields": {
+                    "speed": {
+                        "label": "速さ",
+                        "help": "エンジン本来の速さに加えて調整します。"
+                    },
+                    "pitch": {
+                        "label": "高さ",
+                        "help": "半音単位。話す速さは変わらず、声の高さだけが変わります。"
+                    },
+                    "bass": {
+                        "label": "低音",
+                        "help": "dB単位。"
+                    },
+                    "treble": {
+                        "label": "高音",
+                        "help": "dB単位。"
+                    },
+                    "warmth": {
+                        "label": "温かみ",
+                        "help": "真空管のような軽い歪みと、やわらかい高音。"
+                    },
+                    "evenness": {
+                        "label": "音量の均一さ",
+                        "help": "小さな声を大きな声に近づけます。ラジオの声のような効果です。"
+                    },
+                    "room": {
+                        "label": "部屋の響き",
+                        "help": "話している場所の広さ。"
+                    },
+                    "echo": {
+                        "label": "エコー",
+                        "help": "言葉がこだまします。"
+                    },
+                    "chorus": {
+                        "label": "コーラス",
+                        "help": "何人もで話しているような効果。"
+                    },
+                    "robot": {
+                        "label": "ロボット",
+                        "help": "金属的な響きから、完全な機械の声まで。"
+                    },
+                    "radio": {
+                        "label": "ラジオ",
+                        "help": "小さなスピーカーから聞こえるような音。"
+                    },
+                    "gain": {
+                        "label": "音量",
+                        "help": "音割れさせずに音量を変えます（dB）。"
+                    },
+                    "mood_pitch": {
+                        "label": "気分で声の高さを変える",
+                        "help": "自力でできないエンジンでも、気分に合わせて声を上げ下げします。"
+                    },
+                    "pronunciations": {
+                        "label": "読み方",
+                        "help": "エンジンが読み間違える言葉を「表記=読み」で指定します：GG=ジージー。文字では通常どおりに書きます。"
+                    },
+                    "languages": {
+                        "label": "言語ごとの別の声",
+                        "help": "その言語で返事をするときの声を「言語=エンジン/声」で指定します：en=kokoro/af_heart。それぞれ先に読み込むため、ローカルの声は常にメモリを使います。"
+                    },
+                    "backup": {
+                        "label": "予備の声",
+                        "help": "ネットの切断やクレジット切れで、いつものエンジンが使えないときに代わりに話します。ローカルのものは先に読み込むため、常にメモリを使います。"
+                    }
+                }
+            },
+            "hearing": {
+                "label": "聞き取る言葉",
+                "blurb": "正しく聞き取る名前と、予備の聞き取りエンジン。",
+                "fields": {
+                    "vocabulary": {
+                        "label": "名前と言葉",
+                        "help": "人、ゲーム、ニックネームなど。本人の名前と気にかけている名前はすでに含まれています。"
+                    },
+                    "corrections": {
+                        "label": "固定の修正",
+                        "help": "聞こえた言葉と正しい言葉を「聞こえた=正しい」で指定します：bae=Bea。"
+                    },
+                    "backup": {
+                        "label": "予備の耳",
+                        "help": "ネットの切断やクレジット切れで、いつものエンジンが使えないときに代わりに聞き取ります。先に読み込むため、常にメモリを使います。"
+                    }
+                }
+            },
+            "telegram": {
+                "label": "Telegram",
+                "blurb": "グループとDM。すべて読み、必要とされたところで返事をします。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "Telegramに接続するかどうか。"
+                    },
+                    "token": {
+                        "label": "ボットトークン",
+                        "help": "@BotFatherから取得します。`.env`にTELEGRAM_TOKENとして保存され、config.jsonには入りません。"
+                    },
+                    "owner_id": {
+                        "label": "あなたのTelegram ID",
+                        "help": "数字のIDです。ここからのメッセージは持ち主からのものとして扱います。"
+                    },
+                    "allowed_chats": {
+                        "label": "許可するチャット",
+                        "help": "発言してよいチャットのID（カンマ区切り）。空欄ならすべてのチャット。"
+                    },
+                    "read_media": {
+                        "label": "写真、ステッカー、ボイスメッセージを読む",
+                        "help": "オフの場合は文字だけを読み、それ以外は見えません。"
+                    },
+                    "reactions": {
+                        "label": "絵文字で反応してよい",
+                        "help": "文章の代わりにリアクションで答えられるようにします。"
+                    },
+                    "transcribe_voice": {
+                        "label": "ボイスメッセージを文字起こしする",
+                        "help": "音声を文字に変換し、返事ができるようにします。"
+                    },
+                    "group_salience": {
+                        "label": "グループへの関心",
+                        "help": "グループの普通のメッセージがどれだけ注意を引くか。"
+                    }
+                }
+            },
+            "discord": {
+                "label": "Discord",
+                "blurb": "音声とテキスト。ほかの人と実際に声で話せる場所です。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "Discordボットを動かすかどうか。"
+                    },
+                    "token": {
+                        "label": "ボットトークン",
+                        "help": "Discordの開発者ポータルから取得します。`.env`にDISCORD_TOKENとして保存されます。"
+                    },
+                    "admin_id": {
+                        "label": "あなたのDiscord ID",
+                        "help": "数字のIDです。管理コマンドはこのIDだけが使えます。ボットは起動時に読み込むため、変更には再起動が必要です。"
+                    },
+                    "access_mode": {
+                        "label": "誰の話を聞くか",
+                        "help": "Strict：ホワイトリストのみ。Boost：全員（ホワイトリスト優先）。Open：全員を平等に。ボットは起動時に読み込むため、変更には再起動が必要です。"
+                    },
+                    "talk_over": {
+                        "label": "人の話への割り込み",
+                        "help": "通話での話し始め方です。控えめ：間を待ち、決して割り込みません。自然：グループでは少し待って入り、話が長い人には割り込むこともあります。大胆：より早く、より頻繁に。"
+                    },
+                    "api_port": {
+                        "label": "ボットのAPIポート",
+                        "help": "エンジンとボットが通信するローカルポートです。ほかと重なる場合に変更してください。"
+                    },
+                    "brain_api_url": {
+                        "label": "エンジンのURL",
+                        "help": "ボットがエンジンに接続する先です。既定のままなら--host/--portに従い、変更した場合はその値が優先されます。"
+                    },
+                    "duck_threshold_ms": {
+                        "label": "声を小さくするまで",
+                        "help": "割り込まれてから声を小さくするまでの時間。「うん」くらいの短い相づちなら、そのまま話を続けて音量も戻します。"
+                    },
+                    "interrupt_threshold_ms": {
+                        "label": "話をやめるまで",
+                        "help": "相手がどれだけ話し続けたら、話をやめて聞くか。"
+                    },
+                    "early_stt_ms": {
+                        "label": "早めに文字起こしを始める",
+                        "help": "話が終わったかボットが確認している間、何ミリ秒の間で文字起こしを始めるか。0なら確認を待ち、-1なら使用中のエンジンで最も良かった値を使います。"
+                    },
+                    "finish_lines": {
+                        "label": "話を最後まで言い切る",
+                        "help": "割り込まれても、始めた話を最後まで言うのはいつか。なし：話し続ける人がいれば止まります。グループ：複数人いるときは言い切ります。常に：1対1でも言い切ります。"
+                    },
+                    "give_way_ms": {
+                        "label": "話し始めに譲る時間",
+                        "help": "話し始めてからこの時間内に相手がまた話し出したら、止まって譲ります。咳は数えません。0なら譲りません。最後まで言い切る設定のときは使いません。"
+                    },
+                    "group_size": {
+                        "label": "グループとみなす人数",
+                        "help": "本人を除いて何人いれば、沈黙を待たずにグループらしく会話に入るか。"
+                    },
+                    "think_ahead": {
+                        "label": "間の間に考える",
+                        "help": "相手が黙るとすぐに考え始め、また話し出したら取りやめます。返事が約0.5秒早くなりますが、文の途中の間ではモデルの呼び出しが無駄になることがあります。"
+                    },
+                    "fill_silences": {
+                        "label": "沈黙を破る",
+                        "help": "静かな通話で、呼ばれなくても話してよいか。話す価値があるかは自分で判断します。"
+                    },
+                    "silence_seconds": {
+                        "label": "話し出すまでの沈黙",
+                        "help": "どれだけ静かなら話し出してよいか。短いとすべての間を埋め、長いと落ち着いた存在になります。"
+                    },
+                    "silence_jitter_seconds": {
+                        "label": "沈黙のばらつき",
+                        "help": "待ち時間をランダムにずらします。一定だとタイマーのように感じられます。"
+                    },
+                    "silence_min_gap_seconds": {
+                        "label": "沈黙を破る間隔",
+                        "help": "一度沈黙を破ってから、次に破れるまでの時間。"
+                    },
+                    "unprompted_per_minute": {
+                        "label": "1分あたりの自発的な発言",
+                        "help": "呼ばれずに話す回数の上限です。1なら控えめ、3だとその場で一番おしゃべりになります。"
+                    },
+                    "invite_max_age_seconds": {
+                        "label": "招待の有効期間",
+                        "help": "送った招待が使える時間です。無期限にはできません。ボットは起動時に読み込むため、変更には再起動が必要です。"
+                    },
+                    "invite_max_uses": {
+                        "label": "招待の使用回数",
+                        "help": "1つの招待で何人入れるか。ボットは起動時に読み込むため、変更には再起動が必要です。"
+                    },
+                    "auto_leave_seconds": {
+                        "label": "無人の通話から抜けるまで",
+                        "help": "ボイスチャンネルに1人になってから退出するまでの秒数。0なら残ります。"
+                    }
+                }
+            },
+            "twitch": {
+                "label": "Twitch",
+                "blurb": "配信のチャット。にぎやかで速く、会話というより雰囲気を楽しむ場所です。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "Twitchのチャットを読むかどうか。"
+                    },
+                    "channel": {
+                        "label": "チャンネル",
+                        "help": "読むチャンネル名（#は不要）。"
+                    },
+                    "nick": {
+                        "label": "ボットの名前",
+                        "help": "書き込みに使うアカウント。空欄なら匿名で読むだけになり、書き込めません。"
+                    },
+                    "oauth_token": {
+                        "label": "OAuthトークン",
+                        "help": "書き込むときだけ必要です。読むだけなら不要です。`.env`に保存されます。"
+                    },
+                    "say_rate_limit": {
+                        "label": "30秒あたりのメッセージ数",
+                        "help": "20を超えるとTwitchがアカウントを一時停止します。それ以下にしてください。"
+                    },
+                    "announce_raids": {
+                        "label": "レイドに反応",
+                        "help": "レイドは投げ銭と同じ扱いで、必ず反応します。"
+                    },
+                    "announce_subs": {
+                        "label": "サブスクに反応",
+                        "help": "新規、継続、ギフトのサブスクにお礼を言えるようになります。"
+                    },
+                    "chatter_salience": {
+                        "label": "チャットへの関心",
+                        "help": "普通のチャットがどれだけ注意を引くか。低くすると、にぎやかなチャットでも費用を抑えられます。"
+                    }
+                }
+            },
+            "youtube": {
+                "label": "YouTube",
+                "blurb": "配信のライブチャット。読むだけならチャンネルの指定だけで済みます。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "ライブチャットを読むかどうか。"
+                    },
+                    "channel": {
+                        "label": "チャンネル",
+                        "help": "@beaのようなハンドル、またはチャンネルのリンク。配信は自動で見つけます。限定公開の配信は直接リンクが必要です。"
+                    },
+                    "client_id": {
+                        "label": "クライアントID",
+                        "help": "書き込むときだけ必要です。読むだけなら不要です。Google Cloudプロジェクトから取得します。"
+                    },
+                    "client_secret": {
+                        "label": "クライアントシークレット",
+                        "help": "クライアントIDと対になるものです。`.env`に保存されます。"
+                    },
+                    "refresh_token": {
+                        "label": "リフレッシュトークン",
+                        "help": "書き込みに使うアカウントです。`.env`に保存されます。"
+                    },
+                    "say_rate_limit": {
+                        "label": "30秒あたりのメッセージ数",
+                        "help": "書き込みの速さの上限。Google側にも1日約500件の上限があります。"
+                    },
+                    "announce_raids": {
+                        "label": "レイドに反応",
+                        "help": "ほかのチャンネルが視聴者を送ってくると、イベントとして届きます。"
+                    },
+                    "announce_members": {
+                        "label": "メンバーに反応",
+                        "help": "新しいメンバー、継続の節目、ギフトにお礼を言えるようになります。"
+                    },
+                    "chatter_salience": {
+                        "label": "チャットへの関心",
+                        "help": "普通のチャットがどれだけ注意を引くか。低くすると、にぎやかなチャットでも費用を抑えられます。"
+                    }
+                }
+            },
+            "minecraft": {
+                "label": "Minecraft",
+                "blurb": "バニラサーバーで遊びます。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "ゲームに参加するかどうか。"
+                    },
+                    "server_url": {
+                        "label": "エージェントURL",
+                        "help": "ゲーム内のBeaCraft modのwebsocketです。"
+                    },
+                    "idle_nudge_seconds": {
+                        "label": "行動を促すまで",
+                        "help": "ゲーム内で何もせずにいる秒数がこの値になると、声をかけます。0ならしません。"
+                    },
+                    "commentary_seconds": {
+                        "label": "コメントの間隔",
+                        "help": "長い行動の間、この間隔で最大一言、変化があったときだけ話します。0なら終わるまで黙っています。"
+                    },
+                    "build_scripts": {
+                        "label": "スクリプトで建築",
+                        "help": "塔、階段、ドームなどの設計を短いプログラムで書けるようにします。プログラムは設計だけを行い、体を動かしたりパソコンに触れたりはしません。"
+                    },
+                    "chat_commands": {
+                        "label": "サーバーコマンド",
+                        "help": "/tpa、/home、/spawnなどのコマンドをチャットに入力できるようにします。使えるのは、サーバーがアカウントに許可しているものだけです。すぐに反映されます。"
+                    },
+                    "vision": {
+                        "label": "視覚",
+                        "help": "スクリーンショットでゲームを見られるようにします。毎回使うトークンが増え、画像対応のモデルが必要です。対応していない場合は自動的にオフになります。"
+                    },
+                    "vision_seconds": {
+                        "label": "見る間隔",
+                        "help": "画面を見る間隔（秒）。使うのは常に最新の1枚だけです。"
+                    }
+                }
+            },
+            "screen": {
+                "label": "画面",
+                "blurb": "遊んだり作業したりしている画面を見ます。画像対応のモデルが必要で、画面の内容はそのモデルに送られます。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "画面を見てよいかどうか。"
+                    },
+                    "source": {
+                        "label": "見る対象",
+                        "help": "自動ではこのパソコンの画面を読み、それができないDocker、サーバー、Waylandなどの環境ではOBSを使います。"
+                    },
+                    "monitor": {
+                        "label": "モニター",
+                        "help": "複数ある場合にどれを見るか。0なら全部を並べて見ます。"
+                    },
+                    "obs_source": {
+                        "label": "OBSソース",
+                        "help": "ゲームキャプチャなど、見せたいソースの名前。空欄なら放送中のシーンです。"
+                    },
+                    "look_seconds": {
+                        "label": "見る間隔",
+                        "help": "画面を見る間隔（秒）。画像は必要になるまでこのパソコンから出ません。"
+                    },
+                    "comment_seconds": {
+                        "label": "コメントの間隔",
+                        "help": "最短でもこの間隔をあけ、画面が変わったときだけ話します。0なら自分からは話しませんが、話しかけたときには画面を見ます。"
+                    }
+                }
+            },
+            "director": {
+                "label": "ディレクター",
+                "blurb": "配信に参加している間、シーン、投票、予想、クリップを担当します。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "配信を操作してよいかどうか。"
+                    },
+                    "switch_scenes": {
+                        "label": "シーンを切り替える",
+                        "help": "OBSの別のシーンを放送できます。"
+                    },
+                    "scenes": {
+                        "label": "使ってよいシーン",
+                        "help": "選んだものだけを使います。1つも選ばないと、切り替えられません。"
+                    },
+                    "broadcaster_token": {
+                        "label": "Twitch配信者トークン",
+                        "help": "投票、予想、クリップのための、配信アカウントのトークンです。チャット用とは別のものです。`.env`に保存されます。"
+                    },
+                    "polls": {
+                        "label": "投票",
+                        "help": "アフィリエイトとパートナーのみ。"
+                    },
+                    "predictions": {
+                        "label": "予想",
+                        "help": "視聴者がチャンネルポイントを賭け、結果を本人が判定します。アフィリエイトとパートナーのみ。"
+                    },
+                    "confirm_payouts": {
+                        "label": "払い戻しの前に確認する",
+                        "help": "このダッシュボードで結果を確定したときだけポイントが配られます。オフの場合は本人が配り、払い戻しは取り消せません。"
+                    },
+                    "clips": {
+                        "label": "クリップ",
+                        "help": "Twitchに、またはOBSのリプレイバッファが動いていればファイルとして保存します。"
+                    },
+                    "auto_clips": {
+                        "label": "盛り上がりを自動でクリップ",
+                        "help": "レイド、大きなギフト、ゲーム内での死亡、チャットの盛り上がりを自動で保存します。"
+                    },
+                    "clip_cooldown": {
+                        "label": "自動クリップの間隔",
+                        "help": "秒数。自分で作るクリップには適用されません。"
+                    }
+                }
+            },
+            "donations": {
+                "label": "投げ銭",
+                "blurb": "投げ銭には必ず反応します。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "投げ銭のwebhookを有効にするかどうか。"
+                    },
+                    "react_from": {
+                        "label": "必ず反応する金額",
+                        "help": "これより少ない場合も見て覚えますが、必ずしも反応しません。0ならすべてに反応します。"
+                    },
+                    "big_from": {
+                        "label": "大きな投げ銭の基準",
+                        "help": "この金額以上は特別にお祝いします。0なら区別しません。"
+                    },
+                    "goal": {
+                        "label": "目標",
+                        "help": "お金の使い道です。名前を変えると0から数え直します。"
+                    },
+                    "goal_amount": {
+                        "label": "目標金額",
+                        "help": "必要な金額です。進み具合を常に把握し、達成すると通知を受けます。0なら目標なし。"
+                    },
+                    "goal_currency": {
+                        "label": "目標の通貨",
+                        "help": "この通貨の投げ銭だけを数えます。"
+                    }
+                }
+            },
+            "web": {
+                "label": "ウェブ",
+                "blurb": "調べものをして、見つけたページを読みます。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "ウェブを検索して読んでよいかどうか。ページは知らない人が書いたものです。"
+                    },
+                    "search_provider": {
+                        "label": "検索サービス",
+                        "help": "自動では、下にキーかURLがあるサービスを使い、なければ無料の検索を使います。無料の検索は設定不要ですが、回数制限がかかることがあります。"
+                    },
+                    "brave_api_key": {
+                        "label": "Brave Searchのキー",
+                        "help": "任意。`.env`にBRAVE_API_KEYとして保存され、config.jsonには入りません。"
+                    },
+                    "tavily_api_key": {
+                        "label": "Tavilyのキー",
+                        "help": "任意。`.env`にTAVILY_API_KEYとして保存され、config.jsonには入りません。"
+                    },
+                    "searxng_url": {
+                        "label": "SearXNGインスタンス",
+                        "help": "任意。json形式を有効にした自分のインスタンス。"
+                    },
+                    "safesearch": {
+                        "label": "セーフサーチ",
+                        "help": "対応しているサービスで、成人向けの結果を除外します。"
+                    },
+                    "max_results": {
+                        "label": "検索ごとの結果数",
+                        "help": "多いほど、検索のたびにコンテキストを多く使います。"
+                    },
+                    "max_chars": {
+                        "label": "ページの長さの上限",
+                        "help": "1ページから渡す最大文字数。長いページは途中で切るか、必要な部分だけにします。"
+                    },
+                    "long_pages": {
+                        "label": "長いページ",
+                        "help": "探していることがはっきりしている場合：`passages`は関連する段落を選びます（無料・即時）。`model`はバックグラウンドのモデルが代わりに読みます。答えは良くなりますが、1ページごとに数秒と追加の呼び出しが必要です。"
+                    },
+                    "wait_seconds": {
+                        "label": "返事の前に待つ時間",
+                        "help": "検索の結果をどれだけ待つか。間に合えばそのまま返事に使い、遅いものは裏で続けて、終わったら届きます。"
+                    }
+                }
+            },
+            "monologue": {
+                "label": "ひとりごと",
+                "blurb": "しばらく誰も話さないときに声に出して言うこと。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "沈黙を破ってよいかどうか。"
+                    },
+                    "interval_seconds": {
+                        "label": "話し出すまで",
+                        "help": "何か言うまでの沈黙の秒数。0なら、コンテキスト設定の「沈黙に気づくまで」に従います。"
+                    },
+                    "in_a_row": {
+                        "label": "続けて話す回数",
+                        "help": "誰もいないところで何回話したら、次の出来事を待つか。1回ごとにモデルを呼び出します。0なら無制限。"
+                    },
+                    "topics": {
+                        "label": "話題",
+                        "help": "話のきっかけにできる話題（カンマ区切り）。短い間に同じ話題が続くことはありません。"
+                    },
+                    "sparks": {
+                        "label": "知っていることから話し始める",
+                        "help": "自分についての事実や、書いたメモをきっかけにします。日記、秘密のメモ、人について知っていることは使いません。"
+                    }
+                }
+            },
+            "attention": {
+                "label": "注意",
+                "blurb": "何に反応し、何には気づくだけにするか。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "オフの場合はすべてに反応します。費用がかかり、疲れます。"
+                    },
+                    "cooldown_seconds": {
+                        "label": "クールダウン",
+                        "help": "話したあと、話しかけられない限り静かにしている時間。"
+                    },
+                    "voice_cooldown_seconds": {
+                        "label": "通話中のクールダウン",
+                        "help": "通話での同じ休止時間です。20秒の沈黙は、チャットなら控えめに見えますが、会話ではいないように感じられます。"
+                    },
+                    "trigger_words": {
+                        "label": "反応する言葉",
+                        "help": "これらの言葉は、クールダウン中でも必ず届きます。空欄なら本人の名前を使います。"
+                    },
+                    "hot_names": {
+                        "label": "気にかけている名前",
+                        "help": "会話に引き込まれる人や物。"
+                    },
+                    "quiet_hours": {
+                        "label": "静かにする時間帯",
+                        "help": "開始と終了の時刻です。話しかけられれば返事をします。"
+                    },
+                    "followup_enabled": {
+                        "label": "返信には必ず答える",
+                        "help": "返信をもらうと、名前を呼ばれなくても答えます。オフの場合は、ほかのメッセージと同じように判断します。"
+                    },
+                    "followup_window_seconds": {
+                        "label": "返信とみなす時間",
+                        "help": "話してからどれだけの間、相手の発言を返信とみなすか。"
+                    },
+                    "followup_max_turns": {
+                        "label": "続けて返す回数",
+                        "help": "次に呼ばれるのを待つまで、何回やり取りを続けるか。"
+                    },
+                    "followup_max_interposed": {
+                        "label": "間に入ってよい発言",
+                        "help": "本人の発言と返信の間に、関係のない発言がいくつまでなら返信とみなすか。"
+                    },
+                    "followup_active_bonus": {
+                        "label": "にぎやかな場の加点",
+                        "help": "すでに盛り上がっている会話での返信を、より重視します。"
+                    },
+                    "followup_lookback": {
+                        "label": "さかのぼる範囲",
+                        "help": "返信かどうかを判断するときに読む、最近の発言の数。"
+                    }
+                }
+            },
+            "rhythm": {
+                "label": "自発性",
+                "blurb": "話しかけられるのを待たず、自分から何かを始めるとき。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "自分のペースで行動するかどうか。"
+                    },
+                    "tick_seconds": {
+                        "label": "確認の間隔",
+                        "help": "始める価値のあることがないか、どのくらいの頻度で見回すか。"
+                    },
+                    "spontaneous_enabled": {
+                        "label": "自分から会話を始めてよい",
+                        "help": "オフの場合は返事だけをします。"
+                    },
+                    "spontaneous_probability": {
+                        "label": "頻度",
+                        "help": "条件がすべて揃っても、たいていは話しかけません。"
+                    },
+                    "spontaneous_min_silence": {
+                        "label": "必要な沈黙",
+                        "help": "その場所で黙っていた秒数が、これ以上であること。"
+                    },
+                    "spontaneous_min_activity": {
+                        "label": "必要なメッセージ数",
+                        "help": "最近のメッセージ数です。誰もいない場所に話しかけないようにします。"
+                    },
+                    "cross_platform": {
+                        "label": "別の場所でも話しかけてよい",
+                        "help": "ある場所の話題を別の場所に持っていけます。たとえば、Discordでの出来事についてTelegramでDMを送るなど。"
+                    }
+                }
+            },
+            "affect": {
+                "label": "気分",
+                "blurb": "出来事が気分に影響するか、それがどれだけ続くか。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "オフの場合は常に普通の状態で、何も引きずりません。"
+                    },
+                    "half_life_minutes": {
+                        "label": "気分の続く時間",
+                        "help": "気分が半分に薄れるまでの分数。短いと動じず、長いと一度の嫌なやり取りがその晩に響きます。"
+                    },
+                    "person_half_life_hours": {
+                        "label": "根に持つ時間",
+                        "help": "人への気持ちが半分に薄れるまでの時間数。続いている間は、その理由も覚えています。気分より長く続くものなので、分ではなく日単位が目安です。"
+                    }
+                }
+            },
+            "models": {
+                "label": "モデル",
+                "blurb": "どのモデルで考え、どれだけ速く返事をするか。",
+                "fields": {
+                    "mind": {
+                        "label": "思考モデル",
+                        "help": "provider:modelの形式（カンマ区切り）。すべてツール呼び出しに対応している必要があります。"
+                    },
+                    "background": {
+                        "label": "バックグラウンドモデル",
+                        "help": "日記、夢、人物カード用。遅くて安いもので十分です。"
+                    },
+                    "reasoning": {
+                        "label": "考えています",
+                        "help": "オフにすると、通話に間に合う速さになります。自動では各モデルの既定に従います。"
+                    },
+                    "openrouter_sort": {
+                        "label": "OpenRouterのホスト",
+                        "help": "OpenRouterがモデルに使うホスト。latencyは遅い返事を減らし、defaultは価格をもとにOpenRouterが選びます。"
+                    }
+                }
+            },
+            "consciousness": {
+                "label": "思考",
+                "blurb": "1回の思考の進め方。",
+                "fields": {
+                    "context_max_tokens": {
+                        "label": "コンテキストの大きさ",
+                        "help": "覚えておける会話の量（トークン）。大きくすると長く覚えていられますが、返事ごとの費用が増え、モデルにも同じ大きさのコンテキストが必要です。モデルの上限を超えると、呼び出しが拒否されます。",
+                        "derives": {
+                            "handoff_trigger_tokens": "要約開始",
+                            "hot_tokens": "そのまま保持"
+                        }
+                    },
+                    "idle_after": {
+                        "label": "沈黙に気づくまで",
+                        "help": "静かになってから、それに気づくまでの秒数。"
+                    },
+                    "window": {
+                        "label": "待ち時間（ライブ）",
+                        "help": "考え始める前に、どれだけ静かな状態を待つか。通話では、ここでの1秒がそのまま返事の1秒の遅れになります。"
+                    },
+                    "call_window": {
+                        "label": "待ち時間（通話）",
+                        "help": "通話で聞いた一言のあと、次の一言をどれだけ待つか。0がおすすめです。まだ話している人がいれば、この設定がなくても待ちます。0.1秒増やすごとに、返事が0.1秒遅れます。"
+                    },
+                    "text_window": {
+                        "label": "待ち時間（文字）",
+                        "help": "文字メッセージでの待ち時間です。続きを入力していることが多いため、長めにします。0にすると、1行ごとに別々に返事をします。"
+                    },
+                    "max_window": {
+                        "label": "待ち時間の上限",
+                        "help": "どれだけにぎやかでも待つのはここまで。途切れないチャットで、いつまでも返事ができなくなるのを防ぎます。"
+                    },
+                    "burst_steps": {
+                        "label": "1回あたりのステップ数",
+                        "help": "1回で行える最大ステップ数です。することがなくなるまで話したり動いたりを続けるため、終わらなくなるのを防ぐための上限です。"
+                    },
+                    "handoff_trigger_tokens": {
+                        "label": "要約を始める量",
+                        "help": "手動設定：記憶がこの大きさになると、古い部分を要約します。0なら上のスライダーに従います。「そのまま保持する量」より大きくしてください。"
+                    },
+                    "hot_tokens": {
+                        "label": "そのまま保持する量",
+                        "help": "手動設定：要約後もそのまま残す、最近の会話の量です。0なら上のスライダーに従います。「要約を始める量」より小さくしてください。"
+                    },
+                    "context_handoff": {
+                        "label": "記憶の要約",
+                        "help": "オンの場合は、ときどき古い部分を要約して空きを作りながら話し続けます。オフの場合は、上の大きさに達して削られるまで増え続けます。"
+                    },
+                    "window_persist_after_turn": {
+                        "label": "毎回記憶を保存",
+                        "help": "オンの場合は、返事のたびにディスクに保存します。オフの場合は終了時だけなので、クラッシュするとその日の分が失われます。"
+                    },
+                    "dynamic_context_timeout": {
+                        "label": "記憶を待つ時間",
+                        "help": "関連する記憶を待つ秒数です。過ぎると、記憶なしで返事をします。"
+                    }
+                }
+            },
+            "memory": {
+                "label": "記憶",
+                "blurb": "何を残し、どれだけ簡単に思い出せるか。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "オフにすると、すべて忘れます。"
+                    },
+                    "min_similarity": {
+                        "label": "思い出す基準",
+                        "help": "どれだけ近い記憶なら使うか。高いほど数は減り、正確になります。"
+                    },
+                    "recall_limit": {
+                        "label": "一度に思い出す数",
+                        "help": "毎回、種類ごとに思い出す数。多いほど記憶は良くなりますが、プロンプトも毎回長くなります。"
+                    },
+                    "notes_shown": {
+                        "label": "一度に使うメモの数",
+                        "help": "自分で残したメモを、いくつ一緒に思い出すか。"
+                    },
+                    "diary_pages": {
+                        "label": "一度に使う日記のページ数",
+                        "help": "自分の日記を、何ページまで一緒に思い出すか。"
+                    },
+                    "embedding_model": {
+                        "label": "埋め込みモデル",
+                        "help": "英語以外で話す人がいる場合は、多言語対応のものが必要です。"
+                    }
+                }
+            },
+            "social_memory": {
+                "label": "人物",
+                "blurb": "どこから書いてきても、誰が誰かを見分けます。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "オフの場合は、話す相手が毎回初対面になります。"
+                    }
+                }
+            },
+            "dream": {
+                "label": "夢",
+                "blurb": "夜に一日を振り返り、それがどんな意味を持つか考えます。",
+                "fields": {
+                    "enabled": {
+                        "label": "オン",
+                        "help": "夜に記憶を整理するかどうか。"
+                    },
+                    "hour": {
+                        "label": "時刻",
+                        "help": "現地時間で何時に行うか。"
+                    },
+                    "catch_up": {
+                        "label": "逃した夜を取り戻す",
+                        "help": "その時刻にパソコンの電源が切れていた場合、翌日、10分間誰も話さなくなったときに行います。途中で終わった夢も同じように続きを見ます。"
+                    },
+                    "interrupt": {
+                        "label": "話しかけると起きる",
+                        "help": "「日中」：昼間に取り戻している夢からだけ起きます。「常に」：どの夢からでも起きますが、にぎやかなチャットではほとんど眠れません。「なし」：最後まで見終えるまで返事をしません。起こすボタンはいつでも使えます。"
+                    }
+                }
+            }
+        },
+        "options": {
+            "voice": "声",
+            "written": "文字",
+            "off": "オフ",
+            "low": "低",
+            "medium": "中",
+            "high": "高",
+            "screen": "画面",
+            "polite": "控えめ",
+            "natural": "自然",
+            "bold": "大胆",
+            "strict": "strict",
+            "boost": "boost",
+            "open": "open",
+            "moderate": "標準",
+            "never": "なし",
+            "daytime": "日中",
+            "always": "常に",
+            "group": "グループ",
+            "studio": "スタジオ",
+            "warm": "温かい",
+            "bright": "明るい",
+            "tiny": "小さい",
+            "deep": "深い",
+            "radio": "ラジオ",
+            "robot": "ロボット",
+            "dream": "夢",
+            "ghost": "幽霊",
+            "arena": "アリーナ",
+            "on": "オン",
+            "auto": "自動"
+        },
+        "moods": {
+            "neutral": "普通",
+            "happy": "うれしい",
+            "sad": "悲しい",
+            "angry": "怒り",
+            "surprised": "驚き",
+            "disgusted": "嫌悪",
+            "bored": "退屈"
+        },
+        "voices": {
+            "edge": {
+                "blurb": "無料、キー不要、全言語対応。インターネットが必要です。",
+                "knobs": {
+                    "tts_pitch": {
+                        "label": "高さ",
+                        "help": "例：+5Hz。"
+                    },
+                    "tts_rate": {
+                        "label": "速さ",
+                        "help": "例：+10%。"
+                    },
+                    "tts_volume": {
+                        "label": "音量",
+                        "help": "例：+33%。"
+                    }
+                }
+            },
+            "supertonic": {
+                "blurb": "このパソコンで44.1 kHzで動作します。8つの言語を同じ声で話します。",
+                "knobs": {
+                    "supertonic_steps": {
+                        "label": "品質",
+                        "help": "1文を何回仕上げるか。回数に比例して時間がかかり、5未満だと発音がはっきりしなくなります。"
+                    }
+                }
+            },
+            "kokoro": {
+                "blurb": "このパソコンで動作し、5言語に対応。キー不要で、何も外部に送られません。",
+                "knobs": {
+                    "kokoro_speed": {
+                        "label": "速さ"
+                    }
+                }
+            },
+            "piper": {
+                "blurb": "このパソコンで動作します。性能の低いパソコンでも使えるほど軽く、起動も最速です。"
+            },
+            "elevenlabs": {
+                "blurb": "クローンした声を含む、あなたのElevenLabsの声。有料（文字数課金）。",
+                "knobs": {
+                    "elevenlabs_model": {
+                        "label": "モデル",
+                        "help": "TurboとFlashは最速、v4は最も高音質です。"
+                    },
+                    "elevenlabs_stability": {
+                        "label": "安定性",
+                        "help": "低いほど感情豊かになり、予測しにくくなります。"
+                    },
+                    "elevenlabs_similarity": {
+                        "label": "類似度",
+                        "help": "元の声にどれだけ忠実か。"
+                    },
+                    "elevenlabs_style": {
+                        "label": "スタイル",
+                        "help": "声の特徴を強調します。0より大きいと返事が遅くなります。"
+                    }
+                }
+            },
+            "cartesia": {
+                "blurb": "リアルタイムの会話向けで、気分を演じ分けます。有料。",
+                "knobs": {
+                    "cartesia_model": {
+                        "label": "モデル",
+                        "help": "sonic-3.6は自動的に更新されます。"
+                    }
+                }
+            },
+            "deepgram": {
+                "blurb": "速くて素直な声、6言語対応。有料。同じキーを聞き取りにも使えます。"
+            },
+            "gemini": {
+                "blurb": "俳優のように言葉で演技を指示でき、気分にも合わせます。Google AI Studioのキーを使います。区切りごとに完成してから送るため、話し始めは遅めです。",
+                "knobs": {
+                    "gemini_tts_model": {
+                        "label": "モデル",
+                        "help": "Liteのほうが速く返事をします。"
+                    },
+                    "gemini_tts_style": {
+                        "label": "演技の指示",
+                        "help": "どんなふうに話してほしいか、自由に書いてください：いたずらっぽく、少し息を弾ませて。"
+                    }
+                }
+            },
+            "orpheus": {
+                "blurb": "とても表情豊か。英語のみで、Basetenのエンドポイントが必要です。"
+            },
+            "openai_compat": {
+                "label": "カスタムOpenAI",
+                "blurb": "OpenAIの音声APIに対応したサーバー。URL、モデル、声を自分で指定します。",
+                "knobs": {
+                    "tts_compat_model": {
+                        "label": "モデル"
+                    },
+                    "tts_compat_speed": {
+                        "label": "速さ"
+                    }
+                }
+            }
+        },
+        "ears": {
+            "parakeet": {
+                "blurb": "このパソコンで動作し、負荷は話している間だけ。ヨーロッパの言語に最適です。"
+            },
+            "sensevoice": {
+                "blurb": "このパソコンで動作し、軽くてとても高速。日本語、中国語、韓国語に最適です。"
+            },
+            "faster_whisper": {
+                "label": "ローカルWhisper",
+                "blurb": "このパソコンで動作し、全言語に対応。サイズを選べますが、高性能なものにはGPUが必要です。"
+            },
+            "groq": {
+                "blurb": "クラウドで動くWhisper。とても高速です。"
+            },
+            "openrouter": {
+                "blurb": "Whisperを、思考用にすでに使っているかもしれないキーで利用します。"
+            },
+            "openai": {
+                "blurb": "OpenAI独自の文字起こし。登録した言葉にも対応します。"
+            },
+            "deepgram": {
+                "blurb": "リアルタイムの会話向けで、登録した言葉にも対応します。声と同じキーを使えます。"
+            },
+            "elevenlabs": {
+                "blurb": "90言語に対応。登録した言葉を使うと料金が2割増しになります。声と同じキーを使えます。"
+            },
+            "mistral": {
+                "blurb": "ヨーロッパのサービス。登録した言葉にも対応します。"
+            },
+            "openai_compat": {
+                "label": "カスタムOpenAI",
+                "blurb": "OpenAIの文字起こしAPIに対応したサーバー：speaches、LocalAI、whisper.cpp。"
+            }
+        },
+        "presets": {
+            "companion": {
+                "label": "コンパニオン",
+                "blurb": "ダッシュボードで話せる相手。視聴者も配信もありません。"
+            },
+            "discord": {
+                "label": "Discordの友達",
+                "blurb": "Discordサーバーの仲間の一人。"
+            },
+            "player": {
+                "label": "Minecraftプレイヤー",
+                "blurb": "サーバーで遊び、ゲーム内チャットで話します。"
+            },
+            "discord_minecraft": {
+                "label": "DiscordとMinecraft",
+                "blurb": "みんなと一緒に遊び、Discordでも交流します。"
+            },
+            "streamer": {
+                "label": "配信者",
+                "blurb": "視聴者の前で生配信：Twitchのチャット、投げ銭、ひとりごと。"
+            }
+        },
+        "questions": {
+            "name": {
+                "label": "名前は？",
+                "help": "呼ばれると反応する名前で、メッセージの署名にもなります。あとで変更できます。",
+                "placeholder": "名前"
+            },
+            "idea": {
+                "label": "どんなキャラクター？",
+                "help": "書く量は自由です。生い立ち、仕事、年齢、出身の世界、何年も温めてきたキャラクター、思いついた3つの言葉でも。ここに書いた内容は、自動で作られる設定より優先されます。",
+                "placeholder": "昔は灯台守で、難破船にやたら詳しい…"
+            },
+            "voice": {
+                "label": "どんな話し方？",
+                "help": "説明してもいいですが、言いそうなセリフをいくつか貼るのが一番です。スラング、方言、口の悪さ、長さなど、説明よりも例のほうがよく伝わります。",
+                "placeholder": "「いや、絶対ない。……まあ、いいけど。」"
+            },
+            "opinions": {
+                "label": "好きなものと、我慢できないものは？",
+                "help": "具体的なほど良いです：バンド、食べ物、人のタイプ、絶対に譲れない意見。",
+                "placeholder": "電車と、自分が正しいことが好き。ボイスメッセージは嫌い。"
+            },
+            "flaws": {
+                "label": "欠点は？",
+                "help": "弱点、矛盾、本人なら否定しそうなこと。こういう部分が人間らしさを生みます。",
+                "placeholder": "気にしてないと言いながら、返信が来たか確認している。"
+            },
+            "people": {
+                "label": "あなたとの関係は？ほかの人にはどう接する？",
+                "help": "あなた、友達、知らない人、失礼な人。",
+                "placeholder": "一緒に育った幼なじみ。知らない人には10分だけ人見知りし、そのあとは止まらない。"
+            },
+            "never": {
+                "label": "触れてはいけないことは？",
+                "help": "話題、言葉、行動。なければ空欄で構いません。",
+                "placeholder": "私の仕事は冗談のネタにしない。"
+            },
+            "owner": {
+                "label": "あなたを何と呼べばいい？",
+                "help": "このダッシュボードの相手が誰かわかるようにします。",
+                "placeholder": "名前またはニックネーム"
+            }
+        },
+        "said": {
+            "Detect automatically": "自動検出",
+            "Never, only in writing": "話さない（文字のみ）",
+            "Only in Discord calls": "Discordの通話だけで話す",
+            "Yes, out loud": "声に出して話す",
+            "Voice": "声",
+            "Dashboard": "ダッシュボード",
+            "Your screen": "あなたの画面",
+            "Your stream": "あなたの配信",
+            "When it is quiet": "静かなとき",
+            "Talks on this computer": "このパソコンで話します",
+            "Talks on this computer and in Discord calls": "このパソコンとDiscordの通話で話します",
+            "Only talks in Discord calls": "Discordの通話だけで話します",
+            "Never talks out loud": "声に出して話しません",
+            "Answers in writing": "文字で返事をします",
+            "Answers out loud": "声で返事をします",
+            "Writes, and joins calls": "文字を書き、通話にも参加します",
+            "Only writes": "文字だけを書きます",
+            "Writes": "文字を書きます",
+            "Plays, and talks in the game chat": "遊びながらゲーム内チャットで話します",
+            "Plays, and talks in the game chat and out loud": "遊びながらゲーム内チャットと声で話します",
+            "Answers in the chat": "チャットで返事をします",
+            "Answers out loud and in the chat": "声とチャットで返事をします",
+            "Reads the chat, and cannot answer": "チャットを読みますが、返事はできません",
+            "Watches it, and comments": "見て、コメントします",
+            "Sees it when you talk to her": "話しかけると画面を見ます",
+            "Runs scenes, polls, predictions and clips": "シーン、投票、予想、クリップを担当します",
+            "Runs polls, predictions and clips": "投票、予想、クリップを担当します",
+            "Runs the OBS scenes": "OBSのシーンを担当します",
+            "Keeps clips with the OBS replay buffer": "OBSのリプレイバッファでクリップを保存します",
+            "Thinks out loud": "声に出して考えます",
+            "The voice is on, but there is nowhere to use it. Turn on talking out loud, or Discord with its calls.": "声はオンですが、使う場所がありません。「声に出す」か、Discordの通話をオンにしてください。",
+            "Discord is on, but the bot has no token yet.": "Discordはオンですが、ボットのトークンがまだありません。",
+            "Telegram is on, but the bot has no token yet. Add it in Settings, Telegram.": "Telegramはオンですが、ボットのトークンがまだありません。設定の「Telegram」で追加してください。",
+            "{name} is on, but no channel is set. Add it in Settings, {name}.": "{name}はオンですが、チャンネルが設定されていません。設定の「{name}」で追加してください。",
+            "The {name} chat is read but never answered: there is no voice and no token to write with.": "{name}のチャットは読みますが、返事ができません。声も、書き込み用のトークンもありません。",
+            "Donations are on, but there is no way to thank anybody: no voice, and no Twitch or YouTube token to write with.": "投げ銭はオンですが、お礼を伝える方法がありません。声も、書き込み用のTwitchやYouTubeのトークンもありません。",
+            "She watches your screen but cannot comment on it: that is said out loud, and there is no voice.": "画面は見ますが、コメントには声が必要です。声がオフになっています。",
+            "Director is on, but there is nothing to direct: OBS is off, and there is no Twitch broadcaster token.": "ディレクターはオンですが、操作できるものがありません。OBSがオフで、Twitchの配信者トークンもありません。",
+            "She cannot change scene: none is chosen. Choose the ones she may use in Settings, Director.": "シーンが選ばれていないため、切り替えられません。設定の「ディレクター」で使ってよいシーンを選んでください。",
+            "Idle thoughts are on, but they are said out loud and there is no voice.": "ひとりごとはオンですが、声が必要です。声がオフになっています。",
+            "end of turn": "話の終わり",
+            "hearing": "聞き取り",
+            "gathering": "受け取り",
+            "briefing": "準備",
+            "thinking": "思考",
+            "voice": "声",
+            "waiting her turn": "順番待ち",
+            "to the call": "通話への送信",
+            "Python and uv": "Pythonとuv",
+            "Config and secrets": "設定と秘密情報",
+            "API keys": "APIキー",
+            "The mind": "思考",
+            "The operating manual": "動作マニュアル",
+            "Audio output": "音声出力",
+            "Her voice": "声",
+            "Local weights": "ローカルモデル",
+            "Her ears": "耳",
+            "Her memory": "記憶",
+            "Performance": "パフォーマンス",
+            "Her body": "体",
+            "Twitch chat": "Twitchのチャット",
+            "YouTube chat": "YouTubeのチャット",
+            "Stream director": "配信ディレクター",
+            "The dashboard": "ダッシュボード",
+            "Updates": "アップデート",
+            "Paste the key first.": "先にキーを貼り付けてください。",
+            "That is not a key: it has letters no key has. Copy it again.": "キーではないようです。キーに使われない文字が含まれています。もう一度コピーしてください。",
+            "{who} answered with something that could not be read. Try again in a minute.": "{who}の応答を読み取れませんでした。1分ほどしてからお試しください。",
+            "There is no provider called {provider}.": "{provider}というプロバイダーはありません。",
+            "API Endpoint not found": "APIエンドポイントが見つかりません",
+            "Brain not initialized": "エンジンの準備ができていません",
+            "Sign-in is off on this server.": "このサーバーではサインインがオフです。",
+            "She asks for a password.": "パスワードが必要です。",
+            "The password comes from BEA_OWNER_PASSWORD: change it there and restart.": "パスワードはBEA_OWNER_PASSWORDで設定されています。そこで変更し、再起動してください。",
+            "She already has an owner.": "すでに持ち主がいます。",
+            "She is already somebody's: open her from her icon, or run `bea open`.": "すでに持ち主がいます。アイコンから開くか、`bea open`を実行してください。",
+            "Session not found": "会話が見つかりません",
+            "Session not found, or it is the one currently open": "会話が見つからないか、現在開いている会話です",
+            "Invalid session id": "会話のIDが正しくありません",
+            "There is no director here": "ディレクターは利用できません",
+            "Donations are not enabled": "投げ銭がオンになっていません",
+            "No such dream": "その夢はありません",
+            "The checks are already running.": "チェックはすでに実行中です。",
+            "Nothing called {name} in the catalog": "カタログに{name}はありません",
+            "{name} is already downloading": "{name}はすでにダウンロード中です",
+            "No picture for that model": "このモデルの画像はありません",
+            "No model called {name}": "{name}というモデルはありません",
+            "Another upload is still running.": "別のアップロードがまだ進行中です。",
+            "That file is too large for the library.": "ファイルが大きすぎてライブラリに追加できません。",
+            "{name} is already in the library": "{name}はすでにライブラリにあります",
+            "Memory skill not initialized": "記憶の準備ができていません",
+            "No such person": "その人は見つかりません",
+            "Recall needs the memory skill enabled": "記憶を検索するには、記憶の機能をオンにしてください",
+            "Browsing needs the memory skill enabled": "記憶を閲覧するには、記憶の機能をオンにしてください",
+            "A card needs a name": "カードには名前が必要です",
+            "A fact needs some text": "事実の内容を入力してください",
+            "A memory needs at least {count} characters": "記憶は{count}文字以上で入力してください",
+            "She needs a name.": "名前を入力してください。",
+            "A persona over {count} characters is not one.": "人格の設定が長すぎます。{count}文字以内にしてください。",
+            "The model gave back something broken. Nothing changed: try again, or say it another way.": "モデルから正しくない応答が返ってきました。何も変更されていません。もう一度試すか、言い方を変えてください。",
+            "The model could not be asked. Check the engine log.": "モデルに問い合わせできませんでした。エンジンのログを確認してください。",
+            "An objective needs some text": "目標の内容を入力してください",
+            "No such objective": "その目標はありません",
+            "{provider} has no list of voices": "{provider}には声の一覧がありません",
+            "Nothing was saved: {why}.": "何も保存されていません：{why}。",
+            "Nothing was saved: the secrets could not be written to .env ({why}).": "何も保存されていません：.envに秘密情報を書き込めませんでした（{why}）。",
+            "No model is configured": "モデルが設定されていません",
+            "Skill not found": "機能が見つかりません",
+            "There is no desktop here to put an icon on.": "この環境にはアイコンを置くデスクトップがありません。",
+            "Her icon could not be made on this computer.": "このパソコンにアイコンを作成できませんでした。",
+            "She cannot start herself again here: restart her the way she was started.": "この環境では自分で再起動できません。起動したときと同じ方法で再起動してください。",
+            "She is in a container: stop that instead.": "コンテナ内で動いています。コンテナのほうを停止してください。",
+            "Pick at least one engine to try.": "試すエンジンを1つ以上選んでください。",
+            "They are already being tried.": "すでに試しています。",
+            "{name} is not waiting for a decision.": "{name}に決定待ちの項目はありません。",
+            "Updating from the dashboard is switched off. Run `uv run bea --update` in a terminal.": "ダッシュボードからのアップデートはオフです。ターミナルで`uv run bea --update`を実行してください。",
+            "An update is already running.": "すでにアップデート中です。",
+            "Could not transcribe that. Check the engine log.": "文字起こしできませんでした。エンジンのログを確認してください。",
+            "Say which service the key is from.": "どのサービスのキーか選んでください。",
+            "Type your password to update her.": "アップデートするにはパスワードを入力してください。",
+            "Updating from the dashboard is off while she is exposed. Run `uv run bea --update` on the machine.": "外部に公開されている間は、ダッシュボードからアップデートできません。実行しているパソコンで`uv run bea --update`を実行してください。",
+            "Too many attempts.": "試行回数が多すぎます。",
+            "Discord token not configured (env DISCORD_TOKEN or config).": "Discordのトークンが設定されていません（環境変数DISCORD_TOKENまたは設定）。",
+            "The discord bot's packages are not installed. Run `uv run bea --install-node`.": "Discordボットのパッケージがインストールされていません。`uv run bea --install-node`を実行してください。",
+            "The discord bot is a node program and node is not installed. Run `uv run bea --install-node`.": "Discordボットの動作にはNodeが必要ですが、インストールされていません。`uv run bea --install-node`を実行してください。",
+            "Failed to start Discord bot: {why}": "Discordボットを起動できませんでした：{why}",
+            "This is not a whole bot token. It is long, with two dots in it, and it is on the “Bot” page, under “Reset Token”.": "ボットトークンが不完全です。ドットを2つ含む長いコードで、「Bot」ページの「Reset Token」で取得できます。",
+            "{provider} answered in {ms} ms": "{provider}が{ms} msで応答しました",
+            "The model did not answer": "モデルが応答しませんでした",
+            "No voice engine is loaded": "声のエンジンが読み込まれていません",
+            "{provider} made no sound": "{provider}から音が出ませんでした",
+            "The log says why.": "理由はログに記録されています。",
+            "{provider} rendered {seconds}s in {ms} ms": "{provider}が{seconds}秒の音声を{ms} msで生成しました",
+            "The voice engine failed": "声のエンジンでエラーが発生しました",
+            "OBS is not configured": "OBSが設定されていません",
+            "Connected to OBS": "OBSに接続しました",
+            "OBS refused the connection": "OBSが接続を拒否しました",
+            "Could not reach OBS": "OBSに接続できませんでした",
+            "Connected, but no model is loaded in VTube Studio": "接続しましたが、VTube Studioにモデルが読み込まれていません",
+            "Connected to {name}": "{name}に接続しました",
+            "Could not save memory (Skill disabled or empty session).": "記憶を保存できませんでした（機能がオフか、会話が空です）。",
+            "Ollama is not answering. Open it on this computer, then try again.": "Ollamaが応答していません。このパソコンで開いてから、もう一度お試しください。",
+            "{who} could not be reached. Check the internet connection, then try again.": "{who}に接続できませんでした。インターネット接続を確認して、もう一度お試しください。",
+            "{model} cannot use tools, and she speaks through them. Pick another model.": "{model}は、話すために必要なツールに対応していません。別のモデルを選んでください。",
+            "The key is right, but the {who} account has no credit on it. Add some on their site, then try again.": "キーは正しいですが、{who}のアカウントにクレジットがありません。サイトで追加してから、もう一度お試しください。",
+            "{who} does not know this key. Copy it again from their page, all of it.": "{who}がこのキーを認識できません。サイトからもう一度、全体をコピーしてください。",
+            "The key is right. {who} is asking to slow down: she may need a minute before she answers.": "キーは正しいです。{who}がリクエストを制限しているため、返事まで1分ほどかかることがあります。",
+            "Ollama does not have the model {model} yet.": "Ollamaにモデル{model}がまだありません。",
+            "{who} does not have a model called {model} for this key.": "このキーでは、{who}の{model}というモデルを使えません。",
+            "{who} is having trouble right now. Try again in a while.": "{who}で問題が発生しています。しばらくしてからお試しください。",
+            "{who} took too long to answer. Try again.": "{who}の応答に時間がかかりすぎました。もう一度お試しください。",
+            "Discord does not know this token. Press “Reset Token” on their page and copy the new one, all of it.": "Discordがこのトークンを認識できません。サイトで「Reset Token」を押し、新しいトークン全体をコピーしてください。",
+            "Discord answered with an error ({status}). Try again in a minute.": "Discordがエラーを返しました（{status}）。1分ほどしてからお試しください。",
+            "Discord could not be reached. Check the internet connection and try again.": "Discordに接続できませんでした。インターネット接続を確認して、もう一度お試しください。",
+            "{engine} has no {name} voice, so it cannot be the one she answers in.": "{engine}には{name}の声がないため、返事をする言語にはできません。",
+            "The voice {voice} chosen for {name} speaks {spoken}.": "{name}用に選んだ声{voice}は{spoken}を話します。",
+            "{engine} needs {key} for the {name} voice and it is not set.": "{engine}で{name}の声を使うには{key}が必要ですが、設定されていません。",
+            "{engine} has no {name} voice, and `language` is set to {code}. She will be silent whenever she answers in it. EdgeTTS speaks every language she supports.": "{engine}には{name}の声がなく、`language`は{code}に設定されています。この言語で返事をするときは無音になります。EdgeTTSなら、対応するすべての言語を話せます。",
+            "The voice {voice} speaks {spoken}, but `language` is set to {code}. Pick a voice that matches, or she will read one language in another one's accent.": "声{voice}は{spoken}を話しますが、`language`は{code}に設定されています。合う声を選ばないと、別の言語のアクセントで読み上げてしまいます。",
+            "{engine} needs {key} and it is not set.": "{engine}には{key}が必要ですが、設定されていません。",
+            "{engine} does not understand {name}: it would write nonsense. On this machine, {better} does.": "{engine}は{name}に対応していないため、正しく文字起こしできません。このパソコンでは{better}が対応しています。",
+            "{who} refused: {why}": "{who}に拒否されました：{why}",
+            "New Conversation": "新しい会話"
+        }
+    }
+}

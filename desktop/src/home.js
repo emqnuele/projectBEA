@@ -23,7 +23,7 @@ export function stateOf(folder) {
 }
 
 /** The language chosen for her, '' before there is one or when she picks it by herself. */
-export function languageOf(folder) {
+export function chosenFor(folder) {
     try {
         const { language } = JSON.parse(readFileSync(path.join(folder, 'config.json'), 'utf8'));
         return typeof language === 'string' && language !== 'auto' ? language : '';

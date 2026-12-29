@@ -191,6 +191,12 @@ p {
   text-wrap: pretty;
 }
 
+/* korean has spaces: without this a word is cut in half at the end of a line */
+:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 h1,
 h2,
 h3,

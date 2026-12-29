@@ -15,6 +15,7 @@ import { TuneSection } from './TuneSection';
 import { VoiceSection } from './VoiceSection';
 import { useVoiceCatalogue } from './useVoiceCatalogue';
 import { StageLink } from './StageLink';
+import { moodText } from '../../i18n/engine.js';
 import { t } from '../../i18n/index.js';
 import { Rich } from '../../i18n/Rich';
 
@@ -199,7 +200,7 @@ function MoodMap({ moods, values, onChange, placeholder, options }) {
         <div className="grid gap-2">
             {moods.map((mood) => (
                 <div key={mood} className="grid items-center gap-2 sm:grid-cols-[7rem_1fr]">
-                    <span className="eyebrow text-dim">{mood}</span>
+                    <span className="eyebrow text-dim">{moodText(mood)}</span>
                     {options ? (
                         <Select value={values[mood] || ''} onChange={(e) => onChange(mood, e.target.value)}>
                             <option value="">{t('settingsSections.none')}</option>
@@ -453,7 +454,7 @@ function StreamSection({ config, update, secrets, setConfig, adoptSaved }) {
                     </Field>
                     {Object.entries(config.avatar_map || {}).map(([mood, paths]) => (
                         <div key={mood} className="rounded-b2 border border-line bg-fill p-3">
-                            <p className="mb-2.5 eyebrow text-dim">{mood}</p>
+                            <p className="mb-2.5 eyebrow text-dim">{moodText(mood)}</p>
                             <div className="grid gap-2.5 sm:grid-cols-2">
                                 <Field label={t('settingsSections.idle')}>
                                     <TextInput value={paths.idle || ''} onChange={(e) => updateAvatar(mood, 'idle', e.target.value)} className="font-mono text-[12px]" />

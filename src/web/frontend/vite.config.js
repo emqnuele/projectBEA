@@ -23,8 +23,8 @@ export default defineConfig({
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom)[\\/]/, priority: 3 },
             { name: 'motion', test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/, priority: 2 },
             // what every page is made of is one file: forty small ones are forty requests,
-            // and a browser makes six at a time
-            { name: 'app', test: /node_modules[\\/]lucide-react[\\/]|[\\/]frontend[\\/]src[\\/](?:(?:lib|state|components|hooks|i18n)[\\/]|api\.js)/, priority: 1 },
+            // and a browser makes six at a time. Not the languages: only the one in use is sent
+            { name: 'app', test: /node_modules[\\/]lucide-react[\\/]|[\\/]frontend[\\/]src[\\/](?!i18n[\\/](?!en\.)\w+\.json)(?:(?:lib|state|components|hooks|i18n)[\\/]|api\.js)/, priority: 1 },
           ],
         },
       },

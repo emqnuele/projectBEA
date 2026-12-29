@@ -21,7 +21,7 @@ import { useMic } from '../companion/useMic';
 import { useStageConfig } from '../companion/useStageConfig';
 import { useTalk } from '../companion/useTalk';
 import { placeWork, workOf } from '../companion/work';
-import { t } from '../i18n/index.js';
+import { language, t } from '../i18n/index.js';
 import { Rich } from '../i18n/Rich';
 
 /** Whether the machine the engine runs on has anything to play through. */
@@ -209,7 +209,7 @@ export default function CompanionPage() {
                             thinking={waiting}
                             work={work}
                             onOpener={say}
-                            openers={openers(overview?.engine?.language, overview?.memory?.memories)}
+                            openers={openers(language(), overview?.memory?.memories)}
                             below={checklistShown ? checks : null}
                             onRetry={say}
                         />
