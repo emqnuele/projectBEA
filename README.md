@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://projectbea.emqnuele.dev"><b>Website</b></a> ·
   <a href="https://projectbea.emqnuele.dev/docs"><b>Documentation</b></a> ·
-  <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="#get-her"><b>Download</b></a> ·
   <a href="docs/contributing.md"><b>Contributing</b></a>
 </p>
 
@@ -22,6 +22,17 @@
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue" alt="Python" /></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Femqnuele%2FprojectBEA%2Fmain%2Fpyproject.toml&query=%24.project.version&label=version&color=blue" alt="Version" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/emqnuele/projectBEA" alt="License" /></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-Setup.exe"><img src="assets/download/windows.png" width="32%" alt="Download Bea for Windows" /></a>
+  <a href="https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-mac.dmg"><img src="assets/download/mac.png" width="32%" alt="Download Bea for macOS" /></a>
+  <a href="https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-linux.deb"><img src="assets/download/linux.png" width="32%" alt="Download Bea for Linux" /></a>
+</p>
+
+<p align="center">
+  Download, open, press <b>Install her</b>. No terminal, nothing to install first.<br />
+  On a Mac there is <a href="#on-a-mac">one line to paste</a> first. Another Linux? <a href="https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-linux.AppImage">AppImage</a>.
 </p>
 
 https://github.com/user-attachments/assets/2d13aac6-2891-433e-afb5-91ed848e5f8d
@@ -45,10 +56,42 @@ to do, and acts.
 
 ---
 
-## Quick start
+## Get her
 
-One command, and she opens in your browser. Nothing has to be installed first:
-no git, no Node.js, no Python. **Never used a terminal? [Start here](docs/start.md).**
+Bea is an app: a window of her own, an icon in the tray, updates with a button.
+
+1. **Download** the one for your computer: **[Windows](https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-Setup.exe)** ·
+   **[Mac with Apple silicon](https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-mac.dmg)** ·
+   **[Linux .deb](https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-linux.deb)** ·
+   **[Linux AppImage](https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-linux.AppImage)**.
+2. **Open it** and press *Install her*. It takes a few minutes, once.
+3. **Meet her.** She asks for the language, your name and what she should think
+   with, and then you are talking.
+
+Discord, Minecraft, streaming and everything else are switched on later, from
+**Abilities**. Step by step: **[Start here](docs/start.md)**. How the app works:
+**[The app](docs/desktop.md)**.
+
+### On a Mac
+
+The app is not signed with an Apple certificate, so macOS puts it in quarantine and
+refuses to open it. Drag Bea to **Applications**, open the **Terminal**, paste this
+once, and open her as any other app:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Bea.app
+```
+
+### On Windows
+
+The installer is not signed either. If a blue window says that Windows protected
+your PC, press **More info**, then **Run anyway**.
+
+### From a terminal
+
+For developers, for servers, or if you would rather have her in your browser. It is
+the same Bea in the same folder, and the app finds her there if you want it later.
+Nothing has to be installed first: no git, no Node.js, no Python.
 
 **macOS / Linux**
 
@@ -62,13 +105,10 @@ curl -LsSf https://raw.githubusercontent.com/emqnuele/projectBEA/main/install.sh
 irm https://raw.githubusercontent.com/emqnuele/projectBEA/main/install.ps1 | iex
 ```
 
-The page asks for the language, your name and what she should think with, and
-then you are talking. From then on her icon opens her. Discord, Minecraft,
-streaming and everything else are switched on later, from **Abilities**.
-
-Rather the terminal? Put `BEA_SETUP=terminal` before `bash`, or run
-`uv run bea --setup` (`make setup`) in a clone: that wizard walks through every
-choice. Every `make` target is one `uv run` command, so Make is optional.
+Put `BEA_SETUP=terminal` before `bash` to be asked everything there. To work on her,
+clone the repository and run `uv run bea --setup` (`make setup`), then
+`uv run bea --web`. Every `make` target is one `uv run` command, so Make is optional.
+There is [Docker](#run-it-in-docker) too.
 
 > [!NOTE]
 > A model key from OpenRouter, OpenAI, Groq, Google AI Studio or Anthropic is
@@ -596,6 +636,7 @@ same source.
 |---|---|
 | [Architecture](docs/architecture.md) | System design, data flow, the event system |
 | [Start here](docs/start.md) | Installing her and talking to her, for somebody who has never opened a terminal |
+| [The app](docs/desktop.md) | The download for Windows, Mac and Linux: what it does, building and signing it |
 | [Setup & Install](docs/setup.md) | Installation, OBS setup, audio routing |
 | [Configuration](docs/configuration.md) | Every config field, CLI arg and `.env` var |
 | [Command line](docs/cli.md) | `bea config`, `bea skills`, `bea chat`, `bea logs`...: everything the dashboard does, from a terminal |

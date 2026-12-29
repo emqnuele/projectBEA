@@ -1,0 +1,29 @@
+{
+  "name": "projectbea-desktop",
+  "productName": "Bea",
+  "version": "1.0.0",
+  "description": "Bea, as an app: installs her, opens her in a window of her own, turns her off",
+  "homepage": "https://projectbea.emqnuele.dev",
+  "license": "AGPL-3.0-only",
+  "author": {
+    "name": "Emanuele Faraci",
+    "url": "https://emanuelefaraci.com"
+  },
+  "private": true,
+  "type": "module",
+  "main": "src/main.js",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "start": "node scripts/fetch-uv.mjs && electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "node scripts/fetch-uv.mjs && electron-builder --publish never",
+    "e2e": "node test/e2e.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  }
+}

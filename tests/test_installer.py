@@ -1,8 +1,10 @@
 """The half of the installer the two shells share, and the end of it."""
 
 import importlib.util
+import json
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -123,6 +125,29 @@ def test_a_mac_without_the_tools_of_apple_has_no_git(bootstrap, monkeypatch):
     monkeypatch.setattr(bootstrap.subprocess, "run", run)
     assert not bootstrap.git_works()
     assert "/usr/bin/git" not in asked, "running it opens a window asking to install a gigabyte"
+
+
+def test_the_app_is_told_how_it_goes_and_does_the_rest_itself(bootstrap, tmp_path, monkeypatch, capsys):
+    target = tmp_path / "projectBEA"
+    monkeypatch.setattr(bootstrap, "APP", True)
+    monkeypatch.setattr(bootstrap.sys, "argv", ["bootstrap.py"])
+    monkeypatch.setenv("BEA_DIR", str(target))
+    monkeypatch.setattr(bootstrap, "fetch", lambda folder: folder.mkdir())
+    monkeypatch.setattr(bootstrap, "uv", lambda: sys.executable)
+    monkeypatch.setattr(bootstrap, "_run_aloud", lambda command, folder: subprocess.CompletedProcess(command, 0, "", ""))
+    monkeypatch.setattr(bootstrap.subprocess, "call", lambda *a, **k: pytest.fail("the app opens her, not this"))
+    assert bootstrap.main() == 0
+    said = [json.loads(line[5:]) for line in capsys.readouterr().out.splitlines() if line.startswith("@bea ")]
+    assert said == [{"event": "folder", "path": str(target)}, {"event": "step", "step": "download"},
+                    {"event": "step", "step": "packages"}]
+
+
+def test_each_package_is_named_to_the_app_as_it_goes_by(bootstrap, tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(bootstrap, "APP", True)
+    done = bootstrap._run_aloud([sys.executable, "-c", "print('Downloading numpy (16.0MiB)'); print('Built x'); exit(3)"],
+                                tmp_path)
+    assert done.returncode == 3 and "Built x" in done.stdout
+    assert capsys.readouterr().out.strip() == '@bea {"event": "detail", "text": "numpy (16.0MiB)"}'
 
 
 # --- the end of it -------------------------------------------------------------

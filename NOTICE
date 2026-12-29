@@ -91,4 +91,8 @@ Models downloaded on first use, not part of this repository:
 
 pedalboard (Spotify), which treats her voice, is under the GNU GPL v3.
 
+The desktop app is built with Electron, under the MIT License, whose notices are
+in the files of the app, and carries uv (Astral), under the MIT License or the
+Apache License 2.0.
+
 The dependencies installed alongside ProjectBEA keep their own licences.

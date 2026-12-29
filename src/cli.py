@@ -469,7 +469,9 @@ def run(argv=None):
     if args.update:
         from src.core.update.console import run_update
         raise SystemExit(run_update(rebuild=not args.no_rebuild))
-    if args.web and args.open_browser:
+    from src.setup import launcher
+    in_the_app = args.web and launcher.inside_the_app()
+    if args.web and args.open_browser and not in_the_app:
         from src.commands import browser
         if browser.open_if_running():
             raise SystemExit(0)
@@ -478,10 +480,12 @@ def run(argv=None):
     # started from her icon there is a window somebody has to understand; a person at a
     # terminal gets the console screen; a pipe, a container or `--no-tui` gets the log
     # lines it always had
-    from src.setup import launcher
     from src.tui import wanted
     code = 0
-    if launcher.started_by_it() and args.open_browser:
+    if in_the_app:
+        from src import desktop
+        code = desktop.run(args, main)
+    elif launcher.started_by_it() and args.open_browser:
         from src.tui.quiet import run_quietly
         code = run_quietly(args, main)
     elif wanted(args):

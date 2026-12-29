@@ -1,14 +1,17 @@
 name: Release draft
 
 # every merge into main that raised the version gets a draft release, written
-# from its pull request. A draft: a person reads the notes before publishing
+# from its pull request, with the app for each system in it. A draft: a person
+# reads the notes before publishing. The app is built first and drafted with, so
+# there is never a release to publish whose downloads are missing: the links in
+# the readme and on the site always point at the latest one
 on:
+  workflow_dispatch:
   push:
     branches: [main]
 
 permissions:
-  contents: write
-  pull-requests: read
+  contents: read
 
 # two merges in a row must not both decide the same version has no draft yet
 concurrency:
@@ -16,9 +19,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  version:
+    name: is there a new version
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      # a draft is invisible to anything that could not write one
+      contents: write
+    outputs:
+      new: ${{ steps.look.outputs.new }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Look
+        id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: uv run --no-project python tools/release_draft.py --is-new >> "$GITHUB_OUTPUT"
+
+  app:
+    name: desktop
+    needs: version
+    if: needs.version.outputs.new == 'true'
+    uses: ./.github/workflows/desktop.yml
+
   draft:
     name: draft the release
+    needs: app
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
 
     steps:
       - uses: actions/checkout@v7
@@ -29,9 +65,15 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
 
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: app-*
+          merge-multiple: true
+          path: app
+
       - name: Draft
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
-        run: uv run --no-project python tools/release_draft.py
+        run: uv run --no-project python tools/release_draft.py app

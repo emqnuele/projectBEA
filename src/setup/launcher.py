@@ -32,12 +32,18 @@ NAME = "Bea"
 # what she exits with when she is to be started again (EX_TEMPFAIL, unused elsewhere)
 RESTART = 75
 FLAG = "BEA_LAUNCHER"
+# set, with the one above, by the desktop app
+APP_FLAG = "BEA_APP"
 
 ICONS = "src/web/frontend/public"
 
 
 def started_by_it() -> bool:
     return os.environ.get(FLAG) == "1"
+
+
+def inside_the_app() -> bool:
+    return os.environ.get(APP_FLAG) == "1"
 
 
 # --- what the scripts say ----------------------------------------------------

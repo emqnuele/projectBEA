@@ -163,6 +163,28 @@ jobs:
         working-directory: src/web/frontend
         run: npm test
 
+  desktop:
+    # what the app decides, without electron and without building it: that
+    # happens once per version, on main (release.yml)
+    # On all three, because paths and processes are most of it
+    name: desktop app tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Tests
+        working-directory: desktop
+        run: npm test
+
   frontend-lint:
     name: browser source lint
     runs-on: ubuntu-latest

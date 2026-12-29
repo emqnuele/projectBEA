@@ -25,6 +25,7 @@ data/prompts/**/*.bea-new
 .claude/
 tests/
 docs/
+desktop/
 temp/
 temp_discord/
 *.log

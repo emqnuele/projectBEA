@@ -1,0 +1,75 @@
+name: Desktop app
+
+# the app somebody downloads and opens: one for windows, one for mac, two for
+# linux. Each is built on its own system and then used there, up to her page.
+# Not on a pull request: release.yml calls this for every new version on main,
+# and a branch that touches the app can be tried by hand
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: app (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, program: dist/win-unpacked/Bea.exe, files: "desktop/dist/Bea-Setup.exe"}
+          - {os: macos-latest, program: dist/mac-arm64/Bea.app/Contents/MacOS/Bea, files: "desktop/dist/Bea-mac.dmg"}
+          - {os: ubuntu-latest, program: dist/linux-unpacked/bea-app, files: "desktop/dist/Bea-linux.*"}
+    defaults:
+      run:
+        working-directory: desktop
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      # the app carries the version of her it came out with, so that a newer one
+      # is a newer one to windows and to apt too
+      - name: Build
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' ../pyproject.toml | head -1)"
+          npm run dist -- "-c.extraMetadata.version=$version"
+
+      # ubuntu 24.04 gives chromium's sandbox to programs it knows; the .deb
+      # brings that permission along, and a folder just built does not
+      - name: Let the sandbox work
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Use it
+        env:
+          BEA_REPO: https://github.com/${{ github.repository }}.git
+          BEA_BRANCH: ${{ github.ref_name }}
+        run: |
+          run=()
+          [ "$RUNNER_OS" = Linux ] && run=(dbus-run-session -- xvfb-run -a -s "-screen 0 1400x1000x24")
+          ${run[@]+"${run[@]}"} node test/e2e.mjs "${{ matrix.program }}"
+
+      - name: What it looked like
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: shots-${{ matrix.os }}
+          path: desktop/shots
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-${{ matrix.os }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error

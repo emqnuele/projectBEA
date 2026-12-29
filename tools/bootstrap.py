@@ -14,8 +14,11 @@ BEA_REPO     where she comes from, for forks and mirrors
 BEA_BRANCH   which line of her to follow (default: main)
 BEA_SETUP    `terminal` asks the setup questions here instead of in the browser
 BEA_START    `no` installs her and stops there
+BEA_APP      `1` when the desktop app runs this: it is told how things go in lines
+             it can read (see src/desktop.py), and does the rest itself
 """
 
+import json
 import os
 import shutil
 import subprocess
@@ -29,6 +32,7 @@ from typing import List, Optional
 REPO = os.environ.get("BEA_REPO") or "https://github.com/emqnuele/projectBEA.git"
 BRANCH = os.environ.get("BEA_BRANCH") or "main"
 TRIES = 3
+APP = os.environ.get("BEA_APP") == "1"
 HELP = "https://projectbea.emqnuele.dev/docs/setup"
 
 
@@ -41,6 +45,11 @@ def say(text: str = "") -> None:
         print(text, flush=True)
     except UnicodeEncodeError:
         print(text.encode("ascii", "replace").decode(), flush=True)
+
+
+def tell(event: str, **what: str) -> None:
+    if APP:
+        say("@bea " + json.dumps({"event": event, **what}))
 
 
 class Working:
@@ -99,7 +108,7 @@ def where() -> Path:
     if told:
         target = Path(told).expanduser().resolve()
         if target.exists() and not is_hers(target) and any(target.iterdir()):
-            raise Gone(f"{target} has something else in it. Choose another folder with BEA_DIR.")
+            raise Gone(f"{target} has something else in it. Choose another folder{'' if APP else ' with BEA_DIR'}.")
         return target
     base = _sensible(Path.cwd())
     for number in range(1, 100):
@@ -201,9 +210,23 @@ def _run(command: List[str], folder: Path) -> "subprocess.CompletedProcess[str]"
                           encoding="utf-8", errors="replace")
 
 
+def _run_aloud(command: List[str], folder: Path) -> "subprocess.CompletedProcess[str]":
+    """The same, telling the app each package as it goes by: minutes pass in here."""
+    env = {k: v for k, v in os.environ.items() if k not in ("VIRTUAL_ENV", "PYTHONPATH", "PYTHONHOME")}
+    said: List[str] = []
+    with subprocess.Popen(command, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace") as process:
+        assert process.stdout is not None
+        for line in process.stdout:
+            said.append(line)
+            if line.strip().startswith("Downloading "):
+                tell("detail", text=line.strip().removeprefix("Downloading "))
+    return subprocess.CompletedProcess(command, process.returncode, "".join(said), "")
+
+
 def packages(folder: Path) -> None:
     for attempt in range(TRIES):
-        done = _run([uv(), "sync", "--no-progress"], folder)
+        done = (_run_aloud if APP else _run)([uv(), "sync", "--no-progress"], folder)
         if done.returncode == 0:
             return
         time.sleep(2 * attempt)
@@ -219,20 +242,26 @@ def main() -> int:
     here = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
     try:
         folder = here or where()
+        tell("folder", path=str(folder))
         say()
         if is_hers(folder):
             say(f"  OK   Bea is already in {folder}")
         else:
+            tell("step", step="download")
             with Working("Downloading Bea"):
                 fetch(folder)
+        tell("step", step="packages")
         with Working("Downloading what she runs on. A few minutes the first time"):
             packages(folder)
     except Gone as e:
+        tell("error", message=str(e))
         say(f"\n  x    {e}\n\n     Help: {HELP}\n")
         return 1
     except KeyboardInterrupt:
         say("\n  Stopped. Run the same command to go on from here.\n")
         return 130
+    if APP:
+        return 0
     env = {k: v for k, v in os.environ.items() if k not in ("VIRTUAL_ENV", "PYTHONPATH", "PYTHONHOME")}
     # hers from here on: there is an environment to import from
     try:
