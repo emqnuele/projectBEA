@@ -14,12 +14,17 @@ ManifestDPIAware true
   StrCpy $isForceCurrentInstall "1"
 !macroend
 
+!macro customUnWelcomePage
+  !define MUI_WELCOMEPAGE_TITLE "Remove the Bea app?"
+  !define MUI_WELCOMEPAGE_TEXT "Only the app goes. Bea stays in her folder, projectBEA, with everything she remembers: install the app again and it finds her there.$\r$\n$\r$\nIf you want her gone for good, delete that folder too.$\r$\n$\r$\nTurn her off first, if she is on."
+  !insertmacro MUI_UNPAGE_WELCOME
+!macroend
+
 !ifndef BUILD_UNINSTALLER
 
 AutoCloseWindow true
 Caption "Installing Bea"
 !define MUI_CUSTOMFUNCTION_GUIINIT herWindow
-!define MUI_PAGE_CUSTOMFUNCTION_SHOW herPage
 
 # the picture, and where the line of the progress is on it, in points
 !define HER_WIDTH 680
@@ -40,6 +45,11 @@ Var herHigh
 !macro inPixels RESULT POINTS
   IntOp ${RESULT} ${POINTS} * $herScale
   IntOp ${RESULT} ${RESULT} / 100
+!macroend
+
+# the last thing before the page with the progress: mui gives this to the next page it meets
+!macro customPageAfterChangeDir
+  !define MUI_PAGE_CUSTOMFUNCTION_SHOW herPage
 !macroend
 
 # nothing after the installation: she is open already
@@ -114,6 +124,14 @@ Var herHigh
   FunctionEnd
 
   Function herPage
+    # nsis brings its buttons back with every page
+    GetDlgItem $0 $HWNDPARENT 1
+    ShowWindow $0 ${SW_HIDE}
+    GetDlgItem $0 $HWNDPARENT 2
+    ShowWindow $0 ${SW_HIDE}
+    GetDlgItem $0 $HWNDPARENT 3
+    ShowWindow $0 ${SW_HIDE}
+
     FindWindow $0 "#32770" "" $HWNDPARENT
     System::Call 'user32::MoveWindow(p r0, i 0, i 0, i $herWide, i $herHigh, i 0)'
     # the text above the bar, the list, and the button for it
