@@ -9,10 +9,10 @@ tray. No terminal and no browser.
 
 | Computer | File |
 |---|---|
-| Windows 10 or 11 | [Bea-Setup.exe](https://github.com/emqnuele/projectBEA/releases/download/desktop/Bea-Setup.exe) |
-| Mac with Apple silicon, macOS 14 or newer | [Bea-mac.dmg](https://github.com/emqnuele/projectBEA/releases/download/desktop/Bea-mac.dmg) |
-| Ubuntu, Debian and the like | [Bea-linux.deb](https://github.com/emqnuele/projectBEA/releases/download/desktop/Bea-linux.deb) |
-| Any other Linux | [Bea-linux.AppImage](https://github.com/emqnuele/projectBEA/releases/download/desktop/Bea-linux.AppImage) |
+| Windows 10 or 11 | [Bea-Setup.exe](https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-Setup.exe) |
+| Mac with Apple silicon, macOS 14 or newer | [Bea-mac.dmg](https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-mac.dmg) |
+| Ubuntu, Debian and the like | [Bea-linux.deb](https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-linux.deb) |
+| Any other Linux | [Bea-linux.AppImage](https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-linux.AppImage) |
 
 Intel Macs are not supported: `onnxruntime`, which she runs on, has no build for
 them any more.
@@ -43,16 +43,36 @@ closing the app leaves it alone.
 
 **Removing the app** does not remove her: delete the `projectBEA` folder for that.
 
-## The warning the first time
+## The first time you open it
 
-The app is not signed with a paid certificate yet, so the system does not know
-who made it.
+The app is not signed: a certificate costs money every year, and this is a free
+project. The system does not know who made it, and says so.
 
-- **Windows** says it protected your PC. Press **More info**, then **Run anyway**.
-- **Mac** says it cannot verify it. Press **Done**, open **System Settings →
-  Privacy & Security**, scroll down and press **Open Anyway**.
-- **Linux** says nothing. The AppImage has to be allowed to run first:
-  right click, **Properties**, **Executable as program**.
+### On a Mac
+
+macOS puts what is downloaded in quarantine, and does not open an app from there
+unless Apple knows its author. Drag Bea to **Applications**, then take her out of
+quarantine with this line in the Terminal:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Bea.app
+```
+
+It touches that one app and asks for no password. Do it again if you download the app
+again; the updates she installs by herself do not need it.
+
+Without the Terminal: try to open her, press **Done**, then **System Settings →
+Privacy & Security**, scroll down and press **Open Anyway**.
+
+### On Windows
+
+If a blue window says that Windows protected your PC, press **More info**, then
+**Run anyway**.
+
+### On Linux
+
+The `.deb` opens with a double click. The AppImage has to be allowed to run first:
+right click, **Properties**, **Executable as program**.
 
 ## When something goes wrong
 
@@ -82,23 +102,17 @@ app: first page, restart, turning off, a second start, a crash.
 | `BEA_DIR` | her folder, instead of the remembered one |
 | `BEA_REPO`, `BEA_BRANCH` | which of her to install, for forks and branches |
 
-`.github/workflows/desktop.yml` builds and uses it on all three systems, and on
-`main` publishes the files on the
-[`desktop`](https://github.com/emqnuele/projectBEA/releases/tag/desktop) release.
+It is not built on pull requests, only its tests run there. A merge into `main` that
+raises the version builds it on the three systems, uses it on each, and drafts the
+release with the files in it (`.github/workflows/release.yml`). If one of them does
+not build there is no draft. To try a branch, run the **Desktop app** workflow on it
+by hand: the files are among its artifacts.
+
+The links people have are `releases/latest/download/<name>`: they start the download
+of the latest published release, so the names never change.
 
 The app starts her with `BEA_APP=1`. She answers with one json object a line on
 stdout, and `stop` on her stdin, or its closing, turns her off
 (`src/desktop.py`). Her dashboard gets nothing from the app: only the app's own
 screens can talk to it, links to other sites open in the browser, and only her
 page may ask for the microphone.
-
-### Signing it
-
-With these secrets in the repository the builds from `main` are signed, and the
-warnings go away:
-
-| Secret | What |
-|---|---|
-| `MAC_CERTIFICATE`, `MAC_CERTIFICATE_PASSWORD` | a *Developer ID Application* certificate, `.p12` in base64 |
-| `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` | for the notarization |
-| `WIN_CERTIFICATE`, `WIN_CERTIFICATE_PASSWORD` | a code signing certificate, `.pfx` in base64 |

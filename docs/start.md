@@ -7,18 +7,30 @@ need to know how to program, and nothing has to be installed first.
 
 Download the file for your computer and open it:
 
-- **Windows:** [Bea-Setup.exe](https://github.com/emqnuele/projectBEA/releases/download/desktop/Bea-Setup.exe)
-- **Mac with Apple silicon (M1 or newer):** [Bea-mac.dmg](https://github.com/emqnuele/projectBEA/releases/download/desktop/Bea-mac.dmg).
-  Drag Bea on *Applications*, then open her from there.
-- **Linux:** [Bea-linux.deb](https://github.com/emqnuele/projectBEA/releases/download/desktop/Bea-linux.deb)
+- **Windows:** [Bea-Setup.exe](https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-Setup.exe)
+- **Mac with Apple silicon (M1 or newer):** [Bea-mac.dmg](https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-mac.dmg).
+- **Linux:** [Bea-linux.deb](https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-linux.deb)
   for Ubuntu and Debian, or the
-  [AppImage](https://github.com/emqnuele/projectBEA/releases/download/desktop/Bea-linux.AppImage)
+  [AppImage](https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-linux.AppImage)
   for the others.
 
-The first time, Windows and the Mac warn you that they do not know who made it.
-[What to press →](desktop.md#the-warning-the-first-time)
+**On a Mac, once.** Apple does not know who made the app, and refuses to open it
+until you say so:
 
-Press **Install her** and wait a minute or two. When she is ready, the same window
+1. Drag Bea to **Applications**.
+2. Press **Cmd + Space**, type `terminal` and press Enter. A window with text in it
+   opens.
+3. Copy this line, paste it there with **Cmd + V** and press **Enter**. It says
+   nothing, and that means it worked:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Bea.app
+```
+
+**On Windows,** a blue window may say that Windows protected your PC. Press
+**More info**, then **Run anyway**.
+
+Now open Bea. Press **Install her** and wait a minute or two. When she is ready, the same window
 shows her page.
 
 She asks for no administrator password, and takes about 1.5 GB of disk.

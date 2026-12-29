@@ -4,8 +4,9 @@
 
 ---
 
-New to this? **[Start here](start.md)** is the same thing without the details.
-Rather an app than a terminal? **[The app](desktop.md)**.
+**The easy way is [the app](desktop.md)**: download it, open it, press a button.
+[Start here](start.md) walks through it. This page is the other ways: from a
+terminal, in Docker, from a clone.
 
 ## The installer
 
