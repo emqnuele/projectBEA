@@ -134,14 +134,14 @@ export const api = {
     savePersona: (patch) => request('/persona', { method: 'PUT', body: patch }),
 
     // the first run: a name, a key, and the ears that need none
-    welcome: () => request('/welcome'),
-    welcomeYou: (you) => request('/welcome/you', { method: 'POST', body: you }),
-    welcomeMind: (mind) => request('/welcome/mind', { method: 'POST', body: mind }),
-    welcomeLocal: () => request('/welcome/local'),
-    canHear: () => request('/welcome/ears'),
+    welcome: () => request('/first-run'),
+    welcomeYou: (you) => request('/first-run/you', { method: 'POST', body: you }),
+    welcomeMind: (mind) => request('/first-run/mind', { method: 'POST', body: mind }),
+    welcomeLocal: () => request('/first-run/local'),
+    canHear: () => request('/first-run/ears'),
     discord: () => request('/discord/setup'),
     connectDiscord: (token) => request('/discord/setup', { method: 'POST', body: { token } }),
-    giveEars: () => request('/welcome/ears', { method: 'POST' }),
+    giveEars: () => request('/first-run/ears', { method: 'POST' }),
 
     // the process she runs in
     system: () => request('/system'),

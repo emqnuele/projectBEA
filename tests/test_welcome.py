@@ -79,7 +79,7 @@ def answers(monkeypatch, verdict=None):
 
 def test_without_a_key_she_starts_and_says_what_is_missing(client, brain):
     assert isinstance(brain.llm, NoMind)
-    state = client.get("/welcome").json()
+    state = client.get("/first-run").json()
     assert state["needed"] and "it" in [entry["code"] for entry in state["languages"]]
 
 
@@ -98,37 +98,37 @@ def test_a_role_kept_from_the_start_finds_the_model_that_came_later(brain, kept)
 
 def test_a_good_key_is_kept_and_she_can_think_without_a_restart(client, brain, kept, monkeypatch):
     asked = answers(monkeypatch)
-    said = client.post("/welcome/mind", json={"provider": "openrouter", "key": " sk-or-v1-good "}).json()
+    said = client.post("/first-run/mind", json={"provider": "openrouter", "key": " sk-or-v1-good "}).json()
     assert said["ok"] and said["ready"]
     assert asked[0][:2] == ("openrouter", "sk-or-v1-good")
     assert kept == {"openrouter_key": "sk-or-v1-good"}
-    assert not client.get("/welcome").json()["needed"]
+    assert not client.get("/first-run").json()["needed"]
 
 
 def test_a_refused_key_is_not_kept(client, brain, kept, monkeypatch):
     answers(monkeypatch, keycheck.Verdict(keycheck.WRONG_KEY, "Copy it again."))
-    said = client.post("/welcome/mind", json={"provider": "openrouter", "key": "sk-or-v1-bad"}).json()
+    said = client.post("/first-run/mind", json={"provider": "openrouter", "key": "sk-or-v1-bad"}).json()
     assert not said["ok"] and said["message"] == "Copy it again."
     assert not kept and not brain.config.saved and brain.config.openrouter_key is None
 
 
 def test_a_key_pasted_under_the_wrong_service_goes_to_its_own(client, brain, kept, monkeypatch):
     asked = answers(monkeypatch)
-    said = client.post("/welcome/mind", json={"provider": "google", "key": "sk-or-v1-x"}).json()
+    said = client.post("/first-run/mind", json={"provider": "google", "key": "sk-or-v1-x"}).json()
     assert said["provider"] == "openrouter" and asked[0][0] == "openrouter"
     assert brain.config.llm_provider == "openrouter"
 
 
 def test_the_same_key_gives_her_ears_where_it_can(client, brain, kept, monkeypatch):
     answers(monkeypatch)
-    client.post("/welcome/mind", json={"provider": "groq", "key": "gsk_x"})
+    client.post("/first-run/mind", json={"provider": "groq", "key": "gsk_x"})
     assert brain.config.stt_provider == "groq"
 
 
 def test_ears_that_already_work_are_left_alone(client, brain, kept, monkeypatch):
     answers(monkeypatch)
     brain.config.stt_provider = "parakeet"
-    client.post("/welcome/mind", json={"provider": "groq", "key": "gsk_x"})
+    client.post("/first-run/mind", json={"provider": "groq", "key": "gsk_x"})
     assert brain.config.stt_provider == "parakeet"
 
 
@@ -136,20 +136,20 @@ def test_pools_of_another_service_do_not_outlive_the_choice(client, brain, kept,
     answers(monkeypatch)
     brain.config.models = {**brain.config.models, "mind": ["openai:gpt-5"],
                            "background": ["groq:small"], "reasoning": "low"}
-    client.post("/welcome/mind", json={"provider": "groq", "key": "gsk_x"})
+    client.post("/first-run/mind", json={"provider": "groq", "key": "gsk_x"})
     assert brain.config.models["mind"] == [] and brain.config.models["background"] == ["groq:small"]
     assert brain.config.models["reasoning"] == "low"
 
 
 def test_a_model_on_this_computer_needs_no_key(client, brain, kept, monkeypatch):
     asked = answers(monkeypatch)
-    said = client.post("/welcome/mind", json={"provider": "local", "model": "qwen3:4b"}).json()
+    said = client.post("/first-run/mind", json={"provider": "local", "model": "qwen3:4b"}).json()
     assert said["ready"] and asked[0] == ("local", "", "qwen3:4b", "")
     assert not kept and brain.config.local_model == "qwen3:4b"
 
 
 def test_the_language_is_what_she_speaks_and_what_she_hears(client, brain, kept):
-    client.post("/welcome/you", json={"language": "it", "owner": " Maria "})
+    client.post("/first-run/you", json={"language": "it", "owner": " Maria "})
     config = brain.config
     assert config.language == config.stt_language == "it"
     assert config.tts_voice.startswith("it-") and config.persona["owner"] == "Maria"
@@ -157,7 +157,7 @@ def test_the_language_is_what_she_speaks_and_what_she_hears(client, brain, kept)
 
 def test_a_name_left_out_is_not_erased(client, brain, kept):
     brain.config.persona = {**brain.config.persona, "owner": "Robin"}
-    client.post("/welcome/you", json={"language": "it"})
+    client.post("/first-run/you", json={"language": "it"})
     assert brain.config.persona["owner"] == "Robin"
 
 
@@ -169,15 +169,15 @@ def test_a_name_left_out_is_not_erased(client, brain, kept):
 def test_ears_without_a_key_are_the_local_ones_for_the_language(client, brain, kept, spoken, engine):
     brain.stt = None
     brain.config.stt_provider, brain.config.stt_language = "openrouter", spoken
-    assert not client.get("/welcome/ears").json()["ready"]
-    assert client.post("/welcome/ears").json()["provider"] == engine
+    assert not client.get("/first-run/ears").json()["ready"]
+    assert client.post("/first-run/ears").json()["provider"] == engine
     assert brain.config.stt_provider == engine and brain.config.saved
 
 
 def test_ears_with_a_key_are_not_swapped_for_local_ones(client, brain, kept):
     brain.stt = None
     brain.config.stt_provider, brain.config.groq_key = "groq", "gsk_x"
-    client.post("/welcome/ears")
+    client.post("/first-run/ears")
     assert brain.config.stt_provider == "groq"
 
 
