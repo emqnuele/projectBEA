@@ -53,6 +53,9 @@ from src.core.agent.llm_client import LLMClient  # noqa: E402
 from src.core.agent.types import AssistantMessage, ToolCall, Usage  # noqa: E402
 from src.interfaces.base_interfaces import OBSInterface, STTInterface, TTSInterface  # noqa: E402
 
+# how much of a line can have been heard for it to count as dropped at once
+GAVE_WAY_MS = 1000
+
 CALLER = Path(__file__).with_name("caller.js")
 
 # what she answers with: a short opener and a second sentence, like most of her
@@ -144,6 +147,9 @@ class ScriptedLLM(LLMClient):
         return {}
 
     async def stream_complete(self, messages, tools=None, *, on_tool_delta=None):
+        if messages and messages[-1].get("role") == "tool":
+            # her line is out: a turn goes on until a step that asks for nothing
+            return AssistantMessage(content="", usage=Usage(), model=self.model_name)
         message = self._reply()
         raw = json.dumps({"mood": "neutral", "message": message}, ensure_ascii=False)
         pieces = [raw[at:at + CHARS_PER_TOKEN] for at in range(0, len(raw), CHARS_PER_TOKEN)]
@@ -475,7 +481,11 @@ async def one_turn(args, caller: Caller, voice, stt, meta, index: int, round_: i
         "missed": heard is None,
     }
     if heard is not None:
-        row["first_sound_ms"] = round(heard["t"] - end["t"])
+        # a packet of silence is not something anybody hears
+        voiced = await caller.wait_for(
+            lambda e: e["e"] == "voice" and e.get("id") == heard.get("id"), since, timeout=5)
+        row["opening_ms"] = round(voiced["after_ms"]) if voiced else 0
+        row["first_sound_ms"] = round(heard["t"] - end["t"]) + row["opening_ms"]
         # she is done when the line she is saying is: only then does the next person talk
         await caller.wait_for(lambda e: e["e"] == "finished" and e["t"] >= heard["t"],
                               since, timeout=30)
@@ -483,7 +493,11 @@ async def one_turn(args, caller: Caller, voice, stt, meta, index: int, round_: i
 
     events = caller.events[since:]
     started_at = start["t"] if start else end["t"]
-    lines = [e for e in events if e["e"] == "playing"]
+    # a line she dropped at once because they went on is a word, not an answer
+    gave_way = {e["id"] for e in events if e["e"] == "finished" and e["state"] == "stopped"
+                and e["played_ms"] < GAVE_WAY_MS}
+    row["gave_way"] = len(gave_way)
+    lines = [e for e in events if e["e"] == "playing" and e.get("id") not in gave_way]
     row["talked_over"] = sum(1 for e in lines if started_at < e["t"] < end["t"])
     row["answers"] = len({e.get("id") for e in lines})
     row["turns_sent"] = sum(1 for e in events if e["e"] == "hearing" and e.get("state") == "sent")
@@ -528,6 +542,7 @@ def summarize(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
         "breaths": sum(r.get("breaths", 0) for r in rows),
         "transcribed": sum(r.get("transcribed", 0) for r in rows),
         "ducks": sum(r["ducks"] for r in rows),
+        "gave_way": sum(r["gave_way"] for r in rows),
         "interrupts": sum(r["interrupts"] for r in rows),
     }
     if heard:
@@ -550,23 +565,23 @@ def render(result: Dict[str, Any]) -> str:
     if result["set"]:
         lines.append(f"  set: {', '.join(result['set'])}")
     lines.append("")
-    lines.append(f"{'turn':>4} {'len s':>6} {'pause':>6} | {'first sound':>11} | "
+    lines.append(f"{'turn':>4} {'len s':>6} {'pause':>6} | {'first voice':>11} | {'open':>4} | "
                  f"{'sent':>4} {'ans':>3} {'over':>4} | stages (ms)")
     for row in result["rows"]:
         stages = " ".join(f"{k} {v}" for k, v in row.get("stages", {}).items())
         first = f"{row['first_sound_ms']:>8} ms" if "first_sound_ms" in row else "     missed"
         lines.append(f"{row['turn']:>4} {row['seconds']:>6} {row['longest_pause_ms']:>6} | "
-                     f"{first} | {row['turns_sent']:>4} {row['answers']:>3} "
+                     f"{first} | {row.get('opening_ms', 0):>4} | {row['turns_sent']:>4} {row['answers']:>3} "
                      f"{row['talked_over']:>4} | {stages}")
     s = result["summary"]
     lines.append("")
     if "first_sound_p50" in s:
-        lines.append(f"first sound after they stopped: p50 {s['first_sound_p50']} ms, "
+        lines.append(f"first voice after they stopped: p50 {s['first_sound_p50']} ms, "
                      f"p95 {s['first_sound_p95']} ms, worst {s['first_sound_max']} ms "
                      f"({s['turns'] - s['missed']} of {s['turns']} turns)")
     lines.append(f"missed {s['missed']}, talked over {s['talked_over']}, "
                  f"answered twice {s['answered_twice']}, ducks {s['ducks']}, "
-                 f"interrupts {s['interrupts']}, turns sent {s['turns_sent']}, "
+                 f"gave way {s['gave_way']}, interrupts {s['interrupts']}, turns sent {s['turns_sent']}, "
                  f"breaths {s['breaths']}, transcriptions {s['transcribed']}")
     if s["stages_p50"]:
         lines.append("stages p50: " + ", ".join(f"{k} {v}" for k, v in s["stages_p50"].items()))

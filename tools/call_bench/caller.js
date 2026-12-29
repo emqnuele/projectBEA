@@ -13,6 +13,7 @@
  *     -> {"cmd": "quit"}
  *     <- {"e": "speech_end", "turn": 3, "t": 1794258178927.4}
  *     <- {"e": "playing", "id": "...", "t": ...}   her first packet leaves for the room
+ *     <- {"e": "voice", "id": "...", "after_ms": n}   and this far into the line there is a voice
  */
 
 const fs = require('fs');
@@ -34,6 +35,8 @@ const FRAME_MS = 20;
 const FRAME_BYTES = 3840;
 const BYTES_PER_S = 192000;
 const BITRATE = 64000;
+// below this a packet of hers is silence to whoever is listening, about -42 dBFS
+const QUIET = 260;
 // how much of the room before a turn is played in front of it
 const LEAD_S = 0.3;
 // how long discord's own gate keeps sending after the voice stops (assumed, as in vad_bench)
@@ -111,6 +114,24 @@ const open = VoiceManager.prototype.openUtterance;
 VoiceManager.prototype.openUtterance = function (guildId, id) {
     say({ e: 'first_frame', id });
     return open.call(this, guildId, id);
+};
+// a line can open with silence, and nobody hears her until it is over
+let quiet = null;
+const push = VoiceManager.prototype.playPushed;
+VoiceManager.prototype.playPushed = function (header, pcm, ...rest) {
+    if (header && header.utterance_id && (!quiet || quiet.id !== header.utterance_id)) {
+        quiet = { id: header.utterance_id, ms: 0, over: false };
+    }
+    for (let at = 0; pcm && !quiet.over && at + 1920 <= pcm.length; at += 1920) {
+        let energy = 0;
+        for (let i = at; i < at + 1920; i += 2) energy += pcm.readInt16LE(i) ** 2;
+        if (Math.sqrt(energy / 960) > QUIET) {
+            quiet.over = true;
+            say({ e: 'voice', id: quiet.id, after_ms: quiet.ms });
+        }
+        quiet.ms += 10;
+    }
+    return push.call(this, header, pcm, ...rest);
 };
 const report = VoiceManager.prototype.report;
 VoiceManager.prototype.report = function (id, playedMs, state, resumed) {
