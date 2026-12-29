@@ -7,6 +7,8 @@ piece is transcribed as it arrives; the bot then settles it:
 - `more`: they went on. The words are kept for the piece that follows.
 - `end`: the turn is over on this piece. Its words, and those of every piece
   before it, go to the mind as one line.
+- `again`: they went on after a pause too short to cut at. The piece is not one:
+  its audio comes again, whole, with the next.
 - `drop`: the turn will never be finished (they left, or it went out whole
   after all). Every piece of it is forgotten.
 
@@ -19,7 +21,7 @@ verdict for a piece not seen yet is kept for it.
 
 import asyncio
 import time
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Callable, Dict, List, Optional, Set, Tuple
 
 from src.utils import aio
 from src.utils.logger import get_logger
@@ -28,8 +30,9 @@ logger = get_logger("bea.skills.voice.early")
 
 MORE = "more"
 END = "end"
+AGAIN = "again"
 DROP = "drop"
-VERDICTS = (MORE, END, DROP)
+VERDICTS = (MORE, END, AGAIN, DROP)
 
 # how long a piece waits for its verdict, or for the words of the pieces before
 # it: the bot settles one within a hangover, and a transcription takes about a
@@ -55,8 +58,11 @@ class TurnPieces:
         self._settled: Dict[str, Tuple[str, float]] = {}
         # the pieces of a turn that is over and being joined
         self._closing: Set[str] = set()
+        # whether the transcriber takes one clip at a time, asked at each piece
+        self.one_at_a_time: Callable[[], bool] = lambda: False
+        self._ears = asyncio.Lock()
         # what became of the pieces that had a verdict to wait for
-        self.counts = {MORE: 0, END: 0, DROP: 0}
+        self.counts = {MORE: 0, END: 0, AGAIN: 0, DROP: 0}
 
     # --- the bot's side --------------------------------------------------------
 
@@ -84,6 +90,24 @@ class TurnPieces:
         self._follows[piece_id] = follows
         self._born[piece_id] = time.monotonic()
 
+    async def transcribe(self, piece_id: str, transcribe: Callable[[str], str],
+                         path: str) -> str:
+        """The words of one piece, off the loop. Nothing for one taken back meanwhile.
+
+        A transcriber on this machine reads one clip at a time: by the time it
+        gets to a piece they may have gone on, and reading it would only keep
+        the next one, which holds the same words and more, waiting.
+        """
+        if not self.one_at_a_time():
+            return await self._read(piece_id, transcribe, path)
+        async with self._ears:
+            return await self._read(piece_id, transcribe, path)
+
+    async def _read(self, piece_id: str, transcribe: Callable[[str], str], path: str) -> str:
+        if self._settled.get(piece_id, ("",))[0] in (AGAIN, DROP):
+            return ""
+        return await asyncio.to_thread(transcribe, path)
+
     def heard(self, piece_id: str, text: str) -> None:
         """Its words, as soon as they exist, for any piece that follows it."""
         words = self._words.get(piece_id)
@@ -101,6 +125,9 @@ class TurnPieces:
             self.counts[verdict] += 1
         if verdict == MORE:
             return None
+        if verdict == AGAIN:
+            self._forget_one(piece_id)
+            return None
         chain = self._chain(piece_id)
         self._closing.update(chain)
         try:
@@ -114,6 +141,15 @@ class TurnPieces:
     def going_on(self, piece_id: str) -> bool:
         """Whether this piece belongs to a turn that is not over."""
         return piece_id in self._words and piece_id not in self._closing
+
+    async def if_it_ends_here(self, piece_id: str) -> str:
+        """The whole line, should the turn turn out to be over on this piece.
+
+        Read without taking it. Empty once the bot has said what the piece is:
+        there is nothing left to guess.
+        """
+        text = await self._join(self._chain(piece_id))
+        return "" if piece_id in self._settled else text
 
     async def so_far(self, piece_id: str) -> str:
         """What a turn still going on has said that nobody was told, taken once.

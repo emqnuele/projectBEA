@@ -121,7 +121,7 @@ class PerceptionBus:
         queued = getattr(self._queue, "_queue", None)
         if queued is None:
             return not self._queue.empty()
-        return any(not p.is_noise for _, p in list(queued))
+        return any(not p.is_noise and not p.is_withdrawn for _, p in list(queued))
 
     async def steer(self, wait_for_typing: bool) -> List[Perception]:
         """What arrived mid-turn, taken once whoever is typing it has stopped.

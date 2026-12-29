@@ -2447,6 +2447,22 @@
                         "label": "Inizia prima ad ascoltare",
                         "help": "A che punto di una pausa comincia a trascrivere quello che è stato detto, mentre il bot aspetta ancora di essere sicuro che la persona abbia finito. 0 aspetta prima; -1 sceglie il valore che ha dato i risultati migliori con il tuo trascrittore."
                     },
+                    "finish_lines": {
+                        "label": "Finisce quello che sta dicendo",
+                        "help": "Quando chi le parla sopra non può fermare una frase già iniziata. Mai: si ferma per chi continua a parlare. In gruppo: finisce se ci sono più persone. Sempre: finisce anche con una persona sola."
+                    },
+                    "give_way_ms": {
+                        "label": "Cede la parola all'inizio",
+                        "help": "Se la persona a cui risponde riprende a parlare entro questo tempo dall'inizio della sua frase, si ferma e la lascia finire. Un colpo di tosse non conta. 0 non cede mai. Non vale quando finisce quello che sta dicendo."
+                    },
+                    "group_size": {
+                        "label": "Persone in un gruppo",
+                        "help": "Da quante persone in chiamata, senza contare lei, smette di aspettare il silenzio e parla come si fa in gruppo."
+                    },
+                    "think_ahead": {
+                        "label": "Pensa durante le pause",
+                        "help": "Comincia a pensare appena qualcuno tace, e lascia perdere se la persona riprende. Risponde circa mezzo secondo prima; una pausa a metà frase può costare una chiamata al modello che poi butta via."
+                    },
                     "fill_silences": {
                         "label": "Rompe i silenzi",
                         "help": "Se può parlare in una chiamata silenziosa senza che glielo chiedano. Decide comunque lei se ha qualcosa che valga la pena dire."
@@ -3044,6 +3060,7 @@
             "never": "mai",
             "daytime": "di giorno",
             "always": "sempre",
+            "group": "in gruppo",
             "studio": "studio",
             "warm": "calda",
             "bright": "brillante",

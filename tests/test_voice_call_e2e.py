@@ -16,6 +16,7 @@ import shutil
 import socket
 import subprocess
 import time
+import wave
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -251,7 +252,7 @@ async def test_a_pause_in_the_middle_of_a_sentence_does_not_get_answered(monkeyp
         await asyncio.wait_for(e.speak("neutral", "Ti rispondo subito.", route="call"), timeout=15)
 
     states = [state for state, _ in heard]
-    assert states == ["start", "sent", "end", "start", "sent", "end"], states
+    assert states == ["start", "voiced", "sent", "end", "start", "voiced", "sent", "end"], states
     last_end = [at for state, at in heard if state == "end"][-1]
     assert len(brain.turns) == 2, "the sentence was not split, so this proves nothing"
     assert played and played[0] >= last_end, "she talked over the second half of the sentence"
@@ -319,19 +320,26 @@ async def test_the_real_bot_reports_the_first_sound_before_the_line_closes(call,
 
 
 class PiecesBrain:
-    """The real route and the real joining, with a transcriber that says which half it heard."""
+    """The real route and the real joining, with a transcriber that writes down what it is given."""
 
     def __init__(self, channel):
         from src.core.skills.voice.early import TurnPieces
 
-        halves = ["la prima metà", "e la seconda"]
-        self.stt = SimpleNamespace(transcribe=lambda path: halves.pop(0) if halves else "")
-        self.consciousness = object()
+        self.clips = []
+
+        def transcribe(path):
+            with contextlib.closing(wave.open(path)) as clip:
+                self.clips.append(clip.getnframes() / clip.getframerate())
+            # as long as both halves, or only one of them
+            return "la prima metà e la seconda" if self.clips[-1] > 1.2 else "la prima metà"
+
+        self.stt = SimpleNamespace(transcribe=transcribe)
+        self.consciousness = SimpleNamespace(free_to_guess=False)
         self.perceived = []
         self.voice = SimpleNamespace(
             channel=channel, transport=SimpleNamespace(api_token="tok"),
             pieces=TurnPieces(), latency=None, transcribed=channel.transcribed,
-            perceive=lambda text, user, **kw: self.perceived.append(text))
+            perceive=lambda text, user, **kw: self.perceived.append(text) or text)
 
     def _surface(self, name):
         return self.voice
@@ -343,9 +351,10 @@ class PiecesBrain:
 
 
 async def test_a_sentence_with_a_breath_reaches_her_whole_when_sent_in_pieces(monkeypatch, tmp_path):
-    """A breath shorter than the hangover, with early transcription on: each half
-    goes to be transcribed the moment its silence starts, and she hears the
-    sentence once, joined, only after the bot says it is over."""
+    """A breath shorter than the hangover, with early transcription on: the first
+    half goes to be transcribed the moment its silence starts and is taken back
+    when they go on, and she hears the sentence once, in one breath, only after
+    the bot says it is over."""
     heard = []
     async with serving(monkeypatch, tmp_path, script="700,300,700", brain=PiecesBrain,
                        bot_env={"EARLY_STT_MS": "150"}) as (call, brain):
@@ -357,5 +366,5 @@ async def test_a_sentence_with_a_breath_reaches_her_whole_when_sent_in_pieces(mo
         await asyncio.sleep(0.5)
 
     assert brain.perceived == ["la prima metà e la seconda"], brain.perceived
-    assert heard == ["start", "sent", "sent", "end"], heard
+    assert heard == ["start", "voiced", "sent", "sent", "end"], heard
     assert brain.voice.pieces.pending() == 0, "a piece of the turn was left behind"

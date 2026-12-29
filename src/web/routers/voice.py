@@ -243,7 +243,7 @@ async def discord_audio_interaction(
 
 class PieceVerdict(BaseModel):
     id: str = Field(..., min_length=1, max_length=128)
-    verdict: Literal["more", "end", "drop"]
+    verdict: Literal["more", "end", "again", "drop"]
 
 
 @router.post("/voice/early")
@@ -305,7 +305,10 @@ async def buffer_voice_transcript(
             with _saved(file, "temp_discord") as path:
                 if brain.stt:
                     # off the loop: a transcription here froze every other channel too
-                    transcript = await asyncio.to_thread(brain.stt.transcribe, str(path))
+                    transcript = await (
+                        pieces.transcribe(piece, brain.stt.transcribe, str(path))
+                        if pieces is not None else
+                        asyncio.to_thread(brain.stt.transcribe, str(path)))
                     logger.info(f"Overheard: [{username}] '{transcript}'")
         finally:
             if pieces is not None:

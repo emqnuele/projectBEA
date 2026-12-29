@@ -11,7 +11,7 @@ stop, what to say — stays above it.
 
 Wire format, brain -> bot (frames as in `expression/wire.py`):
   binary  one frame of header and pcm
-  text    {"type": "stop" | "duck" | "cancel" | "calls", ...}
+  text    {"type": "stop" | "duck" | "cancel" | "calls" | "manners", ...}
 
 bot -> brain:
   text    {"type": "joined" | "left" | "members" | "playback" | "hearing", ...}
@@ -22,11 +22,11 @@ import json
 import re
 import time
 from collections import OrderedDict
-from typing import Any, Callable, Collection, Dict, List, Optional
+from typing import Any, Callable, Collection, Dict, List, Optional, Set
 
 from src.core.expression.pcm import duration_ms
 from src.core.expression.wire import RECENT_SECONDS, Utterance, frame, unframe
-from src.core.floor.manners import MANNERS, NATURAL, Manners, is_crowd
+from src.core.floor.manners import CROWD, MANNERS, NATURAL, Manners, is_crowd
 from src.utils import aio
 from src.utils.logger import get_logger
 
@@ -88,6 +88,8 @@ class VoiceChannel:
         self.on_progress: Optional[Callable[[str, int, str], None]] = None
         # who is talking right now, and since when
         self.talking: Dict[str, float] = {}
+        # and has said enough for it to be words: a cough never gets here
+        self.voiced: Set[str] = set()
         # turns that left the bot and have not been transcribed yet, oldest first
         self.awaiting: Dict[str, List[float]] = {}
         # somebody started, sent a turn, or stopped: (user_id, state)
@@ -96,6 +98,11 @@ class VoiceChannel:
         self.people: Dict[str, str] = {}
         # how she takes her turn, read live: the owner may change it mid-call
         self.manners: Callable[[], Manners] = lambda: MANNERS[NATURAL]
+        # how many people make a group, read live too
+        self.group_size: Callable[[], int] = lambda: CROWD
+        # what the bot has to know of all that, and what it was last told
+        self.bot_manners: Optional[Callable[[], Dict[str, Any]]] = None
+        self._told_manners: Optional[Dict[str, Any]] = None
         # until when the next line may start over people who are talking
         self._claimed_until = 0.0
         # whose monologue she was just offered to cut into
@@ -118,11 +125,28 @@ class VoiceChannel:
         if self._ws is not None:
             logger.warning("a second bot connected to the voice channel; keeping the newer one")
         self._ws = ws
+        self._told_manners = None
         logger.info("voice push channel attached")
         try:
-            self._announcing = asyncio.get_running_loop().create_task(self.announce_calls())
+            self._announcing = asyncio.get_running_loop().create_task(self._introduce())
         except RuntimeError:
             pass
+
+    async def _introduce(self) -> None:
+        await self.announce_calls()
+        await self.announce_manners()
+
+    async def announce_manners(self) -> bool:
+        """Tells the bot when talking over her stops her, if that changed since last time."""
+        if self.bot_manners is None or self._ws is None:
+            return False
+        manners = self.bot_manners()
+        if manners == self._told_manners:
+            return False
+        if not await self._send_json({"type": "manners", **manners}):
+            return False
+        self._told_manners = manners
+        return True
 
     async def announce_calls(self) -> bool:
         """Tells the bot whether anybody may bring her into a call."""
@@ -278,7 +302,7 @@ class VoiceChannel:
 
     @property
     def crowded(self) -> bool:
-        return is_crowd(self.listeners)
+        return is_crowd(self.listeners, self.group_size())
 
     def talking_for(self, user_id: Optional[str]) -> float:
         """How long this person has been talking without stopping, in seconds."""
@@ -373,10 +397,14 @@ class VoiceChannel:
         now = time.monotonic()
         if state == "start":
             self.talking[user] = now
+            self.voiced.discard(user)
+        elif state == "voiced":
+            self.voiced.add(user)
         elif state == "sent":
             self.awaiting.setdefault(user, []).append(now)
         elif state == "end":
             self.talking.pop(user, None)
+            self.voiced.discard(user)
             if self._offered == user:
                 self._offered = None
         else:
@@ -390,6 +418,7 @@ class VoiceChannel:
 
     def _forget_hearing(self) -> None:
         self.talking.clear()
+        self.voiced.clear()
         self.awaiting.clear()
         self._offered = None
         self._claimed_until = 0.0

@@ -236,11 +236,30 @@ DISCORD = Section(
         Setting("interrupt_threshold_ms", "Interrupt after", "int",
                 "How long someone must keep talking before she stops to listen.",
                 4000, minimum=200, maximum=10000),
+        Setting("finish_lines", "Finish what she is saying", "select",
+                "When nobody talking over her can stop a line she has started. Never: she stops "
+                "for whoever keeps talking. Group: she finishes when there are several people. "
+                "Always: she finishes with one person too.",
+                "group", options=("never", "group", "always")),
+        Setting("give_way_ms", "Give way at the start", "int",
+                "If the person she is answering goes on this soon after she starts, she stops and "
+                "lets them finish. A cough does not count. 0 never gives way. "
+                "Not used where she finishes what she is saying.",
+                700, minimum=0, maximum=3000),
+        Setting("group_size", "People in a group", "int",
+                "From how many people in the call, without her, she stops waiting for silence "
+                "and talks the way people do in a group.",
+                3, minimum=2, maximum=50),
         Setting("early_stt_ms", "Start listening early", "int",
                 "How far into a pause what someone said starts being transcribed, "
                 "while the bot still waits to be sure they are done. 0 waits first; "
                 "-1 picks what measured best for your transcriber.",
                 -1, minimum=-1, maximum=500, restart=True),
+        Setting("think_ahead", "Think during pauses", "bool",
+                "She starts thinking as soon as someone goes quiet, and drops it if they go on. "
+                "She answers about half a second sooner; a pause in the middle of a sentence can "
+                "cost a model call she throws away.",
+                True),
         Setting("fill_silences", "Break silences", "bool",
                 "Whether she may speak into a quiet call without being asked. "
                 "She still decides there is something worth saying.",

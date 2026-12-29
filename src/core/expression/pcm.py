@@ -11,7 +11,7 @@ Pure functions on arrays: no engine, no socket, no config.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional, Tuple
+from typing import TYPE_CHECKING, List, Optional, Tuple
 
 from src.utils.late import late
 from src.utils.logger import get_logger
@@ -76,6 +76,67 @@ def to_call_pcm(audio: np.ndarray, sample_rate: int) -> bytes:
     mono = resample(mono.astype(np.float32), sample_rate, CALL_SAMPLE_RATE)
     stereo = np.repeat(to_int16(mono)[:, None], CALL_CHANNELS, axis=1)
     return stereo.astype("<i2").tobytes()
+
+
+# what counts as the voice having started: this loud on its own, and this loud
+# beside the loudest moment heard so far
+VOICE_FLOOR = 0.008
+VOICE_SHARE = 0.05
+# how much of what comes before it stays, so a soft first consonant is not cut
+RUN_UP_S = 0.02
+# a voice quieter than all that is still a voice: past this nothing more is taken off
+LONGEST_OPENING_S = 1.0
+
+
+class Opening:
+    """Takes the silence off the front of a line.
+
+    Every engine starts a sentence with a tenth to a third of a second of
+    nothing. Inside a line it is the breath between two sentences; in front of
+    the first it is only more waiting for whoever is listening. Fed the parts
+    in order, it holds them back until the voice starts.
+    """
+
+    def __init__(self) -> None:
+        self._held: List[np.ndarray] = []
+        self.found = False
+
+    def take(self, audio: np.ndarray, sample_rate: int) -> np.ndarray:
+        """What of this part is worth hearing; empty while it is all silence."""
+        if self.found or audio is None or getattr(audio, "size", 0) == 0:
+            return audio
+        self._held.append(audio)
+        whole = self.rest()
+        start = self._voice_at(whole, sample_rate)
+        if start is None and len(whole) < LONGEST_OPENING_S * sample_rate:
+            self._held = [whole]
+            return whole[:0]
+        self.found = True
+        return whole[max(0, (start or 0) - int(RUN_UP_S * sample_rate)):]
+
+    def all_of(self, audio: np.ndarray, sample_rate: int) -> np.ndarray:
+        """`take` for a piece that comes whole."""
+        taken = self.take(audio, sample_rate)
+        return taken if self.found else self.rest() if self._held else audio
+
+    def rest(self) -> np.ndarray:
+        """What is still held back, as it came. All of it, when no voice ever started."""
+        held, self._held = self._held, []
+        if not held:
+            return np.zeros(0, dtype=np.float32)
+        return held[0] if len(held) == 1 else np.concatenate(held)
+
+    @staticmethod
+    def _voice_at(audio: np.ndarray, sample_rate: int) -> Optional[int]:
+        """The first sample of the first ten milliseconds with a voice in them."""
+        mono = _float_mono(audio)
+        size = max(1, sample_rate // 100)
+        frames = mono[:mono.size // size * size].reshape(-1, size)
+        if not frames.size:
+            return None
+        loud = np.sqrt(np.mean(frames ** 2, axis=1))
+        voiced = np.flatnonzero(loud > max(VOICE_FLOOR, VOICE_SHARE * float(loud.max())))
+        return int(voiced[0]) * size if voiced.size else None
 
 
 class CallResampler:

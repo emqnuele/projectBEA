@@ -63,13 +63,22 @@ def _dial_host(host: str) -> str:
 
 
 # how far into a silence a piece of a turn goes out, when left to the engine.
-# Local whisper transcribes one clip at a time, so a piece sent at every short
-# pause queues in front of the one that ends the turn: 300 ms beat waiting on
-# every percentile there, 150 did not. A remote transcriber takes them side by
-# side, and 150 is the better of the two (docs/performance.md#voice-turn).
-EARLY_STT_MS_LOCAL = 300
+# Going out is not being cut: a pause under 300 ms sends the same audio again
+# with what follows it (see `CUT_MS` in the bot's SpeechBuffer), so sooner costs
+# work, never words. The onnx transcribers read a turn in the time of a breath
+# and can be asked at every one. Local whisper cannot: pieces queue in front of
+# the one that ends the turn. A remote one is paid, and limited, by the request
+# (docs/performance.md#voice-turn).
+EARLY_STT_MS_QUICK = 60
 EARLY_STT_MS_REMOTE = 150
+EARLY_STT_MS_LOCAL = 300
+QUICK_TRANSCRIBERS = frozenset({"parakeet", "sensevoice"})
 LOCAL_TRANSCRIBERS = frozenset(row.id for row in TRANSCRIBERS.values() if row.local)
+
+
+def transcribes_here(config) -> bool:
+    """Whether the transcriber runs on this machine, one clip at a time."""
+    return str(getattr(config, "stt_provider", "") or "").lower() in LOCAL_TRANSCRIBERS
 
 
 def early_stt_ms(config) -> int:
@@ -81,8 +90,9 @@ def early_stt_ms(config) -> int:
         chosen = -1
     if chosen >= 0:
         return chosen
-    local = str(getattr(config, "stt_provider", "") or "").lower() in LOCAL_TRANSCRIBERS
-    return EARLY_STT_MS_LOCAL if local else EARLY_STT_MS_REMOTE
+    if str(getattr(config, "stt_provider", "") or "").lower() in QUICK_TRANSCRIBERS:
+        return EARLY_STT_MS_QUICK
+    return EARLY_STT_MS_LOCAL if transcribes_here(config) else EARLY_STT_MS_REMOTE
 
 
 def effective_brain_api_url(config: BrainConfig, host: str, port: int) -> str:

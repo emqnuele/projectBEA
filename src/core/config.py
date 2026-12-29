@@ -426,10 +426,17 @@ class BrainConfig:
             "talk_over": "natural",
             "duck_threshold_ms": 400,
             "interrupt_threshold_ms": 4000,
+            # never | group | always: when a line she has started is said to its end
+            "finish_lines": "group",
+            # how far into her line the person she answers can take the turn back; 0 never
+            "give_way_ms": 700,
+            "group_size": 3,                 # from this many people on, a call is a group
             # a turn goes to be transcribed in pieces this far into each silence,
             # while the hangover still decides whether it is over; 0 waits it out,
             # -1 picks by transcriber (see transport.early_stt_ms)
             "early_stt_ms": -1,
+            # she starts thinking as soon as they go quiet, and drops it if they go on
+            "think_ahead": True,
             # the reflex: when she may open her mouth without being asked
             "fill_silences": True,
             "silence_seconds": 6.0,          # quiet for this long and the door opens

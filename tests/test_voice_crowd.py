@@ -301,3 +301,47 @@ def test_a_display_name_cannot_write_her_instructions():
     state = s.live_state()
     assert "\n" not in state and "[SYSTEM" not in state
     assert len(s.channel.people["u1"]) <= 32
+
+
+# --- finishing what she is saying ----------------------------------------------------
+
+
+def barged_in(people, over=False, **discord):
+    c, s = crowded_mind(HeldLLM([]), people)
+    s.config.skills["discord"].update(discord)
+    c.expression.is_speaking = True
+    s.channel.current = SimpleNamespace(id="l", over=over, played_ms=2000)
+    return c._barged_in([say(s, "bea fermati")])
+
+
+async def test_her_name_does_not_cut_her_line_in_a_group_unless_the_owner_says_so():
+    assert not barged_in(4)
+    assert barged_in(4, finish_lines="never")
+    assert barged_in(1)
+    assert not barged_in(1, finish_lines="always")
+
+
+async def test_what_a_group_is_can_be_changed_and_nonsense_is_the_default():
+    s = a_call(people=3)
+    assert s.channel.crowded
+    s.config.skills["discord"]["group_size"] = 5
+    assert not s.channel.crowded
+    s.config.skills["discord"].update(group_size="many", give_way_ms=None, finish_lines="boh")
+    assert s.channel.crowded and s.finishes_her_line and s.gives_way_ms == 700
+
+
+async def test_the_bot_is_told_her_manners_when_it_connects_and_when_they_change():
+    import json
+
+    s = a_call(people=1)
+    await asyncio.sleep(0.01)
+
+    def told():
+        return [m for m in map(json.loads, s.channel._ws.text) if m["type"] == "manners"]
+
+    assert told() == [{"type": "manners", "group_size": 3, "finish_lines": "group",
+                       "cut_in_after_ms": 12000}]
+    assert not await s.channel.announce_manners(), "told twice what it already knew"
+    s.config.skills["discord"].update(talk_over="polite", finish_lines="always")
+    assert await s.channel.announce_manners()
+    assert told()[-1]["finish_lines"] == "always" and told()[-1]["cut_in_after_ms"] == 0

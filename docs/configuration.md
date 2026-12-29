@@ -299,7 +299,11 @@ Every writable field with its default, secrets left out.
             "talk_over": "natural",
             "duck_threshold_ms": 400,
             "interrupt_threshold_ms": 4000,
+            "finish_lines": "group",
+            "give_way_ms": 700,
+            "group_size": 3,
             "early_stt_ms": -1,
+            "think_ahead": true,
             "fill_silences": true,
             "silence_seconds": 6.0,
             "silence_jitter_seconds": 2.0,
@@ -716,7 +720,7 @@ there, [in your own words](skills/overview.md#your-own-instructions).
 | `dream` | `enabled` true, `hour` 4 | [dream](skills/dream.md) |
 | `monologue` | `enabled` false, `prompt_path`, `interval_seconds` 0 (follows `consciousness.idle_after`), `in_a_row` 0, `topics` `[]`, `sparks` true | [monologue](skills/monologue.md) |
 | `minecraft` | `enabled` false, `server_url`, `idle_nudge_seconds` 30, `commentary_seconds` 20, `build_scripts` true, `chat_commands` false, `vision` false, `vision_seconds` 10, `system_prompt_path` | [minecraft](skills/minecraft.md) |
-| `discord` | `enabled` false, `api_port` 3030, `brain_api_url`, `admin_id`, `access_mode`, `talk_over` `"natural"`, `duck_threshold_ms` 400, `interrupt_threshold_ms` 4000, `early_stt_ms` -1, `fill_silences` true, `silence_seconds` 6, `silence_jitter_seconds` 2, `silence_min_gap_seconds` 25, `unprompted_per_minute` 1, `invite_max_age_seconds` 3600, `invite_max_uses` 1, `auto_leave_seconds` 120 | [discord](skills/discord.md) |
+| `discord` | `enabled` false, `api_port` 3030, `brain_api_url`, `admin_id`, `access_mode`, `talk_over` `"natural"`, `duck_threshold_ms` 400, `interrupt_threshold_ms` 4000, `finish_lines` `"group"`, `give_way_ms` 700, `group_size` 3, `early_stt_ms` -1, `think_ahead` true, `fill_silences` true, `silence_seconds` 6, `silence_jitter_seconds` 2, `silence_min_gap_seconds` 25, `unprompted_per_minute` 1, `invite_max_age_seconds` 3600, `invite_max_uses` 1, `auto_leave_seconds` 120 | [discord](skills/discord.md) |
 | `telegram` | `enabled` false, `owner_id`, `allowed_chats` `[]` (every chat), `read_media` true, `reactions` true, `transcribe_voice` true, `group_salience` 0.8 | [telegram](skills/telegram.md) |
 | `twitch` | `enabled` false, `channel`, `nick`, `say_rate_limit` 19, `announce_raids` true, `announce_subs` true, `chatter_salience` 0.4 | [twitch](skills/twitch.md) |
 | `youtube` | `enabled` false, `channel`, `client_id`, `say_rate_limit` 10, `announce_raids` true, `announce_members` true, `chatter_salience` 0.4 | [youtube](skills/youtube.md) |

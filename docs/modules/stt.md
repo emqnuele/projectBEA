@@ -160,6 +160,7 @@ the turn, and a turn in a call is a few seconds long.
 - Over 40 seconds a recording is cut at the quietest point before the limit, and
   the pieces are heard one after another.
 - They use up to four physical cores.
+- The first voice in a call reads the model's pages in (`warm()`), once.
 - Parakeet always detects the language. SenseVoice takes the pin, or the last
   reliable detection on a short turn.
 

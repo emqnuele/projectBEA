@@ -7,11 +7,12 @@ as one line, and never an unfinished one.
 """
 
 import asyncio
+import threading
 from types import SimpleNamespace
 
 import pytest
 
-from src.core.skills.voice.early import DROP, END, MORE, TurnPieces
+from src.core.skills.voice.early import AGAIN, DROP, END, MORE, TurnPieces
 from src.core.skills.voice.latency import STT, VoiceLatency
 
 # --- the pieces ------------------------------------------------------------------
@@ -132,7 +133,67 @@ async def test_a_piece_with_nothing_in_it_leaves_no_gap_in_the_line():
     assert await pieces.finish("b", wait=True) == "ok"
 
 
-def test_only_the_three_verdicts_are_taken():
+async def test_a_piece_taken_back_leaves_the_ones_before_it():
+    pieces = TurnPieces()
+    pieces.begin("a", None)
+    pieces.heard("a", "allora ieri")
+    pieces.settle("a", MORE)
+    await pieces.finish("a", wait=True)
+    pieces.begin("b", "a")
+    pieces.heard("b", "è esplo")
+    pieces.settle("b", AGAIN)
+    assert await pieces.finish("b", wait=True) is None
+    pieces.begin("c", "a")
+    pieces.heard("c", "è esploso il server")
+    pieces.settle("c", END)
+    assert await pieces.finish("c", wait=True) == "allora ieri è esploso il server"
+    assert pieces.pending() == 0
+
+
+async def test_a_piece_taken_back_while_it_queued_is_never_transcribed():
+    pieces = TurnPieces()
+    pieces.one_at_a_time = lambda: True
+    free, read = threading.Event(), []
+
+    def transcribe(path):
+        read.append(path)
+        free.wait(2)
+        return path
+
+    for pid in ("a", "b", "c"):
+        pieces.begin(pid, None)
+    jobs = [asyncio.ensure_future(pieces.transcribe(pid, transcribe, pid)) for pid in ("a", "b", "c")]
+    await asyncio.sleep(0.02)
+    pieces.settle("b", AGAIN)
+    free.set()
+    assert await asyncio.gather(*jobs) == ["a", "", "c"]
+    assert read == ["a", "c"]
+
+
+async def test_a_remote_transcriber_takes_every_piece_at_once():
+    pieces = TurnPieces()
+    together = threading.Barrier(2, timeout=2)
+
+    def transcribe(path):
+        together.wait()
+        return path
+
+    for pid in ("a", "b"):
+        pieces.begin(pid, None)
+    assert await asyncio.gather(*(pieces.transcribe(p, transcribe, p) for p in ("a", "b"))) == ["a", "b"]
+
+
+async def test_there_is_nothing_to_guess_once_the_bot_has_said():
+    pieces = TurnPieces()
+    pieces.begin("a", None)
+    pieces.heard("a", "allora")
+    assert await pieces.if_it_ends_here("a") == "allora"
+    assert await pieces.if_it_ends_here("a") == "allora", "reading it took it"
+    pieces.settle("a", MORE)
+    assert await pieces.if_it_ends_here("a") == ""
+
+
+def test_only_the_known_verdicts_are_taken():
     with pytest.raises(ValueError):
         TurnPieces().settle("a", "keep")
 
@@ -158,12 +219,35 @@ class VoiceStub:
     def transcribed(self, user_id):
         self.log.append(("transcribed", user_id))
 
+    async def foresee(self, piece, user, user_id, **kw):
+        text = await self.pieces.if_it_ends_here(piece)
+        self.log.append(("foresee", text))
+        return SimpleNamespace(text=text) if text else None
+
+    def foreseen(self, user_id, right):
+        self.log.append(("foreseen", right))
+
+
+class MindStub:
+    """A mind that says whether it is free to guess, and what became of the guesses."""
+
+    def __init__(self, free=False, forgets=True):
+        self.free_to_guess, self.forgets = free, forgets
+        self.settled = []
+
+    def confirm(self, guess):
+        self.settled.append(("right", guess.text))
+
+    def withdraw(self, guess):
+        self.settled.append(("wrong", guess.text))
+        return self.forgets
+
 
 class BrainStub:
     def __init__(self, heard=("e poi il server",)):
         said = list(heard)
         self.stt = SimpleNamespace(transcribe=lambda path: said.pop(0))
-        self.consciousness = object()
+        self.consciousness = MindStub()
         self.voice = VoiceStub()
 
     def _surface(self, name):
@@ -186,6 +270,16 @@ async def test_a_turn_sent_early_is_perceived_once_the_bot_says_it_ended():
     brain.voice.pieces.settle("t1", END)
     assert await turn == "e poi il server"
     assert brain.voice.log == [("perceive", "e poi il server"), ("transcribed", "u")]
+
+
+async def test_a_sound_that_was_no_words_still_says_they_are_done():
+    brain = BrainStub(heard=("grazie",))
+    ended = []
+    brain.voice.perceive = lambda *a, **kw: None
+    brain.voice.finished = lambda user, user_id, *a: ended.append(user_id)
+    brain.voice.pieces.settle("t1", END)
+    await _interaction(brain, "t1")
+    assert ended == ["u"], "she had stopped for them, and nothing ever told her to go on"
 
 
 async def test_a_turn_in_two_pieces_reaches_her_as_one_line():
@@ -214,6 +308,44 @@ async def test_a_piece_they_went_on_after_leaves_the_clock_of_the_next_running()
     assert await second == "e poi il server"
     assert brain.voice.latency.turn is clock, "the first piece stopped the clock of the next"
     assert STT in clock.stages
+
+
+async def test_she_is_handed_a_turn_that_is_probably_over_and_told_when_it_is():
+    brain = BrainStub()
+    brain.consciousness = MindStub(free=True)
+    turn = asyncio.ensure_future(_interaction(brain, "t1"))
+    await asyncio.sleep(0.05)
+    assert brain.voice.log == [("foresee", "e poi il server")]
+    assert brain.consciousness.settled == []
+    brain.voice.pieces.settle("t1", END)
+    assert await turn == "e poi il server"
+    assert brain.consciousness.settled == [("right", "e poi il server")]
+    assert brain.voice.log[1:] == [("foreseen", True), ("transcribed", "u")], "heard twice"
+
+
+@pytest.mark.parametrize("verdict", [MORE, AGAIN, DROP])
+async def test_a_guess_is_taken_back_when_they_go_on(verdict):
+    brain = BrainStub()
+    brain.consciousness = MindStub(free=True)
+    turn = asyncio.ensure_future(_interaction(brain, "t1"))
+    await asyncio.sleep(0.05)
+    brain.voice.pieces.settle("t1", verdict)
+    assert await turn == ""
+    assert brain.consciousness.settled == [("wrong", "e poi il server")]
+    assert brain.voice.log == [("foresee", "e poi il server"), ("transcribed", "u")]
+
+
+async def test_words_she_already_acted_on_are_not_told_again():
+    brain = BrainStub(heard=("e poi", "il server"))
+    brain.consciousness = MindStub(free=True, forgets=False)
+    turn = asyncio.ensure_future(_interaction(brain, "t1"))
+    await asyncio.sleep(0.05)
+    brain.voice.pieces.settle("t1", MORE)
+    await turn
+    assert ("foreseen", False) in brain.voice.log
+    brain.consciousness.free_to_guess = False
+    brain.voice.pieces.settle("t2", END)
+    assert await _interaction(brain, "t2", follows="t1") == "il server"
 
 
 async def test_a_turn_not_sent_early_is_perceived_as_it_always_was():
@@ -287,6 +419,10 @@ def _transport(stt_provider, early=None):
 
 def test_local_whisper_waits_out_a_short_pause_before_sending_a_piece():
     assert _transport("faster_whisper") == "300"
+
+
+def test_a_transcriber_quicker_than_a_breath_is_asked_at_every_one():
+    assert _transport("parakeet") == _transport("sensevoice") == "60"
 
 
 def test_a_remote_transcriber_gets_its_pieces_sooner():

@@ -62,6 +62,16 @@ SENT_GO_ON = ("They read it as it arrives: do not add to it, and do not write it
               "right now, and for anyone else still waiting; if that was all, end "
               "the turn by calling nothing.")
 
+# how long without a request before the model is worth warming up again: under the
+# 90 s its connection is kept open, and far under what a prompt cache lasts
+MIND_COOLS_S = 60.0
+MIND_WARM_TIMEOUT_S = 10.0
+WARM_UP = "[Nothing happened. Reply with the single word ok and call no tool.]"
+
+# how long somebody who starts again has to say something, and her fade when they do
+STARTS_AGAIN_S = 0.7
+GIVES_WAY_RAMP_MS = 100
+
 # enough of each dropped line to know which one it was
 UNSENT_CHARS = 160
 
@@ -272,6 +282,8 @@ class Consciousness:
         # talking before she had said or done anything about the first half
         self._turn_task: Optional[asyncio.Task] = None
         self._start_over = False
+        # when the model was last asked for anything: a while ago, it has gone cold
+        self._asked_at = time.monotonic()
         # the tool running right now, if any: one half way through is never cut
         self._dispatching: Optional[str] = None
 
@@ -313,6 +325,8 @@ class Consciousness:
         self._waiting: Dict[str, Tuple[str, int]] = {}
         # how many times in a row this turn was started over for the call
         self._restarts = 0
+        # she stopped a line she had just started, for somebody who was not done
+        self._gave_way = False
         self._reminded: set = set()
         # a line of hers started streaming during this step: the step is no
         # longer only thinking, and is never cut short
@@ -493,6 +507,7 @@ class Consciousness:
                     # monologue is off, or she has said enough to an empty room:
                     # block until something real happens, never self-trigger
                     batch = await self.bus.drain()
+                batch = [p for p in batch if not p.is_withdrawn]
 
                 if idle:
                     idle.noticed(batch)
@@ -587,13 +602,57 @@ class Consciousness:
                 raise asyncio.CancelledError()
             # what they said so far goes back on the bus, where it waits for the
             # rest of the sentence and comes back as one turn
-            for p in self._batch or batch:
+            back = [p for p in self._batch or batch if not p.is_withdrawn]
+            for p in back:
                 self.bus.put(p)
-            return True
+            # nothing left of it: they were not done, and the whole line is coming
+            return bool(back)
         error = task.exception()
         if error is not None:
             raise error
         return False
+
+    # --- thinking before it is certain ----------------------------------------
+
+    @property
+    def free_to_guess(self) -> bool:
+        """Whether a guess would start a turn of its own, one that can be called off.
+
+        In the middle of anything else it would only be steered into what she
+        is doing, where it cannot be taken back.
+        """
+        return self._turn_task is None or self._can_start_over()
+
+    def confirm(self, p: Perception) -> None:
+        """The guess was right: it happened, and it is written down."""
+        if p.guess is not None:
+            p.guess.settle(True)
+        self._remember([p])
+
+    def withdraw(self, p: Perception) -> bool:
+        """The guess was wrong. True when nothing is left of it anywhere.
+
+        False when she had already done something about it: then it stays
+        something she heard, and what comes next is the rest of it.
+        """
+        in_turn = self._turn_task is not None and any(q is p for q in self._batch)
+        # already called off for something else they said: nothing came of it either
+        if in_turn and not self._start_over and not self._can_start_over():
+            self.confirm(p)
+            return False
+        if p.guess is not None:
+            p.guess.settle(False)
+        if in_turn and self._turn_task is not None and not self._start_over:
+            logger.info("They were not done: dropping what she was thinking.")
+            self._start_over = True
+            self._turn_task.cancel()
+        return True
+
+    async def _until_certain(self) -> None:
+        """Waits until everything this turn is about has actually happened."""
+        for p in list(self._batch):
+            if p.is_guess and p.guess is not None:
+                await p.guess.settled()
 
     # --- somebody in the call went on talking --------------------------------
 
@@ -611,8 +670,12 @@ class Consciousness:
         transcriber is words, and answering what came before them is answering
         half of what was meant.
         """
-        if state == "start" and self.warm_ears is not None:
-            threading.Thread(target=self.warm_ears, daemon=True, name="stt-warm").start()
+        if state == "start":
+            if self.warm_ears is not None:
+                threading.Thread(target=self.warm_ears, daemon=True, name="stt-warm").start()
+            self._warm_the_mind()
+            if self._is_answering(user_id):
+                self._in_background(self._mind_the_start(user_id))
         if not self._worth_starting_over(user_id, state) or not self._can_start_over():
             return
         logger.info("They kept talking before she said anything: "
@@ -621,6 +684,85 @@ class Consciousness:
         self._restarts += 1
         if self._turn_task is not None:
             self._turn_task.cancel()
+
+    def _is_answering(self, user_id: str) -> bool:
+        """Whether the turn in flight is about what this person in the call said.
+
+        Not in a crowd: people talk over each other there, and nobody gives way.
+        """
+        return self._turn_task is not None and not self._call_is_crowded and any(
+            p.kind is PerceptionKind.VOICE and str((p.meta or {}).get("user_id")) == user_id
+            for p in self._batch)
+
+    async def _mind_the_start(self, user_id: str) -> None:
+        """Somebody she is answering has started again: were they only catching their breath?
+
+        Half a second of silence is the end of most turns, not of all of them.
+        Her line may be a few milliseconds old, or on its way out: the floor was
+        free when it left, so this watches for it instead of looking once.
+
+        A cough starts like a word does. She stops only once the bot has heard
+        enough voice to send it as a turn (`voiced`): stopping for less would
+        leave her silent, with nothing on its way to answer.
+        """
+        limit = getattr(self.surfaces.get("voice:discord"), "gives_way_ms", 0)
+        if limit <= 0 or self._finishes_her_line:
+            return
+        call = getattr(self.expression, "call", None)
+        talking = getattr(call, "talking", {})
+        voiced = getattr(call, "voiced", set())
+        hers = None
+        until = time.monotonic() + STARTS_AGAIN_S
+        while time.monotonic() < until and user_id in talking and self._is_answering(user_id):
+            line = getattr(call, "current", None)
+            if line is not None:
+                # judged by where she was when they started, not when it was sure
+                if line is not hers and (line.over or line.played_ms > limit):
+                    return
+                hers = line
+                if user_id in voiced:
+                    self._gave_way = True
+                    await self._give_way(user_id)
+                    return
+            await asyncio.sleep(0.02)
+
+    async def _give_way(self, user_id: str) -> None:
+        """Stops at once, as anybody would, and lets them finish."""
+        logger.info("They were not done: she stops and lets them finish.")
+        voice = self.surfaces.get("voice:discord")
+        told = getattr(voice, "foreseen", None)
+        if told is not None:
+            told(user_id, right=False)
+        await self.expression.interrupt(ramp_ms=GIVES_WAY_RAMP_MS)
+
+    def _warm_the_mind(self) -> None:
+        """Asks the model for nothing, while somebody who will need it is still talking.
+
+        After a silence the next request pays for a new connection and for a
+        prompt the provider no longer has at hand, which together cost more than
+        half a second (docs/performance.md#voice-turn). Everything the turn will
+        send that is already known goes out now, so it finds both ready.
+        """
+        idle = time.monotonic() - self._asked_at
+        voice = self.surfaces.get("voice:discord")
+        if (idle < MIND_COOLS_S or self.sleeping or self._turn_task is not None
+                or getattr(self.llm, "missing", False)
+                or not getattr(voice, "thinks_ahead", False)):
+            return
+        self._asked_at = time.monotonic()
+        self._in_background(self._ask_for_nothing())
+
+    async def _ask_for_nothing(self) -> None:
+        try:
+            messages = [self._system_message(),
+                        *self.sliding_window.replay(armed=set(self.tools.names())),
+                        {"role": "user", "content": WARM_UP}]
+            with spending_on("upkeep"):
+                await aio.wait_for(
+                    self.llm.complete(messages, tools=self.tools.schemas(without=set())),
+                    timeout=MIND_WARM_TIMEOUT_S)
+        except Exception as e:
+            logger.debug(f"the model could not be warmed: {e}")
 
     def _worth_starting_over(self, user_id: str, state: str) -> bool:
         """Whether this is the rest of what the turn is about.
@@ -646,6 +788,10 @@ class Consciousness:
         channel = getattr(self.surfaces.get("voice:discord"), "channel", None)
         return bool(getattr(channel, "crowded", False))
 
+    @property
+    def _finishes_her_line(self) -> bool:
+        return bool(getattr(self.surfaces.get("voice:discord"), "finishes_her_line", False))
+
     def _cuts_in_on_her(self, p: Perception, among: List[Perception]) -> bool:
         """Whether a line from the call is one to drop everything for."""
         if p.kind is not PerceptionKind.VOICE or p.is_partial:
@@ -663,7 +809,7 @@ class Consciousness:
         if not self.expression.is_speaking:
             return False
         current = getattr(getattr(self.expression, "call", None), "current", None)
-        if getattr(current, "over", False):
+        if getattr(current, "over", False) or (current is not None and self._finishes_her_line):
             return any(p.kind == PerceptionKind.VOICE and p.surface != "voice:discord"
                        for p in batch)
         return any(self._cuts_in_on_her(p, []) for p in batch)
@@ -789,6 +935,9 @@ class Consciousness:
                 continue
             last = assistant
             spent = spent + assistant.usage
+            if self._gave_way:
+                # what she had to say was about half of it: the rest is on its way
+                break
             if not self._turn_is_over(assistant):
                 continue
             undone = self._left_undone()
@@ -872,6 +1021,7 @@ class Consciousness:
         self._waiting, self._reminded = {}, set()
         self._unheard_words = False
         self._rescued = False
+        self._gave_way = False
         # left set it was one push for the whole run: she stood still for an hour
         self._pushed = False
         self._held_back = set()
@@ -936,6 +1086,10 @@ class Consciousness:
         # inner monologue would earn a rescue it does not need
         if assistant.is_final and assistant.content and str(assistant.content).strip():
             self._unheard_words = True
+        # a line waits for the floor on its own, and says when it does; anything
+        # else she decided on waits here, while calling it off is still free
+        if any(call.name != "speak" for call in assistant.tool_calls) or assistant.is_final:
+            await self._until_certain()
         if assistant.is_final:
             return assistant
 
@@ -1066,6 +1220,7 @@ class Consciousness:
             return await self._think_once(messages)
 
     async def _think_once(self, messages: List[Dict[str, Any]]) -> AssistantMessage:
+        self._asked_at = time.monotonic()
         if not self.stream_speech:
             return await self.llm.complete(
                 messages, tools=self.tools.schemas(without=self._held_back))
@@ -1166,7 +1321,7 @@ class Consciousness:
         to do sat frozen while the room talked. What a typist adds after this
         step is simply there at the next one.
         """
-        return self.bus.drain_nowait()
+        return [p for p in self.bus.drain_nowait() if not p.is_withdrawn]
 
     def _turn_is_over(self, assistant: AssistantMessage) -> bool:
         """Whether this step ended the turn, before any skill has had its say.
@@ -2040,6 +2195,7 @@ class Consciousness:
         if not self._line_heard(line):
             try:
                 await self.expression.wait_for_floor()
+                await self._until_certain()
             except asyncio.CancelledError:
                 if line is not None:
                     await self._discard(line)
@@ -2364,7 +2520,7 @@ class Consciousness:
         """
         session = self._session_id
         fresh = [p for p in batch
-                 if p.is_memorable and p.id not in self._stream_ids]
+                 if p.is_memorable and not p.is_guess and p.id not in self._stream_ids]
         # the dashboard's activity feed sees the same stream, whatever the
         # database does with it
         self._show_perceived(fresh)

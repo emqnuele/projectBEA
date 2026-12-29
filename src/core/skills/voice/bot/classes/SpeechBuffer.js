@@ -74,11 +74,33 @@ const GAP_MS = 3 * FRAME_MS;
  * to start sooner. The words before a silence are the same words whether the
  * silence turns out to be a breath or the end, so each stretch between two
  * silences goes out as a piece of the turn while it is being decided, and the
- * pieces are joined once it is. A breath costs nothing: the piece before it is
- * the start of the turn, not a guess to be thrown away. Zero is off: nothing
- * leaves before the turn is over.
+ * pieces are joined once it is. Zero is off: nothing leaves before the turn is
+ * over.
  */
-const EARLY_MS = 150;
+const EARLY_MS = 60;
+
+/**
+ * How long a silence has to be, and how much has to have been said before it,
+ * for the turn to be cut there.
+ *
+ * Going out early and being cut are two things. Between two words of the same
+ * breath there are silences of a tenth of a second and more, and a transcriber
+ * given what is on either side of one hears two halves of a sentence instead of
+ * a sentence: real speech cut at every 150 ms pause came back with twice the
+ * wrong words, at every 100 ms with five times as many. A long pause costs less,
+ * and less again when neither side of it is a scrap of a few words. So a piece
+ * taken back before that is not a piece: its audio goes out again, whole, with
+ * what follows it (docs/performance.md#voice-turn has the numbers).
+ */
+const CUT_MS = 300;
+const SHORT_MS = 3000;
+
+/**
+ * How much speech may go out again at every short pause. Past this the turn is
+ * cut at the next one, whatever its length: a minute without a breath would
+ * otherwise be transcribed from its first word every time.
+ */
+const LONG_MS = 10000;
 
 // what a sweep between two packets has to say about it: nothing
 const NOTHING = Object.freeze({ duck: false, interrupt: false, released: false, ended: false });
@@ -91,6 +113,9 @@ function createSpeechBuffer(options = {}) {
         maxTurnMs = MAX_TURN_MS,
         hangoverMs = HANGOVER_MS,
         earlyMs = 0,
+        cutMs: cutAfterMs = CUT_MS,
+        shortMs = SHORT_MS,
+        longMs = LONG_MS,
     } = options;
 
     const activity = createVoiceActivity({ hangoverMs });
@@ -118,6 +143,7 @@ function createSpeechBuffer(options = {}) {
     let interrupted = false;
     let overheard = false;
     let started = false;
+    let startedAt = null;
 
     // how long they have been talking *over her*, which is not how long they
     // have been talking. See `act`.
@@ -132,8 +158,9 @@ function createSpeechBuffer(options = {}) {
     let cutAt = 0;
     let cutMs = 0;
     let cutVoicedMs = 0;
-    // a piece is out and nothing has been said since: the turn may end on it
-    let pieceOut = false;
+    // a piece is out and nothing has been said since: the turn may end on it.
+    // Where it ends, which becomes the cut only if the pause turns out to be long
+    let pieceOut = null;
 
     function clearTurn() {
         chunks = [];
@@ -142,7 +169,15 @@ function createSpeechBuffer(options = {}) {
         cutAt = 0;
         cutMs = 0;
         cutVoicedMs = 0;
-        pieceOut = false;
+        pieceOut = null;
+    }
+
+    // the last piece stands: what comes next starts after it
+    function cutHere() {
+        cutAt = pieceOut.at;
+        cutMs = pieceOut.ms;
+        cutVoicedMs = pieceOut.voicedMs;
+        pieceOut = null;
     }
 
     // what a turn sent in pieces still has to send, once it is over
@@ -170,6 +205,7 @@ function createSpeechBuffer(options = {}) {
         interrupted = false;
         overheard = false;
         started = false;
+        startedAt = null;
         overlapMs = 0;
     }
 
@@ -235,6 +271,16 @@ function createSpeechBuffer(options = {}) {
             return voicedMs;
         },
 
+        /** Whether this much voice goes out as a turn: a cough or a click does not. */
+        get certain() {
+            return started && voicedMs >= minSpeechMs;
+        },
+
+        /** She has stopped to listen: what they are saying is said to her after all. */
+        addressed() {
+            overheard = false;
+        },
+
         /** Decoded audio for this person, 48 khz stereo, straight off the wire. */
         push(pcm, { now = 0, beaSpeaking = false, patience = 1 } = {}) {
             lastAt = now;
@@ -265,8 +311,12 @@ function createSpeechBuffer(options = {}) {
                 }
             }
 
+            if (frame.started && startedAt === null) startedAt = now;
             voicedMs += frame.voicedMs;
-            if (frame.voicedMs > 0) lastVoiceAt = now;
+            if (frame.voicedMs > 0) {
+                lastVoiceAt = now;
+                if (pieceOut && pieceOut.resumedAt === null) pieceOut.resumedAt = now;
+            }
             return act(frame, beaSpeaking, patience);
         },
 
@@ -300,21 +350,32 @@ function createSpeechBuffer(options = {}) {
                 pcm: Buffer.concat(chunks.slice(cutAt)), ms: Math.round(heldMs - cutMs),
                 voicedMs: voicedMs - cutVoicedMs, first: cutAt === 0, overheard, interrupted, lastVoiceAt,
             };
-            cutAt = chunks.length;
-            cutMs = heldMs;
-            cutVoicedMs = voicedMs;
-            pieceOut = true;
+            pieceOut = { at: chunks.length, ms: heldMs, voicedMs, voiceAt: lastVoiceAt, resumedAt: null };
             return piece;
         },
 
         /**
          * Whether they went on after the last piece went out, which makes it
-         * not the last. True once per piece.
+         * not the last. Said once per piece: `more` where the turn is worth
+         * cutting, so the piece stands and another follows it; `again` anywhere
+         * else, so the piece is taken back and its audio goes out whole with
+         * the next. Null while nothing has been said since.
+         *
+         * Past `cutInMs` of talking without a stop, any pause is worth a cut:
+         * the words so far are what she may break in on, and she only gets
+         * them from a piece that stands. Zero is never.
          */
-        resumed() {
-            if (!pieceOut || voicedMs <= cutVoicedMs) return false;
-            pieceOut = false;
-            return true;
+        resumed({ cutInMs = 0 } = {}) {
+            if (!pieceOut || voicedMs <= pieceOut.voicedMs) return null;
+            const held = pieceOut.ms - cutMs;
+            const pause = pieceOut.resumedAt - pieceOut.voiceAt;
+            const goingOn = cutInMs > 0 && startedAt !== null && pieceOut.resumedAt - startedAt >= cutInMs;
+            if (((pause >= cutAfterMs || goingOn) && held >= shortMs) || held >= longMs) {
+                cutHere();
+                return 'more';
+            }
+            pieceOut = null;
+            return 'again';
         },
 
         /**
@@ -324,6 +385,7 @@ function createSpeechBuffer(options = {}) {
          * came after the last one (`covered` when not), and carries that rest.
          */
         take() {
+            if (pieceOut) cutHere();
             const turn = voicedMs >= minSpeechMs
                 ? { pcm: Buffer.concat(chunks), ms: Math.round(heldMs), voicedMs, overheard, interrupted,
                     lastVoiceAt, ...rest() }
@@ -348,4 +410,4 @@ function createSpeechBuffer(options = {}) {
     };
 }
 
-module.exports = { createSpeechBuffer, MIN_SPEECH_MS, MAX_TURN_MS, PREROLL_MS, GAP_MS, EARLY_MS };
+module.exports = { createSpeechBuffer, MIN_SPEECH_MS, MAX_TURN_MS, PREROLL_MS, GAP_MS, EARLY_MS, CUT_MS, SHORT_MS, LONG_MS };

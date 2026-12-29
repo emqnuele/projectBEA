@@ -17,6 +17,7 @@ from src.core.mind.moods import DEFAULT_MOOD
 from src.core.mind.operating import BUILTIN_OPERATING, missing_tools
 from src.core.mind.spontaneous import SpontaneousPresence
 from src.core.perception.bus import PerceptionBus
+from src.core.perception.types import Perception
 from src.core.perf import perf_enabled
 from src.core.persona import Persona, persona_of
 from src.core.skills.base import SkillRegistry
@@ -685,12 +686,16 @@ class AIVtuberBrain:
             pieces.begin(piece, follows)
 
         transcript = ""
+        guess: Optional[Perception] = None
         try:
             try:
                 if self.stt:
                     # blocking HTTP: on the loop it froze the whole brain for the length
                     # of every transcription, and worst exactly when several people talk
-                    transcript = await asyncio.to_thread(self.stt.transcribe, audio_path)
+                    transcript = await (
+                        pieces.transcribe(piece, self.stt.transcribe, audio_path)
+                        if pieces is not None else
+                        asyncio.to_thread(self.stt.transcribe, audio_path))
                     logger.info(f"Transcript from {username}: '{transcript}'")
             finally:
                 # at once, failed or not: the piece after this one may be waiting on it
@@ -703,7 +708,22 @@ class AIVtuberBrain:
             if not voice or not self.consciousness:
                 return transcript
             if pieces is not None:
+                if early_id and self.consciousness.free_to_guess:
+                    guess = await voice.foresee(piece, username, user_id,
+                                                whitelisted=whitelisted, listeners=listeners)
                 whole = await pieces.finish(piece, wait=bool(early_id))
+                if guess is not None and whole:
+                    self.consciousness.confirm(guess)
+                    voice.foreseen(user_id, right=True)
+                    guess = None
+                    return whole
+                if guess is not None:
+                    if not self.consciousness.withdraw(guess):
+                        voice.foreseen(user_id, right=False)
+                        if pieces.going_on(piece):
+                            # she has these words: the rest comes without them
+                            await pieces.so_far(piece)
+                    guess = None
                 if whole is None:
                     if early_id and pieces.going_on(piece):
                         await voice.offer_cut_in(piece, username, user_id,
@@ -716,10 +736,15 @@ class AIVtuberBrain:
                 if not whole and voice.finished(username, user_id, whitelisted, listeners):
                     return ""
 
-            voice.perceive(transcript or "[Unintelligible]", username, user_id=user_id,
-                           whitelisted=whitelisted, listeners=listeners)
+            heard = voice.perceive(transcript or "[Unintelligible]", username, user_id=user_id,
+                                   whitelisted=whitelisted, listeners=listeners)
+            if heard is None:
+                # a sound that was no words: whoever she stopped or waited for is done
+                voice.finished(username, user_id, whitelisted, listeners)
             return transcript
         finally:
+            if guess is not None and self.consciousness:
+                self.consciousness.withdraw(guess)
             # after the perception is on the bus, never before: released first,
             # the batch waiting for the rest of the sentence could close without it
             if voice is not None:

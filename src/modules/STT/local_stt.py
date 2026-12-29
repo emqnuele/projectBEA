@@ -4,6 +4,8 @@ import os
 import time
 from typing import Any, Callable, Dict, Iterable, Optional, Tuple
 
+import numpy as np
+
 from src.core import perf
 from src.core.language import whisper_code
 from src.interfaces.base_interfaces import STTInterface
@@ -42,6 +44,7 @@ class LocalSTT(STTInterface):
         self.heard = HeardLanguage()
         self.last_error: Optional[str] = None
         self.model = model
+        self._warmed = False
         if model is None:
             started = time.monotonic()
             threads = min(MOST_THREADS, perf.physical_cores())
@@ -56,6 +59,20 @@ class LocalSTT(STTInterface):
     def know(self, words: Iterable[str]) -> None:
         if self.model is not None:
             self.model.know(words)
+
+    def warm(self) -> None:
+        """Reads the model's pages in while the first person to talk is still talking.
+
+        The first turn after a start took a hundred milliseconds more than the
+        ones after it. Asked at every voice in the call, done once.
+        """
+        if self.model is None or self._warmed:
+            return
+        self._warmed = True
+        try:
+            self.model.hear(np.zeros(sound.SAMPLE_RATE, dtype=np.float32), None)
+        except Exception as e:
+            logger.debug(f"{self.name} could not be warmed: {e}")
 
     def transcribe(self, audio_path: str, language: Optional[str] = None) -> str:
         if self.model is None:

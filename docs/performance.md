@@ -188,6 +188,8 @@ uv run python tools/vad_bench/corpus.py            # once: the people
 uv run python tools/call_bench/bench.py            # the clean scenario, every turn
 uv run python tools/call_bench/bench.py --set skills.discord.early_stt_ms=0 --label off
 uv run python tools/call_bench/bench.py --stt real --set stt_provider=faster_whisper
+uv run python tools/call_bench/bench.py --stt real --tts real --llm-first-ms 600 --llm-tps 120 \
+    --set stt_provider=parakeet --set tts_provider=supertonic    # everything local but the model
 uv run python tools/llm_ttft.py --rounds 25        # the real model's first token
 ```
 
@@ -200,7 +202,13 @@ for a remote transcriber, which takes them side by side). Besides the latency
 every run counts what a faster turn must not cost: turns never answered (the
 two the corpus has under the minimum length of speech, every run), turns she
 talked over, and sentences answered twice because a pause split them. None of
-the changes below moved any of those from zero.
+the changes below moved any of those from zero. A line she started and dropped
+at once because they went on ([giving way](skills/discord.md#thinking-ahead)) is
+counted apart, as `gave way`.
+
+Her first sound is the first one anybody can hear: the bench adds the silence her
+line opens with, in its own column. Runs from before 2.29 did not, and read about
+0.4 s better than they sounded with a local voice.
 
 ### Where the time goes
 
@@ -217,6 +225,69 @@ the changes below moved any of those from zero.
 
 The engine's own work is about 20 ms. The rest is the three providers and the
 waiting at the end of a turn.
+
+### Thinking during the silence
+
+Everything above happened in a row: wait for the silence, transcribe, wait to be
+sure, think, speak. With Parakeet and Supertonic on the machine, 14 turns of the
+`clean` scenario on 4 cores at 2.3 GHz, the model scripted at 600 ms to its first
+token and 120 tok/s (the slow end of what `deepseek-v4-flash` measured below),
+milliseconds:
+
+| | p50 | p95 | heard | stt | mind | tts | silence in front |
+|---|---|---|---|---|---|---|---|
+| 2.28 | 1774 | 1912 | 313 | 195 | 705 | 160 | 380 |
+| 2.29 | 1098 | 1467 | 70 | 178 | 706 | 154 | 20 |
+| 2.29, first token at 475 ms (6 turns) | 1006 | 1161 | 74 | 184 | 580 | 173 | 20 |
+
+The model is what is left. Its share is scripted here, and with a real one the
+provider decides it.
+
+- **She thinks on a guess** ([how](skills/discord.md#thinking-ahead)). What
+  is left of the hangover after the transcription no longer counts, whatever the
+  transcriber. On 32 recordings of real speech, 11 s long on average, a pause
+  long enough for a wrong guess came 0.7 times a turn: that is the price in
+  model calls thrown away. `skills.discord.think_ahead` turns it off.
+- **She gives way.** Answering in a second lands inside a pause of 900 ms. Without
+  it, 4 turns in 6 with a pause that long were talked over and answered twice, and
+  the answer to the whole came 2.4 to 4 s late. With it, none was, in 1.1 s.
+- **The silence in front of her voice** was the largest single stage nobody had
+  measured: 360 to 440 ms in front of every line of Supertonic, `tts` not included.
+- **After a minute of silence** the next request pays for its connection (110 to
+  190 ms) and maybe for a cold prompt cache (490 ms, below). Warming both while
+  somebody is still talking is not in the numbers above: the scripted model has
+  neither.
+
+**Where a turn is cut.** Pieces cut at every pause were cheap and wrong. Word error
+rate of Parakeet on real speech (FLEURS), pieces joined:
+
+| cut at | clips | italian | english |
+|---|---|---|---|
+| never | 14 | 6.2% | 9.7% |
+| every pause of 300 ms | 14 | 6.2% | 9.7% |
+| every pause of 150 ms (remote transcribers until 2.28) | 14 | 11.8% | 15.0% |
+| every pause of 100 ms | 14 | 29.2% | 36.3% |
+| never | 32 | 5.2% | 4.9% |
+| pauses of 300 ms, or any after 10 s | 32 | 8.9% | 8.2% |
+| the same, and never less than 3 s | 32 | 8.0% | 6.2% |
+
+The last row is what the bot does. The rest of the time a piece goes out again whole,
+which costs work and no words: a remote transcriber gets as many requests as before,
+each a little longer.
+
+**Several people at once.** A transcriber on this machine reads one piece at a time
+and skips the ones already taken back. From the moment somebody stops to their words,
+real speech overlapping:
+
+| people talking | 2.28, p50 / worst | 2.29, p50 / worst |
+|---|---|---|
+| 1 | 694 / 730 | 487 / 513 |
+| 2 | 579 / 708 | 416 / 533 |
+| 4 | 618 / 733 | 452 / 614 |
+| 6 | 683 / 1011 | 518 / 1025 |
+
+It takes more processor: 1.8 cores against 0.6 with four people talking without a
+break. Turning `early_stt_ms` up to 300 gives most of that back.
 
 ### The settings that move it
 
@@ -242,8 +313,9 @@ early delay rather than the hangover. First sound, milliseconds:
 
 One at a time, a piece sent at a short pause can still be transcribing when the
 turn ends, and the last piece waits behind it, so 150 ms makes the slowest turns
-slower than 300 ms does. `-1` picks 300 for local whisper and 150 for anything
-remote.
+slower than 300 ms does. `-1` picks 300 for local whisper, 150 for anything remote,
+and 60 for Parakeet and SenseVoice, which read a turn in less than the hangover. At
+40 ms they were no quicker than at 60 and read a third more pieces.
 
 With the real transcriber (`--stt real`, local whisper `small`, 14 turns):
 
@@ -406,6 +478,25 @@ and voice 500 ms (`SLOW_MS` in `src/core/skills/voice/speed.py`).
 
 ### Rejected, with numbers
 
+**A transcriber that writes as they talk.** Nemotron 3.5 streaming, the best open one
+for italian and english, on 4 cores: 7.9% of italian words wrong at 560 ms of delay
+and 11.1% at 320, against 5 to 6% for Parakeet on the same clips, for about six times
+the work (0.44 s of one core per second of speech). At 160 ms it did not keep up.
+Parakeet has the whole turn written 180 ms after it was sent.
+
+**A model that says whether a sentence is over.** Smart Turn v3.2, 36 ms on a core:
+it knew 29 real ends out of 32, and called 24 pauses out of 39 an end as well. Giving
+way covers the same mistake without asking.
+
+**The words before a cut, given again as context.** Two or three seconds of it bring
+the error back to that of the whole turn, and cost 150 ms or more at every turn that
+was cut; one second made english worse (12.1%).
+
+**Workers kept awake through a run.** About 20 ms less for Parakeet and 13 for
+Supertonic, for a tenth to a fifth more processor beside a game.
+
+**No silence in front of what Parakeet reads.** 15 ms, and the same words.
+
 **Pinning OpenRouter hosts.** Naming the three quickest hosts of
 `deepseek-v4-flash` by their last-30-minute latency (708 ms p50) did not beat
 `sort=latency` (676 ms), and a named host that slows down is not left.
@@ -420,7 +511,10 @@ person goes on and transcribing the whole of it again at the end makes the
 slowest turns far worse than not starting early, one transcription at a time:
 p50 3937, p95 5122, worst 5973 against 3999 / 4078 / 4095. 31 of 52
 transcriptions are thrown away, and each one queues in front of the one that
-matters. Pieces throw nothing away.
+matters. That was whisper at 1.1 s a piece. A piece is taken back now as well, for the
+words it saves, but one still queueing is skipped, and whisper is only asked after
+300 ms: over 7 turns with pauses it is as quick as before (3821 ms p50, 3878 worst,
+against 3817 / 3874).
 
 **A cache of her opening words.** Of 421 lines in the recorded turns, 419
 began with a piece never said before: a cache would have hit 0.5% of the time.
