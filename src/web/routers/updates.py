@@ -26,6 +26,7 @@ from src.core.update import state as base_state
 from src.core.update.gitrepo import open_repo
 from src.core.update.reconcile import new_file_for, pending_reviews, resolve
 from src.core.update.runner import ROOT
+from src.core.update.version import current_version
 from src.utils.logger import get_logger
 from src.web.deps import current_brain
 from src.web.security.confirm import may_change_code, remote_update_state
@@ -79,6 +80,7 @@ def update_status(force: bool = False) -> Dict[str, Any]:
             "supported": False,
             "available": False,
             "reason": "Update checks are switched off in your settings.",
+            "version": current_version(),
             "can_apply": False,
             "needs_password": needs_password,
             "reviews": _reviews(),

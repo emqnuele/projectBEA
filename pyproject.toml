@@ -1,6 +1,6 @@
 [project]
 name = "projectbea"
-version = "2.31.1"
+version = "2.31.2"
 description = "ProjectBEA - AI Vtuber Engine"
 readme = "README.md"
 license = "AGPL-3.0-only"
