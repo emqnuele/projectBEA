@@ -31,6 +31,9 @@ logger = get_logger("bea.update.git")
 LOCAL_TIMEOUT = 30
 NETWORK_TIMEOUT = 180
 
+# the line of her that is published
+MAIN = "main"
+
 
 class GitError(Exception):
     """A git command that failed, carrying what it printed."""
@@ -252,6 +255,20 @@ class Repo:
 
     def fetch(self, remote: str = "origin") -> None:
         self.run("fetch", "--quiet", remote, timeout=NETWORK_TIMEOUT)
+        if self.upstream() is None:
+            # a clone of one tag is set up to fetch that tag and nothing else
+            self.run("fetch", "--quiet", remote, f"+refs/heads/{MAIN}:refs/remotes/{remote}/{MAIN}",
+                     timeout=NETWORK_TIMEOUT)
+
+    def add_remote(self, name: str, url: str) -> None:
+        self.run("remote", "add", name, url)
+
+    def attach(self, branch: str, rev: str) -> None:
+        """Puts HEAD on `branch` at `rev`, the commit it is on already. No file changes."""
+        self.run("update-ref", f"refs/heads/{branch}", rev)
+        self.run("symbolic-ref", "HEAD", f"refs/heads/{branch}")
+        self.run("config", f"branch.{branch}.remote", "origin")
+        self.run("config", f"branch.{branch}.merge", f"refs/heads/{branch}")
 
     def unshallow(self, remote: str = "origin") -> None:
         """Gives a `--depth 1` install enough history to diff and to log.
