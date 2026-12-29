@@ -33,10 +33,15 @@ her dashboard.
   to; a newer one is installed over the old one.
 - **If the app crashes**, she notices, saves and stops.
 
-**You already have her?** If she is in `projectBEA` in your home folder, the app
-finds her there. If she is somewhere else, press *Change* on the first screen and
-pick her folder. A version from before the app is updated first; what she
-remembers and what you changed stay.
+**You already have her?** The app looks for her before it offers to install
+anything: in your home folder, where the `bea` command of the terminal installer
+says she is, and in *Desktop*, *Documents* and *Downloads*. It opens that very
+folder, copies nothing and deletes nothing, so the terminal keeps working on the
+same Bea. If there are several, you choose. If it finds none, press **I already have
+her** and show it the folder; on a Mac this is also what makes it look in those three.
+
+A version from before the app is updated first, where it is: what she remembers and
+what you changed stay. She has to be off for that, and the app says so if she is not.
 
 If she is already running, started from a terminal, the app shows that one, and
 closing the app leaves it alone.

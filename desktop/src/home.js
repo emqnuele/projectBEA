@@ -43,6 +43,11 @@ export class Home {
         }
     }
 
+    /** Whether she has a place already, or has to be looked for. */
+    get known() {
+        return Boolean(this.told) || (this.chosen !== '' && isHers(this.chosen));
+    }
+
     /** Where install.sh puts her too: whoever already has her finds her here. */
     get folder() {
         return this.chosen || this.fallback;

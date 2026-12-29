@@ -14,7 +14,8 @@ import {
 } from 'electron';
 import { goesOutside, isHerPage, originOf } from './address.js';
 import { Engine } from './engine.js';
-import { Home, inside, stateOf } from './home.js';
+import { findHer, isOn } from './find.js';
+import { Home, inside, isHers, stateOf } from './home.js';
 import { textsFor } from './texts.js';
 
 const HERE = import.meta.dirname;
@@ -36,6 +37,8 @@ let screen = { title: '' };
 let her = { url: '', link: '', attached: false };
 let quitting = false;
 let toldStillOn = false;
+// the ones on this computer, while somebody is choosing
+let found = [];
 
 if (!app.requestSingleInstanceLock()) {
     app.quit();
@@ -175,14 +178,74 @@ function heard(said) {
 }
 
 function begin() {
+    if (!home.known) return meet(findHer(app.getPath('home'), process.platform === 'darwin' ? [] : likely()));
     const state = stateOf(home.folder);
     if (state === 'ready') return wake();
     if (state === 'unfinished') return install();
-    if (state === 'old') return draw({ title: t.welcome, text: t.found, actions: [['update', t.update]] });
-    return draw({
-        title: t.welcome, text: t.intro, actions: [['install', t.install]],
+    if (state === 'old') return draw({ title: t.welcome, text: t.found, folder: home.folder, whereLabel: t.lives, actions: [['update', t.update]] });
+    return welcome();
+}
+
+/** Looking in these makes a mac ask for permission, so there it waits for somebody to say she is here. */
+const likely = () => ['desktop', 'documents', 'downloads'].flatMap((name) => {
+    try {
+        return [app.getPath(name)];
+    } catch {
+        return [];  // a linux without that folder
+    }
+});
+
+function welcome() {
+    draw({
+        title: t.welcome, text: t.intro, actions: [['install', t.install], ['have', t.have]],
         folder: home.folder, whereLabel: t.where, changeLabel: t.change,
     });
+}
+
+/** The first time here. Which one to open is for whoever has several to say. */
+function meet(ones) {
+    found = ones;
+    if (!found.length) return welcome();
+    if (found.length === 1) {
+        const [{ folder, state }] = found;
+        return draw({
+            title: t.already, text: state === 'old' ? t.found : t.foundReady, folder, whereLabel: t.lives,
+            actions: [['pick:0', state === 'old' ? t.update : t.open], ['elsewhere', t.elsewhere]],
+        });
+    }
+    const day = new Intl.DateTimeFormat(app.getLocale(), { dateStyle: 'long' });
+    return draw({
+        title: t.several, text: t.severalMore,
+        choices: found.map(({ folder, used }, i) => [`pick:${i}`, folder, used ? `${t.lastUsed} ${day.format(used)}` : t.neverUsed]),
+        actions: [['elsewhere', t.elsewhere]],
+    });
+}
+
+function pick(index) {
+    const one = found[index];
+    if (!one || engine.running) return;
+    home.remember(one.folder);
+    if (one.state === 'old') update();
+    else begin();
+}
+
+/** "I already have her", from somebody the app offered a new one to. */
+function have() {
+    const ones = findHer(app.getPath('home'), likely());
+    if (ones.length) meet(ones);
+    else elsewhere();
+}
+
+async function elsewhere() {
+    const picked = await dialog.showOpenDialog(window, { title: t.whereIsShe, defaultPath: app.getPath('home'), properties: ['openDirectory'] });
+    if (picked.canceled || engine.running) return;
+    const folder = inside(picked.filePaths[0]);
+    if (!isHers(folder)) {
+        await dialog.showMessageBox(window, { type: 'info', message: t.notThere, detail: t.notThereMore });
+        return;
+    }
+    home.remember(folder);
+    begin();
 }
 
 async function install() {
@@ -196,6 +259,12 @@ async function install() {
 
 async function update() {
     if (engine.running) return;
+    // her files would change under her, and on windows they cannot even
+    if (await isOn(home.folder)) {
+        draw({ title: t.isOn, text: t.isOnMore, actions: [['update', t.again]] });
+        return;
+    }
+    if (engine.running) return;
     draw({ title: t.updating, text: t.slow, began: Date.now() });
     const how = await engine.update(home.folder);
     if (how.stopped) return;
@@ -207,6 +276,7 @@ async function update() {
 async function wake(going = null) {
     if (engine.running) return;
     her = { url: '', link: '', attached: false };
+    home.remember(home.folder);
     if (!going) draw({ title: t.waking, steps: stepsOf(WAKE, 'config'), began: Date.now() });
     const how = await engine.wake(home.folder);
     if (how.stopped) return;
@@ -236,8 +306,10 @@ async function choose() {
         title: t.choose, defaultPath: path.dirname(home.folder), properties: ['openDirectory', 'createDirectory'],
     });
     if (picked.canceled || engine.running) return;
-    home.remember(inside(picked.filePaths[0]));
-    begin();
+    home.chosen = inside(picked.filePaths[0]);
+    // an empty place is where she will go, and one with her in it is hers
+    if (home.known) begin();
+    else welcome();
 }
 
 async function restart() {
@@ -248,13 +320,14 @@ async function restart() {
     await wake();
 }
 
-const ASKED = { install, update, again: begin, choose, log: showLog, help: () => shell.openExternal(HELP) };
+const ASKED = { install, update, again: begin, choose, have, elsewhere, log: showLog, help: () => shell.openExternal(HELP) };
 
 ipcMain.handle('app', (event, what) => {
     // her dashboard runs in this window too, and has no business here
     if (event.senderFrame?.url !== PAGE_URL) return null;
     if (what === 'state') return screen;
     if (Object.hasOwn(ASKED, what)) ASKED[what]();
+    else if (/^pick:\d+$/.test(what)) pick(Number(what.slice(5)));
     return null;
 });
 

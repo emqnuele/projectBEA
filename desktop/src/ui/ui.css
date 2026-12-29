@@ -37,6 +37,9 @@ code { color: var(--text); font: 12px ui-monospace, Menlo, Consolas, monospace; 
   border-radius: 12px;
   font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace;
 }
+#choices { display: grid; gap: 0.6rem; margin-top: 1.25rem; }
+#choices button { text-align: left; font: 13px ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+#choices small { display: block; margin-top: 0.25rem; color: var(--dim); font: 12px system-ui, sans-serif; }
 #steps { list-style: none; margin: 1.5rem auto 0; padding: 0; width: fit-content; text-align: left; }
 #steps li { display: flex; align-items: center; gap: 0.7rem; padding: 0.2rem 0; color: var(--dim); opacity: 0.55; }
 #steps li::before { content: ""; width: 14px; height: 14px; border: 2px solid var(--line); border-radius: 50%; }

@@ -28,7 +28,16 @@ function draw(state) {
     at('where').hidden = !state.folder;
     at('folder').textContent = state.folder || '';
     at('where-label').textContent = state.whereLabel || '';
+    at('change').hidden = !state.changeLabel;
     at('change').textContent = state.changeLabel || '';
+    at('choices').hidden = !state.choices;
+    at('choices').replaceChildren(...(state.choices || []).map(([name, label, note]) => {
+        const made = button(name, label);
+        const small = document.createElement('small');
+        small.textContent = note;
+        made.append(small);
+        return made;
+    }));
     at('steps').hidden = !state.steps;
     const now = (state.steps || []).findIndex((step) => step.now);
     at('steps').replaceChildren(...(state.steps || []).map((step, i) => {
@@ -46,7 +55,7 @@ function draw(state) {
     const wanted = JSON.stringify(state.actions || []);
     if (at('actions').dataset.wanted !== wanted) {
         at('actions').dataset.wanted = wanted;
-        at('actions').replaceChildren(...(state.actions || []).map(([name, label], i) => button(name, label, i === 0)));
+        at('actions').replaceChildren(...(state.actions || []).map(([name, label], i) => button(name, label, i === 0 && !state.choices)));
     }
 }
 
