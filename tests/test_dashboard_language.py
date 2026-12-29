@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 
 from src.core import onboarding, presets, settings_schema
+from src.core.language import LANGUAGES
+from src.core.mind.moods import MOODS
 from src.modules.STT import providers as ears
 from src.modules.tts import providers as voices
 
@@ -21,6 +23,14 @@ TRANSLATED = [path for path in sorted(FILES.glob("*.json")) if path.stem != "en"
 @pytest.fixture(params=TRANSLATED, ids=lambda path: path.stem)
 def engine(request):
     return json.loads(request.param.read_text(encoding="utf-8"))["engine"]
+
+
+def test_the_dashboard_speaks_every_language_she_does():
+    assert {path.stem for path in FILES.glob("*.json")} == set(LANGUAGES)
+
+
+def test_every_mood_has_its_word(engine):
+    assert set(engine["moods"]) == set(MOODS)
 
 
 def test_every_setting_has_its_words(engine):

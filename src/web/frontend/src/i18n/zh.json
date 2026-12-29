@@ -1,0 +1,3452 @@
+{
+    "api": {
+        "theBrainIsNotAnswering": "引擎没有响应"
+    },
+    "bodyPicker": {
+        "mb": "{value} MB",
+        "didNotGetTheBody": "{name} 的形象没有下载成功",
+        "isGettingDressedYouCan": "{name} 正在准备：{value}%。现在就可以和她说话。",
+        "hasNoBodyToShow": "{name} 还没有可以显示的形象，但不影响聊天。",
+        "use": "使用 {name}",
+        "downloading": "正在下载",
+        "downloadTheSampleBody": "下载示例形象（{size}）",
+        "chooseAnotherInStreamSettings": "在直播设置中选择其他形象"
+    },
+    "checklist": {
+        "ready": "就绪",
+        "notReady": "未就绪",
+        "notChecked": "未检查",
+        "whatNeeds": "{name} 需要什么",
+        "isEverythingWorking": "一切都正常吗？"
+    },
+    "common": {
+        "settings": "设置",
+        "listening": "正在听",
+        "newConversation": "新对话",
+        "tryAgain": "重试",
+        "talking": "正在说话",
+        "thinking": "正在思考",
+        "wakeHerUp": "叫醒她",
+        "nothingWasSaved": "没有保存任何内容",
+        "close": "关闭",
+        "stop": "停止",
+        "back": "返回",
+        "saved": "已保存",
+        "save": "保存",
+        "use": "使用",
+        "dreaming": "正在做梦",
+        "notNow": "暂时不要",
+        "hide": "隐藏",
+        "show": "显示",
+        "cost": "费用",
+        "today": "今天",
+        "donations": "打赏",
+        "voice": "声音",
+        "name": "名字",
+        "memory": "记忆",
+        "people": "人物",
+        "recall": "搜索记忆",
+        "intentions": "待办意向",
+        "rightNow": "现在",
+        "engine": "引擎",
+        "ms2": "{ms} ms",
+        "next": "下一步",
+        "rewritten": "已重写",
+        "cancel": "取消",
+        "add": "添加",
+        "unsavedChanges": "未保存的更改",
+        "discard": "放弃",
+        "password": "密码",
+        "model": "模型",
+        "couldNotAddIt": "无法添加",
+        "language": "语言",
+        "couldNotInterruptHer": "无法打断她",
+        "couldNotWakeHer": "无法叫醒她",
+        "theDreamPassFailed": "做梦过程失败"
+    },
+    "composer": {
+        "handsFreeIsOnJust": "免提已开启，直接说话即可",
+        "message": "给 {name} 发消息",
+        "turnHandsFreeOff": "关闭免提",
+        "handsFreeListenWithoutHolding": "免提：无需按住任何按键即可说话",
+        "stopTalkingEscape": "让 {name} 停止说话（Esc）",
+        "send": "发送",
+        "holdToTalkOrHold": "按住说话，也可以按住空格键",
+        "talkingOverStopsTheLine": "你一开口，{name} 就会停下。请使用耳机，否则麦克风会录到扬声器的声音。",
+        "talkingOverStopsTheLine2": "你一开口，{name} 就会停下"
+    },
+    "room": {
+        "sAvatar": "{name} 的形象",
+        "answersInWritingHereGive": "{name} 在这里用文字回复。<link>给她配上声音</link>",
+        "thisBrowserCannotPlayS": "此浏览器无法播放 {name} 的声音。",
+        "unmuteThisWindow": "取消此窗口静音",
+        "muteThisWindow": "将此窗口静音",
+        "reconnectingVoice": "正在重新连接语音",
+        "mutedHere": "此处已静音",
+        "heardHere": "在此处播放",
+        "useTheSpeakers": "使用扬声器",
+        "takeItHere": "切换到这里",
+        "hearHerHere": "在这里听她说话",
+        "herVoiceLeftThisWindow": "她的声音已不在此窗口播放。",
+        "theBrowserWouldNotStart": "浏览器阻止了音频播放，请再点一次。",
+        "herVoiceComesOutOf": "她的声音从运行她的电脑上播放。点击即可改为在此页面收听。"
+    },
+    "transcript": {
+        "writeBelowOrHoldThe": "在下方输入，或按住麦克风按钮说话。也可以从下面这些开始：",
+        "saySomethingTo": "对 {name} 说点什么",
+        "isThinking": "{name} 正在思考",
+        "jumpToTheLatest": "跳到最新",
+        "nothingMoreWasReported": "没有更多信息。",
+        "isAsleepAndDidNot": "{name} 睡着了，没有听到。",
+        "heardItAndChoseNot": "{name} 听到了，但选择不回应。",
+        "checkTheEngine": "检查引擎",
+        "whatTheProviderSaid": "服务商的返回信息",
+        "writingDownWhatYouSaid": "正在转写你说的话",
+        "notSent": "未发送：{error}",
+        "cutOffHereTheFaded": "到此被打断，变淡的部分没有说出口。",
+        "noSoundCameOutCheck": "没有发出声音。<link>检查 {name} 的声音</link>",
+        "copyThisMessage": "复制这条消息"
+    },
+    "bodyOffer": {
+        "theDownloadFailed": "下载失败"
+    },
+    "presence": {
+        "notConnected": "未连接",
+        "asleep": "睡着了",
+        "listeningToYou": "正在听你说",
+        "hereWithYou": "在你身边"
+    },
+    "readiness": {
+        "yourVoiceArrivedAsWords": "已成功将你的语音转成文字。",
+        "holdTheMicrophoneAndSay": "按住麦克风，说点什么。",
+        "thereIsNothingToDraw": "还没有可以显示的形象。",
+        "tryIt": "试一试",
+        "hearingYou": "听你说话",
+        "beingSeen": "形象显示",
+        "mind": "思维",
+        "voice": "声音"
+    },
+    "recorder": {
+        "thisPageCannotReachA": "此页面无法使用麦克风。请通过 localhost 或 https 打开控制台。",
+        "thisBrowserCannotRecordAudio": "此浏览器无法录音。"
+    },
+    "saved": {
+        "you": "你"
+    },
+    "useEars": {
+        "canHearYouNow": "{name} 现在能听到你了",
+        "holdTheMicrophoneButtonAnd": "按住麦克风按钮说话。",
+        "stillCannotHearYou": "{name} 仍然听不到你",
+        "theDownloadDidNotFinish": "下载没有完成，请重试。",
+        "letHearYou": "让 {name} 听到你说话？",
+        "toTurnYourVoiceInto": "要把你的语音转成文字，{name} 需要下载约 {megabytes} MB 的内容。只需一次，你说的话不会离开这台电脑。在此期间可以继续打字。",
+        "downloadIt": "下载",
+        "cannotHearYouYet": "{name} 还听不到你"
+    },
+    "useMic": {
+        "noMicrophone": "没有麦克风",
+        "theBrowserRefusedAccessTo": "浏览器拒绝了麦克风访问。",
+        "handsFreeCouldNotOpen": "免提模式无法打开麦克风。"
+    },
+    "useTalk": {
+        "couldNotLoadTheConversation": "无法加载对话"
+    },
+    "work": {
+        "nobodyHeardThatTurn": "这次回复没有人听到",
+        "failed": "{tool} 失败",
+        "whyNothingWasSaid": "为什么没有说话",
+        "wroteOn": "发到了 {platform}",
+        "used": "使用了 {value}"
+    },
+    "attentionFlux": {
+        "wokeHer": "有反应",
+        "noted": "已留意",
+        "ignored": "已忽略",
+        "nothingHasReachedHerYet": "她还没有收到任何内容",
+        "wokeHer2": "{value}% 引起了她的反应"
+    },
+    "commandPalette": {
+        "goTo": "前往",
+        "everySectionWithASearch": "所有版块，支持搜索",
+        "settings": "设置 · {label}",
+        "opensInANewTab": "在新标签页中打开",
+        "goesWith": "与“{label}”相关",
+        "goesWithThisPage": "与此页面相关",
+        "docsFor": "“{label}”文档",
+        "howThisScreenWorks": "了解此页面的用法",
+        "help": "帮助",
+        "allTheDocs": "全部文档",
+        "setupEveryAbilityAndEvery": "安装方法，以及每项能力和设置的说明",
+        "getTheMinecraftModLatest": "获取 Minecraft 模组（最新版）",
+        "beacraftOnModrinth": "Modrinth 上的 BeaCraft",
+        "openTheMinecraftConsole": "打开 Minecraft 控制台",
+        "driveHerBodyInThe": "直接操控她在游戏中的角色",
+        "do": "操作",
+        "startANewConversation": "开始新对话",
+        "closesTheCurrentOneAnd": "结束当前对话，并保留她学到的内容",
+        "newConversationStarted": "已开始新对话",
+        "putHerToSleep": "让她睡觉",
+        "backToTheLiveLoop": "让她立刻恢复活动",
+        "runsADreamPassOver": "让她在梦中回顾记忆",
+        "switchToTheLightTheme": "切换到浅色主题",
+        "switchToTheDarkTheme": "切换到深色主题",
+        "saveThisConversationToMemory": "立即将此对话存入记忆",
+        "doesNotWaitForThe": "无需等到下一次做梦",
+        "savedToLongTermMemory": "已存入长期记忆",
+        "stopHerTalking": "让她停止说话",
+        "cutsTheAudioAndThe": "立即停止语音和打字",
+        "thatCommandFailed": "命令执行失败",
+        "whereToOrWhatShould": "想去哪里，或者让她做什么？",
+        "searchCommands": "搜索命令",
+        "nothingMatches": "没有找到与“{query}”匹配的内容。"
+    },
+    "howToStart": {
+        "openHerFromHerIcon": "点击她的图标打开，或在终端运行 <code>bea --web</code>。此页面会自动恢复。"
+    },
+    "refineBox": {
+        "nothingChanged": "没有变化",
+        "sayWhatToChangeLess": "写下想改的地方：“别那么客气，偶尔爆粗口”",
+        "whatToChange": "要修改的内容",
+        "changeIt": "修改"
+    },
+    "sidebar": {
+        "startANewConversation": "开始新对话？",
+        "theCurrentOneIsSaved": "当前对话会保存并关闭。她会记住从中学到的东西。",
+        "startNew": "开始",
+        "newConversationStarted": "已开始新对话",
+        "couldNotStartAConversation": "无法开始对话",
+        "couldNotRenameIt": "无法重命名",
+        "youAreStillSignedIn": "无法退出登录",
+        "delete": "删除“{session}”？",
+        "theTranscriptIsRemovedFrom": "对话记录会从磁盘上删除，她已经记住的内容会保留。",
+        "delete2": "删除",
+        "conversationDeleted": "对话已删除",
+        "couldNotDeleteIt": "无法删除",
+        "sections": "版块",
+        "collapseTheSidebar": "收起侧边栏",
+        "closeTheMenu": "关闭菜单",
+        "behindTheScenes": "幕后",
+        "conversations": "对话",
+        "savedTranscriptsTheCompanion": "已保存的对话记录。陪伴页面始终显示当前的实时对话。",
+        "nothingYetSaySomethingTo": "还没有内容。和她说句话，就会显示在这里。",
+        "findAConversation": "查找对话",
+        "noConversationByThatName": "没有这个名称的对话。",
+        "conversationName": "对话名称",
+        "saveTheName": "保存名称",
+        "open": "打开“{session}”",
+        "messages": {
+            "one": "{count} 条消息",
+            "other": "{count} 条消息"
+        },
+        "rename": "重命名",
+        "expandTheSidebar": "展开侧边栏",
+        "settingsChangesNotSavedYet": "设置：有未保存的更改",
+        "changesNotSavedYet": "有未保存的更改",
+        "docsAndGuides": "文档与指南",
+        "setupGuidesAndHowEverything": "安装指南和各项功能说明",
+        "turnHerOff": "关闭她",
+        "signOut": "退出登录",
+        "controlRoom": "{name} 控制室",
+        "by": "{author} 作",
+        "untitled": "无标题",
+        "controlRoom2": "控制室"
+    },
+    "starNudge": {
+        "enjoyingHerStarTheRepo": "喜欢她吗？给项目点个星吧",
+        "itIsFreeItTakes": "免费，只需一秒，还能帮助更多人发现这个项目。",
+        "dontAskAgain": "不再询问",
+        "starOnGithub": "在 GitHub 上点星"
+    },
+    "topBar": {
+        "sleeping": "正在睡觉",
+        "goingBackOverTheDay": "正在回顾这一天",
+        "speaking": "正在说话",
+        "audioIsGoingOut": "正在播放语音",
+        "awake": "醒着",
+        "saySomethingOrLetHer": "和她说句话，或者让她自己待着",
+        "openMenu": "打开菜单",
+        "abilitiesRunning": {
+            "one": "{count} 项能力运行中",
+            "other": "{count} 项能力运行中"
+        },
+        "herVoicePlaysInThis": "她的声音正在此窗口播放，而不是从引擎的扬声器播放。点击可切换回去。",
+        "heardHere": "在此处播放",
+        "reconnectingVoice": "正在重新连接语音",
+        "tokensUsedByHerModel": "引擎启动以来她的模型使用的 token",
+        "tokensThisRun": "token（本次运行）",
+        "live": "实时",
+        "polling": "定时刷新",
+        "offline": "离线",
+        "putHerToSleepShe": "让她睡觉：她会回顾这一天并整理记忆",
+        "putHerToSleepAnd": "让她睡觉并整理记忆",
+        "wake": "叫醒",
+        "sleep": "睡觉",
+        "searchAndCommands": "搜索与命令",
+        "searchPagesSettingsAndActions": "搜索页面、设置和操作（Ctrl+K）",
+        "searchOrJumpTo": "搜索或跳转到…",
+        "switchToTheLightTheme": "切换到浅色主题",
+        "switchToTheDarkTheme": "切换到深色主题",
+        "youAreHere": "当前位置",
+        "howWorksInTheDocs": "“{label}”的工作原理（文档）",
+        "docsFor": "“{label}”文档",
+        "docs": "文档"
+    },
+    "usePanel": {
+        "setUpAs": "已设置为“{label}”",
+        "everySwitchBelowIsStill": "下面的每个开关你仍然可以随时更改。",
+        "nothingWasChanged": "没有更改任何内容",
+        "whatIsSheFor": "你想让她做什么？",
+        "pickTheClosestOneAnd": "选择最接近的一项，下面的开关会自动设置好，之后可以随意更改。",
+        "inUseNow": "正在使用",
+        "asSheIsSetUp": "当前设置",
+        "showMeHow": "告诉我怎么做",
+        "doesSheTalk": "要让她开口说话吗？",
+        "turnsOn": "开启 {on}。",
+        "turnsOff": "关闭 {off}。",
+        "inYourWords": "用你自己的话说",
+        "sheReadsThisEveryTurn": "她每次都会读这段内容。这里写她要做什么；她是谁请在<link>设置 - 性格</link>中填写。",
+        "youPlayMinecraftWithMy": "你和我的朋友们一起玩 Minecraft。不要表现得像有人在看着你一样。"
+    },
+    "gamePanel": {
+        "playing": "正在玩",
+        "standingStill": "站着不动",
+        "notInTheGame": "不在游戏中",
+        "inTheGame": "游戏中",
+        "shePlaysThroughBeacraftA": "她通过 BeaCraft（安装在你 Minecraft 里的模组）来玩。只需四步：",
+        "theNewestBeacraftForFabric": "适用于 Fabric、NeoForge 或 Forge 的最新版 BeaCraft 在 Modrinth 页面顶部。请选择与你的 Minecraft 版本匹配的 jar 文件。",
+        "getTheMod": "获取模组",
+        "intoMinecraftModsWithThe": "放入 <code>.minecraft/mods/</code>，并确保已安装对应的加载器。",
+        "dropItInYourMods": "放进模组文件夹",
+        "theModListensOnWs": "模组监听 <code>ws://127.0.0.1:8080</code>，下方的代理地址必须与之一致。",
+        "startMinecraftAndJoinA": "启动 Minecraft 并进入一个世界",
+        "sheConnectsAndThisPanel": "她连接后，此面板会显示她在做什么。",
+        "turnMinecraftOnJustBelow": "在下方开启 Minecraft",
+        "getBeacraftLatest": "获取 BeaCraft（最新版）",
+        "installGuide": "安装指南",
+        "openTheConsole": "打开控制台",
+        "herHandsAreFreeShe": "她现在没有任务，接下来做什么由她自己决定。",
+        "lastFinished": "最近完成：{last}",
+        "sheDidNotStop": "她没有停下来",
+        "askHerWhatSheIs": "问问她在做什么",
+        "sheDidNotAnswer": "她没有回答",
+        "console": "控制台"
+    },
+    "minecraftConsole": {
+        "connectedToTheMod": "已连接到模组",
+        "theModSentSomethingThat": "模组发来的内容不是 JSON",
+        "notConnectedNothingWasSent": "未连接，没有发送任何内容",
+        "minecraftConsole": "Minecraft 控制台",
+        "herBody": "她的角色",
+        "closeTheConsole": "关闭控制台",
+        "move": "移动",
+        "go": "前往",
+        "stopEverything": "全部停止",
+        "target": "目标",
+        "theBlockTheActionsBelow": "下方操作所针对的方块。",
+        "blockNameEGDirt": "方块名称，例如 dirt",
+        "mine": "挖掘",
+        "place": "放置",
+        "find": "寻找",
+        "wood": "wood",
+        "mayPillar": "允许垫高",
+        "mayBridge": "允许搭桥",
+        "terrain": "地形",
+        "pillarUp": "向上垫高",
+        "mineDown": "向下挖",
+        "bridgeDirection": "搭桥方向",
+        "bridge": "搭桥",
+        "bridgeToTheTarget": "搭桥到目标",
+        "craft": "合成",
+        "recipesSheCanMakeRight": "她现在能合成 {count} 种配方",
+        "stick": "stick",
+        "qty": "数量",
+        "upTo": "最多 {max_craftable} 个",
+        "containers": "容器",
+        "input": "原料",
+        "fuel": "燃料",
+        "smelt": "熔炼",
+        "item": "物品",
+        "store": "存入",
+        "take": "取出",
+        "inventory": "物品栏",
+        "itemToEquip": "要装备的物品",
+        "whereToEquipIt": "装备位置",
+        "equip": "装备",
+        "itemToThrowAway": "要丢弃的物品",
+        "throwItAway": "丢弃",
+        "eatSomething": "吃点东西",
+        "fight": "战斗",
+        "entityIdOrName": "实体 ID 或名称",
+        "attack": "攻击",
+        "saySomething": "说点什么",
+        "intoTheGameChat": "发到游戏聊天",
+        "sendToGameChat": "发送到游戏聊天",
+        "whatSheSees": "她看到的画面",
+        "refresh": "刷新",
+        "herCurrentViewOfThe": "她当前看到的世界",
+        "noImageYet": "还没有图像",
+        "log": "日志",
+        "nothingYet": "还没有内容",
+        "position": "位置",
+        "health": "生命值",
+        "food": "饥饿值",
+        "aroundHerClickToTarget": "她周围的事物，点击设为目标",
+        "hotbar": "快捷栏",
+        "slots": {
+            "mainhand": "主手",
+            "offhand": "副手",
+            "armor": "盔甲"
+        }
+    },
+    "payoutBanner": {
+        "notConfirmed": "未能确认",
+        "notRefused": "未能拒绝",
+        "aPayoutToConfirm": "有待确认的结算",
+        "sheSaysWon": "她认为 <b>{outcome}</b> 获胜。{payout}",
+        "aPayoutCannotBeUndone": "结算无法撤销。在你答复之前，点数会被冻结，也无法开始新的竞猜。如果 24 小时内没有选出赢家，Twitch 会把点数退还给所有人。",
+        "theDirectorIsOffTurn": "导播已关闭：开启后再确认，或直接在 Twitch 上处理。",
+        "refuse": "拒绝",
+        "refused": "已拒绝",
+        "nobodyWasPaidThePoints": "没有发放点数，点数仍冻结在 Twitch 上。",
+        "confirmAndPay": "确认并发放",
+        "paidOut": "已发放",
+        "thePointsWentTo": "点数已发放给“{outcome}”。"
+    },
+    "dreamBanner": {
+        "whileSheSlept": "在她睡着的时候，{ended_at}",
+        "dismiss": "关闭",
+        "readTheDream": "阅读梦境"
+    },
+    "dreamReport": {
+        "whatSheIsDoing": "她正在做什么",
+        "whatSheWokeUpStill": "醒来时还在想的事",
+        "whatSheDecidedAboutPeople": "她对别人的看法",
+        "whatSheWorkedOutAbout": "她对自己的新认识",
+        "herIs": "{key}：{value}",
+        "sheAlreadyKnew": "她已经知道：{value}",
+        "whatIsOpenWithPeople": "与他人之间未了的事",
+        "with": "{name}：{said}",
+        "toRememberForAFew": "需要记住几天的事",
+        "onHerMindWhenShe": "醒来时惦记的事",
+        "whatSheWentBackOver": "她回顾了什么",
+        "everyStepMinuteByMinute": "每一步，精确到分钟",
+        "asleepFor": "睡了 {asleep}",
+        "faded": "{until} 淡忘",
+        "until": "有效期至 {until}",
+        "wroteThemDownForThe": "第一次为其建立卡片",
+        "notedButNotCloseEnough": "已记下，但还不够熟，没有建立卡片",
+        "howSheSeesThem": "她对其的看法：<span>{attitude}</span>",
+        "before": "（之前：{attitudeWas}）",
+        "letGoOfToMake": "为腾出空间而放下：{value}",
+        "readingItNow": "正在阅读",
+        "leftHalfRead": "只读了一半",
+        "untitled": "无标题",
+        "toLines": "{from} 至 {to}，{lines} 行",
+        "itWasTooLongTo": {
+            "one": "内容太长，无法全部读完：她跳过了前 {count} 条",
+            "other": "内容太长，无法全部读完：她跳过了前 {count} 条"
+        },
+        "sheCouldNotMakeSense": "她没能理解：{why}。",
+        "sheWillNotTryAgain": "她不会再试了。",
+        "sheWillTryAgainIn": "她会在下一次做梦时再试。",
+        "readHerDiaryPage": "阅读她的日记"
+    },
+    "dreamWatcher": {
+        "sheWokeUp": "她醒了"
+    },
+    "moonPhase": {
+        "failed": "失败",
+        "thingsKept": {
+            "one": "记住了 {count} 件事",
+            "other": "记住了 {count} 件事"
+        }
+    },
+    "doctorPanel": {
+        "theChecksCouldNotStart": "无法开始检查",
+        "diagnosis": "诊断",
+        "isEverythingWorking": "一切都正常吗？",
+        "keysTheMindHerVoice": "按依赖顺序检查密钥、思维、声音、听觉、记忆、形象、OBS 和控制台，遇到第一个会影响她运行的问题时停止。",
+        "runAgain": "重新检查",
+        "runTheChecks": "开始检查",
+        "ofChecked": "已检查 {count}/{total}…",
+        "starting": "正在开始…",
+        "someOfTheseCallYour": "部分检查需要联系你的服务商，请稍等",
+        "nothingHasBeenCheckedYet": "尚未进行检查。检查会生成她的声音、转写一句话并向思维模型提一个问题，因此会消耗几次服务商请求。"
+    },
+    "powerPanel": {
+        "herIconIsThere": "她的图标已创建",
+        "onYourDesktopOrAmong": "在桌面上，或在你的程序列表中。点击即可打开她。",
+        "noIconWasMade": "无法创建图标",
+        "onAndOff": "开关",
+        "sheIsComingBackThis": "她正在重新启动，此页面会自动刷新。",
+        "whatSheRemembersIsKept": "无论哪种方式，她的记忆都会保留。",
+        "putHerIconOnThis": "在这台电脑上创建她的图标",
+        "restart": "重启",
+        "turnOff": "关闭"
+    },
+    "promptReview": {
+        "nothingWasChanged": "没有更改任何内容",
+        "lineDifferSheIsRunning": {
+            "one": "{count} 行不同 · 她正在使用左侧的版本",
+            "other": "{count} 行不同 · 她正在使用左侧的版本"
+        },
+        "loadingBothVersions": "正在加载两个版本…",
+        "offWhileSheIsReachable": "她可以从外部访问时，此功能不可用。如需在此处理，请使用 <code>BEA_ALLOW_REMOTE_UPDATE=1</code> 启动她。",
+        "yourPassword": "你的密码",
+        "decideLater": "稍后再决定",
+        "useTheNewVersion": "使用新版本",
+        "keepMine": "保留我的",
+        "yoursInUse": "你的版本 · 使用中",
+        "theNewVersion": "新版本",
+        "theseFilesAreTooLong": "文件太长，无法逐行对齐，因此改为并排显示。",
+        "yourVersionIsInUse": "正在使用你的版本。可以与新版本对比。",
+        "compare": "对比"
+    },
+    "updatePanel": {
+        "theUpdateCouldNotStart": "无法开始更新",
+        "version": "版本",
+        "runningInDocker": "在 Docker 中运行",
+        "commit": "提交 {current}",
+        "notAGitCheckout": "不是通过 git 安装的",
+        "checkAgain": "再次检查",
+        "installUpdate": "安装更新",
+        "updatingFromTheDashboardIs": "这里已禁用从控制台更新。请在运行她的电脑上执行 <code>uv run bea --update</code>。",
+        "yourPassword": "你的密码",
+        "yourPasswordToInstallIt": "输入密码以安装更新",
+        "anUpdateChangedTheSame": "更新修改了你编辑过的同几行，所以没有动你的内容，她仍在使用你写的版本。新版本已准备好供你对比。",
+        "yourVersionStays": "保留了你的版本",
+        "theNewVersionIsIn": "已换成新版本",
+        "sheIsUpToDate": "已是最新版本",
+        "checked": "检查时间：{value}",
+        "neverChecked": "从未检查",
+        "thisInstallCannotUpdateItself": "当前安装方式不支持自动更新",
+        "updatingFromHereIsNot": "无法从这里更新。",
+        "aNewVersionIsReady": "有新版本可用",
+        "itTakesAMinuteOr": "需要一两分钟。更新前会先备份她的记忆、你的设置和你写的所有内容，它们都会保持原样。",
+        "sheIsOnTheNew": "已更新到新版本，但部分重建步骤没有执行。",
+        "backupDataBackups": "备份 · data/.backups/{backup}",
+        "sheIsComingBackThis": "她正在重新启动，此页面会自动刷新。",
+        "theNewVersionIsReady": "新版本已准备好。重启之前她会继续使用旧版本。",
+        "closeHerAndStartHer": "关闭她，然后用 <code>uv run bea --web</code> 重新启动。",
+        "restartHerNow": "立即重启",
+        "promptsKept": {
+            "one": "{count} 个提示词保留了你的版本",
+            "other": "{count} 个提示词保留了你的版本"
+        },
+        "whatChanged": {
+            "one": "更新内容：{count} 个提交，截至 {latest}",
+            "other": "更新内容：{count} 个提交，截至 {latest}"
+        },
+        "closeHerAndStartHerWithPackages": "关闭她，然后用 <code>uv run bea --web</code> 重新启动，同时会安装此版本需要的新依赖包。"
+    },
+    "updatePill": {
+        "updating": "正在更新…",
+        "restartToFinish": "重启以完成更新",
+        "openMaintenance": "打开维护页面"
+    },
+    "feedback": {
+        "loading": "正在加载"
+    },
+    "fields": {
+        "forgottenWhenYouSave": "保存后将被删除",
+        "storedTypeToReplaceIt": "已保存。输入内容即可替换",
+        "keepTheStoredOne": "保留已保存的",
+        "forgetTheStoredOne": "删除已保存的"
+    },
+    "steps": {
+        "theirExactWords": "原话"
+    },
+    "appShell": {
+        "isOff": "{name} 已关闭。"
+    },
+    "abilities": {
+        "whereSheTalks": "她在哪里说话",
+        "whatSheDoes": "她能做什么",
+        "whatSheRemembers": "她记得什么"
+    },
+    "access": {
+        "sessionsEndAfterUnusedOr": "会话在闲置 {idle} 或满 {lifetime} 后结束。",
+        "sessionsEndAfter": "会话在 {lifetime} 后结束。",
+        "tooManyAttempts": "尝试次数过多。",
+        "thatSetupCodeWasNot": "设置码不正确。它显示在启动她的终端里。",
+        "thatUsernameAndPasswordDo": "用户名或密码错误。",
+        "hours": {
+            "one": "{count} 小时",
+            "other": "{count} 小时"
+        },
+        "days": {
+            "one": "{count} 天",
+            "other": "{count} 天"
+        }
+    },
+    "activity": {
+        "perceptions": "感知",
+        "thoughts": "想法",
+        "speech": "语音",
+        "actions": "行动",
+        "tools": "工具",
+        "errors": "错误",
+        "attention": "注意力",
+        "noClipboard": "剪贴板不可用",
+        "linesCopied": {
+            "one": "已复制 {count} 行",
+            "other": "已复制 {count} 行"
+        },
+        "couldNotCopyTheLog": "无法复制日志",
+        "saveItToAFile": "请改为保存到文件。",
+        "attentionGate": "注意力过滤",
+        "everyPerceptionAndTheVerdict": "每一次感知，以及她的判断",
+        "events": "事件",
+        "session": "会话",
+        "live": "实时",
+        "polling": "定时刷新",
+        "filter": "筛选",
+        "filterTheLog": "筛选日志",
+        "clearFilter": "清除筛选",
+        "resumeTheFeed": "继续更新",
+        "freezeTheFeed": "暂停更新",
+        "copyTheseLines": "复制这些行",
+        "saveTheseLinesToA": "将这些行保存到文件",
+        "nothingYet": "还没有内容",
+        "eventsAllFilteredOut": {
+            "one": "{count} 个事件全部被筛选隐藏",
+            "other": "{count} 个事件全部被筛选隐藏"
+        },
+        "eventsLandHereTheMoment": "她一收到任何内容，事件就会显示在这里。",
+        "turnAFilterBackOn": "重新开启筛选项或清除搜索即可查看。",
+        "showEverything": "显示全部",
+        "shownOf": "显示 {count}/{total}",
+        "frozenNewEventsAreStill": "已暂停，新事件仍在到达",
+        "fields": {
+            "one": "{count} 个字段",
+            "other": "{count} 个字段"
+        },
+        "providerSaid": "服务商返回"
+    },
+    "audioDevices": {
+        "aboutMsFromHerVoice": "从她发声到扬声器约有 {latency_ms} ms 延迟，蓝牙通常如此。她的嘴型和表情会与之同步；直播时使用有线输出或虚拟声卡更快。"
+    },
+    "cn": {
+        "in": "输入",
+        "perception": "感知",
+        "think": "思考",
+        "thought": "想法",
+        "out": "输出",
+        "speech": "语音",
+        "act": "行动",
+        "action": "行动",
+        "tool": "工具",
+        "toolCall": "调用工具",
+        "fail": "失败",
+        "error": "错误",
+        "sys": "系统",
+        "system": "系统",
+        "cost": "费用",
+        "dream": "梦境",
+        "dream2": "梦境",
+        "wake": "反应",
+        "wokeHer": "有反应",
+        "note": "留意",
+        "noted": "已留意",
+        "drop": "忽略",
+        "ignored": "已忽略"
+    },
+    "days": {
+        "yesterday": "昨天",
+        "earlier": "更早"
+    },
+    "director": {
+        "twitchHasNotSaidYet": "Twitch 尚未公布投入了多少点数。",
+        "stakes": "共投入 {points}，其中 {people} 在此结果上投入了 {winning}。",
+        "points": {
+            "one": "{points} 点",
+            "other": "{points} 点"
+        },
+        "people": {
+            "one": "{count} 人",
+            "other": "{count} 人"
+        }
+    },
+    "discord": {
+        "herBotIsCalled": "她的机器人名为 {name}",
+        "herBot": "她的机器人",
+        "sheIsOnline": "她在线",
+        "gettingWhatSheNeedsFor": "正在准备 Discord 所需的内容",
+        "goingOnline": "正在上线",
+        "about150MbTheFirst": "约 150 MB，仅首次需要。期间可以继续操作。",
+        "sheIsIn": "她在 {servers}",
+        "sheIsNotInA": "她还没有加入任何服务器",
+        "andMore": "{names} 等另外 {more} 个",
+        "bringHerToDiscord": "带她去 Discord",
+        "onDiscordSheHasAn": "她在 Discord 上有自己的账号，称为机器人。只需在 Discord 网站上创建一次，而且免费。",
+        "openDiscordsPageForBots": "打开 Discord 的机器人页面",
+        "signInIfItAsks": "如有提示请先登录。给她起个名字，接受条款，然后点击 <b>Create</b>。",
+        "inTheMenuOnThe": "在左侧菜单打开 <b>Bot</b>。点击 <b2>Reset Token</b2> 并确认，然后复制显示的长代码。",
+        "comeBackHereAndPaste": "回到这里粘贴：",
+        "askingDiscordAFewSeconds": "正在询问 Discord，请稍等几秒。",
+        "itIsThePasswordOf": "这是她的机器人的密码，只会保存在这台电脑上。那个页面上的其他开关不用动。",
+        "connectHer": "连接",
+        "done": "完成",
+        "turnDiscordOn": "开启 Discord",
+        "discordDoesNotLetHer": "Discord 还不允许她读取消息。请打开<link>她的机器人页面</link>，开启 <b>Message Content Intent</b> 并点击 Save。此页面会自动更新。",
+        "addHerToAnotherServer": "把她添加到其他服务器",
+        "chooseAServerForHer": "为她选择一个服务器",
+        "pickOneOfYoursAnd": "选择你的一个服务器并点击“授权”。还没有服务器？在 Discord 中点击服务器列表下方的 + 即可创建。",
+        "howToTalkToHer": "如何在那里和她说话",
+        "inAChannelWrite": "在频道中，先写 <b>@{name}</b>，再写你想说的话。私信则直接写。",
+        "forAVoiceCallEnter": "要语音通话，请进入语音频道，然后在任意文字频道输入 <b>!join</b>。输入 <b2>!leave</b2> 让她离开。",
+        "sheCannotHearYetPress": "她还听不到声音。在<link>陪伴页面</link>按一次麦克风，她就能听见了。",
+        "sheIsOnDiscordWhile": "只要这台电脑开着、她在运行，她就会在 Discord 上。",
+        "useAnotherToken": "使用其他 token",
+        "allDiscordSettings": "全部 Discord 设置"
+    },
+    "dreams": {
+        "leftOpen": "悬而未决",
+        "stillOpen": "仍未解决",
+        "letGo": "已放下",
+        "dreamingNow": "正在做梦",
+        "andMore": "{title}，以及另外 {more} 项",
+        "sheCouldNotDream": "她没能做梦",
+        "wokenUpEarly": "被提前叫醒",
+        "cutShort": "中断",
+        "nothingSheCouldMakeSense": "没有她能理解的内容",
+        "nothingNew": "没有新内容",
+        "thingsAboutPeople": {
+            "one": "{count} 件关于他人的事",
+            "other": "{count} 件关于他人的事"
+        },
+        "thingsAboutHerself": {
+            "one": "{count} 件关于她自己的事",
+            "other": "{count} 件关于她自己的事"
+        },
+        "thingsForTheNextFew": {
+            "one": "{count} 件未来几天要记住的事",
+            "other": "{count} 件未来几天要记住的事"
+        },
+        "changesToWhatIsOpen": {
+            "one": "{count} 项与他人未了之事的变化",
+            "other": "{count} 项与他人未了之事的变化"
+        },
+        "soFar": "目前为止：{read}。",
+        "sheHasJustFallenAsleep": "她刚刚睡着。",
+        "youWokeHerBeforeShe": "你在她做完梦之前叫醒了她。",
+        "theDreamWasCutShort": "梦被中断了。",
+        "sheHadAlready": "她已经记住了{things}。",
+        "whateverSheHadNotGot": "还没回顾的内容会留到下一次做梦。",
+        "nothingHadBeenSaidSince": "自上次做梦以来没有人说过话，所以没有可回顾的内容。",
+        "and": "{read}，记住了{things}。",
+        "butCouldNotMakeSense": "{read}，但没能理解。",
+        "andFoundNothingWorthKeeping": "{read}，没有发现值得记住的内容。",
+        "ofThemDidNotGo": {
+            "one": "其中 {count} 个没有处理成功。",
+            "other": "其中 {count} 个没有处理成功。"
+        },
+        "itWasHerUsualHour": "到了她平时的睡觉时间",
+        "youPutHerToSleep": "是你让她睡的",
+        "sheWentToSleepOn": "她自己睡着了",
+        "sheMadeUpForA": "她补上了电脑关机那晚的梦",
+        "theLiveRoom": "实时对话",
+        "couldNotReadHerDreams": "无法读取她的梦境",
+        "whenSheSleepsSheGoes": "她睡着时会回顾这一天，决定哪些值得记住，并写下来。每晚自动进行，她的结论会显示在这里。",
+        "sheHasNotDreamtYet": "她还没有做过梦",
+        "couldNotReadTheOlder": "无法读取更早的梦境",
+        "dreams": "梦境",
+        "olderDreams": "更早的梦境",
+        "couldNotWakeHer": "无法叫醒她",
+        "putHerToSleepNow": "让她现在睡觉",
+        "couldNotReadThisDream": "无法读取这个梦",
+        "wentBackOver": {
+            "one": "她回顾了 {count} 段对话",
+            "other": "她回顾了 {count} 段对话"
+        },
+        "whereChatsLeftOff": {
+            "one": "{count} 段聊天的进展",
+            "other": "{count} 段聊天的进展"
+        },
+        "diaryPages": {
+            "one": "{count} 页日记",
+            "other": "{count} 页日记"
+        },
+        "didNotFinish": "梦没有做完：{why}。",
+        "noReasonGiven": "未提供原因",
+        "settled": "已解决",
+        "placeWith": "{place}，与 {people}"
+    },
+    "format": {
+        "justNow": "刚刚",
+        "now": "现在"
+    },
+    "memory": {
+        "dashboard": "控制台",
+        "alias": "别名",
+        "unknown": "未知",
+        "diary": "日记",
+        "diaryPage": "日记页",
+        "onePagePerSessionWritten": "每次会话一页，在她做梦时写下",
+        "recaps": "摘要",
+        "oneRecapPerConversation": "每段对话一份摘要",
+        "notesOnPeople": "关于他人的笔记",
+        "whatSheLearnedAboutSomeone": "她对某人的了解，无论有没有卡片",
+        "herOwnNotes": "她自己的笔记",
+        "noteOfHers": "她的笔记",
+        "whatSheWroteDownOn": "她特意记下的，或你替她写下的内容",
+        "howItEnded": "结局",
+        "whatWasOpenWithSomebody": "与某人之间未了的事，以及最终如何解决",
+        "once": "一次",
+        "everyDay": "每天",
+        "everyWeekday": "每个工作日",
+        "everyWeek": "每周",
+        "cold": "冷漠",
+        "cool": "冷淡",
+        "neutral": "中立",
+        "warm": "友好",
+        "veryWarm": "非常友好",
+        "recentlyUpdated": "最近更新",
+        "mostKnown": "最熟悉",
+        "undated": "无日期",
+        "thePeopleSheKeepsA": "她建立了卡片的人",
+        "everyoneMet": "见过的所有人",
+        "everyAccountThatEverSpoke": "曾经和她说过话的所有账号",
+        "notebook": "笔记本",
+        "diaryPagesRecapsAndNotes": "逐条列出的日记、摘要和笔记",
+        "searchHerMemoryTheWay": "用她自己的方式搜索她的记忆",
+        "herself": "她自己",
+        "herSelfLoreHerProfile": "她对自己的认识、个人资料，以及当下的事实",
+        "whatSheMeansToDo": "她打算以后做的事",
+        "herWorkingMemoryTheLive": "她的工作记忆：当前上下文",
+        "thisConversationWentIntoLong": "此对话已存入长期记忆",
+        "everythingSheHasWrittenDown": "她写下的一切。点击任意一行即可更正，这里的内容都可以编辑。",
+        "saveThisChatNow": "立即保存此聊天",
+        "writeTheCurrentConversation": "立即将当前对话写入长期记忆，无需等她睡觉",
+        "memorySections": "记忆版块",
+        "longTermMemoryIsOff": "长期记忆已关闭。在“能力”中开启记忆，她就能记笔记并从中搜索。",
+        "recap": "摘要",
+        "note": "笔记",
+        "ending": "结局",
+        "oneMemory": "记忆"
+    },
+    "modelError": {
+        "pasteANewKey": "粘贴新密钥",
+        "openProviderSettings": "打开服务商设置",
+        "openModelsSettings": "打开模型设置",
+        "hasNoQuotaLeft": "{model} 的额度已用完",
+        "freePlansStartAgainBy": "免费方案会自动恢复，通常在第二天。你也可以在其网站充值，或使用其他服务的密钥。",
+        "isReceivingTooManyRequests": "{model} 收到的请求过多",
+        "waitAMomentAndTry": "请稍等片刻再试。",
+        "refusedTheApiKey": "{model} 拒绝了 API 密钥",
+        "itMayHaveBeenDeleted": "密钥可能已被删除，或没有复制完整。",
+        "wasNotFound": "找不到 {model}",
+        "checkTheModelNameAnd": "请检查模型名称和接口地址。",
+        "theProviderOfIsHaving": "{model} 的服务商出现问题",
+        "tryAgainInAWhile": "请稍后再试，或选择其他模型。",
+        "rejectedTheRequest": "{model} 拒绝了请求",
+        "sheHasNoModelTo": "她还没有用来思考的模型",
+        "sheNeedsAKeyFrom": "她需要一个 AI 服务的密钥，只要一分钟就能弄好。",
+        "giveHerAKey": "添加密钥",
+        "theModelDidNotAnswer": "模型未能及时响应",
+        "tryAgainOrPickA": "请重试，或选择更快的模型。",
+        "theModelProviderCannotBe": "无法连接到模型服务商",
+        "checkTheConnectionAndThe": "请检查网络连接和接口地址。",
+        "theModelCouldNotAnswer": "模型无法回答"
+    },
+    "nav": {
+        "companion": "陪伴",
+        "seeHerHearHerTalk": "看见她、听见她、和她聊天",
+        "herVoice": "她的声音",
+        "hearing": "听觉",
+        "herBody": "她的身体",
+        "abilities": "能力",
+        "whatSheIsForAnd": "她的用途，以及她能做的事",
+        "allSettings": "全部设置",
+        "todaysObjectives": "今日目标",
+        "initiative": "主动性",
+        "whoSheKnowsAndWhat": "她认识谁，记得什么",
+        "memorySettings": "记忆设置",
+        "dreams": "梦境",
+        "whatSheWentOverAnd": "她在睡梦中回顾了什么、得出了什么结论",
+        "dreamingSettings": "做梦设置",
+        "overview": "概览",
+        "everythingAtAGlance": "一目了然",
+        "activity": "活动",
+        "whatSheIsPerceivingAnd": "她正在感知和做的事",
+        "attentionSettings": "注意力设置",
+        "usage": "用量",
+        "whatSheSpendsInTokens": "她用了多少 token，用在哪里",
+        "models": "模型",
+        "providerAndKeys": "服务商与密钥",
+        "maintenance": "维护",
+        "updatesAndWhetherAnything": "更新，以及是否有故障",
+        "turnItOnOrOff": "开启或关闭",
+        "whoSheIs": "她是谁",
+        "personality": "性格",
+        "herNameHerPronounsWho": "她的名字、代词和人设",
+        "talkToHer": "和她说话",
+        "mind": "思维",
+        "languageAndTheFilesBehind": "语言，以及定义她的文件",
+        "whatSheKeepsAndHow": "她记住什么，又如何想起",
+        "whoSheKnows": "她认识的人",
+        "knowingWhoIsWhoAnd": "认出每个人，并知道如何相处",
+        "theNightlyConsolidationPass": "每晚的记忆整理",
+        "herDreams": "她的梦境",
+        "mood": "情绪",
+        "whetherWhatHappensToHer": "经历的事是否会影响她",
+        "howSheThinks": "她如何思考",
+        "provider": "服务商",
+        "keysAndTheDefaultModel": "密钥和默认模型",
+        "checkEverythingWorks": "检查一切是否正常",
+        "whatSheCosts": "她的花费",
+        "whichModelsThinkForHer": "用哪些模型思考，速度如何",
+        "window": "上下文",
+        "theSlidingWindowAndThe": "保留多少对话，何时总结",
+        "attention": "注意力",
+        "whatWakesHerAndWhat": "什么会引起她的反应，什么会被忽略",
+        "whatReachedHer": "她收到了什么",
+        "whenSheStartsSomethingHerself": "她何时会主动做事",
+        "todaysPlan": "今日计划",
+        "idleThoughts": "自言自语",
+        "whatSheSaysIntoA": "冷场时她说些什么",
+        "voiceAndStage": "声音与舞台",
+        "whenSheTalks": "她何时开口",
+        "whetherSheTalksOutLoud": "她是否开口说话，以及在哪里说",
+        "howSheSoundsAndWhere": "她的声音如何，从哪里播放",
+        "hearHer": "听听她的声音",
+        "howSpeechBecomesText": "如何将语音转成文字",
+        "tryTheMicrophone": "试试麦克风",
+        "fitToThisPc": "适配这台电脑",
+        "whichVoiceAndEarsThis": "最适合这台电脑的语音和听觉引擎",
+        "stream": "直播",
+        "obsTheAvatarAndThe": "OBS、虚拟形象和对话气泡",
+        "theObsLink": "OBS 链接",
+        "settingUpObs": "设置 OBS",
+        "whereSheGoes": "她出现的地方",
+        "voiceDmsAndWhoShe": "语音、私信，以及她听谁说话",
+        "groupsDmsPhotosAndVoice": "群组、私信、照片和语音消息",
+        "chatRaidsAndSubs": "聊天、突袭和订阅",
+        "liveChatSuperChatsAnd": "直播聊天、醒目留言和会员",
+        "herBodyOnTheServer": "她在服务器上的角色",
+        "getTheModLatest": "获取模组（最新版）",
+        "screen": "屏幕",
+        "watchingWhileYouPlayOr": "在你玩游戏或工作时观看",
+        "director": "导播",
+        "scenesPollsPredictionsAnd": "场景、投票、竞猜和剪辑",
+        "theWebhookThatTellsHer": "向她通知打赏的 webhook",
+        "web": "网络",
+        "searchAndPagesSheMay": "她可以搜索和阅读的网页",
+        "thisDashboard": "此控制台",
+        "access": "访问",
+        "passwordSigningOutAndThe": "密码、退出登录和 OBS 链接",
+        "appearance": "外观",
+        "themeGlassAndMotion": "主题、玻璃和动效",
+        "dreaming": "梦境"
+    },
+    "takes": {
+        "forSOfVoiceFaster": "{value} 秒语音用时 {spent}，比她说话快 {value2} 倍",
+        "forSOfVoiceToo": "{value} 秒语音用时 {spent}：太慢，跟不上她说话"
+    },
+    "update": {
+        "update": "更新 · {value}",
+        "anUpdateIsRunning": "正在更新",
+        "sheRestartsByHerselfWhen": "准备好后她会自动重启。",
+        "couldNotLookForA": "无法检查新版本",
+        "sheIsUpToDate": "已是最新版本",
+        "versionIsOut": "{latest} 版本已发布",
+        "sheRunsInDockerSo": "她在 Docker 中运行，因此需要在运行她的电脑上、她的文件夹里开始更新。你编辑过的提示词、她的设置和记忆都会保留；如果新版本无法启动，会自动恢复到旧版本。"
+    },
+    "usage": {
+        "n24Hours": "24 小时",
+        "n7Days": "7 天",
+        "n30Days": "30 天",
+        "voiceCalls": "语音通话",
+        "talkingToYouHere": "在这里和你聊天",
+        "discordChat": "Discord 聊天",
+        "twitchChat": "Twitch 聊天",
+        "youtubeChat": "YouTube 聊天",
+        "watchingYourScreen": "观看你的屏幕",
+        "runningTheStream": "管理直播",
+        "speakingUpOnHerOwn": "主动开口",
+        "readingTheWeb": "浏览网页",
+        "dreamingAndDiary": "做梦和写日记",
+        "rememberingPeople": "记住他人",
+        "summingUpOldConversation": "总结旧对话",
+        "startingUp": "启动",
+        "checksAndSetup": "检查与设置",
+        "whoSheIsAndHow": "她的人设和运行方式",
+        "theThingsSheCanDo": "她能做的事",
+        "memoriesAndWhatIsGoing": "记忆和当前情况",
+        "theConversationSoFar": "目前为止的对话",
+        "wroteAMessage": "写了一条消息",
+        "stayedSilent": "保持沉默",
+        "times": "{label}（{times} 次）",
+        "readFromCache": "从缓存读取",
+        "read": "读取",
+        "written": "写入",
+        "only": "仅{purpose}",
+        "showEverything": "显示全部",
+        "couldNotRefresh": "无法刷新：{error}",
+        "couldNotReadWhatShe": "无法读取她的用量",
+        "everyTimeSheThinksWhat": "她每次思考的花费都会显示在这里。和她聊聊，或选择更长的时间范围。",
+        "nothingSpentInThisTime": "这段时间没有用量",
+        "whatItWentOn": "用在了哪里",
+        "pickOneToSeeOnly": "选择一项，图表中将只显示该项",
+        "whatSheReadsEachTime": "她每次读取的内容",
+        "howTheTokensSheReads": "她读取的 token 构成（估算）",
+        "whichModel": "按模型",
+        "unknownModel": "未知模型",
+        "tokens": "token",
+        "onOpenrouter": "在 OpenRouter 上",
+        "thePriceIsKnownFor": {
+            "one": "其中 {priced} 次调用的价格已知",
+            "other": "其中 {priced} 次调用的价格已知"
+        },
+        "tokens2": "{total} token",
+        "calls2": "调用",
+        "mostExpensive": "最贵",
+        "latest": "最新",
+        "oneByOne": "逐条查看",
+        "openOneToSeeWhat": "打开一条，查看它的构成",
+        "couldNotReadTheList": "无法读取列表：{error}",
+        "nothingToListInThis": "这段时间没有可显示的内容。",
+        "read2": "读取：{value}",
+        "anUnknownModel": "未知模型",
+        "whatSheDid": "她做了什么：{did}",
+        "showTheNumbers": "显示数字",
+        "when": "时间",
+        "callsToTheModel": {
+            "one": "调用模型 {calls} 次",
+            "other": "调用模型 {calls} 次"
+        },
+        "callsAndCache": {
+            "one": "调用模型 {calls} 次，读取内容中有 {hit}% 来自缓存",
+            "other": "调用模型 {calls} 次，读取内容中有 {hit}% 来自缓存"
+        },
+        "jobCalls": {
+            "one": "调用 {model} {calls} 次。",
+            "other": "调用 {model} {calls} 次。"
+        },
+        "jobCallsAndCache": {
+            "one": "调用 {model} {calls} 次，从缓存读取 {cached} token。",
+            "other": "调用 {model} {calls} 次，从缓存读取 {cached} token。"
+        },
+        "callCount": {
+            "one": "{calls} 次调用",
+            "other": "{calls} 次调用"
+        },
+        "spoke": "说了话",
+        "reacted": "作出反应"
+    },
+    "voice": {
+        "anyLanguage": "任意语言",
+        "oneVoiceForAllOf": "所有语言同一个声音",
+        "mbOnce": "{megabytes} MB，仅一次",
+        "needsAKey": "需要密钥",
+        "listensForNames": "能识别指定名字",
+        "sheHasNoEarsYet": "她还没有听觉。请选择一个引擎，保存并重启。",
+        "isGettingReadyUntilThen": "{loading} 正在准备，在此之前由 {provider} 负责聆听。",
+        "stillOn": "仍在使用 {provider}：{error}",
+        "itCouldNotBeLoaded": "无法加载。",
+        "isListeningSaveToChange": "正在使用 {provider} 聆听。保存后即可更换。",
+        "isListening": "正在使用 {provider} 聆听。",
+        "fasterThanSheTalks": "比她说话快 {pace} 倍",
+        "slowerThanSheTalks": "比她说话慢",
+        "everyWordRight": "每个词都正确",
+        "right": "正确率 {value}%",
+        "languages": {
+            "one": "{count} 种语言",
+            "other": "{count} 种语言"
+        }
+    },
+    "wayfinding": {
+        "everythingSheCanBeTold": "所有可以调整的行为",
+        "everyoneMet": "见过的所有人",
+        "notebook": "笔记本",
+        "herself": "她自己",
+        "savedConversation": "已保存的对话",
+        "setHerUp": "定制你的她",
+        "oneNight": "某个夜晚",
+        "onePerson": "某个人"
+    },
+    "welcome": {
+        "free": "免费",
+        "needsAGoogleAccountFree": "需要 Google 账号。免费，但有每日上限。",
+        "signInWithYourGoogle": "如有提示，请登录你的 Google 账号。",
+        "pressCreateApiKeyThen": "点击“Create API key”，然后复制显示的密钥。",
+        "payAsYouGo": "按量付费",
+        "youAddAFewDollars": "充值几美元就能用很久。它还能听到你说话。",
+        "createAnAccountAndAdd": "创建账号并充值少量额度。",
+        "pressCreateApiKeyGive": "点击“Create API Key”，随便起个名字，然后复制密钥。",
+        "freePlan": "免费方案",
+        "veryFastTheFreePlan": "速度很快。免费方案可能不够长时间对话使用。",
+        "createAnAccount": "创建账号。",
+        "notTheSameAsA": "与 ChatGPT 订阅不同，需要单独充值。",
+        "signInAndAddA": "登录并充值少量额度。",
+        "pressCreateNewSecretKey": "点击“Create new secret key”，然后复制密钥。",
+        "notTheSameAsA2": "与 Claude 订阅不同，需要单独充值。",
+        "pressCreateKeyGiveIt": "点击“Create Key”，随便起个名字，然后复制密钥。",
+        "doesNotLookLikeA": "{shape} 看起来不是这些服务的密钥。",
+        "looksCutShortCopyAll": "{shape} 似乎不完整，请复制全部内容。",
+        "aKeyFrom": "{shape}，来自 {name} 的密钥。",
+        "stepOf2": "第 {step} 步，共 2 步",
+        "thisIsBea": "这是 Bea",
+        "twoShortStepsAndYou": "只需两步，就能和她聊天。",
+        "yourLanguage": "你的语言",
+        "whatShouldSheCallYou": "她该怎么称呼你？",
+        "aNameOrANickname": "名字或昵称都可以，也可以留空。",
+        "sheThinksWithAnAi": "她通过网上的 AI 服务来思考。该服务会给你一个密钥，也就是一串像密码一样的长代码，把它粘贴到这里即可。",
+        "pasteANewKeyAnd": "粘贴新密钥，她就会从上次中断的地方继续。",
+        "giveHerAMind": "赋予她思维",
+        "aNewKeyForHer": "为她准备新密钥",
+        "whereTheKeyComesFrom": "密钥来自哪里",
+        "freePrivate": "免费、私密",
+        "usesOllamaNeedsAPowerful": "使用 Ollama，需要性能较强的电脑。",
+        "iUseSomethingElse": "我用其他服务",
+        "setEverythingUpByHand": "全部手动设置",
+        "open": "打开 {pageName}",
+        "comeBackHereAndPaste": "回到这里粘贴：",
+        "tryingItAFewSeconds": "正在验证，请稍等几秒。",
+        "openTheirCreditPage": "打开充值页面",
+        "showTheStepsFor": "显示 {name} 的步骤",
+        "tryingTheKey": "正在验证密钥",
+        "startTalking": "开始聊天",
+        "getOllama": "获取 Ollama",
+        "itIsRunningHereAlready": "已在这台电脑上运行。",
+        "installItAndLeaveIt": "安装后保持打开。",
+        "inOllamaPickTheModel": "在 Ollama 中选择模型 <b>qwen3:8b</b>，并发送一条消息。需要下载约 5 GB。",
+        "iDidItLookAgain": "已完成，重新检查",
+        "sheAnswersAsWellAs": "她的回答质量取决于这个模型，速度取决于这台电脑。",
+        "wakingTheModelTheFirst": "正在唤醒模型，首次需要一分钟"
+    },
+    "boot": {
+        "beaIsOff": "Bea 已关闭",
+        "lookAgain": "重新检查",
+        "goInAnyway": "仍然进入"
+    },
+    "companion": {
+        "couldNotStop": "无法停止 {name}",
+        "startANewConversation": "开始新对话？",
+        "theCurrentOneIsSaved": "当前对话会保存并关闭。{name} 会记住从中学到的东西。",
+        "startNew": "开始",
+        "couldNotStartAConversation": "无法开始对话",
+        "couldNotStartAudio": "无法启动音频",
+        "thisConversation": "此对话",
+        "checkWhatNeeds": "查看 {name} 需要什么",
+        "justHideTheConversation": "只看 {name}：隐藏对话",
+        "showTheConversation": "显示对话",
+        "isDozingWriteToHer": "{name} 正在打盹。给她发消息就会醒来。",
+        "isAsleepAndWillNot": "{name} 睡着了，不会回答。",
+        "wake": "叫醒 {name}",
+        "couldNotWake": "无法叫醒 {name}",
+        "isInADiscordCall": "{name} 正在 Discord 通话中，声音会在那边播放。",
+        "isLearningToHearYou": "{name} 正在准备听觉功能，首次需要几分钟。在此期间可以打字聊天。",
+        "cannotAnswerYetThereIs": "{name} 还不能回答：缺少思考所用模型的密钥。",
+        "giveHerOne": "添加",
+        "enterSendsShiftAndEnter": "Enter 发送，Shift+Enter 换行，Esc 让 {name} 停止。<link>麦克风有问题？</link>"
+    },
+    "conversation": {
+        "couldNotOpenThatConversation": "无法打开该对话",
+        "noClipboard": "剪贴板不可用",
+        "conversationCopied": "对话已复制",
+        "couldNotCopyIt": "无法复制",
+        "conversation": "对话",
+        "backToTheCompanion": "返回陪伴页面",
+        "thisIsTheOpenConversation": "这是当前打开的对话。",
+        "readingOnlyIsNotIn": "仅供阅读。{name} 现在不在此对话中。",
+        "copyAll": "全部复制",
+        "continueThisConversation": "继续此对话",
+        "couldNotReadIt": "无法读取",
+        "showingTheLastLines": "显示最后 {MOST_LINES} 行。",
+        "neitherOfYouSaidAnything": "在那段对话中，你们都没有在此页面说过话。",
+        "nothingToRead": "没有可阅读的内容"
+    },
+    "home": {
+        "sheIsOff": "她已关闭",
+        "asleep": "睡着了",
+        "awake": "醒着",
+        "sheHasNotSaidAnything": "本次运行中她还没有说过话。",
+        "said": "{timestamp}说",
+        "runningFor": "已运行",
+        "thisChat": "此聊天",
+        "abilities": "能力",
+        "stopHerTalking": "让她停止说话",
+        "sleepAndConsolidate": "睡觉并整理记忆",
+        "talkToHer": "和她说话",
+        "attentionGate": "注意力过滤",
+        "everythingThatReachedHerAnd": "她收到的一切，以及如何回应",
+        "whatSheIsWorkingThrough": "她正在处理的事",
+        "noOrdersForTodayShe": "今天没有指示。她会作出反应，但不会主动去做什么。",
+        "ofClosed": "已完成 {closed}/{total}",
+        "spend": "用量",
+        "last24Hours": "最近 24 小时",
+        "live": "实时",
+        "perceptionsThoughtsActions": "感知、想法、行动",
+        "nothingHasHappenedYet": "还没有发生任何事。",
+        "whoSheKnows": "她认识的人",
+        "seen": "见过",
+        "memories": "记忆",
+        "thingsSheHasWorkedOut": "对自己的认识 {self_facts} 条，当前有效的事实 {hot_facts} 条。",
+        "recallIsOffEnableThe": "记忆搜索已关闭。开启记忆能力，她才能搜索自己记得的内容。",
+        "lastDreamed": "上次做梦：{last_night}",
+        "sheHasNotDreamtYet": "她还没有做过梦",
+        "thinksWith": "思考使用",
+        "speaksWith": "说话使用",
+        "hearsWith": "聆听使用",
+        "context": "上下文",
+        "theOneSlidingWindow": "她此刻记在脑中的对话",
+        "theMindIsNotRunning": "思维没有运行。",
+        "callSpeed": "通话速度",
+        "lastAnswersInACall": "最近 {turns} 次通话回复",
+        "fromTheyStopToShe": "从对方说完到听见她的声音",
+        "ofOn": "{total} 项中已开启 {count} 项",
+        "tokens": "token",
+        "onOpenrouter": "OpenRouter 花费 {cost}",
+        "noCallToAModel": "还没有调用过模型。",
+        "lastTurnTookTokens": "上次回复用了 {tokens} token。",
+        "sheHasJustFallenAsleep": "她刚刚睡着。",
+        "watchTheWholeDream": "查看完整梦境",
+        "talkTo": "和 {name} 聊天",
+        "sAvatar": "{name} 的形象",
+        "theHandoffIsOffThe": "自动总结已关闭，上下文会不断增长。",
+        "handingOffToTheNext": "正在总结并切换到新的上下文…",
+        "pastTheCeilingTrimmingThe": "超出上限，正在删减最早的内容。",
+        "pastTheTriggerTheHandoff": "已超过触发点，即将开始总结。",
+        "handedOffTheWindowBreathes": "已总结 {handoff_swaps} 次，又有空间了。",
+        "fillingUpTheHandoffStarts": "正在填满。达到触发点时会开始总结。",
+        "ofTokens": "{total_tokens}/{max_tokens} token",
+        "triggerAt": "触发点 {trigger_tokens}",
+        "tokensTrimmedAtTheCeiling": "达到上限时删减了 {valve_evicted_tokens} token",
+        "nothingMeasuredYetAfterShe": "还没有测量数据。她在 Discord 通话中回复别人后，这里会显示对方等了多久、哪个环节较慢。",
+        "typicalWaitForHerFirst": "开口前的典型等待时间",
+        "ms": "{label}: {ms} ms",
+        "slow": "较慢环节：{label}。",
+        "noPartOfHerAnswer": "没有哪个环节比已知的最快配置更慢。",
+        "makeHerYours": "她可以是任何人",
+        "sheHasTheCharacterShe": "她目前是默认角色。回答六个问题，让她成为你专属的角色。",
+        "answerThem": "定制你的她",
+        "callsToTheModel": {
+            "one": "调用模型 {calls} 次。",
+            "other": "调用模型 {calls} 次。"
+        },
+        "messages": {
+            "one": "{count} 条消息",
+            "other": "{count} 条消息"
+        },
+        "connected": "已连接",
+        "notConnected": "未连接"
+    },
+    "onboarding": {
+        "couldNotStartTheSetup": "无法开始设置",
+        "couldNotWriteHer": "无法创建角色",
+        "isReady": "{name} 准备好了",
+        "sheIsAlreadyBeingHerself": "新性格已经生效。",
+        "readHerOver": "再看一遍",
+        "questionOf": "第 {value} 题，共 {count} 题",
+        "thisIs": "这是 {name}",
+        "createACharacter": "创建角色",
+        "changeAnythingYouDisagree": "不满意的地方都可以修改。在你确认之前不会保存。",
+        "writeAsMuchOrAs": "想写多少写多少，留空的部分会自动补全。",
+        "isWhereHerNameGoes": "是她名字的位置。保留它，以后改名就不用重写这些内容。",
+        "thisIsOnlyWhatYou": "这只是你写的原文，没有经过模型处理。{problem}",
+        "backToTheQuestions": "返回问题",
+        "writeAnother": "再写一版",
+        "thisIsHer": "就是她了，保存",
+        "skipForNow": "暂时跳过",
+        "writeHer": "创建角色"
+    },
+    "person": {
+        "couldNotReadThisCard": "无法读取此卡片",
+        "deleteSCard": "删除 {name} 的卡片？",
+        "herFactsAndFeelingsAbout": "她对此人的了解和感受会被删除。其账号和发言计数仍保留在名册中，笔记本里的笔记也会保留，所以她以后可能会建立新卡片。",
+        "deleteCard": "删除卡片",
+        "sCardIsGone": "{name} 的卡片已删除",
+        "couldNotDeleteTheCard": "无法删除卡片",
+        "itWasDeletedOrMerged": "它已被删除，或合并到了另一张卡片。",
+        "thisCardIsNotThere": "此卡片已不存在",
+        "everyoneSheKnows": "她认识的所有人",
+        "facts": "事实",
+        "notes": "笔记",
+        "mentions": "提及",
+        "whatTheySaid": "说过的话",
+        "accounts": "账号",
+        "alsoKnownAs": "也叫 {value}",
+        "cardSinceUpdated": "卡片创建于 {created_at} · 更新于 {last_updated}",
+        "mergeACardIn": "合并其他卡片",
+        "anotherCardIsTheSame": "如果另一张卡片是同一个人，可以合并到这张",
+        "onThisPage": "本页内容",
+        "whatSheKnowsAboutThem": "她对此人的了解",
+        "theCardSheReadsEvery": "此人每次说话时，她都会读这张卡片。她会保留最近的 {FACTS_KEPT} 条事实。",
+        "noFactsYet": "还没有事实。",
+        "somethingTrueAbout": "关于 {name} 的一件真事",
+        "notesAboutThem": "关于此人的笔记",
+        "whatTheDreamPassWrote": "她做梦时在笔记本里写下的关于此人的内容，每个提到此人的夜晚一条。",
+        "noNotesInHerNotebook": "笔记本里还没有笔记。",
+        "whereTheyComeUp": "出现在哪里",
+        "diaryPagesAndRecapsThat": "提到此人的日记和摘要（{value}）。",
+        "noDiaryPageOrRecap": "还没有日记或摘要提到此人。",
+        "whatTheySaidToHer": "对她说过的话",
+        "theirLatestLinesFromEvery": "此卡片所有账号的最近发言。",
+        "nothingOnRecord": "没有记录。",
+        "as": "以 {name} 的身份",
+        "writtenByYou": "由你写下",
+        "fromWhenSheMetThem": "来自初次相识",
+        "sheNotedIt": "她自己记下的",
+        "fromADream": "来自梦境",
+        "howSheFeelsAboutThem": "她对此人的感受",
+        "herSettledOpinion": "她的固有看法",
+        "noOpinionYetHoverTo": "还没有看法。将鼠标移到此处即可填写。",
+        "lately": "最近",
+        "nothingInParticularNeutral": "没什么特别的：中立。",
+        "over": "因为“{mood_why}”",
+        "setHowSheStandsWith": "设置她现在对此人的态度",
+        "itFadesBackTowardNeutral": "接下来几天会像平时一样，慢慢恢复到中立。",
+        "whySheKeepsACard": "为什么有这张卡片",
+        "noReasonWritten": "没有写原因。",
+        "takeOffThisCard": "从此卡片移除 {value}？",
+        "useThisWhenTwoDifferent": "当两个不同的人被放在同一张卡片上时使用。该账号及其计数会保留在名册中，以后也可以有自己的卡片。",
+        "takeItOff": "移除",
+        "couldNotTakeItOff": "无法移除",
+        "everyAccountSheKnowsIs": "她知道属于此人的所有平台账号。",
+        "noAccountIsLinkedShe": "没有关联账号，她只知道名字。",
+        "noticed": "重点关注",
+        "messages": {
+            "one": "{messages} 条消息",
+            "other": "{messages} 条消息"
+        },
+        "firstLast": "首次 {first_seen} · 最近 {last_seen}",
+        "donated": "打赏 {value}",
+        "notTheSamePersonTake": "不是同一个人：移除",
+        "namesSheKnowsThemBy": "她所知道的称呼",
+        "anyOfTheseSaidIn": "聊天中出现其中任何一个，都会关联到这张卡片。",
+        "account": "{platform} 账号",
+        "forgetTheName": "忘记名字 {name}",
+        "forgetThisName": "忘记这个名字",
+        "couldNotRemoveIt": "无法移除",
+        "only": "仅 {name}。",
+        "anotherNameTheyGoBy": "此人的另一个称呼",
+        "couldNotReadHerCards": "无法读取她的卡片",
+        "mergedInto": "已合并到 {name}",
+        "theirFactsAccountsAndNames": "对方的事实、账号和名字现在都在这张卡片上。",
+        "couldNotMerge": "无法合并",
+        "mergeCardsInto": "将卡片合并到 {name}",
+        "pickTheCardsThatAre": "选择属于同一个人的卡片。其事实、账号和名字会移到这里，其他卡片会消失。",
+        "merge": "合并 {count} 张",
+        "findACard": "查找卡片",
+        "noOtherCardMatches": "没有其他匹配的卡片。",
+        "noAccount": "没有账号"
+    },
+    "plan": {
+        "toDo": "待办",
+        "doing": "进行中",
+        "done": "完成",
+        "dropped": "已放弃",
+        "couldNotLoadThePlan": "无法加载计划",
+        "theOrdersWereNotSaved": "指示未能保存",
+        "ordersSaved": "指示已保存",
+        "askedHer": "已问她",
+        "sheDidNotHearThat": "她没有收到你的问题",
+        "theObjectiveWasNotAdded": "目标未能添加",
+        "thatObjectiveDidNotChange": "目标未能更改",
+        "theWordingDidNotSave": "文字未能保存",
+        "removeThisObjective": "移除此目标？",
+        "remove": "移除",
+        "itCouldNotBeRemoved": "无法移除",
+        "theNewOrderDidNot": "新顺序未能保存",
+        "clearToday": "清空今天",
+        "theOrdersAndEveryObjective": "指示和所有目标都会被清除，一切从零开始。",
+        "clearIt": "清空",
+        "thePlanWasNotCleared": "计划未能清空",
+        "planCleared": "计划已清空",
+        "todayInHerOwnContext": "今天的计划，始终在她的脑海中",
+        "saving": "正在保存…",
+        "whatAreYouDoing": "你在做什么？",
+        "closed": "已完成 {closed}/{count}",
+        "whatIsTodayAbout": "今天的主题是什么？",
+        "todaysOrders": "今天的指示",
+        "sheReadsThisEverySingle": "她每次都会读到。点击其他地方即自动保存。",
+        "objectives": "目标",
+        "sheWillStillReactTo": "她仍会对发生的事作出反应，只是不会主动去做什么。",
+        "nothingOnTheList": "列表为空",
+        "buildABaseBeforeDark": "天黑前建好基地",
+        "newObjective": "新目标",
+        "reorder": "重新排序",
+        "startIt": "开始",
+        "markDone": "标记为完成",
+        "reopen": "重新打开",
+        "dropIt": "放弃"
+    },
+    "settings": {
+        "couldNotReadTheSettings": "无法读取设置",
+        "savedRestartToApply": "已保存，重启后生效",
+        "switchingProviderNeedsThe": "切换服务商需要重启引擎。",
+        "settingsSaved": "设置已保存",
+        "sheIsAlreadyUsingThem": "已经生效。",
+        "worthChecking": "请检查",
+        "changesDiscarded": "已放弃更改",
+        "allSettings": "全部设置",
+        "noSettingIsAboutTry": "没有关于“{filter}”的设置。试试更少的词，或<action>查看全部</action>。",
+        "settingsSection": "设置版块",
+        "whatDoYouWantTo": "想更改什么？试试“声音”“密钥”“obs”…",
+        "findASetting": "查找设置",
+        "clear": "清除",
+        "everythingSheCanBeTold": "所有可以调整的行为都在这里。选择一个版块，或搜索想更改的内容。整项能力的开关在<link>能力</link>页面。",
+        "thereIsNoSectionCalled": "没有名为“{missing}”的版块。以下是全部版块。",
+        "enterOpens": "按 Enter 打开{label}",
+        "nothingIsAboutTheDocs": "没有关于“{query}”的内容。<link>文档</link>里也许有。",
+        "howThisWorks": "工作原理",
+        "otherSections": "其他版块",
+        "previous": "上一个"
+    },
+    "signIn": {
+        "theTwoPasswordsAreNot": "两次输入的密码不一致。",
+        "createYourAccount": "创建你的账号",
+        "signIn": "登录",
+        "openTheControlRoom": "打开控制室。",
+        "thisIsTheFirstStart": "这是首次启动。账号只保存在这台电脑上。",
+        "nobodyOwnsHerYetThe": "她还没有主人。设置码显示在启动她的终端里。",
+        "setupCode": "设置码",
+        "username": "用户名",
+        "n3To32LettersNumbers": "3 到 32 个字符，可用字母、数字、点、连字符或下划线。",
+        "atLeast12CharactersA": "至少 12 个字符。几个不相关的词就很好。",
+        "repeatThePassword": "再次输入密码",
+        "tryAgainInS": "请在 {wait} 秒后重试。",
+        "createTheAccount": "创建账号"
+    },
+    "skills": {
+        "turnItOffAndShe": "关闭后她不会开口，只用文字交流。",
+        "onThisComputer": "在这台电脑上",
+        "inDiscordCalls": "在 Discord 通话中",
+        "idleThoughts": "自言自语",
+        "sheSaysSomethingOnHer": "安静了一段时间后，她会自己说点什么。",
+        "personCardsTheDiaryAnd": "人物卡片、日记和语义记忆搜索。关闭后，她每次会话都会忘记所有人。",
+        "socialMemory": "社交记忆",
+        "keepsTrackOfWhoIs": "跨平台识别每个人，并记住她对他们的感受。",
+        "whileAsleepSheRereadsThe": "她睡着时会重读这一天，记下认识的人，并对自己有新的认识。",
+        "aBodyOnAVanilla": "在原版服务器上的角色。她会玩游戏，并在游戏聊天中与人交流。",
+        "screen": "屏幕",
+        "sheSeesYourScreenWhile": "在你玩游戏或工作时，她会看你的屏幕并发表评论。画面会发送给模型，因此在你允许之前保持关闭。",
+        "director": "导播",
+        "sheSwitchesObsScenesRuns": "她会切换 OBS 场景、发起投票和竞猜，并剪辑精彩瞬间。",
+        "readsYourTwitchChatAnd": "阅读你的 Twitch 聊天，并回应与她有关的内容。",
+        "readsTheLiveChatOf": "阅读直播聊天，留意醒目留言和新会员。",
+        "alertsReachHerAsPerceptions": "打赏通知会直接传给她，让她现场作出反应。",
+        "web": "网络",
+        "sheCanSearchTheWeb": "她可以搜索网络并阅读网页。网页由陌生人撰写，因此在你允许之前保持关闭。",
+        "privateConversationsThatRun": "与其他活动同时进行的私人对话。",
+        "channelsAndPrivateMessages": "频道、私信，以及在允许她发声时的语音通话。",
+        "couldNotReadHerAbilities": "无法读取她的能力",
+        "thatSwitchDidNotTake": "更改没有成功",
+        "running": "运行中",
+        "idle": "空闲",
+        "off": "关闭",
+        "howToReachHer": "如何联系她",
+        "bringHerThere": "带她过去",
+        "configure": "配置",
+        "console": "控制台",
+        "getTheMod": "获取模组",
+        "theNewestBeacraftJarOn": "Modrinth 上最新的 BeaCraft jar",
+        "docs": "文档",
+        "howWorks": "{title} 的工作原理",
+        "howWorksInTheDocs": "{title} 的工作原理（文档）",
+        "whatTheyHaveBeenDoing": "最近的动态",
+        "noAbilityHasDoneAnything": "本次运行中还没有任何能力被使用。",
+        "turnOff": "关闭{title}",
+        "turnOn": "开启{title}",
+        "isOn": "{title}已开启",
+        "isOff": "{title}已关闭"
+    },
+    "ticket": {
+        "openBeaFromHerIcon": "从图标打开 Bea",
+        "sheIsOnThisBrowser": "她已开启，但此浏览器还没有获得授权：点击桌面或程序列表中的图标，页面会自动打开。",
+        "noIconInATerminal": "没有图标？在终端运行 <code>bea open</code> 也可以。",
+        "lookAgain": "重新检查"
+    },
+    "memoryAgenda": {
+        "couldNotReadHerIntentions": "无法读取她的意向",
+        "sheMeansTo": "她打算做的事",
+        "shePicksEachOneUp": "时间一到她就会自己处理：涉及某人时，她会给对方发消息；不涉及任何人时，她自己完成。逾期一周的会被放弃。",
+        "nothingPlanned": "没有计划。",
+        "doneOrDropped": "{count} 项已完成或放弃",
+        "doneOrDropped2": "已完成或放弃",
+        "moveIt": "改时间",
+        "wasDue": "原定",
+        "due": "预定",
+        "overdue": "已逾期",
+        "with": "与 {person}",
+        "in": "在 {conversation_key}",
+        "reopen": "重新打开",
+        "markDone": "标记为完成",
+        "somethingSheShouldDoLater": "她以后应该做的事",
+        "when": "时间",
+        "howOften": "频率",
+        "withWhom": "与谁",
+        "withNobody": "不涉及任何人"
+    },
+    "memoryHerself": {
+        "n1Hour": "1 小时",
+        "n6Hours": "6 小时",
+        "n1Day": "1 天",
+        "n3Days": "3 天",
+        "n1Week": "1 周",
+        "couldNotReadWhatShe": "无法读取她对自己的认识",
+        "whatSheHasWorkedOut": "她对自己的认识",
+        "writtenByTheDreamPass": "由她在梦中写下。她的人设文件不会变，而这里会不断增长。最新的 15 条会放入每次的提示词。",
+        "nothingYetADreamOnly": "还没有内容：梦只会保留关于她的新的、具体的事。",
+        "notInThePrompt": "不在提示词中",
+        "somethingTrueAboutHer": "关于她的一件真事",
+        "trueRightNow": "当下的事实",
+        "shortLivedFactsThatFade": "会自行淡去的短期事实。有效期间始终在她脑中。",
+        "nothingVolatileInHerHead": "目前没有临时的事实。",
+        "you": "你",
+        "fades": "{expires_at}淡去",
+        "eGTodayIsThe": "例如：今天是服务器周年纪念日",
+        "howLongItStaysTrue": "有效时长",
+        "herProfile": "她的个人资料",
+        "theFewStructuredBitsThe": "她每天早上会读的几项固定信息，比如生日。",
+        "name": "名称",
+        "value": "值"
+    },
+    "memoryMind": {
+        "heard": "听到",
+        "sheSaid": "她说",
+        "did": "做了",
+        "note": "笔记",
+        "couldNotReadHerWorking": "无法读取她的工作记忆",
+        "whatIsInHerHead": "她此刻脑中的内容",
+        "linesTokens": {
+            "one": "{count} 行 · {used} token",
+            "other": "{count} 行 · {used} token"
+        },
+        "of": "/ {max}",
+        "handingOverToAFresh": "正在切换到新的上下文",
+        "live": "实时",
+        "refreshOnItsOwn": "自动刷新",
+        "howFullTheWindowIs": "上下文的占用程度；达到标记处时，她会总结并换用新的",
+        "carriedOverFromBefore": "从之前延续而来",
+        "whenTheWindowFillsShe": "上下文快满时，她会进行总结，并以此开始新的上下文。",
+        "everyRoom": "所有地方",
+        "herHeadIsEmpty": "她脑中空空如也",
+        "nothingHasHappenedSinceShe": "自她上次睡觉以来，什么都没有发生。",
+        "theMindIsNotRunning": "思维没有运行。",
+        "did2": "使用了 {tool}",
+        "tok": "{tokens} tok"
+    },
+    "memoryNotebook": {
+        "couldNotReadTheNotebook": "无法读取笔记本",
+        "sheWillRecallTheCorrected": "从现在起，她会记得更正后的版本。",
+        "findWordsInTheNotebook": "在笔记本中查找",
+        "writeSomethingDown": "写点东西",
+        "everything": "全部",
+        "anyone": "任何人",
+        "toldToHer": "别人告诉她的",
+        "herOwnWords": "她自己说的",
+        "nothingMatches": "没有匹配项",
+        "theNotebookIsEmpty": "笔记本是空的",
+        "tryFewerWordsOrAnother": "试试更少的词或其他筛选条件。",
+        "pagesLandHereAsShe": "她做梦时会在这里写下内容：每次会话一页日记，每段对话一份摘要，每个人一条笔记。",
+        "of": "{count}/{total}",
+        "loadMore": "加载更多",
+        "deleteThis": "删除这条{scope}？",
+        "sheWillNotRecallIt": "她不会再想起它。此操作无法撤销。",
+        "herOwnWords2": "她自己说的",
+        "match": "匹配度 {value}%",
+        "notSearchableYet": "暂时无法搜索",
+        "showLess": "收起",
+        "readAllOfIt": "阅读全文",
+        "sheAlreadyHadThatWritten": "她已经写过这个了",
+        "writtenDown": "已写下",
+        "sheCanRecallItFrom": "从现在起，她可以想起它。",
+        "couldNotWriteItDown": "无法写下",
+        "kindOfMemory": "记忆类型",
+        "aboutWhomOptional": "关于谁（可选）",
+        "whatSheShouldRememberIn": "用简单的话写下她应该记住的内容",
+        "saveToMemory": "存入记忆"
+    },
+    "memoryOpenMatters": {
+        "couldNotReadWhatIs": "无法读取未了的事",
+        "couldNotCloseIt": "无法关闭",
+        "stillOpenWithPeople": "与他人之间未了的事",
+        "promisesDebtsAndQuestions": "悬而未决的承诺、亏欠和问题，每人一件。两周没有进展她就会放下。在这里关闭，她不会记得最后的结果。",
+        "nothingLeftHanging": "没有悬而未决的事。",
+        "with": "与 {person}",
+        "opened": "始于 {opened_at}",
+        "saidToHerInPrivate": "私下告诉她的：她只会在与对方单独相处时提起",
+        "private": "私密"
+    },
+    "memoryPeople": {
+        "couldNotReadHerCards": "无法读取她的卡片",
+        "aCardAppearsOnceSomeone": "相处久了、值得记住的人会有一张卡片：常客、打赏者，或与她单独聊过的人。卡片由她在梦中写下。",
+        "sheHasNotWrittenAnyone": "她还没有记下任何人",
+        "findByAnyNameAccount": "按名字、账号或事实查找",
+        "of": "{count}/{total}",
+        "tryAnotherNameEveryAlias": "试试其他名字：会搜索卡片上的所有别名和账号。",
+        "nobodyMatches": "没有匹配的人",
+        "also": "也叫 {value}",
+        "noAccount": "没有账号",
+        "facts": {
+            "one": "{count} 条事实",
+            "other": "{count} 条事实"
+        },
+        "accounts": {
+            "one": "{count} 个账号",
+            "other": "{count} 个账号"
+        }
+    },
+    "memoryRecall": {
+        "recallFailed": "记忆搜索失败",
+        "askHerMemorySomething": "向她的记忆提问",
+        "theSameSearchSheRuns": "这与她每次回复前进行的搜索相同，按含义而非字词匹配。别人告诉她的内容与她自己说的话是分开的：她有时会故意编造，而她自己的话绝不能被当成事实。错误的结果可以直接在这里更正或删除。",
+        "whatDoesSheKnowAbout": "关于 minecraft 她知道什么？",
+        "searchHerMemory": "搜索她的记忆",
+        "everything": "全部",
+        "whatPeopleToldHer": "别人告诉她的",
+        "nothingCloseEnoughInWhat": "别人说过的话中没有足够接近的内容。",
+        "thingsSheSaidHerself": "她自己说过的话",
+        "sheHasNotSaidAnything": "她没有说过类似的话。",
+        "whoPlaysWithHerMost": "谁和她玩得最多？",
+        "whatHappenedLastNight": "昨晚发生了什么？"
+    },
+    "memoryRoster": {
+        "where": "平台",
+        "messages": "消息",
+        "sessions": "会话",
+        "lastSeen": "最近出现",
+        "couldNotReadTheRoster": "无法读取名册",
+        "couldNotChangeIt": "无法更改",
+        "forget": "忘记 {value}？",
+        "theirTallyAndEveryMemory": "对方的计数，以及关于对方或出自对方的所有记忆都会被删除。如果有卡片，事实会保留，但会失去此账号。此操作无法撤销。",
+        "forgetThem": "忘记此人",
+        "forgot": "已忘记 {value}",
+        "memoriesRemoved": {
+            "one": "已删除 {count} 条记忆",
+            "other": "已删除 {count} 条记忆"
+        },
+        "couldNotForgetThem": "无法忘记此人",
+        "everyoneWhoSaysSomethingOn": "任何在频道中说过话的人都会在这里计数，远早于她决定是否为其建立卡片。",
+        "nobodyOnTheRosterYet": "名册中还没有人",
+        "findSomeone": "查找某人",
+        "all": "全部",
+        "anyone": "任何人",
+        "hasACard": "有卡片",
+        "noCard": "无卡片",
+        "noticed": "重点关注",
+        "card": "卡片",
+        "noticed2": "重点关注",
+        "openTheirCard": "打开此人的卡片",
+        "stopNoticing": "取消关注",
+        "markAsNoticed": "重点关注",
+        "nobodyMatchesTheseFilters": "没有符合这些筛选条件的人。"
+    },
+    "memoryParts": {
+        "couldNotSaveTheChange": "无法保存更改",
+        "delete": "删除",
+        "couldNotDeleteIt": "无法删除",
+        "edit": "编辑",
+        "escToCancel": "按 Esc 取消",
+        "ctrlEnterToSave": "按 Ctrl+Enter 保存",
+        "enterToSave": "按 Enter 保存",
+        "clear": "清除"
+    },
+    "settingsAccess": {
+        "signInIsOff": "登录已关闭",
+        "signInWasSwitchedOff": "登录已通过 <code>BEA_AUTH=off</code> 或 <code>server.auth</code> 关闭，因此这台电脑上的任何程序都能控制她。如需使用账号，请改回 <code>auto</code> 并重启。",
+        "theObsBrowserSource": "OBS 浏览器源",
+        "theTwoPasswordsAreNot": "两次输入的密码不一致。",
+        "passwordAdded": "密码已添加",
+        "sheAsksForItFrom": "从下一个浏览器开始需要输入密码。",
+        "addAPassword": "添加密码",
+        "sheHasNoneHerIcon": "她没有密码：任何使用这台电脑的人都能通过图标打开她。如果有其他人共用，或你想从浏览器登录，请添加密码。",
+        "username": "用户名",
+        "n3To32LettersNumbers": "3 到 32 个字符，可用字母、数字、点、连字符或下划线。",
+        "atLeast12CharactersA": "至少 12 个字符。几个不相关的词就很好。",
+        "repeatThePassword": "再次输入密码",
+        "addThePassword": "添加密码",
+        "theTwoNewPasswordsAre": "两次输入的新密码不一致。",
+        "passwordChanged": "密码已更改",
+        "signInWithTheNew": "请使用新密码登录。",
+        "tryAgainInS": "请在 {retryAfter} 秒后重试。",
+        "theCurrentPasswordIsNot": "当前密码不正确。",
+        "account": "账号",
+        "signedInAsTheAccount": "已登录为 <b>{username}</b>。该账号来自环境变量，请在那里更改并重启。",
+        "changingItSignsOutEvery": "更改密码会让所有浏览器（包括当前浏览器）退出登录，并更换 OBS 链接。",
+        "currentPassword": "当前密码",
+        "newPassword": "新密码",
+        "atLeast12Characters": "至少 12 个字符。",
+        "repeatTheNewPassword": "再次输入新密码",
+        "changeThePassword": "更改密码",
+        "youAreStillSignedIn": "无法退出登录",
+        "thisBrowser": "此浏览器",
+        "signedInAs": "已登录为 {username}。{lasts}",
+        "signOut": "退出登录"
+    },
+    "settingsAppearance": {
+        "refraction": "折射",
+        "howFarTheBackdropBends": "背景弯曲的程度，这正是玻璃与磨砂塑料的区别。",
+        "dispersion": "色散",
+        "theRainbowFringeAtThe": "三个颜色通道弯曲程度不同，在边缘形成的彩虹光边。",
+        "frost": "磨砂",
+        "blurBehindTheSurface": "表面后方的模糊程度。",
+        "splay": "扩展",
+        "howFarInFromThe": "弯曲从边缘向内延伸多远。数值越低，玻璃弯曲的范围越大。",
+        "light": "光",
+        "theSpecularRimThatMakes": "边缘的高光，让它看起来像真实的物体。",
+        "depth": "深度",
+        "howFarTheSurfaceFloats": "表面看起来浮在背景之上的高度。",
+        "colourLift": "色彩增强",
+        "howMuchColourTheSurface": "表面从背景中提取多少颜色。",
+        "pickAnyColour": "选择任意颜色",
+        "custom": "自定义",
+        "customAccentColour": "自定义强调色",
+        "theme": "主题",
+        "darkIsTheDefaultThis": "默认使用深色，适合夜间放在 OBS 旁边。",
+        "dark": "深色",
+        "accent": "强调色",
+        "theRoomIsBlackAnd": "界面是黑白的。这是唯一的颜色，只代表一件事：她醒着，并且正在做事。",
+        "liquidGlass": "液态玻璃",
+        "everySurfaceInTheRoom": "每个面板都是浮在动态背景上的一块玻璃。在这里调整它的光学效果。",
+        "refractTheBackdrop": "折射背景",
+        "turnThisOffOnA": "电脑较慢时请关闭，磨砂和边缘光仍会保留。",
+        "ground": "背景",
+        "glassNeedsSomethingBehind": "玻璃后面需要有值得折射的画面。",
+        "ditheredBackdrop": "抖动背景",
+        "aSlowTwoToneField": "缓慢流动的双色背景，用点阵抖动代替平滑渐变。",
+        "motionIsDroppedAutomatically": "系统设置了减少动态效果时，动画会自动停用。",
+        "backToTheDefaults": "恢复默认",
+        "colours": {
+            "blue": "蓝色",
+            "ice": "冰蓝",
+            "indigo": "靛蓝",
+            "violet": "紫罗兰",
+            "emerald": "翡翠绿",
+            "rose": "玫瑰红",
+            "graphite": "石墨灰"
+        },
+        "ladder": {
+            "speech": "语音",
+            "thought": "想法",
+            "action": "行动",
+            "perception": "感知",
+            "ignored": "已忽略",
+            "failure": "失败"
+        }
+    },
+    "settingsHearing": {
+        "whatTurnsSpeechIntoText": "将语音转成文字的引擎。新引擎准备好之前，她会继续使用当前的。",
+        "onThisMachine": "在这台电脑上",
+        "freeAndNoVoiceLeaves": "免费，语音不会离开你的电脑。",
+        "overTheInternet": "在线服务",
+        "nothingToComputeHereWhat": "不占用本机算力，但大家说的话会发送出去。",
+        "doesNotUnderstandItWould": "{label} 不支持{languages}，转写结果会没有意义。",
+        "licenceOfTheModel": "模型许可证：{licence}。",
+        "parakeetAlwaysWorksItOut": "Parakeet 始终根据声音自行判断语言。这里的选择用于其他引擎，以及它失败时的备用引擎。",
+        "autoGuessesOnEveryTurn": "自动模式每次都会猜测语言，短句经常猜错。如果通话中大家都说同一种语言，请直接选择它。",
+        "theTestCouldNotRun": "测试无法运行",
+        "theMicrophoneWouldNotOpen": "无法打开麦克风",
+        "tryIt": "试一试",
+        "sayASentenceWithA": "说一句包含名字的话。她不会收到，这里只显示她会听成什么。",
+        "stopAndReadIt": "停止并转写",
+        "record": "录音",
+        "sameWordsAgain": "用同一段录音再试",
+        "listeningToYou": "正在听你说",
+        "nothingThatSoundedLikeSpeech": "没有检测到语音",
+        "downloadedOnFirstUseAny": "首次使用时下载。Hugging Face 上的任何 faster-whisper 模型也可以使用。",
+        "leftEmptyOrWithThe": "如果留空，或填写的是其他服务的模型名，将使用其中的第一个。",
+        "default": "{value}（默认）",
+        "modelId": "模型 ID",
+        "device": "设备",
+        "autoUsesTheGpuWhen": "自动模式在有 GPU 时使用 GPU；在 Apple Silicon Mac 上仅对 medium 和 large-v3-turbo 使用，因为较小的模型在其 GPU 上错误更多。",
+        "auto": "自动",
+        "precision": "精度",
+        "autoMeansInt8OnA": "自动模式在 CPU 上使用 int8，在 GPU 上使用 float16。手动选择后，Mac 将使用 CPU。",
+        "dropSilenceBeforeTranscribing": "转写前去除静音",
+        "whisperInventsWordsForSilence": "Whisper 会在静音中凭空编出词语。除非它截断了轻声说话，否则请保持开启。",
+        "namesSheShouldGetRight": "她应该听对的名字",
+        "listensForTheseAndWhat": "{label} 会留意这些名字，转写结果还会再与它们核对一次。",
+        "whatWasHeardIsChecked": "听到的内容会与这些名字核对：读音相同的词会被替换为正确的词。",
+        "sheAlreadyKnows": "她已经知道 <span>{value}</span>。",
+        "alwaysAMistake": "固定更正",
+        "whenSheKeepsHearingOne": "用于她总是听错的词。无论使用哪个引擎，都以这里为准。",
+        "heard": "听成",
+        "heardBae": "听成：bae",
+        "meant": "正确",
+        "addACorrection": "添加更正",
+        "ifHerEarsFail": "备用引擎",
+        "whoListensWhenHersCannot": "当主引擎因断网或额度用尽而无法使用时，由它来聆听。它会预先加载，因此始终占用内存。",
+        "nobodyTheWordsAreLost": "无：这些话会丢失",
+        "remove": "移除 {word}",
+        "addAName": "添加名字",
+        "means": "改为"
+    },
+    "settingsModelLibrary": {
+        "mb": "{value} MB",
+        "allow": "允许",
+        "commercialUse": "商业用途",
+        "nonCommercial": "非商业用途",
+        "redistributable": "可再分发",
+        "creditRequired": "需要署名",
+        "onStage": "使用中",
+        "vrm": "VRM {vrm}",
+        "notAVrm": "不是 VRM",
+        "outsideTheLibrary": "不在模型库中",
+        "creditOnStream": "直播署名：{credit}",
+        "preview": "预览",
+        "deleteFile": "删除文件",
+        "delete": "删除 {file}",
+        "thatFileWasNotAdded": "文件未能添加",
+        "wasNotAdded": "{name} 未能添加",
+        "adding": "正在添加 {sending}",
+        "youMustCredit": "必须署名：{credit}",
+        "of": "{written}/{total}",
+        "download": "下载",
+        "unreadable": "无法读取",
+        "mixamoRetargetedWhenItPlays": "Mixamo，播放时自动适配骨骼",
+        "idleMotion": "待机动作",
+        "gesture": "手势",
+        "couldNotReadTheModel": "无法读取模型库",
+        "isOnStage": "已换上 {name}",
+        "wasNotPutOnStage": "未能换上 {name}",
+        "didNotStartDownloading": "{name} 未能开始下载",
+        "wasNotDeleted": "{file} 未能删除",
+        "models": "模型",
+        "readingTheLibrary": "正在读取模型库",
+        "theVrmFilesInChoosing": "{models_dir} 中的 .vrm 文件。选择一个即可更换她的形象，无需重启。",
+        "noModelYet": "还没有模型",
+        "getAndHerIdleMotion": "获取 {name} 及其待机动作（{defaultsSize}）。{licence}",
+        "getTheFreeModel": "获取免费模型",
+        "addYourOwnModel": "添加你自己的模型",
+        "dropAVrmHereOr": "将 .vrm 文件拖到这里，或点击选择。支持 VRoid Studio 导出的 1.0 或 0.x 文件。许可证从文件中读取。",
+        "freeModels": "免费模型",
+        "pinnedToAnExactFile": "固定为特定文件，保存前会进行校验。下载前可以查看许可证。",
+        "motions": "动作",
+        "theVrmaClipsInThe": "{clips_dir} 中的 .vrma 动作。待机动作会一直循环；她写下 <do:…> 或情绪需要时，会播放手势。",
+        "noClipsYetTheFree": "还没有动作。下载免费模型时会附带待机动作。",
+        "addAMotion": "添加动作",
+        "dropAVrmaOrA": "拖入 .vrma 或 Mixamo 的 .fbx 文件。请按动作内容命名：她根据名称选择手势。",
+        "fromMixamoDownloadFbxBinary": "从 <link>Mixamo</link> 下载 FBX Binary、Without Skin 格式，文件仅供自己使用：Adobe 的条款不允许分享。Mixamo 的 idle 也可以用作待机动作。",
+        "vroidsFreeMotionPackBooth": "VRoid 的免费动作包（<link>booth.pm</link>）包含七个动作。其许可证不允许分享文件，在直播中使用时必须注明\"Character animation credits to pixiv Inc.'s VRoid Project\"。",
+        "theLibraryTakes": "模型库支持 {kinds} 文件。",
+        "added": "已添加 {file}",
+        "clip": "{seconds} 秒，{count} 根骨骼",
+        "clipWithGaze": "{seconds} 秒，{count} 根骨骼，包含眼部动作",
+        "deleted": "已删除 {file}"
+    },
+    "settingsPersonality": {
+        "couldNotReadHerPersona": "无法读取她的人设",
+        "sheIsAlreadyBeingHerself": "新性格已经生效。",
+        "sheIsStillTheCharacter": "她还是默认角色",
+        "answerAFewOpenQuestions": "回答几个开放式问题，让她成为你专属的角色。",
+        "setHerUp": "定制你的她",
+        "everythingFollowsThisWhat": "一切都以此为准：她会回应的名字、她的消息归档方式，以及控制台角落显示的名字。",
+        "called": "名字",
+        "referredToAs": "代词",
+        "twoOrThreeFormsSeparated": "用英文写两到三种形式，以斜杠分隔。",
+        "sheHer": "she/her",
+        "whatSheCallsYou": "她怎么称呼你",
+        "soSheKnowsWhoIs": "这样她就知道是谁在控制台上写消息，也知道与你的 Discord 和 Telegram 账号是同一个人。",
+        "yourNameOrANickname": "你的名字或昵称",
+        "alsoAnswersTo": "也会回应",
+        "extraWordsThatReachHer": "额外的触发词，即使在冷却期间也能引起她的注意。无论填什么，她自己的名字始终包含在内。",
+        "rightNowSheComesRunning": "目前一定会引起她注意的词",
+        "character": "角色",
+        "writtenInHerSecondPerson": "用第二人称写给她：“你是……”。在需要写名字的地方使用 {name}，以后改名也不受影响。这是磁盘上的文件，在这里或编辑器中修改效果相同。",
+        "startANewCharacter": "创建新角色",
+        "charactersThePreviousVersion": "{count} 个字符 · 旧版本保存在旁边的 <span>soul.md.bak</span>"
+    },
+    "settingsPromptEditor": {
+        "bold": "粗体",
+        "italic": "斜体",
+        "heading": "标题",
+        "listItem": "列表项",
+        "codeBlock": "代码块",
+        "instructions": "指令",
+        "markdownCharactersApplied": "Markdown · {count} 个字符 · 保存设置后生效",
+        "useTheseInstructions": "使用这些指令",
+        "leaveEmptyToUseThe": "留空则使用默认内容。"
+    },
+    "settingsScenePicker": {
+        "scenesSheMayUse": "她可以使用的场景",
+        "noSceneIsChosenSo": "没有选择任何场景，因此她无法切换。请选择允许她播出的场景。",
+        "obsHasNoSceneWith": "OBS 中现在没有这个名称的场景。",
+        "obsIsNotConnectedSo": "OBS 未连接，无法列出场景。请打开 OBS 后重新读取，或输入与 OBS 中完全一致的名称。",
+        "readAgain": "重新读取",
+        "sceneName": "场景名称",
+        "aSceneNameThenEnter": "输入场景名称，然后按 Enter"
+    },
+    "settingsSchema": {
+        "notSet": "未设置",
+        "emptyUses": "留空则使用 {fallback}",
+        "commaSeparated": "以逗号分隔",
+        "nothingSheGoesByHer": "留空：按她自己的规则行事",
+        "sheIsConnectedAndReading": "她已连接并正在阅读消息。关闭后会立即断开。",
+        "nothingIsConnectedTurnIt": "未连接。请先填写下方设置，再开启。",
+        "sheCanBeHeardWherever": "她可以在下方允许的地方发声。关闭后，她会立刻停下，即使话说到一半。",
+        "sheNeverTalksOutLoud": "她从不开口，只用文字交流。",
+        "sheBreaksALongSilence": "她会主动打破长时间的沉默，前提是有声音。",
+        "aSilenceStaysASilence": "在有事情发生之前，她会保持安静。",
+        "sheKnowsWhoIsWho": "她认得每个人。关闭后不会忘记任何人，只是不再辨认。",
+        "everybodyIsAStrangerWhat": "所有人对她来说都是陌生人。她知道的内容仍会保留，重新开启即可恢复。",
+        "isOn": "{label}已开启",
+        "isOff": "{label}已关闭",
+        "couldNotReadTheseSettings": "无法读取这些设置",
+        "savedRestartToApply": "已保存，重启后生效",
+        "someOfThisOnlyTakes": "部分更改需要重启后才能生效。",
+        "sheIsAlreadyUsingIt": "已经生效。",
+        "checkTheFieldsMarkedBelow": "请检查下方标记的字段。",
+        "advancedMore": "高级：还有 {count} 项",
+        "advanced": "高级",
+        "manualOverridesForTheSlider": "手动覆盖上方的滑块。全部保持为 0 时，由滑块决定。",
+        "fieldsMarkedRestartOnlyTake": "标有<span>重启</span>的字段需要重启引擎后才能生效。",
+        "pinned": "手动",
+        "restart": "重启",
+        "everyTurnWouldRecap": "{first}（{trigger}）与{second}（{hot}）太接近，每次回复都会触发总结。请提高前者或降低后者。"
+    },
+    "settingsStageLink": {
+        "theLinkCouldNotBe": "无法读取链接：{problem}",
+        "readingTheLink": "正在读取链接…",
+        "replaceTheStageLink": "更换 OBS 链接？",
+        "theCurrentOneStopsWorking": "当前链接会立即失效，需要将新链接粘贴到 OBS 中。",
+        "replaceTheLink": "更换链接",
+        "linkReplaced": "链接已更换",
+        "pasteTheNewOneInto": "请将新链接粘贴到 OBS 中。",
+        "theLinkWasNotReplaced": "链接未能更换",
+        "treatItLikeAPassword": "请像密码一样保管：拥有链接的人可以看到她的画面，但无法更改任何内容。"
+    },
+    "settingsStagePreview": {
+        "idle": "待机",
+        "nothingIsMappedForOr": "<span>{mood} / {state}</span> 没有对应的图像，或文件不存在。",
+        "asleep": "睡着了",
+        "loadingTheModelIntoThe": "正在将模型加载到预览…",
+        "sayATestLine": "说一句测试台词",
+        "onlyThisPreviewChangesThe": "只有此预览会变化，直播不受影响。调整表情和取景设置时，未保存的更改也会实时显示在这里。",
+        "chooseAModelInThe": "从下方模型库中选择模型，或获取免费模型。projectBEA 不附带模型，<span>make model</span> 也会下载同一个免费模型。",
+        "previewingNotOnStage": "正在预览 <span>{previewId}</span>，尚未使用",
+        "closeThePreview": "关闭预览",
+        "whatTheStreamSees": "直播中的效果",
+        "tryThingsOn": "试试表情和动作",
+        "modelPreview": "模型预览",
+        "theBrowserSource": "浏览器源",
+        "thisIsTheBrowserSource": "这就是真正的浏览器源，不是模拟画面。棋盘格表示透明区域，在 OBS 中她会叠加在你的场景上。在这里保存更改后会实时更新。",
+        "connectedTo": "已连接到 <span>{model}</span>。模型由 VTube Studio 自行渲染，请在它的窗口中预览。",
+        "vtubeStudioRendersInIts": "VTube Studio 在自己的窗口中渲染，因此这里没有画面。请使用下方的<span>测试连接</span>检查能否连接。",
+        "preview": "预览",
+        "whatTheStreamSeesBefore": "无需打开 OBS 就能查看直播效果。"
+    },
+    "settingsTune": {
+        "herVoice": "她的声音",
+        "toStartTalking": "开始说话",
+        "herEars": "她的听觉",
+        "toHearASentence": "听懂一句话",
+        "itCouldNotStart": "无法开始",
+        "fitToThisPc": "适配这台电脑",
+        "stopAfterThisOne": "完成这个后停止",
+        "tryThemAgain": "再试一次",
+        "findTheBestForThis": "找出最适合这台电脑的引擎",
+        "in": "{label}",
+        "tryingOf": "正在测试 {now} · {value}/{total}",
+        "downloadsMbFirst": "需先下载 {toDownload} MB。",
+        "enginesAlreadyOnThisMachine": {
+            "one": "{count} 个引擎已在这台电脑上。",
+            "other": "{count} 个引擎已在这台电脑上。"
+        },
+        "bestForThisPc": "最适合这台电脑",
+        "onThisPageAlready": "已选中",
+        "wouldStillBeSlowHere": {
+            "one": "{which} 在这台电脑上仍会较慢。在线引擎可以减轻本机负担。",
+            "other": "{which} 在这台电脑上仍会较慢。在线引擎可以减轻本机负担。"
+        },
+        "noEngineThatRunsHere": "没有能在本机运行且支持她语言的引擎。",
+        "howLongItTakesShorter": "{timed}所需的时间，越短越好。",
+        "bestHere": "本机最佳",
+        "onThePage": "已选中",
+        "mb": "{megabytes} MB",
+        "ms": "{label}: {ms} ms, {result}",
+        "whatItDoes": {
+            "one": "本机可运行的引擎会用这台电脑的 {count} 个核心，逐个说一句话并听写出来。请在打开游戏和直播时测试，那时的结果才有参考价值。",
+            "other": "本机可运行的引擎会用这台电脑的 {count} 个核心，逐个说一句话并听写出来。请在打开游戏和直播时测试，那时的结果才有参考价值。"
+        },
+        "useThese": {
+            "one": "使用",
+            "other": "使用"
+        },
+        "speaksOnly": "她没有固定语言，而 {label} 只会说{languages}。",
+        "understandsOnly": "她没有固定语言，而 {label} 只能听懂{languages}。"
+    },
+    "settingsVoice": {
+        "whoMakesTheSoundShe": "负责发声的引擎。新引擎准备好之前，她会继续使用当前的。",
+        "onThisMachine": "在这台电脑上",
+        "freeAndNothingLeavesThe": "免费，任何内容都不会离开你的电脑。",
+        "overTheInternet": "在线服务",
+        "nothingToComputeHereHer": "不占用本机算力，但她说的话会发送出去。",
+        "hasNoVoiceInThe": "{label} 没有她所设语言的声音，因此用该语言回答时会没有声音。",
+        "whereTheAudioGoes": "音频输出",
+        "pointThisAtTheVirtual": "请选择 OBS 正在监听的虚拟声卡，而不是扬声器。",
+        "licenceOfTheVoices": "声音许可证：{licence}。",
+        "testTheVoiceSheHas": "试听她现在的声音",
+        "pickOneOrWriteThe": "选择一个，或填写其他声音的 ID。",
+        "askAgain": "重新获取",
+        "voiceId": "声音 ID",
+        "theVoiceId": "声音 ID",
+        "anyOtherId": "其他任意 ID",
+        "closeTheList": "关闭列表",
+        "listenToTheVoices": "试听 {count} 个声音",
+        "hear": "试听 {label}",
+        "everyLanguage": "所有语言",
+        "theAccentIsThatOf": "口音以占比最高的声音为准。相同语言的声音融合效果最好。",
+        "addASecondOneAnd": "再添加一个，她的声音就会介于两者之间。",
+        "voice": "声音 {value}",
+        "takeThisVoiceOut": "移除这个声音",
+        "share": "占比",
+        "blendInAnotherVoice": "混入另一个声音",
+        "aVoiceForEachLanguage": "为每种语言设置声音",
+        "sheAnswersInTheLanguage": "她会用对方的语言回答。你可以为某种语言单独指定声音，其余语言使用她平时的声音。",
+        "engineFor": "{name}引擎",
+        "voiceFor": "{name}声音",
+        "hear2": "试听{name}",
+        "remove": "移除{name}",
+        "addALanguage": "添加语言",
+        "addALanguage2": "添加语言…",
+        "style": "风格",
+        "onTopOfWhicheverEngine": "叠加在任何语音引擎之上，更换引擎后仍是她的声音。",
+        "presets": "预设",
+        "yourOwn": "自定义",
+        "nobodyTheLineIsLost": "无：这句话会丢失",
+        "howToSayIt": "读音",
+        "namesAndAcronymsAnEngine": "引擎读错的名字和缩写。她在文字中仍会正常书写。",
+        "written": "写入",
+        "writtenGg": "写作：GG",
+        "said": "读作",
+        "giGi": "吉吉",
+        "isSaid": "读作",
+        "addAWord": "添加词语"
+    },
+    "settingsVoiceStudio": {
+        "plain": "平常",
+        "happy": "开心",
+        "surprised": "惊讶",
+        "sad": "难过",
+        "angry": "生气",
+        "bored": "无聊",
+        "studio": "试音室",
+        "hearHerAsThisPage": "保存之前，先按此页面的设置试听。声音在这里播放，不会进入直播。",
+        "whatSheSays": "她说的话",
+        "howSheFeelsIt": "情绪",
+        "takes": "试音记录",
+        "hearItWithTheseSettings": "用这些设置试听",
+        "isWorkingOnItThe": "{label} 正在生成。首次使用会下载 {megabytes} MB。",
+        "workingOnIt": "正在生成。",
+        "eachTakeIsARequest": "每次试听都会向 {label} 发送一次请求，如果有密钥则计入你的账号。按 Ctrl+Enter 播放。",
+        "pressPlayOrCtrlEnter": "点击播放或按 Ctrl+Enter，然后更改下方设置再听一次。",
+        "hearIt": "试听",
+        "playThisTake": "播放这段试音",
+        "on": "使用中",
+        "theseAreTheSettingsOn": "这是此页面当前的设置",
+        "useTheseSettings": "使用这些设置",
+        "download": "下载",
+        "forgetThisTake": "删除这段试音",
+        "semitones": "st"
+    },
+    "settingsEngines": {
+        "endpoint": "接口地址",
+        "baseUrl": "基础 URL",
+        "upToAndIncludingV1": "填写到 /v1 为止（包含 /v1）。",
+        "apiKey": "API 密钥",
+        "apiKeyOptional": "API 密钥（可选）",
+        "savedToEnv": "保存到 .env",
+        "getAKey": "获取密钥",
+        "remove": "移除"
+    },
+    "settingsParts": {
+        "set": "已设置",
+        "missing": "缺失",
+        "theTestCouldNotRun": "测试无法运行",
+        "copied": "已复制",
+        "couldNotCopy": "无法复制",
+        "selectTheAddressAndCopy": "请选中地址并手动复制。",
+        "copy": "复制",
+        "outputDevice": "输出设备",
+        "isNotPluggedInRight": "{chosen} 当前未连接，在重新连接之前将使用系统默认设备。",
+        "systemDefault": "系统默认",
+        "notPluggedIn": "{chosen}（未连接）",
+        "advanced3More": "高级：还有 3 项",
+        "writtenAheadMs": "预写入（ms）",
+        "howMuchOfHerVoice": "提前送入设备的语音量。数值越小，被打断时停得越快；设备自身的缓冲区可能更小。最小为 20。",
+        "askedLatencyS": "请求延迟（秒）",
+        "letGoAfterS": "释放等待时间（秒）",
+        "secondsOfSilenceBeforeThe": "静音多少秒后释放声卡。0 表示一直占用。",
+        "n0IsTheQuickest": "0 最快。只有在电脑繁忙导致声音断续时才需要调高（0.1），第一个声音会稍晚一些。"
+    },
+    "settingsSections": {
+        "sheAlwaysAnswersInThe": "她总是用对方的语言回答。这里设置的是她主动开口时使用的语言，也是此控制台的语言。她聆听的语言在<link>听觉</link>中设置。",
+        "speaksFirstIn": "主动开口时使用",
+        "theFilesBehindHer": "定义她的文件",
+        "herPersonaIsAFile": "她的人设是磁盘上的文件，而不是文本框。在这里指定使用哪些文件。",
+        "soul": "人设",
+        "whoSheIsPrependedTo": "她是谁。会放在每个场景的最前面：聊天、游戏、自言自语。",
+        "operatingManual": "操作手册",
+        "howSheWorksHowPerceptions": "她的运行方式：如何理解感知，如何回答。",
+        "chatRules": "聊天规则",
+        "onlyUsedWhenTheOperating": "仅在缺少操作手册时使用。",
+        "oneEndpointAlmostAnyModel": "一个接口，几乎所有模型。",
+        "gptModelsCalledDirectly": "直接调用 GPT 模型。",
+        "fastestInferenceFewerModels": "推理最快，模型较少。",
+        "geminiWithAFreeTier": "Gemini，提供免费额度。",
+        "anthropicCalledDirectly": "直接调用 Anthropic。",
+        "localModels": "本地模型",
+        "ollamaOrLmStudioNo": "Ollama 或 LM Studio。无需密钥，完全离线。",
+        "customOpenai": "自定义 OpenAI",
+        "anyOpenaiProtocolServer": "任何兼容 OpenAI 协议的服务器。",
+        "customAnthropic": "自定义 Anthropic",
+        "anyMessagesProtocolServer": "任何兼容 Messages 协议的服务器。",
+        "usuallyEmpty": "通常留空",
+        "ifTheEndpointWantsOne": "如果接口需要",
+        "theModelIdTheEndpoint": "接口提供的模型 ID",
+        "provider": "服务商",
+        "whereHerThinkingIsDone": "她思考所使用的服务。",
+        "credentials": "凭据",
+        "endpointUrl": "接口 URL",
+        "ollamaAnswersAt11434Lm": "Ollama 位于 :11434，LM Studio 位于 :1234。无需密钥或账号。",
+        "theBaseUrlEndingIn": "以 /v1 结尾的基础 URL，不包含 /chat/completions。",
+        "apiKeyOptional": "API 密钥（可选）",
+        "apiKey": "API 密钥",
+        "savedToEnv": "保存到 .env",
+        "savedToEnvTheOnly": "保存在 .env 中，这是唯一存放密钥的文件，绝不会发回此页面。",
+        "theExactIdentifierTheProvider": "服务商要求的准确标识符。",
+        "askTheModelSomething": "问模型一个问题",
+        "noMoodsAreConfigured": "没有配置情绪。",
+        "none": "无",
+        "expressionsHotkeys": "{count} 个表情，{count2} 个快捷键",
+        "notBundledAndNotRequired": "未附带，也不是必需的：如果你在使用它，她可以控制它。模型仍归你所有。",
+        "host": "主机",
+        "port": "端口",
+        "n8001ByDefault": "默认为 8001。",
+        "theFirstTimeSheConnects": "首次连接时，VTube Studio 会请求授权插件。请在它的窗口中同意；token 保存在 <span>data/</span> 中，不会离开这台电脑。",
+        "testTheConnection": "测试连接",
+        "keepHerAliveWithoutA": "无需摄像头也能自然活动",
+        "sheMovesHerHeadEyes": "她会像 3D 形象一样自己转头、转动眼睛和眨眼，并告诉 VTube Studio 已检测到人脸。如果你用面部追踪控制模型，请保持关闭。",
+        "aFacePerMood": "每种情绪对应的表情",
+        "expressionsComeFromYourModel": "表情来自你的模型，请从它实际拥有的表情中选择。",
+        "aBehaviourPerMood": "每种情绪对应的动作",
+        "hotkeysAsYourModelDefines": "你的模型中定义的快捷键。",
+        "images": "图片",
+        "onePicturePerMoodSwapped": "每种情绪一张图片，在 OBS 中切换。",
+        "n3dModel": "3D 模型",
+        "aVrmYouBringRendered": "你自己的 VRM，在浏览器源中渲染。",
+        "yourOwnLive2dModelDriven": "你自己的 Live2D 模型，通过 API 控制。",
+        "obsText": "OBS 文字",
+        "typedIntoATextSource": "写入文本源。",
+        "browserSource": "浏览器源",
+        "typedInThePageOne": "直接显示在页面中，整句只发送一条消息，而不是每个字一条。",
+        "off": "关闭",
+        "sheSpeaksNothingIsWritten": "她说话，但不显示文字。",
+        "howSheAppears": "她的外观",
+        "twoIndependentChoicesTheBody": "两个独立的选择：形象和屏幕上的文字。",
+        "avatar": "虚拟形象",
+        "whatTheAudienceActuallySees": "观众实际看到的她。",
+        "speechBubble": "对话气泡",
+        "sheIsAlreadyInThe": "她已经在浏览器源中：把文字也显示在那里，每句话只需一条消息，而不是每个字向 OBS 发送一次请求。",
+        "howHerWordsAreShown": "她说话时文字的显示方式。",
+        "theBrowserSource": "浏览器源",
+        "addThisUrlToObs": "将此 URL 添加到 OBS 的“浏览器”源中。取消勾选“不可见时关闭源”，这样她能保持姿势。",
+        "sheSwapsTheAvatarAnd": "通过 WebSocket 切换形象，并将文字写入文本源。",
+        "connectToObs": "连接到 OBS",
+        "sources": "源",
+        "theNamesExactlyAsThey": "与 OBS 场景中显示的名称完全一致。",
+        "imageSource": "图像源",
+        "staticPngAvatars": "静态 PNG 形象。",
+        "mediaSource": "媒体源",
+        "videoOrAnimatedFiles": "视频或动画文件。",
+        "avatarSource": "形象源",
+        "textSource": "文本源",
+        "theTextBubble": "对话气泡",
+        "howHerWordsAppearOn": "她说话时文字在屏幕上的显示方式。",
+        "lineWidth": "行宽",
+        "fontSize": "字号",
+        "typingDelay": "打字间隔",
+        "secondsBetweenCharacters": "每个字符之间的秒数。",
+        "minimumTimeOnScreen": "最短显示时间",
+        "secondsAShortLineStays": "短句停留的秒数。",
+        "oneImagePerMoodOne": "每种情绪两张图片：一张待机，一张说话。",
+        "drawnIn": "显示于",
+        "inTheBrowserSourceThe": "在浏览器源中，嘴型会跟随声音，无需等待 OBS。",
+        "obsSource": "OBS 源",
+        "thePictureIsSwappedIn": "在图像源或媒体源中切换图片。",
+        "thePageDrawsHerThe": "由页面绘制：嘴巴随声音开合，还会呼吸和眨眼。",
+        "imageFolder": "图片文件夹",
+        "idle": "待机",
+        "mouthShutMidLine": "闭嘴（说话中）",
+        "optionalWithoutItTheMouth": "可选。没有时，嘴巴会在待机和说话图片之间切换。",
+        "blinking": "眨眼",
+        "optionalShownForAMoment": "可选。每隔几秒短暂显示一下。",
+        "howSheIsShown": "显示方式",
+        "framingMotionAndTheClips": "取景、动作和动作文件夹。",
+        "modelFile": "模型文件",
+        "setByChoosingAModel": "在上方选择模型即可设置。只有 .vrm 文件不在模型库中时才需要填写路径。",
+        "light": "光",
+        "judgeItInThePreview": "请在预览中查看效果：保存后会实时应用到浏览器源。",
+        "flat": "平光",
+        "oneLightFromTheCamera": "来自镜头一侧的单一光源和均匀补光。最初的效果。",
+        "soft": "柔光",
+        "aWarmKeyACool": "暖色主光、冷色补光和天空光：阴影更柔和。",
+        "studio": "试音室",
+        "keyFillAndALight": "主光、补光，以及勾勒轮廓的背光。",
+        "framing": "取景",
+        "computedFromTheHeadBone": "根据头部骨骼计算，因此所有模型的取景都一致。",
+        "bust": "胸像",
+        "headAndShoulders": "头和肩。",
+        "half": "半身",
+        "fromTheHipsUp": "胯部以上。",
+        "full": "全身",
+        "allOfHer": "从头到脚。",
+        "behavioursFolder": "动作文件夹",
+        "theVrmaClipsSheCan": "她可以播放的 .vrma 动作。",
+        "lipSyncRate": "口型同步频率",
+        "mouthUpdatesPerSecond": "每秒更新嘴型的次数。",
+        "idleMotion": "待机动作",
+        "theClipAlwaysPlayingUnder": "始终播放的动作，避免她摆出 T 字姿势。没有时，她会双臂下垂保持静止。",
+        "stillPose": "静止姿势",
+        "notInstalled": "{idle_clip}（未安装）",
+        "herFace": "她的表情",
+        "howStronglyAMoodReads": "情绪在此模型上的明显程度。保存后会实时应用到浏览器源。",
+        "expressionStrength": "表情强度",
+        "lipSyncUnderAStrong": "强烈情绪时的口型同步",
+        "softenBlinksUnderASmile": "微笑时减弱眨眼",
+        "aFaceWhoseEyesAre": "如果表情本身就是闭眼的，眨眼时不会再次闭合。",
+        "optionalLeaveOneEmptyAnd": "可选。留空时，她只会改变表情。",
+        "wave": "wave",
+        "howShePlays": "她怎么玩",
+        "playingAndTalkingAtOnce": "边玩边聊、与周围的人相处，以及生存指南。",
+        "instructions": "指令",
+        "leaveOneEmptyAndShe": "留空时使用自带的文件。",
+        "rewrittenCharacters": "已重写：{count} 个字符",
+        "edit": "编辑",
+        "hotkeyId": "快捷键 ID"
+    },
+    "brain": {
+        "wakeHerUpMidDream": "要在做梦途中叫醒她吗？",
+        "sheWasHavingSuchA": "她正做着一个好梦。现在叫醒她，她就永远不知道结局了。还没回顾的内容会留到下一次做梦。",
+        "wakeHerAnyway": "还是叫醒她",
+        "letHerDream": "让她继续做梦",
+        "theEngineGaveNoReason": "引擎没有说明原因"
+    },
+    "console": {
+        "usingTheDefaultAddress": "正在使用默认地址"
+    },
+    "dialog": {
+        "confirm": "确认"
+    },
+    "toast": {
+        "dismiss": "关闭"
+    },
+    "power": {
+        "sheDidNotComeBack": "她没有重新启动成功",
+        "openHerFromHerIcon": "请从她的图标打开。",
+        "sheCouldNotRestart": "无法重启",
+        "turnHerOff": "关闭她？",
+        "whatSheRemembersIsSaved": "她的记忆已保存。要再次唤醒她，请像这次一样启动。",
+        "whatSheRemembersIsSaved2": "她的记忆已保存。要再次唤醒她，请从图标打开。",
+        "turnOff": "关闭",
+        "sheIsStillOn": "她还开着"
+    },
+    "engine": {
+        "settings": {
+            "any": {
+                "fields": {
+                    "enabled": {
+                        "label": "开启"
+                    },
+                    "instructions": {
+                        "label": "你的指示",
+                        "help": "用你自己的话写下在这里对她的要求：如何表现、避免什么、留意谁。启用期间她每次都会读。"
+                    }
+                }
+            },
+            "speak": {
+                "label": "声音",
+                "blurb": "她是否开口说话，以及在哪里说。关闭后只用文字交流。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "她是否有声音。"
+                    },
+                    "aloud": {
+                        "label": "开口说话",
+                        "help": "从这台电脑：扬声器、控制台、直播。"
+                    },
+                    "calls": {
+                        "label": "在 Discord 通话中",
+                        "help": "她是否可以加入语音通话并说话。关闭后不会加入。"
+                    },
+                    "dashboard": {
+                        "label": "控制台回复方式",
+                        "help": "在控制台聊天中用语音回答，还是只用文字。声音关闭时始终用文字。"
+                    }
+                }
+            },
+            "voice": {
+                "label": "声音风格",
+                "blurb": "无论使用哪个引擎，都让声音属于她的设置。",
+                "fields": {
+                    "speed": {
+                        "label": "语速",
+                        "help": "在引擎自身语速的基础上调整。"
+                    },
+                    "pitch": {
+                        "label": "音高",
+                        "help": "以半音为单位。语速不变，只改变声音高低。"
+                    },
+                    "bass": {
+                        "label": "低音",
+                        "help": "以 dB 为单位。"
+                    },
+                    "treble": {
+                        "label": "高音",
+                        "help": "以 dB 为单位。"
+                    },
+                    "warmth": {
+                        "label": "温暖度",
+                        "help": "轻微的电子管失真和更柔和的高音。"
+                    },
+                    "evenness": {
+                        "label": "均匀度",
+                        "help": "将轻声提升到接近大声的水平，就像电台主播的声音。"
+                    },
+                    "room": {
+                        "label": "空间感",
+                        "help": "她说话的地方听起来有多大。"
+                    },
+                    "echo": {
+                        "label": "回声",
+                        "help": "她的话会反弹回来。"
+                    },
+                    "chorus": {
+                        "label": "合唱",
+                        "help": "像是好几个她在同时说话。"
+                    },
+                    "robot": {
+                        "label": "机器人",
+                        "help": "带有金属质感，直到完全像机器。"
+                    },
+                    "radio": {
+                        "label": "收音机",
+                        "help": "像从小喇叭里传出来。"
+                    },
+                    "gain": {
+                        "label": "音量",
+                        "help": "更响或更轻，以 dB 为单位，不会爆音。"
+                    },
+                    "mood_pitch": {
+                        "label": "音高随情绪变化",
+                        "help": "对于自身不支持的引擎，根据情绪升高或降低声音。"
+                    },
+                    "pronunciations": {
+                        "label": "读音",
+                        "help": "引擎读错的词，格式为 写法=读法：GG=吉吉。她在文字中仍会正常书写。"
+                    },
+                    "languages": {
+                        "label": "为某种语言使用其他声音",
+                        "help": "她用某种语言回答时使用的声音，格式为 语言=引擎/声音：en=kokoro/af_heart。每个声音都会预先加载，因此本地声音会一直占用内存。"
+                    },
+                    "backup": {
+                        "label": "备用声音",
+                        "help": "当主引擎因断网或额度用尽而无法发声时使用的引擎。本地引擎会预先加载，因此会一直占用内存。"
+                    }
+                }
+            },
+            "hearing": {
+                "label": "她会留意的词",
+                "blurb": "她能听对的名字，以及备用的聆听引擎。",
+                "fields": {
+                    "vocabulary": {
+                        "label": "名字和词语",
+                        "help": "人名、游戏、昵称。她自己的名字和她在意的名字已包含在内。"
+                    },
+                    "corrections": {
+                        "label": "固定更正",
+                        "help": "听到的内容和正确的内容，格式为 听到=正确：bae=Bea。"
+                    },
+                    "backup": {
+                        "label": "备用听觉",
+                        "help": "当主引擎因断网或额度用尽而无法聆听时使用。它会预先加载，因此始终占用内存。"
+                    }
+                }
+            },
+            "telegram": {
+                "label": "Telegram",
+                "blurb": "群组和私信。她会阅读所有内容，并在需要时回答。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "她是否连接到 Telegram。"
+                    },
+                    "token": {
+                        "label": "机器人 token",
+                        "help": "从 @BotFather 获取。以 TELEGRAM_TOKEN 保存到 `.env`，不会写入 config.json。"
+                    },
+                    "owner_id": {
+                        "label": "你的 Telegram ID",
+                        "help": "你的数字 ID。来自它的消息会被视为来自她的主人。"
+                    },
+                    "allowed_chats": {
+                        "label": "允许的聊天",
+                        "help": "她可以发言的聊天 ID，以逗号分隔。留空表示所有聊天。"
+                    },
+                    "read_media": {
+                        "label": "查看照片、贴纸和语音消息",
+                        "help": "关闭后她只能看到纯文字，看不到其他内容。"
+                    },
+                    "reactions": {
+                        "label": "可以用表情回应",
+                        "help": "允许她用表情回应消息，而不必写字。"
+                    },
+                    "transcribe_voice": {
+                        "label": "转写语音消息",
+                        "help": "将语音消息转成文字，以便她回答。"
+                    },
+                    "group_salience": {
+                        "label": "对群组的关注度",
+                        "help": "普通群消息对她注意力的吸引程度。"
+                    }
+                }
+            },
+            "discord": {
+                "label": "Discord",
+                "blurb": "语音和文字。她能真正与其他人开口交谈的地方。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "是否运行 Discord 机器人。"
+                    },
+                    "token": {
+                        "label": "机器人 token",
+                        "help": "从 Discord 开发者门户获取。以 DISCORD_TOKEN 保存到 `.env`。"
+                    },
+                    "admin_id": {
+                        "label": "你的 Discord ID",
+                        "help": "你的数字 ID。只有它可以使用管理命令。机器人在启动时读取，因此需要重启。"
+                    },
+                    "access_mode": {
+                        "label": "她听谁说话",
+                        "help": "Strict：仅白名单。Boost：所有人，白名单优先。Open：对所有人一视同仁。机器人在启动时读取，因此需要重启。"
+                    },
+                    "talk_over": {
+                        "label": "打断别人",
+                        "help": "她在通话中如何接话。礼貌：等待停顿，从不插话。自然：在群聊中稍等片刻就加入，可能会打断说个不停的人。大胆：更早、更频繁。"
+                    },
+                    "api_port": {
+                        "label": "机器人 API 端口",
+                        "help": "引擎与机器人通信的本地端口。发生冲突时请更改。"
+                    },
+                    "brain_api_url": {
+                        "label": "引擎 URL",
+                        "help": "机器人连接引擎的地址。保持默认时跟随 --host/--port；如果更改，则始终以你的为准。"
+                    },
+                    "duck_threshold_ms": {
+                        "label": "多久后降低音量",
+                        "help": "别人插话多久后她会降低音量。如果只是一声“嗯”，她会继续说并恢复音量。"
+                    },
+                    "interrupt_threshold_ms": {
+                        "label": "多久后停下",
+                        "help": "别人持续说话多久后，她会停下来听。"
+                    },
+                    "early_stt_ms": {
+                        "label": "提前开始转写",
+                        "help": "停顿多久后开始转写，此时机器人仍在确认对方是否说完。0 表示先等待确认；-1 使用你的转写引擎实测最佳值。"
+                    },
+                    "finish_lines": {
+                        "label": "把话说完",
+                        "help": "别人插话时，她何时会把已经开始的话说完。从不：只要对方继续说，她就停下。群聊：有多人时说完。始终：只有一个人时也说完。"
+                    },
+                    "give_way_ms": {
+                        "label": "开头让话时间",
+                        "help": "如果她刚开口，对方就在这段时间内继续说话，她会停下来让对方说完。咳嗽不算。0 表示从不让话。设置为把话说完时不适用。"
+                    },
+                    "group_size": {
+                        "label": "多少人算群聊",
+                        "help": "通话中除她以外有多少人时，她不再等待安静，而是像在群聊中那样说话。"
+                    },
+                    "think_ahead": {
+                        "label": "停顿时就开始思考",
+                        "help": "对方一安静她就开始思考，如果对方继续说就放弃。回答大约快半秒；但句子中间的停顿可能会浪费一次模型调用。"
+                    },
+                    "fill_silences": {
+                        "label": "打破沉默",
+                        "help": "在安静的通话中，她是否可以主动开口。是否有值得说的话仍由她决定。"
+                    },
+                    "silence_seconds": {
+                        "label": "开口前的安静时间",
+                        "help": "通话安静多久后她可以开口。数值低会填满每个空隙；数值高则显得沉静。"
+                    },
+                    "silence_jitter_seconds": {
+                        "label": "安静时间的随机变化",
+                        "help": "等待时间的随机浮动。固定的时间听起来像定时器。"
+                    },
+                    "silence_min_gap_seconds": {
+                        "label": "两次打破沉默的间隔",
+                        "help": "打破一次沉默后，多久才能再次打破。"
+                    },
+                    "unprompted_per_minute": {
+                        "label": "每分钟主动发言次数",
+                        "help": "主动发言的硬性上限。一次是低调的存在；三次就是全场最吵的人。"
+                    },
+                    "invite_max_age_seconds": {
+                        "label": "邀请有效期",
+                        "help": "她发出的邀请的有效时长，不能无限期。机器人在启动时读取，因此需要重启。"
+                    },
+                    "invite_max_uses": {
+                        "label": "邀请使用次数",
+                        "help": "她的一个邀请可以让多少人加入。机器人在启动时读取，因此需要重启。"
+                    },
+                    "auto_leave_seconds": {
+                        "label": "多久后离开空通话",
+                        "help": "独自在语音频道停留多少秒后离开。0 表示不离开。"
+                    }
+                }
+            },
+            "twitch": {
+                "label": "Twitch",
+                "blurb": "直播聊天。吵闹、快速，更多是气氛而不是对话。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "她是否阅读你的聊天。"
+                    },
+                    "channel": {
+                        "label": "频道",
+                        "help": "要读取的频道，不含 #。"
+                    },
+                    "nick": {
+                        "label": "机器人昵称",
+                        "help": "她发言使用的账号。留空则匿名读取，无法发言。"
+                    },
+                    "oauth_token": {
+                        "label": "OAuth token",
+                        "help": "仅发言时需要，读取聊天不需要。保存到 `.env`。"
+                    },
+                    "say_rate_limit": {
+                        "label": "每 30 秒消息数",
+                        "help": "超过 20 条的账号会被 Twitch 暂时禁言，请保持在此之下。"
+                    },
+                    "announce_raids": {
+                        "label": "留意突袭",
+                        "help": "突袭对她来说和打赏一样：她一定会作出反应。"
+                    },
+                    "announce_subs": {
+                        "label": "留意订阅",
+                        "help": "新订阅、续订和赠送的订阅，她都可以表示感谢。"
+                    },
+                    "chatter_salience": {
+                        "label": "对聊天的关注度",
+                        "help": "普通聊天消息对她的吸引程度。数值低可以控制热闹聊天的费用。"
+                    }
+                }
+            },
+            "youtube": {
+                "label": "YouTube",
+                "blurb": "你的直播聊天。读取只需要填写频道。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "她是否阅读你的直播聊天。"
+                    },
+                    "channel": {
+                        "label": "频道",
+                        "help": "你的账号名（如 @bea）或频道链接。她会自己找到直播。不公开的直播需要填写直接链接。"
+                    },
+                    "client_id": {
+                        "label": "客户端 ID",
+                        "help": "仅发言时需要，读取聊天不需要。来自你的 Google Cloud 项目。"
+                    },
+                    "client_secret": {
+                        "label": "客户端密钥",
+                        "help": "与客户端 ID 配套使用。保存到 `.env`。"
+                    },
+                    "refresh_token": {
+                        "label": "刷新 token",
+                        "help": "她发言使用的账号。保存到 `.env`。"
+                    },
+                    "say_rate_limit": {
+                        "label": "每 30 秒消息数",
+                        "help": "她的发言速度上限。Google 还限制每天约 500 条消息。"
+                    },
+                    "announce_raids": {
+                        "label": "留意突袭",
+                        "help": "其他频道把观众引导过来时，她会收到通知。"
+                    },
+                    "announce_members": {
+                        "label": "留意会员",
+                        "help": "新会员、里程碑和赠送的会员，她都可以表示感谢。"
+                    },
+                    "chatter_salience": {
+                        "label": "对聊天的关注度",
+                        "help": "普通聊天消息对她的吸引程度。数值低可以控制热闹聊天的费用。"
+                    }
+                }
+            },
+            "minecraft": {
+                "label": "Minecraft",
+                "blurb": "她在原版服务器上玩。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "她是否在游戏中。"
+                    },
+                    "server_url": {
+                        "label": "代理 URL",
+                        "help": "她游戏中 BeaCraft 模组的 websocket。"
+                    },
+                    "idle_nudge_seconds": {
+                        "label": "多久后提醒她",
+                        "help": "在游戏中站着不动多少秒后提醒她。0 表示从不。"
+                    },
+                    "commentary_seconds": {
+                        "label": "评论间隔",
+                        "help": "长时间行动期间，每隔这段时间最多说一句，而且只在情况有变化时。0 表示直到结束都保持安静。"
+                    },
+                    "build_scripts": {
+                        "label": "用脚本建造",
+                        "help": "让她用一小段程序设计建筑（塔、楼梯、穹顶）。程序只负责绘制，不能移动她，也不能接触你的电脑。"
+                    },
+                    "chat_commands": {
+                        "label": "服务器命令",
+                        "help": "让她在聊天中输入 /tpa、/home 或 /spawn 等服务器命令。她能使用服务器允许其账号使用的所有命令。立即生效。"
+                    },
+                    "vision": {
+                        "label": "视觉",
+                        "help": "让她通过截图看到游戏。每次会消耗更多 token，并需要支持图像的模型；如果不支持，会自动关闭。"
+                    },
+                    "vision_seconds": {
+                        "label": "查看间隔",
+                        "help": "两次查看屏幕之间的秒数。只会使用最新的一张。"
+                    }
+                }
+            },
+            "screen": {
+                "label": "屏幕",
+                "blurb": "在你玩游戏或工作时，她会看你的屏幕。需要支持图像的模型：屏幕上的内容会发送给该模型。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "她是否可以看到你的屏幕。"
+                    },
+                    "source": {
+                        "label": "她看什么",
+                        "help": "自动模式会读取这台电脑的屏幕；在无法读取的环境（Docker、服务器、Wayland）中则使用 OBS。"
+                    },
+                    "monitor": {
+                        "label": "显示器",
+                        "help": "有多个显示器时看哪一个。0 表示全部并排。"
+                    },
+                    "obs_source": {
+                        "label": "OBS 源",
+                        "help": "指定一个源的名称，例如你的游戏捕获。留空则为当前播出的场景。"
+                    },
+                    "look_seconds": {
+                        "label": "查看间隔",
+                        "help": "两次查看之间的秒数。画面只留在这台电脑上，直到回复需要时才会使用。"
+                    },
+                    "comment_seconds": {
+                        "label": "评论间隔",
+                        "help": "最多每隔这段时间一次，且只在屏幕有变化时。0 表示从不主动评论，但你和她说话时她仍能看到。"
+                    }
+                }
+            },
+            "director": {
+                "label": "导播",
+                "blurb": "她在直播时负责管理：场景、投票、竞猜和剪辑。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "她是否可以操作直播。"
+                    },
+                    "switch_scenes": {
+                        "label": "切换场景",
+                        "help": "她可以播出 OBS 的其他场景。"
+                    },
+                    "scenes": {
+                        "label": "她可以使用的场景",
+                        "help": "只能使用这些。一个都不选时，她无法切换场景。"
+                    },
+                    "broadcaster_token": {
+                        "label": "Twitch 主播 token",
+                        "help": "直播账号的 token，用于投票、竞猜和剪辑。与聊天 token 不同。保存到 `.env`。"
+                    },
+                    "polls": {
+                        "label": "投票",
+                        "help": "仅限联盟和合作主播。"
+                    },
+                    "predictions": {
+                        "label": "竞猜",
+                        "help": "观众投入频道点数，由她宣布赢家。仅限联盟和合作主播。"
+                    },
+                    "confirm_payouts": {
+                        "label": "结算前先问我",
+                        "help": "只有你在此控制台确认赢家后，才会发放竞猜点数。关闭后由她自己发放，且结算无法撤销。"
+                    },
+                    "clips": {
+                        "label": "剪辑",
+                        "help": "保存到 Twitch；如果 OBS 的回放缓存正在运行，则保存为文件。"
+                    },
+                    "auto_clips": {
+                        "label": "自动剪辑精彩瞬间",
+                        "help": "突袭、大额打赏、游戏中死亡以及聊天沸腾的时刻会自动保存，无需询问她。"
+                    },
+                    "clip_cooldown": {
+                        "label": "自动剪辑间隔",
+                        "help": "单位为秒。她主动创建的剪辑不受限制。"
+                    }
+                }
+            },
+            "donations": {
+                "label": "打赏",
+                "blurb": "打赏总会得到回应。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "打赏 webhook 是否启用。"
+                    },
+                    "react_from": {
+                        "label": "必定回应的金额",
+                        "help": "低于此金额时她仍会看到并记住是谁，但不一定回应。0 表示每一笔都回应。"
+                    },
+                    "big_from": {
+                        "label": "大额打赏标准",
+                        "help": "达到此金额时，她会特别庆祝。0 表示不区分。"
+                    },
+                    "goal": {
+                        "label": "目标",
+                        "help": "这笔钱的用途。更换名称会从零开始重新计算。"
+                    },
+                    "goal_amount": {
+                        "label": "目标金额",
+                        "help": "需要多少。她始终知道进度，达成时也会得知。0 表示没有目标。"
+                    },
+                    "goal_currency": {
+                        "label": "目标货币",
+                        "help": "只有使用此货币的打赏才会计入。"
+                    }
+                }
+            },
+            "web": {
+                "label": "网络",
+                "blurb": "查找信息，并阅读找到的内容。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "她是否可以搜索和阅读网页。网页由陌生人撰写。"
+                    },
+                    "search_provider": {
+                        "label": "搜索服务",
+                        "help": "自动模式使用下方已填写密钥或 URL 的服务，否则使用免费搜索。免费搜索无需设置，但可能有频率限制。"
+                    },
+                    "brave_api_key": {
+                        "label": "Brave Search 密钥",
+                        "help": "可选。以 BRAVE_API_KEY 保存到 `.env`，不会写入 config.json。"
+                    },
+                    "tavily_api_key": {
+                        "label": "Tavily 密钥",
+                        "help": "可选。以 TAVILY_API_KEY 保存到 `.env`，不会写入 config.json。"
+                    },
+                    "searxng_url": {
+                        "label": "SearXNG 实例",
+                        "help": "可选。你自己的实例，需启用 json 格式。"
+                    },
+                    "safesearch": {
+                        "label": "安全搜索",
+                        "help": "在服务支持的情况下过滤成人内容。"
+                    },
+                    "max_results": {
+                        "label": "每次搜索的结果数",
+                        "help": "结果越多，每次搜索占用的上下文就越多。"
+                    },
+                    "max_chars": {
+                        "label": "网页长度上限",
+                        "help": "每个网页最多交给她多少字符。更长的网页会被截断，或只保留与她所找内容相关的部分。"
+                    },
+                    "long_pages": {
+                        "label": "长网页",
+                        "help": "当她明确要找什么时：`passages` 选出相关段落，免费且即时；`model` 让后台模型替她阅读，答案更好，但每个网页多花几秒和一次调用。"
+                    },
+                    "wait_seconds": {
+                        "label": "回复前等待",
+                        "help": "一次查询最多让她等多久。较快的结果会用在同一次回复中；较慢的会在后台完成，之后再传给她。"
+                    }
+                }
+            },
+            "monologue": {
+                "label": "自言自语",
+                "blurb": "很久没人说话时，她会说出口的话。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "她是否可以打破沉默。"
+                    },
+                    "interval_seconds": {
+                        "label": "多久后开口",
+                        "help": "安静多少秒后她会说话。0 表示跟随“上下文”设置中的“多久算安静”。"
+                    },
+                    "in_a_row": {
+                        "label": "连续发言次数",
+                        "help": "没人回应时，她最多说几次就停下等待。每次都会调用模型。0 表示不限制。"
+                    },
+                    "topics": {
+                        "label": "可以聊的话题",
+                        "help": "她可以用来开头的话题，以逗号分隔。短时间内不会重复同一个。"
+                    },
+                    "sparks": {
+                        "label": "从她知道的事说起",
+                        "help": "给她一件关于自己的事或她记的笔记作为开头。绝不会使用日记、秘密笔记或她对他人的了解。"
+                    }
+                }
+            },
+            "attention": {
+                "label": "注意力",
+                "blurb": "什么会引起她的反应，什么她只是留意到。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "关闭后她会对所有内容作出反应，既费钱又累人。"
+                    },
+                    "cooldown_seconds": {
+                        "label": "冷却时间",
+                        "help": "说完话后她保持安静多久，除非有人和她说话。"
+                    },
+                    "voice_cooldown_seconds": {
+                        "label": "通话中的冷却时间",
+                        "help": "同样的停顿，但用于实时通话。二十秒的沉默在聊天中显得克制，在交谈中却像是不在场。"
+                    },
+                    "trigger_words": {
+                        "label": "她会回应的词",
+                        "help": "说出其中任何一个都能引起她的注意，无论是否在冷却。留空则使用她的名字。"
+                    },
+                    "hot_names": {
+                        "label": "她在意的名字",
+                        "help": "会吸引她加入对话的人和事物。"
+                    },
+                    "quiet_hours": {
+                        "label": "安静时段",
+                        "help": "开始和结束两个时间。有人和她说话时，她仍会回答。"
+                    },
+                    "followup_enabled": {
+                        "label": "总是回应回复",
+                        "help": "有人回复她时，不需要叫她的名字她也会回应。关闭后，回复会像其他消息一样评估。"
+                    },
+                    "followup_window_seconds": {
+                        "label": "多久内算作回复",
+                        "help": "她说话后多长时间内，对方的话仍算是回复。"
+                    },
+                    "followup_max_turns": {
+                        "label": "连续回应次数",
+                        "help": "她会连续回应多少次，然后等待再次被叫到。"
+                    },
+                    "followup_max_interposed": {
+                        "label": "允许插入的消息数",
+                        "help": "她的话与回复之间最多可以隔多少条无关消息，超过则不再算作回复。"
+                    },
+                    "followup_active_bonus": {
+                        "label": "热闹对话加权",
+                        "help": "对已经很热闹的对话中的回复给予额外权重。"
+                    },
+                    "followup_lookback": {
+                        "label": "回看范围",
+                        "help": "判断是否为回复时，可以读取多少条最近的内容。"
+                    }
+                }
+            },
+            "rhythm": {
+                "label": "主动性",
+                "blurb": "她何时会主动开始，而不是等别人和她说话。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "她是否有自己的节奏。"
+                    },
+                    "tick_seconds": {
+                        "label": "检查间隔",
+                        "help": "她多久看看有没有值得做的事。"
+                    },
+                    "spontaneous_enabled": {
+                        "label": "可以主动发起对话",
+                        "help": "关闭后，她只会回答。"
+                    },
+                    "spontaneous_probability": {
+                        "label": "频率",
+                        "help": "即使条件都满足，她通常也不会这么做。"
+                    },
+                    "spontaneous_min_silence": {
+                        "label": "至少安静",
+                        "help": "她在那里至少已经安静了多少秒。"
+                    },
+                    "spontaneous_min_activity": {
+                        "label": "至少需要",
+                        "help": "条最近消息，这样她不会对着空房间说话。"
+                    },
+                    "cross_platform": {
+                        "label": "可以在其他地方找你",
+                        "help": "允许她把话题从一个地方带到另一个地方，例如在 Telegram 上私信你，聊聊 Discord 上发生的事。"
+                    }
+                }
+            },
+            "affect": {
+                "label": "情绪",
+                "blurb": "经历的事是否会影响她，以及影响多久。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "关闭后，她始终保持中立，不会受之前的影响。"
+                    },
+                    "half_life_minutes": {
+                        "label": "情绪持续时间",
+                        "help": "情绪减弱一半所需的分钟数。短则波澜不惊；长则一次不愉快的交流会影响整晚。"
+                    },
+                    "person_half_life_hours": {
+                        "label": "记仇时间",
+                        "help": "她对某人的感受减弱一半所需的小时数。只要还在影响她，她就会记得原因。应以天计算，而不是分钟：对某人的冷淡比情绪更持久。"
+                    }
+                }
+            },
+            "models": {
+                "label": "模型",
+                "blurb": "她用哪些模型思考，以及回答有多快。",
+                "fields": {
+                    "mind": {
+                        "label": "主要模型",
+                        "help": "provider:model，以逗号分隔。每个模型都必须支持工具调用。"
+                    },
+                    "background": {
+                        "label": "后台模型",
+                        "help": "用于日记、做梦和人物卡片。这里用又慢又便宜的就行。"
+                    },
+                    "reasoning": {
+                        "label": "正在思考",
+                        "help": "关闭后她的速度才足以应付语音通话。自动则保留每个模型的默认设置。"
+                    },
+                    "openrouter_sort": {
+                        "label": "OpenRouter 主机",
+                        "help": "OpenRouter 为模型选择哪个主机。latency 可减少最慢的回答；default 由 OpenRouter 根据价格选择。"
+                    }
+                }
+            },
+            "consciousness": {
+                "label": "思维",
+                "blurb": "一次思考的过程。",
+                "fields": {
+                    "context_max_tokens": {
+                        "label": "上下文大小",
+                        "help": "她的短期记忆大小，以 token 计：能记住多少对话。调大后她能记住更多，但每次回复花费更高，模型的上下文也必须至少这么大。超过模型上限时，调用会直接被拒绝。",
+                        "derives": {
+                            "handoff_trigger_tokens": "开始总结于",
+                            "hot_tokens": "逐字保留"
+                        }
+                    },
+                    "idle_after": {
+                        "label": "多久算安静",
+                        "help": "安静多少秒后她才会注意到。"
+                    },
+                    "window": {
+                        "label": "等待时间（实时）",
+                        "help": "需要安静多久她才开始思考。在语音通话中，这里的每一秒都会让她晚一秒回答。"
+                    },
+                    "call_window": {
+                        "label": "等待时间（通话）",
+                        "help": "在通话中听到一句话后，等待下一句多久才开始思考。建议设为 0：有人还在说话时她本来就会等待。每增加 0.1 秒，回答就晚 0.1 秒。"
+                    },
+                    "text_window": {
+                        "label": "等待时间（文字）",
+                        "help": "文字消息的等待时间。应该更长，因为两行之间的停顿通常表示对方还在打字；设为 0 时，她会分别回复每一行。"
+                    },
+                    "max_window": {
+                        "label": "最长等待时间",
+                        "help": "无论多热闹，最多等待这么久，以免停不下来的聊天让她一直无法回复。"
+                    },
+                    "burst_steps": {
+                        "label": "每次回复的步骤数",
+                        "help": "一次回复最多可以执行的步骤。她会不断说话和行动，直到没有事情可做；此上限只用于防止无休止地继续。"
+                    },
+                    "handoff_trigger_tokens": {
+                        "label": "开始总结的大小",
+                        "help": "手动设置：记忆达到此大小时，她会总结较早的内容。保持为 0 时跟随上方滑块。必须大于“逐字保留的大小”。"
+                    },
+                    "hot_tokens": {
+                        "label": "逐字保留的大小",
+                        "help": "手动设置：总结后仍逐字保留多少最近的对话。保持为 0 时跟随上方滑块。必须小于“开始总结的大小”。"
+                    },
+                    "context_handoff": {
+                        "label": "记忆总结",
+                        "help": "开启后，她会定期总结较早的内容以腾出空间，同时继续聊天。关闭后，记忆会一直增长，直到达到上方大小时被截断。"
+                    },
+                    "window_persist_after_turn": {
+                        "label": "每次回复后保存记忆",
+                        "help": "开启后，每次回复都会保存到磁盘。关闭后只在退出时保存，一旦崩溃就会丢失整晚的内容。"
+                    },
+                    "dynamic_context_timeout": {
+                        "label": "等待记忆的时间",
+                        "help": "等待检索记忆的秒数，超时后将不使用记忆直接回答。"
+                    }
+                }
+            },
+            "memory": {
+                "label": "记忆",
+                "blurb": "她记住什么，又有多容易想起。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "关闭后她会忘记一切。"
+                    },
+                    "min_similarity": {
+                        "label": "记忆匹配门槛",
+                        "help": "记忆需要多接近才会被使用。数值越高，想起的越少，但更准确。"
+                    },
+                    "recall_limit": {
+                        "label": "每次想起的数量",
+                        "help": "每次回复时，每种记忆想起多少条。数量越多记忆越好，但每次的提示词也越长。"
+                    },
+                    "notes_shown": {
+                        "label": "每次使用的笔记数",
+                        "help": "她特意记下的笔记中，一次想起多少条。"
+                    },
+                    "diary_pages": {
+                        "label": "每次使用的日记页数",
+                        "help": "她自己的日记中，一次可以想起多少页。"
+                    },
+                    "embedding_model": {
+                        "label": "嵌入模型",
+                        "help": "如果和她交流的人不使用英语，则必须支持多语言。"
+                    }
+                }
+            },
+            "social_memory": {
+                "label": "人物",
+                "blurb": "无论对方从哪里发消息，都能认出是谁。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "关闭后，每个和她说话的人每次都是陌生人。"
+                    }
+                }
+            },
+            "dream": {
+                "label": "梦境",
+                "blurb": "夜里她会回顾这一天，并思考其中的意义。",
+                "fields": {
+                    "enabled": {
+                        "label": "启用",
+                        "help": "她是否在夜里整理记忆。"
+                    },
+                    "hour": {
+                        "label": "时间",
+                        "help": "当地时间几点进行。"
+                    },
+                    "catch_up": {
+                        "label": "补上错过的夜晚",
+                        "help": "如果那个时间电脑处于关机状态，她会在第二天连续十分钟没人说话时补上。被中断的梦也会以同样方式完成。"
+                    },
+                    "interrupt": {
+                        "label": "和她说话会叫醒她",
+                        "help": "“白天”：只会从白天补做的梦中醒来。“始终”：任何梦都会醒，但聊天热闹时她几乎睡不着。“从不”：先做完梦，在此之前不回答。叫醒按钮始终有效。"
+                    }
+                }
+            }
+        },
+        "options": {
+            "voice": "语音",
+            "written": "文字",
+            "off": "关闭",
+            "low": "低",
+            "medium": "中",
+            "high": "高",
+            "screen": "屏幕",
+            "polite": "礼貌",
+            "natural": "自然",
+            "bold": "大胆",
+            "strict": "strict",
+            "boost": "boost",
+            "open": "open",
+            "moderate": "适中",
+            "never": "从不",
+            "daytime": "白天",
+            "always": "始终",
+            "group": "群聊",
+            "studio": "录音室",
+            "warm": "温暖",
+            "bright": "明亮",
+            "tiny": "小巧",
+            "deep": "低沉",
+            "radio": "收音机",
+            "robot": "机器人",
+            "dream": "梦境",
+            "ghost": "幽灵",
+            "arena": "竞技场",
+            "on": "开启",
+            "auto": "自动"
+        },
+        "moods": {
+            "neutral": "平静",
+            "happy": "开心",
+            "sad": "难过",
+            "angry": "生气",
+            "surprised": "惊讶",
+            "disgusted": "厌恶",
+            "bored": "无聊"
+        },
+        "voices": {
+            "edge": {
+                "blurb": "免费，无需密钥，支持所有语言。需要联网。",
+                "knobs": {
+                    "tts_pitch": {
+                        "label": "音高",
+                        "help": "例如 +5Hz。"
+                    },
+                    "tts_rate": {
+                        "label": "语速",
+                        "help": "例如 +10%。"
+                    },
+                    "tts_volume": {
+                        "label": "音量",
+                        "help": "例如 +33%。"
+                    }
+                }
+            },
+            "supertonic": {
+                "blurb": "在本机以 44.1 kHz 运行。八种语言使用同一个声音。",
+                "knobs": {
+                    "supertonic_steps": {
+                        "label": "质量",
+                        "help": "每句话的优化次数。每多一次就多花同样的时间；低于 5 时会吐字不清。"
+                    }
+                }
+            },
+            "kokoro": {
+                "blurb": "在本机运行，支持五种语言。无需密钥，数据不会离开你的电脑。",
+                "knobs": {
+                    "kokoro_speed": {
+                        "label": "语速"
+                    }
+                }
+            },
+            "piper": {
+                "blurb": "在本机运行，性能很低的电脑也可以：最轻量，启动最快。"
+            },
+            "elevenlabs": {
+                "blurb": "你的 ElevenLabs 声音，包括克隆的声音。付费，按字符计费。",
+                "knobs": {
+                    "elevenlabs_model": {
+                        "label": "模型",
+                        "help": "Turbo 和 Flash 响应最快，v4 音质最好。"
+                    },
+                    "elevenlabs_stability": {
+                        "label": "稳定度",
+                        "help": "数值低时更有感情，也更难预测。"
+                    },
+                    "elevenlabs_similarity": {
+                        "label": "相似度",
+                        "help": "与原声的接近程度。"
+                    },
+                    "elevenlabs_style": {
+                        "label": "风格",
+                        "help": "强化声音的特色。大于 0 时响应更慢。"
+                    }
+                }
+            },
+            "cartesia": {
+                "blurb": "专为实时对话设计，能演绎她的情绪。付费。",
+                "knobs": {
+                    "cartesia_model": {
+                        "label": "模型",
+                        "help": "sonic-3.6 会自动更新。"
+                    }
+                }
+            },
+            "deepgram": {
+                "blurb": "快速、朴实，支持六种语言。付费；同一密钥也可用于听觉。"
+            },
+            "gemini": {
+                "blurb": "像指导演员一样用文字指导，并跟随她的情绪。使用你的 Google AI Studio 密钥。开口较晚，因为每一段完成后才会发送。",
+                "knobs": {
+                    "gemini_tts_model": {
+                        "label": "模型",
+                        "help": "Lite 响应更快。"
+                    },
+                    "gemini_tts_style": {
+                        "label": "表演指导",
+                        "help": "用你自己的话描述她该怎么说：俏皮，略带喘息。"
+                    }
+                }
+            },
+            "orpheus": {
+                "blurb": "表现力极强。仅支持英语，需要 Baseten 接口。"
+            },
+            "openai_compat": {
+                "label": "自定义 OpenAI",
+                "blurb": "任何兼容 OpenAI 语音 API 的服务器。URL、模型和声音由你提供。",
+                "knobs": {
+                    "tts_compat_model": {
+                        "label": "模型"
+                    },
+                    "tts_compat_speed": {
+                        "label": "语速"
+                    }
+                }
+            }
+        },
+        "ears": {
+            "parakeet": {
+                "blurb": "在本机运行，只在说话时占用资源。欧洲语言的最佳选择。"
+            },
+            "sensevoice": {
+                "blurb": "在本机运行，轻量且非常快。日语、中文和韩语的最佳选择。"
+            },
+            "faster_whisper": {
+                "label": "本地 Whisper",
+                "blurb": "在本机运行，支持所有语言，大小可选。效果好的模型需要 GPU。"
+            },
+            "groq": {
+                "blurb": "托管的 Whisper，速度非常快。"
+            },
+            "openrouter": {
+                "blurb": "使用她的思维可能已在使用的密钥来运行 Whisper。"
+            },
+            "openai": {
+                "blurb": "OpenAI 自家的转写服务，支持她的词汇表。"
+            },
+            "deepgram": {
+                "blurb": "专为实时对话设计，支持她的词汇表。与语音使用同一密钥。"
+            },
+            "elevenlabs": {
+                "blurb": "支持九十种语言。使用她的词汇表会多收五分之一的费用。与语音使用同一密钥。"
+            },
+            "mistral": {
+                "blurb": "欧洲的服务，支持她的词汇表。"
+            },
+            "openai_compat": {
+                "label": "自定义 OpenAI",
+                "blurb": "任何兼容 OpenAI 转写 API 的服务器：speaches、LocalAI、whisper.cpp。"
+            }
+        },
+        "presets": {
+            "companion": {
+                "label": "陪伴",
+                "blurb": "在控制台上陪你聊天的人。没有观众，也没有直播。"
+            },
+            "discord": {
+                "label": "Discord 上的朋友",
+                "blurb": "Discord 服务器中的一员。"
+            },
+            "player": {
+                "label": "Minecraft 玩家",
+                "blurb": "在服务器上玩，并在游戏聊天中与人交流。"
+            },
+            "discord_minecraft": {
+                "label": "Discord 和 Minecraft",
+                "blurb": "和大家一起玩，并在 Discord 上保持联系。"
+            },
+            "streamer": {
+                "label": "主播",
+                "blurb": "面向观众直播：Twitch 聊天、打赏、自言自语。"
+            }
+        },
+        "questions": {
+            "name": {
+                "label": "叫什么名字？",
+                "help": "别人叫这个名字时会回应，发消息时也用它署名。以后可以更改。",
+                "placeholder": "名字"
+            },
+            "idea": {
+                "label": "这是谁？",
+                "help": "想写多少写多少：身世、职业、年龄、来自的世界、在你心里酝酿多年的角色，或随意三个词。你在这里写的内容优先于自动生成的内容。",
+                "placeholder": "以前看守灯塔，对沉船了解得太多……"
+            },
+            "voice": {
+                "label": "说话方式是怎样的？",
+                "help": "可以描述，更好的办法是贴几句其会说的话。俚语、方言、粗口、长句短句都行：例子比描述更有用。",
+                "placeholder": "“不。绝对不行。……好吧，也许可以。”"
+            },
+            "opinions": {
+                "label": "喜欢什么，又受不了什么？",
+                "help": "越具体越好：一支乐队、一种食物、某类人、一个死也要坚持的观点。",
+                "placeholder": "喜欢火车，喜欢自己是对的。讨厌语音消息。"
+            },
+            "flaws": {
+                "label": "有什么缺点？",
+                "help": "弱点、矛盾、本人会否认的事。这些才让角色显得真实。",
+                "placeholder": "嘴上说不在乎，却偷偷看你回了没有。"
+            },
+            "people": {
+                "label": "你和其是什么关系？对其他人又如何？",
+                "help": "你、朋友、陌生人、没礼貌的人。",
+                "placeholder": "我们从小一起长大。对陌生人害羞十分钟，之后就停不下来。"
+            },
+            "never": {
+                "label": "有什么不能碰的吗？",
+                "help": "话题、词语、行为。没有就留空。",
+                "placeholder": "绝不拿我的工作开玩笑。"
+            },
+            "owner": {
+                "label": "应该怎么称呼你？",
+                "help": "这样就知道是谁在控制台上写消息。",
+                "placeholder": "你的名字或昵称"
+            }
+        },
+        "said": {
+            "Detect automatically": "自动检测",
+            "Never, only in writing": "不说话，只用文字",
+            "Only in Discord calls": "仅在 Discord 通话中",
+            "Yes, out loud": "可以，开口说话",
+            "Voice": "声音",
+            "Dashboard": "控制台",
+            "Your screen": "你的屏幕",
+            "Your stream": "你的直播",
+            "When it is quiet": "安静的时候",
+            "Talks on this computer": "在这台电脑上说话",
+            "Talks on this computer and in Discord calls": "在这台电脑和 Discord 通话中说话",
+            "Only talks in Discord calls": "仅在 Discord 通话中说话",
+            "Never talks out loud": "从不开口说话",
+            "Answers in writing": "用文字回答",
+            "Answers out loud": "用语音回答",
+            "Writes, and joins calls": "发文字，也加入通话",
+            "Only writes": "只发文字",
+            "Writes": "发文字",
+            "Plays, and talks in the game chat": "玩游戏，并在游戏聊天中交流",
+            "Plays, and talks in the game chat and out loud": "玩游戏，并在游戏聊天中和用语音交流",
+            "Answers in the chat": "在聊天中回答",
+            "Answers out loud and in the chat": "用语音和在聊天中回答",
+            "Reads the chat, and cannot answer": "阅读聊天，但无法回答",
+            "Watches it, and comments": "观看并评论",
+            "Sees it when you talk to her": "你和她说话时能看到",
+            "Runs scenes, polls, predictions and clips": "管理场景、投票、竞猜和剪辑",
+            "Runs polls, predictions and clips": "管理投票、竞猜和剪辑",
+            "Runs the OBS scenes": "管理 OBS 场景",
+            "Keeps clips with the OBS replay buffer": "用 OBS 回放缓存保存剪辑",
+            "Thinks out loud": "自言自语",
+            "The voice is on, but there is nowhere to use it. Turn on talking out loud, or Discord with its calls.": "声音已开启，但没有可以使用的地方。请开启“开口说话”，或开启 Discord 及其通话。",
+            "Discord is on, but the bot has no token yet.": "Discord 已开启，但机器人还没有 token。",
+            "Telegram is on, but the bot has no token yet. Add it in Settings, Telegram.": "Telegram 已开启，但机器人还没有 token。请在设置的 Telegram 中添加。",
+            "{name} is on, but no channel is set. Add it in Settings, {name}.": "{name} 已开启，但没有设置频道。请在设置的 {name} 中添加。",
+            "The {name} chat is read but never answered: there is no voice and no token to write with.": "她会读取 {name} 聊天，但无法回答：既没有声音，也没有用于发言的 token。",
+            "Donations are on, but there is no way to thank anybody: no voice, and no Twitch or YouTube token to write with.": "打赏已开启，但她无法向任何人道谢：没有声音，也没有用于发言的 Twitch 或 YouTube token。",
+            "She watches your screen but cannot comment on it: that is said out loud, and there is no voice.": "她会看你的屏幕，但无法评论：评论需要开口说，而声音没有开启。",
+            "Director is on, but there is nothing to direct: OBS is off, and there is no Twitch broadcaster token.": "导播已开启，但没有可管理的内容：OBS 已关闭，也没有 Twitch 主播 token。",
+            "She cannot change scene: none is chosen. Choose the ones she may use in Settings, Director.": "她无法切换场景：没有选择任何场景。请在设置的导播中选择她可以使用的场景。",
+            "Idle thoughts are on, but they are said out loud and there is no voice.": "自言自语已开启，但需要声音，而声音没有开启。",
+            "end of turn": "确认说完",
+            "hearing": "聆听",
+            "gathering": "收集消息",
+            "briefing": "准备",
+            "thinking": "思考",
+            "voice": "语音",
+            "waiting her turn": "等待轮到她",
+            "to the call": "传入通话",
+            "Python and uv": "Python 和 uv",
+            "Config and secrets": "配置和密钥",
+            "API keys": "API 密钥",
+            "The mind": "思维",
+            "The operating manual": "操作手册",
+            "Audio output": "音频输出",
+            "Her voice": "她的声音",
+            "Local weights": "本地模型",
+            "Her ears": "她的听觉",
+            "Her memory": "她的记忆",
+            "Performance": "性能",
+            "Her body": "她的身体",
+            "Twitch chat": "Twitch 聊天",
+            "YouTube chat": "YouTube 聊天",
+            "Stream director": "直播导播",
+            "The dashboard": "控制台",
+            "Updates": "更新",
+            "Paste the key first.": "请先粘贴密钥。",
+            "That is not a key: it has letters no key has. Copy it again.": "这不是有效的密钥：其中有密钥不会包含的字符。请重新复制。",
+            "{who} answered with something that could not be read. Try again in a minute.": "{who} 返回的内容无法读取。请一分钟后再试。",
+            "There is no provider called {provider}.": "没有名为 {provider} 的服务商。",
+            "API Endpoint not found": "找不到 API 接口",
+            "Brain not initialized": "引擎尚未准备好",
+            "Sign-in is off on this server.": "此服务器已关闭登录。",
+            "She asks for a password.": "需要输入密码。",
+            "The password comes from BEA_OWNER_PASSWORD: change it there and restart.": "密码由 BEA_OWNER_PASSWORD 设置：请在那里更改并重启。",
+            "She already has an owner.": "她已经有主人了。",
+            "She is already somebody's: open her from her icon, or run `bea open`.": "她已经有主人了：请从图标打开，或运行 `bea open`。",
+            "Session not found": "找不到对话",
+            "Session not found, or it is the one currently open": "找不到对话，或它正是当前打开的对话",
+            "Invalid session id": "对话 ID 无效",
+            "There is no director here": "这里没有导播功能",
+            "Donations are not enabled": "打赏功能未启用",
+            "No such dream": "没有这个梦",
+            "The checks are already running.": "检查已在进行中。",
+            "Nothing called {name} in the catalog": "目录中没有 {name}",
+            "{name} is already downloading": "{name} 已在下载中",
+            "No picture for that model": "该模型没有图片",
+            "No model called {name}": "没有名为 {name} 的模型",
+            "Another upload is still running.": "另一个上传仍在进行。",
+            "That file is too large for the library.": "文件太大，无法加入模型库。",
+            "{name} is already in the library": "{name} 已在模型库中",
+            "Memory skill not initialized": "记忆功能尚未准备好",
+            "No such person": "没有这个人",
+            "Recall needs the memory skill enabled": "搜索记忆需要开启记忆能力",
+            "Browsing needs the memory skill enabled": "浏览记忆需要开启记忆能力",
+            "A card needs a name": "卡片需要名字",
+            "A fact needs some text": "请填写事实内容",
+            "A memory needs at least {count} characters": "记忆至少需要 {count} 个字符",
+            "She needs a name.": "请填写名字。",
+            "A persona over {count} characters is not one.": "人设过长，不能超过 {count} 个字符。",
+            "The model gave back something broken. Nothing changed: try again, or say it another way.": "模型返回的内容有误。没有更改任何内容：请重试，或换一种说法。",
+            "The model could not be asked. Check the engine log.": "无法询问模型。请查看引擎日志。",
+            "An objective needs some text": "请填写目标内容",
+            "No such objective": "没有这个目标",
+            "{provider} has no list of voices": "{provider} 没有声音列表",
+            "Nothing was saved: {why}.": "没有保存任何内容：{why}。",
+            "Nothing was saved: the secrets could not be written to .env ({why}).": "没有保存任何内容：无法将密钥写入 .env（{why}）。",
+            "No model is configured": "没有配置模型",
+            "Skill not found": "找不到该能力",
+            "There is no desktop here to put an icon on.": "这里没有可以放置图标的桌面。",
+            "Her icon could not be made on this computer.": "无法在这台电脑上创建她的图标。",
+            "She cannot start herself again here: restart her the way she was started.": "她无法在此自行重启：请用当初启动她的方式重启。",
+            "She is in a container: stop that instead.": "她在容器中运行：请停止该容器。",
+            "Pick at least one engine to try.": "请至少选择一个引擎进行测试。",
+            "They are already being tried.": "测试已在进行中。",
+            "{name} is not waiting for a decision.": "{name} 没有待决定的事项。",
+            "Updating from the dashboard is switched off. Run `uv run bea --update` in a terminal.": "从控制台更新已禁用。请在终端运行 `uv run bea --update`。",
+            "An update is already running.": "更新已在进行中。",
+            "Could not transcribe that. Check the engine log.": "无法转写。请查看引擎日志。",
+            "Say which service the key is from.": "请选择密钥来自哪个服务。",
+            "Type your password to update her.": "请输入密码以更新。",
+            "Updating from the dashboard is off while she is exposed. Run `uv run bea --update` on the machine.": "她对外开放期间无法从控制台更新。请在运行她的电脑上执行 `uv run bea --update`。",
+            "Too many attempts.": "尝试次数过多。",
+            "Discord token not configured (env DISCORD_TOKEN or config).": "未配置 Discord token（环境变量 DISCORD_TOKEN 或配置文件）。",
+            "The discord bot's packages are not installed. Run `uv run bea --install-node`.": "未安装 Discord 机器人的依赖包。请运行 `uv run bea --install-node`。",
+            "The discord bot is a node program and node is not installed. Run `uv run bea --install-node`.": "Discord 机器人需要 Node，但尚未安装。请运行 `uv run bea --install-node`。",
+            "Failed to start Discord bot: {why}": "无法启动 Discord 机器人：{why}",
+            "This is not a whole bot token. It is long, with two dots in it, and it is on the “Bot” page, under “Reset Token”.": "机器人 token 不完整。它是一串包含两个点的长代码，可在“Bot”页面的“Reset Token”处获取。",
+            "{provider} answered in {ms} ms": "{provider} 在 {ms} ms 内作出回应",
+            "The model did not answer": "模型没有响应",
+            "No voice engine is loaded": "没有加载语音引擎",
+            "{provider} made no sound": "{provider} 没有发出声音",
+            "The log says why.": "原因请查看日志。",
+            "{provider} rendered {seconds}s in {ms} ms": "{provider} 用 {ms} ms 生成了 {seconds} 秒语音",
+            "The voice engine failed": "语音引擎出错",
+            "OBS is not configured": "未配置 OBS",
+            "Connected to OBS": "已连接到 OBS",
+            "OBS refused the connection": "OBS 拒绝了连接",
+            "Could not reach OBS": "无法连接到 OBS",
+            "Connected, but no model is loaded in VTube Studio": "已连接，但 VTube Studio 中没有加载模型",
+            "Connected to {name}": "已连接到 {name}",
+            "Could not save memory (Skill disabled or empty session).": "无法保存记忆（能力已关闭或对话为空）。",
+            "Ollama is not answering. Open it on this computer, then try again.": "Ollama 没有响应。请在这台电脑上打开它，然后重试。",
+            "{who} could not be reached. Check the internet connection, then try again.": "无法连接到 {who}。请检查网络连接后重试。",
+            "{model} cannot use tools, and she speaks through them. Pick another model.": "{model} 不支持工具调用，而她需要通过工具说话。请选择其他模型。",
+            "The key is right, but the {who} account has no credit on it. Add some on their site, then try again.": "密钥正确，但 {who} 账号没有余额。请在其网站充值后重试。",
+            "{who} does not know this key. Copy it again from their page, all of it.": "{who} 不认识此密钥。请从其页面重新完整复制。",
+            "The key is right. {who} is asking to slow down: she may need a minute before she answers.": "密钥正确。{who} 正在限制请求频率：她可能需要一分钟才能回答。",
+            "Ollama does not have the model {model} yet.": "Ollama 还没有模型 {model}。",
+            "{who} does not have a model called {model} for this key.": "{who} 没有适用于此密钥的模型 {model}。",
+            "{who} is having trouble right now. Try again in a while.": "{who} 目前出现问题。请稍后再试。",
+            "{who} took too long to answer. Try again.": "{who} 响应时间过长。请重试。",
+            "Discord does not know this token. Press “Reset Token” on their page and copy the new one, all of it.": "Discord 不认识此 token。请在其页面点击“Reset Token”，并完整复制新的 token。",
+            "Discord answered with an error ({status}). Try again in a minute.": "Discord 返回错误（{status}）。请一分钟后再试。",
+            "Discord could not be reached. Check the internet connection and try again.": "无法连接到 Discord。请检查网络连接后重试。",
+            "{engine} has no {name} voice, so it cannot be the one she answers in.": "{engine} 没有{name}声音，因此不能用作她回答的语言。",
+            "The voice {voice} chosen for {name} speaks {spoken}.": "为{name}选择的声音 {voice} 说的是{spoken}。",
+            "{engine} needs {key} for the {name} voice and it is not set.": "{engine} 的{name}声音需要 {key}，但尚未设置。",
+            "{engine} has no {name} voice, and `language` is set to {code}. She will be silent whenever she answers in it. EdgeTTS speaks every language she supports.": "{engine} 没有{name}声音，而 `language` 设为 {code}。用该语言回答时她会没有声音。EdgeTTS 支持她的所有语言。",
+            "The voice {voice} speaks {spoken}, but `language` is set to {code}. Pick a voice that matches, or she will read one language in another one's accent.": "声音 {voice} 说的是{spoken}，但 `language` 设为 {code}。请选择匹配的声音，否则她会用另一种语言的口音朗读。",
+            "{engine} needs {key} and it is not set.": "{engine} 需要 {key}，但尚未设置。",
+            "{engine} does not understand {name}: it would write nonsense. On this machine, {better} does.": "{engine} 不支持{name}，转写结果会没有意义。这台电脑上可以使用 {better}。",
+            "{who} refused: {why}": "{who} 拒绝了请求：{why}",
+            "New Conversation": "新对话"
+        }
+    }
+}

@@ -16,7 +16,7 @@ import { goesOutside, isHerPage, originOf } from './address.js';
 import { Engine } from './engine.js';
 import { findHer, isOn } from './find.js';
 import { Home, inside, isHers, stateOf } from './home.js';
-import { textsFor } from './texts.js';
+import { languageOf, textsFor } from './texts.js';
 
 const HERE = import.meta.dirname;
 const PAGE = path.join(HERE, 'ui', 'index.html');
@@ -131,7 +131,7 @@ function sayStillOn() {
 
 /** Draws one of the app's own screens, coming back from her page if that is what is shown. */
 function draw(next) {
-    screen = { language: t === textsFor('it') ? 'it' : 'en', ...next };
+    screen = { language: languageOf(app.getLocale()), ...next };
     if (!window) return;
     const now = window.webContents.getURL();
     if (now && now !== PAGE_URL) window.loadFile(PAGE);

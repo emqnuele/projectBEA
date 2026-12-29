@@ -4,15 +4,35 @@
  * Every text of the dashboard lives in a file of this folder, one for each
  * language, and is asked for by its key. English is the whole set: a key
  * another language does not have falls back to it. A new language is a file
- * beside these two and a line in LANGUAGES.
+ * beside these and a line in FILES. Only the one in use is downloaded.
  *
  * What she says is not here, and neither is what people wrote to her.
  */
 import en from './en.json' with { type: 'json' };
-import it from './it.json' with { type: 'json' };
 
-export const LANGUAGES = { en, it };
+// written out one by one: the build makes a file of each only when it can read the path
+const FILES = {
+    it: () => import('./it.json', { with: { type: 'json' } }),
+    ja: () => import('./ja.json', { with: { type: 'json' } }),
+    zh: () => import('./zh.json', { with: { type: 'json' } }),
+    ko: () => import('./ko.json', { with: { type: 'json' } }),
+    es: () => import('./es.json', { with: { type: 'json' } }),
+    fr: () => import('./fr.json', { with: { type: 'json' } }),
+    de: () => import('./de.json', { with: { type: 'json' } }),
+    pt: () => import('./pt.json', { with: { type: 'json' } }),
+};
+
 export const FALLBACK = 'en';
+
+/** Every language there is, and the ones already here with their texts. */
+export const CODES = [FALLBACK, ...Object.keys(FILES)];
+export const LANGUAGES = { en };
+
+/** Brings a language here. One that cannot be fetched is asked for again next time. */
+export async function load(code) {
+    if (LANGUAGES[code] || !FILES[code]) return;
+    LANGUAGES[code] = (await FILES[code]()).default;
+}
 
 const STORAGE_KEY = 'bea.language';
 
@@ -25,8 +45,8 @@ const primary = (tag) => String(tag || '').toLowerCase().split(/[-_]/)[0];
  */
 export function pickLanguage(chosen, preferred = []) {
     const code = primary(chosen);
-    if (code && code !== 'auto') return LANGUAGES[code] ? code : FALLBACK;
-    return preferred.map(primary).find((tag) => LANGUAGES[tag]) || FALLBACK;
+    if (code && code !== 'auto') return CODES.includes(code) ? code : FALLBACK;
+    return preferred.map(primary).find((tag) => CODES.includes(tag)) || FALLBACK;
 }
 
 const browser = () => (typeof window === 'undefined' ? [] : navigator.languages || []);
@@ -38,17 +58,25 @@ function remembered() {
 
 let chosen = typeof window === 'undefined' ? FALLBACK : remembered();
 let trying = '';
-let current = pickLanguage(chosen, browser());
+let current = FALLBACK;
 const listeners = new Set();
 
-function settle() {
+/** Draws in the language asked for: at once when it is here, else as soon as it is. */
+async function settle() {
     const next = pickLanguage(trying || chosen, browser());
+    if (!LANGUAGES[next]) {
+        try { await load(next); } catch { return; /* the old one stays on the screen */ }
+        // another was picked while this one was on its way
+        if (next !== pickLanguage(trying || chosen, browser())) return;
+    }
     if (typeof document !== 'undefined') document.documentElement.lang = next;
     if (next === current) return;
     current = next;
     listeners.forEach((listener) => listener());
 }
-settle();
+
+/** Done when the first language is here, so no screen is drawn in English and then again. */
+export const opened = settle();
 
 /** The language she is set to, as the engine has it: a code, or `auto`. */
 export function chooseLanguage(code) {

@@ -33,6 +33,9 @@ export function sectionText(section) {
 /** A choice of a select: the value stays what the config holds, only the word changes. */
 export const optionText = (option) => here('engine', 'options', option) || option;
 
+/** The name of a feeling: hers to use in English, ours to read. */
+export const moodText = (mood) => here('engine', 'moods', mood) || mood;
+
 /** The voice engines or the transcribers: `kind` is `voices` or `ears`. */
 export function enginesText(kind, providers) {
     return providers.map((provider) => {

@@ -105,7 +105,7 @@ const AGAIN = {
     ko: ['나 왔어!', '나에 대해 뭘 기억해?'],
 };
 
-/** Things to say to somebody you have just met, in the language chosen for her. */
+/** Things to say to somebody you have just met, in the language of the interface. */
 export const firstWords = (language) => FIRST_WORDS[language] || FIRST_WORDS.en;
 
 /** The same, once she has something to remember. */

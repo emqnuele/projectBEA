@@ -8,6 +8,7 @@ import { Glass } from '../../components/glass/Glass';
 import { Switch } from '../../components/ui/controls';
 import { Badge, EmptyState } from '../../components/ui/feedback';
 import { Chips, Panel, SectionSkeleton } from './parts';
+import { moodText } from '../../i18n/engine.js';
 import { t } from '../../i18n/index.js';
 
 const ROLE = {
@@ -112,7 +113,7 @@ export default function MindSection() {
                                         {row.author && <span className="text-dim">{row.author}</span>}
                                         {row.addressee && <span>→ {row.addressee}</span>}
                                         <span>{row.key}</span>
-                                        {row.mood && <span>· {row.mood}</span>}
+                                        {row.mood && <span>· {moodText(row.mood)}</span>}
                                         <span className="ml-auto">{t('memoryMind.tok', { tokens: row.tokens })}</span>
                                     </p>
                                     <p className="whitespace-pre-wrap break-words text-[12.5px] leading-snug text-text">{row.content}</p>

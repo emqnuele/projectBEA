@@ -14,7 +14,10 @@ import { DitherField } from './components/atmosphere/DitherField';
 import '@fontsource-variable/bricolage-grotesque/opsz.css';
 import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
+import { opened } from './i18n/index.js';
 import './index.css';
+
+await opened;
 
 createRoot(document.getElementById('root')).render(
     <StrictMode>

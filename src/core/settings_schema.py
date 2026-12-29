@@ -507,7 +507,7 @@ MONOLOGUE = Section(
         Setting("enabled", "On", "bool", "Whether she may break a silence at all.", False),
         Setting("interval_seconds", "Speaks up after", "int",
                 "Seconds of quiet before she says something. 0 follows 'Idle after' in the "
-                "Window settings.",
+                "Context settings.",
                 0, minimum=0, maximum=86400),
         Setting("in_a_row", "Thoughts in a row", "int",
                 "How many she says to an empty room before she waits for something to happen. "

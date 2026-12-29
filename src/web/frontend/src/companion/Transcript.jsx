@@ -7,6 +7,7 @@ import { dayLabel } from '../lib/days';
 import { EmptyState, Spinner } from '../components/ui/feedback';
 import { modelError } from '../lib/modelError';
 import { cutParts } from './talk';
+import { moodText } from '../i18n/engine.js';
 import { t } from '../i18n/index.js';
 import { Rich } from '../i18n/Rich';
 
@@ -219,7 +220,7 @@ function Bubble({ item, name, onRetry, stamped }) {
                 )}
                 <span className={cn('tnum', !stamped && 'opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100')}>
                     {clockTime(item.ts)}
-                    {item.mood ? `, ${item.mood}` : ''}
+                    {item.mood ? `, ${moodText(item.mood)}` : ''}
                 </span>
                 {item.text && !failed && (
                     <button

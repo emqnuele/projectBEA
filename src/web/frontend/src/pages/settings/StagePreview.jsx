@@ -5,6 +5,7 @@ import { testEnvelope } from '../../lib/testLine';
 import { Group } from './parts';
 import { Button, IconButton, Segmented } from '../../components/ui/controls';
 import { STAGE_FRAME } from '../../lib/stageFrame';
+import { moodText } from '../../i18n/engine.js';
 import { t } from '../../i18n/index.js';
 import { Rich } from '../../i18n/Rich';
 
@@ -74,7 +75,7 @@ function PngPreview({ map }) {
                 <Segmented
                     value={mood}
                     onChange={setMood}
-                    options={moods.map((m) => ({ value: m, label: m }))}
+                    options={moods.map((m) => ({ value: m, label: moodText(m) }))}
                     size="sm"
                 />
                 <div className="ml-auto">
@@ -89,13 +90,13 @@ function PngPreview({ map }) {
             <Frame>
                 {missing ? (
                     <Empty icon={AlertTriangle}>
-                        <Rich id="settingsStagePreview.nothingIsMappedForOr" values={{ mood, state }} tags={{ span: (text) => <span className="font-mono text-text">{text}</span> }} />
+                        <Rich id="settingsStagePreview.nothingIsMappedForOr" values={{ mood: moodText(mood), state: STATES.find((s) => s.value === state).label }} tags={{ span: (text) => <span className="font-mono text-text">{text}</span> }} />
                     </Empty>
                 ) : (
                     <img
                         key={src}
                         src={src}
-                        alt={`${mood}, ${state}`}
+                        alt={`${moodText(mood)}, ${STATES.find((s) => s.value === state).label}`}
                         className="max-h-[380px] w-auto object-contain"
                         onError={() => setMissing(true)}
                     />
@@ -175,7 +176,7 @@ function TryPanel({ frame, stage, gestures }) {
             <div className="flex flex-wrap gap-1.5">
                 {Object.keys(moods).map((name) => (
                     <Button key={name} size="sm" variant={name === mood ? 'vital' : 'ghost'} onClick={() => wear(name)}>
-                        {name}
+                        {moodText(name)}
                     </Button>
                 ))}
             </div>

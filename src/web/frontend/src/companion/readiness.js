@@ -35,8 +35,8 @@ function body(kind) {
 
 export function readiness({ results = {}, busy = {}, items = [], blocked = null, companionBody, voiceOff = false }) {
     const rows = [
-        { id: 'mind', label: t('common.thinking'), test: t('readiness.tryIt'), settings: 'engine', ...tested(results.mind, busy.mind) },
-        { id: 'voice', label: t('common.talking'), test: t('readiness.tryIt'), settings: 'voice', ...tested(results.voice, busy.voice) },
+        { id: 'mind', label: t('readiness.mind'), test: t('readiness.tryIt'), settings: 'engine', ...tested(results.mind, busy.mind) },
+        { id: 'voice', label: t('readiness.voice'), test: t('readiness.tryIt'), settings: 'voice', ...tested(results.voice, busy.voice) },
         { id: 'ears', label: t('readiness.hearingYou'), settings: 'hearing', ...ears(items, blocked) },
         { id: 'body', label: t('readiness.beingSeen'), settings: 'stream', ...body(companionBody) },
     ];

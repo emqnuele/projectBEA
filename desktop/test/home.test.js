@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { goesOutside, isHerPage, originOf } from '../src/address.js';
 import { Home, inside, stateOf } from '../src/home.js';
-import { LANGUAGES, textsFor } from '../src/texts.js';
+import { LANGUAGES, languageOf, textsFor } from '../src/texts.js';
 
 function user(t) {
     const folder = mkdtempSync(path.join(tmpdir(), 'bea-app-'));
@@ -73,6 +73,12 @@ test('every language says everything', () => {
     for (const [code, texts] of Object.entries(LANGUAGES)) {
         assert.deepEqual(Object.keys(texts).sort(), Object.keys(LANGUAGES.en).sort(), code);
     }
+});
+
+test('the app speaks the language of the system, and English when it does not know it', () => {
     assert.equal(textsFor('it-IT'), LANGUAGES.it);
-    assert.equal(textsFor('fr'), LANGUAGES.en);
+    assert.equal(textsFor('zh-Hant-TW'), LANGUAGES.zh);
+    assert.equal(languageOf('ja_JP'), 'ja');
+    assert.equal(languageOf('ru'), 'en');
+    assert.equal(languageOf(''), 'en');
 });
