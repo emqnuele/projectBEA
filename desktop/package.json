@@ -26,5 +26,11 @@
     "electron": "45.8.2",
     "electron-builder": "26.18.0",
     "playwright-core": "1.66.1"
+  },
+  "overrides": {
+    "tar": "^8.2.3",
+    "minimatch@9": "^11.0.30",
+    "minimatch@10": "^11.0.30",
+    "semver@7": "^7.8.6"
   }
 }
