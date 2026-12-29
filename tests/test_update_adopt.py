@@ -15,6 +15,8 @@ ENGINE = "src/core/brain.py"
 def hers(world, monkeypatch):
     upstream, clone = world
     write(upstream, "pyproject.toml", '[project]\nname = "projectbea"\nversion = "1.0.0"\n')
+    # hers says so too, and without it git on windows writes CRLF
+    write(upstream, ".gitattributes", "* text=auto eol=lf\n")
     commit(upstream, "she has a name")
     git(clone, "pull", "-q")
     monkeypatch.setattr(adopt, "ORIGIN", str(upstream))
