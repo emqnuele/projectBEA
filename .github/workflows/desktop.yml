@@ -60,6 +60,17 @@ jobs:
           [ "$RUNNER_OS" = Linux ] && run=(dbus-run-session -- xvfb-run -a -s "-screen 0 1400x1000x24")
           ${run[@]+"${run[@]}"} node test/e2e.mjs "${{ matrix.program }}"
 
+      # the first thing somebody on a mac sees, and nothing else here opens it
+      - name: Open the dmg
+        if: runner.os == 'macOS'
+        continue-on-error: true
+        run: |
+          hdiutil attach dist/Bea-mac.dmg
+          open /Volumes/Bea
+          sleep 6
+          screencapture -x shots/0-dmg.png
+          hdiutil detach /Volumes/Bea
+
       - name: What it looked like
         if: always()
         uses: actions/upload-artifact@v7

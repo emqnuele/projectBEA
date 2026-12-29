@@ -89,6 +89,9 @@ she is ready.
 If you use `uv` already it may still download everything: each version of `uv` keeps
 packages in its own way, and the app brings one of its own.
 
+The app is in English until you give her a language: from its next start it speaks
+that one, if it knows it (Italian, for now).
+
 ## When something goes wrong
 
 The app says what, with a button to try again and one for the log. There are two:

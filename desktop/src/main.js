@@ -15,7 +15,7 @@ import {
 import { goesOutside, isHerPage, originOf } from './address.js';
 import { Engine } from './engine.js';
 import { findHer, isOn } from './find.js';
-import { Home, inside, isHers, stateOf } from './home.js';
+import { Home, inside, isHers, languageOf, stateOf } from './home.js';
 import { downloading } from './progress.js';
 import { textsFor } from './texts.js';
 
@@ -58,8 +58,9 @@ function uvProgram() {
 }
 
 function start() {
-    t = textsFor(app.getLocale());
     home = new Home(path.join(app.getPath('userData'), 'home.json'), app.getPath('home'));
+    // english for who has just met her, and then the language they gave her, as her page does
+    t = textsFor(home.known && languageOf(home.folder));
     engine = new Engine({
         uv: uvProgram(),
         bootstrap: app.isPackaged
@@ -228,7 +229,7 @@ function meet(ones) {
             actions: [['pick:0', state === 'old' ? t.update : t.open], ['elsewhere', t.elsewhere]],
         });
     }
-    const day = new Intl.DateTimeFormat(app.getLocale(), { dateStyle: 'long' });
+    const day = new Intl.DateTimeFormat(screen.language, { dateStyle: 'long' });
     return draw({
         title: t.several, text: t.severalMore,
         choices: found.map(({ folder, used }, i) => [`pick:${i}`, folder, used ? `${t.lastUsed} ${day.format(used)}` : t.neverUsed]),

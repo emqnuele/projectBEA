@@ -39,6 +39,10 @@ nsis:
   oneClick: true
   perMachine: false
   createDesktopShortcut: always
+  # in english, as the app is until she has a language
+  multiLanguageInstaller: false
+  installerLanguages: [en_US]
+  language: "1033"
   deleteAppDataOnUninstall: false
 
 mac:
@@ -60,6 +64,15 @@ mac:
     NSMicrophoneUsageDescription: Bea listens to you only while her microphone is on.
 dmg:
   artifactName: Bea-mac.dmg
+  title: Bea
+  # drawn by build/dmg.html, with dmg@2x.png beside it for the sharp screens
+  background: build/dmg.png
+  window: {width: 660, height: 500}
+  iconSize: 128
+  iconTextSize: 13
+  contents:
+    - {x: 180, y: 180, type: file}
+    - {x: 480, y: 180, type: link, path: /Applications}
 
 linux:
   icon: build/icon.png
