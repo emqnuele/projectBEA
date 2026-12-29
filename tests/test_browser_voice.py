@@ -96,11 +96,11 @@ async def test_a_piece_leaves_for_the_page_as_soon_as_it_is_played():
     voice = BrowserVoice()
     page = await claimed(voice)
     voice.begin("u1")
-    started = time.monotonic()
     task = asyncio.create_task(voice.play(tone(2.0), RATE))
-    while not page.frames:
+    # turns of the loop, not time: nothing between her and the page waits on a clock
+    for _ in range(20):
         await asyncio.sleep(0)
-    assert time.monotonic() - started < 0.05
+    assert page.frames
     task.cancel()
     await asyncio.gather(task, return_exceptions=True)
     voice.close()

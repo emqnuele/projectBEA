@@ -7,6 +7,7 @@ becomes an assertion.
 
 import asyncio
 import json
+import threading
 import time
 import types
 from typing import Any, Dict, List, Optional, Union
@@ -310,6 +311,32 @@ async def settle(loops: int = 8) -> None:
     """Yields long enough for the consciousness loop to make progress."""
     for _ in range(loops):
         await asyncio.sleep(0)
+
+
+class Held:
+    """Something slow that ends only when the test lets it.
+
+    Whoever gets past it while it is still held did not wait for it, however
+    busy the machine is: no stopwatch, which a loaded runner trips. A thread
+    that does wait is let go after `ceiling` seconds, so a bug fails the test
+    rather than hanging it, and `waited_out` says that is what happened.
+    """
+
+    def __init__(self, ceiling: float = 10.0):
+        self.ceiling = ceiling
+        self.reached = threading.Event()
+        self.waited_out = False
+        self._let_go = threading.Event()
+
+    def wait(self) -> None:
+        self.reached.set()
+        if not self._let_go.wait(self.ceiling):
+            self.waited_out = True
+            # once is proof enough: whatever comes next goes straight through
+            self._let_go.set()
+
+    def let_go(self) -> None:
+        self._let_go.set()
 
 
 # --- the sound card ------------------------------------------------------------

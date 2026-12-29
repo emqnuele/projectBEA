@@ -1301,6 +1301,9 @@ class Consciousness:
                 return None
             feeling = self.affect.current if self.affect else None
             if route != "call":
+                if self._was_stopped():
+                    # thought up before she was stopped: `_speak` says why it is not said
+                    return None
                 self._make_way(None)
             return self.expression.open_line(
                 normalize_mood(mood), route=route, feeling=feeling)
@@ -1322,6 +1325,11 @@ class Consciousness:
         if free is None or (line is not None and line.route == "call"):
             return True
         return free(line.line_id if line is not None else None)
+
+    def _was_stopped(self) -> bool:
+        """Whether she was told to stop, and nobody has said anything to her since."""
+        return (not self._owes_a_line
+                and getattr(self.expression, "stops", 0) != self._stops_seen)
 
     def _make_way(self, line: Optional[LiveLine]) -> None:
         """An answer does not wait for a whole speech: she ends at the sentence she is on."""
@@ -1361,7 +1369,7 @@ class Consciousness:
                 return UNSAID_NEWS
         # one that was already sounding was said, as far as it got
         begun = line is not None and line.voiced
-        if not self._owes_a_line and not begun and self.expression.stops != self._stops_seen:
+        if self._was_stopped() and not begun:
             return UNSAID_STOPPED
         return None
 

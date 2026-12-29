@@ -43,15 +43,13 @@ async def test_a_perception_put_on_the_loop_is_queued_directly():
 
 async def test_what_queued_while_she_was_busy_does_not_wait_the_gap_again():
     # she was mid-answer: the line has sat there, quiet, for longer than the gap
-    bus = PerceptionBus(window=0.3)
-    bus.put(_chat("arrived while she was talking"))
-    await asyncio.sleep(0.4)
+    bus = PerceptionBus(window=60.0, max_window=120.0)
+    bus._queue.put_nowait((time.monotonic() - 61.0, _chat("arrived while she was talking")))
 
-    started = time.monotonic()
-    batch = await asyncio.wait_for(bus.drain(), timeout=2.0)
+    # waiting the gap out again would take a minute
+    batch = await asyncio.wait_for(bus.drain(), timeout=5.0)
 
     assert [p.content for p in batch] == ["arrived while she was talking"]
-    assert time.monotonic() - started < 0.1, "a quiet gap was waited out twice"
 
 
 async def test_everything_that_queued_up_is_one_batch():

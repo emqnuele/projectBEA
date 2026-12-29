@@ -345,19 +345,16 @@ async def test_a_line_from_a_quiet_call_does_not_wait_for_another():
     """The bus waits a third of a second for one more of a live sense. In a call
     that wait caught nothing the hold does not already catch, and whoever spoke
     sat through it in front of every answer."""
-    import time
-
     from src.core.perception.bus import PerceptionBus
     from src.core.perception.types import Perception, PerceptionKind
 
-    bus = PerceptionBus(window=0.3, max_window=2.0)
+    # a window far past the timeout: waiting for it fails the test, a slow machine does not
+    bus = PerceptionBus(window=60.0, max_window=120.0)
     bus.put(Perception(kind=PerceptionKind.VOICE, surface="voice:discord",
                        content="[ema] (voice): ci sei?", meta={"window": 0.0}))
-    started = time.monotonic()
-    batch = await asyncio.wait_for(bus.drain(), timeout=1.0)
+    batch = await asyncio.wait_for(bus.drain(), timeout=5.0)
 
     assert [p.content for p in batch] == ["[ema] (voice): ci sei?"]
-    assert time.monotonic() - started < 0.15, "the batch waited for a window it had opted out of"
 
 
 async def test_a_line_from_the_call_still_waits_for_whoever_is_talking():
@@ -386,20 +383,16 @@ async def test_a_line_from_the_call_still_waits_for_whoever_is_talking():
 
 
 async def test_something_typed_beside_a_call_line_still_closes_at_voice_speed():
-    import time
-
     from src.core.perception.bus import PerceptionBus
     from src.core.perception.types import Perception, PerceptionKind
 
-    bus = PerceptionBus(window=0.3, text_window=1.2, max_window=3.0)
+    bus = PerceptionBus(window=60.0, text_window=60.0, max_window=120.0)
     bus.put(chat_line("[mario]: ciao"))
     bus.put(Perception(kind=PerceptionKind.VOICE, surface="voice:discord",
                        content="[ema] (voice): ci sei?", meta={"window": 0.0}))
-    started = time.monotonic()
-    batch = await asyncio.wait_for(bus.drain(), timeout=2.0)
+    batch = await asyncio.wait_for(bus.drain(), timeout=5.0)
 
     assert len(batch) == 2
-    assert time.monotonic() - started < 0.15
 
 
 def _call_surface(consciousness=None):

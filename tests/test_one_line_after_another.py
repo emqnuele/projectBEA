@@ -321,6 +321,31 @@ async def test_stopped_she_does_not_go_on_to_the_next_message(silent_audio, aliv
     assert UNSAID_STOPPED in str(mind._acted)
 
 
+async def test_stopped_while_she_thinks_of_the_next_message_she_does_not_say_it(silent_audio, alive):
+    mind, bus, e, page = await alive([
+        speaks(FIRST), speaks(SECOND), speaks(THIRD), AssistantMessage(content="")], seconds=1.0)
+    thinking, thought = asyncio.Event(), asyncio.Event()
+    complete = mind.llm.complete
+
+    async def slow(messages, tools=None, **kwargs):
+        if mind.llm.calls:
+            thinking.set()
+            await thought.wait()
+        return await complete(messages, tools=tools, **kwargs)
+
+    mind.llm.complete = slow
+    bus.put(said_to(mind))
+    await until(lambda: page.frames and thinking.is_set())
+
+    await wait_for(e.interrupt(), 3)
+    thought.set()
+    await until(lambda: mind._turn_task is None)
+
+    assert [s["text"] for s in talked(mind.events, "said")] == [FIRST]
+    assert len(page.order) == 1, "she went on to the next message after being stopped"
+    assert UNSAID_STOPPED in str(mind._acted)
+
+
 async def test_a_message_is_not_kept_waiting_when_she_is_quiet(silent_audio, alive):
     mind, bus, e, page = await alive([speaks(FIRST), AssistantMessage(content="")])
     loop = asyncio.get_running_loop()
