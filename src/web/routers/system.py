@@ -42,8 +42,9 @@ def _can_restart() -> bool:
 @router.get("")
 def what_can_be_done() -> Dict[str, Any]:
     return {"can_restart": _can_restart(), "can_stop": not _in_a_container(),
-            "has_icon": launcher.script_path().is_file(),
-            "can_make_icon": _somebodys_computer()}
+            # the desktop app is its own icon
+            "has_icon": launcher.inside_the_app() or launcher.script_path().is_file(),
+            "can_make_icon": _somebodys_computer() and not launcher.inside_the_app()}
 
 
 def _somebodys_computer() -> bool:

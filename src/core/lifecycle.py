@@ -46,6 +46,7 @@ class Lifecycle:
         self.started_at = time.time()
         self.online_at: Optional[float] = None
         self._ready: List[Callable[[Optional[str]], None]] = []
+        self._steps: List[Callable[[str], None]] = []
         self._stoppers: List[Tuple[Callable[[], None], Optional[asyncio.AbstractEventLoop]]] = []
 
     # --- reported by the engine ------------------------------------------------
@@ -53,6 +54,9 @@ class Lifecycle:
     def reach(self, step: str) -> None:
         with self._lock:
             self.step = step
+            tell = list(self._steps)
+        for told in tell:
+            told(step)
 
     def attach(self, brain: Any) -> None:
         try:
@@ -96,6 +100,11 @@ class Lifecycle:
         """Calls `tell(url)` once, when she answers."""
         with self._lock:
             self._ready.append(tell)
+
+    def on_step(self, tell: Callable[[str], None]) -> None:
+        """Calls `tell(step)` at every step of the start. It must not raise."""
+        with self._lock:
+            self._steps.append(tell)
 
     # --- stopping ---------------------------------------------------------------
 
