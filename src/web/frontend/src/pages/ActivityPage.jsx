@@ -60,7 +60,7 @@ export default function ActivityPage() {
                     <div className="mb-3 flex items-center gap-2.5">
                         <Brain size={14} className="text-faint" />
                         <h2 className="font-display text-[13px] font-semibold text-text">{t('activity.attentionGate')}</h2>
-                        <p className="truncate text-[11px] text-faint">
+                        <p className="truncate text-[12px] text-faint">
                             {t('activity.everyPerceptionAndTheVerdict')}
                         </p>
                     </div>
@@ -83,7 +83,7 @@ export default function ActivityPage() {
 
             <Glass quiet className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-b3">
                 <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
-                    <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-faint">
+                    <span className="flex items-center gap-2 eyebrow text-faint">
                         <Terminal size={12} />
                         {streaming ? t('activity.live') : t('activity.polling')}
                     </span>
@@ -100,7 +100,7 @@ export default function ActivityPage() {
                                         prev.includes(filter.id) ? prev.filter((id) => id !== filter.id) : [...prev, filter.id])}
                                     aria-pressed={on}
                                     className={cn(
-                                        'flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-colors',
+                                        'flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors',
                                         on ? 'text-text' : 'border-line text-faint',
                                     )}
                                     style={on ? {
@@ -124,7 +124,7 @@ export default function ActivityPage() {
                                 onChange={(e) => setQuery(e.target.value)}
                                 placeholder={t('activity.filter')}
                                 aria-label={t('activity.filterTheLog')}
-                                className="w-28 rounded-b1 border border-line bg-fill py-1 pl-7 pr-6 text-[11px]
+                                className="w-28 rounded-b1 border border-line bg-fill py-1 pl-7 pr-6 text-[12px]
                                            text-text outline-none transition-all placeholder:text-faint
                                            focus:w-44"
                             />
@@ -177,7 +177,7 @@ export default function ActivityPage() {
                     )}
                 </div>
 
-                <div className="flex items-center justify-between border-t border-line px-3 py-2 font-mono text-[10px] text-faint">
+                <div className="flex items-center justify-between border-t border-line px-3 py-2 font-mono text-[11px] text-faint">
                     <span>{t('activity.shownOf', { count: shown.length, total: events.length })}</span>
                     {paused && <span style={{ color: 'var(--vital)' }}>{t('activity.frozenNewEventsAreStill')}</span>}
                 </div>
@@ -204,20 +204,20 @@ function EventRow({ event }) {
                     !metadata.length && 'cursor-default',
                 )}
             >
-                <span className="tnum shrink-0 pt-px font-mono text-[10px] text-faint">
+                <span className="tnum shrink-0 pt-px font-mono text-[11px] text-faint">
                     {clockTime(event.timestamp)}
                 </span>
                 <span
-                    className="w-12 shrink-0 rounded px-1.5 py-0.5 text-center font-mono text-[9px] font-bold"
+                    className="w-12 shrink-0 rounded px-1.5 py-0.5 text-center font-mono text-[11px] font-bold"
                     style={{ color: flux.color, background: `color-mix(in srgb, ${flux.color} 13%, transparent)` }}
                 >
                     {flux.label}
                 </span>
-                <span className="min-w-0 flex-1 break-words font-mono text-[11.5px] leading-relaxed text-dim">
+                <span className="min-w-0 flex-1 break-words font-mono text-[12px] leading-relaxed text-dim">
                     {line}
                 </span>
                 {metadata.length > 0 && (
-                    <span className="shrink-0 font-mono text-[9px] text-faint">{t('activity.fields', { count: metadata.length })}</span>
+                    <span className="shrink-0 font-mono text-[11px] text-faint">{t('activity.fields', { count: metadata.length })}</span>
                 )}
             </button>
 
@@ -231,7 +231,7 @@ function EventRow({ event }) {
                     >
                         {metadata.map(([key, value]) => (
                             <div key={key} className="flex gap-3 border-b border-line py-1 last:border-0">
-                                <dt className="w-28 shrink-0 font-mono text-[10px] text-faint">{key}</dt>
+                                <dt className="w-28 shrink-0 font-mono text-[11px] text-faint">{key}</dt>
                                 <dd className="min-w-0 flex-1 whitespace-pre-wrap break-words font-mono text-[10.5px] text-dim">
                                     {typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value)}
                                 </dd>
@@ -247,7 +247,7 @@ function EventRow({ event }) {
 function Vital({ label, value, color }) {
     return (
         <div>
-            <p className="font-mono text-[9px] uppercase tracking-wider text-faint">{label}</p>
+            <p className="eyebrow text-faint">{label}</p>
             <p className="font-display text-lg font-bold leading-tight" style={{ color: color || 'var(--text)' }}>
                 {value}
             </p>

@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { goesOutside, isHerPage, originOf } from '../src/address.js';
-import { Home, inside, stateOf } from '../src/home.js';
-import { LANGUAGES, textsFor } from '../src/texts.js';
+import { chosenFor, Home, inside, stateOf } from '../src/home.js';
+import { LANGUAGES, languageOf, textsFor } from '../src/texts.js';
 
 function user(t) {
     const folder = mkdtempSync(path.join(tmpdir(), 'bea-app-'));
@@ -73,6 +73,23 @@ test('every language says everything', () => {
     for (const [code, texts] of Object.entries(LANGUAGES)) {
         assert.deepEqual(Object.keys(texts).sort(), Object.keys(LANGUAGES.en).sort(), code);
     }
+});
+
+test('a language is known by its first letters, and one the app does not speak is English', () => {
     assert.equal(textsFor('it-IT'), LANGUAGES.it);
-    assert.equal(textsFor('fr'), LANGUAGES.en);
+    assert.equal(textsFor('zh-Hant-TW'), LANGUAGES.zh);
+    assert.equal(languageOf('ja_JP'), 'ja');
+    assert.equal(languageOf('ru'), 'en');
+    assert.equal(languageOf(''), 'en');
+});
+
+test('the app speaks english until she is given a language', (t) => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'bea-language-'));
+    t.after(() => rmSync(folder, { recursive: true, force: true }));
+    const spoken = () => textsFor(chosenFor(folder));
+    assert.equal(spoken(), LANGUAGES.en);
+    for (const [config, texts] of [['{"language": "auto"}', 'en'], ['{"language": "it"}', 'it'], ['{"language": "ja"}', 'ja'], ['{"language": "ru"}', 'en'], ['{', 'en']]) {
+        writeFileSync(path.join(folder, 'config.json'), config);
+        assert.equal(spoken(), LANGUAGES[texts], config);
+    }
 });

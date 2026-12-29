@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api } from '../api';
+import { api, last } from '../api';
 import { useToast } from '../state/ToastProvider';
 import { Button } from '../components/ui/controls';
 import { arriving, bodyOffer, downloadState } from './bodyOffer';
@@ -12,7 +12,7 @@ const megabytes = (bytes) => t('bodyPicker.mb', { value: Math.round(bytes / 1e6)
 /** Two clicks from a text box to somebody standing there. */
 export default function BodyPicker({ name, config, onChanged }) {
     const toast = useToast();
-    const [library, setLibrary] = useState(null);
+    const [library, setLibrary] = useState(() => last(() => api.library()) ?? null);
     const [fetching, setFetching] = useState(false);
 
     useEffect(() => {
@@ -85,7 +85,7 @@ export default function BodyPicker({ name, config, onChanged }) {
                     <Button variant="outline" loading={fetching} onClick={fetchAndUse}>
                         {fetching ? t('bodyPicker.downloading') : t('bodyPicker.downloadTheSampleBody', { size: megabytes(offer.size) })}
                     </Button>
-                    <p className="max-w-xs text-[11px] text-faint">{offer.model.licence}</p>
+                    <p className="max-w-xs text-[12px] text-faint">{offer.model.licence}</p>
                 </>
             )}
             {!coming && <Link to="/dashboard/settings/stream" className="text-[12px] text-dim underline underline-offset-2 hover:text-text">

@@ -32,7 +32,7 @@ PUBLISHED = "https://github.com/emqnuele/projectBEA/releases/download/dashboard/
 
 # what the build reads. Everything else in the folder (tests, probes, the
 # readme) can change without the pages changing with it
-INPUTS = ("index.html", "stage.html", "vite.config.js", "inlining.js", "postcss.config.js",
+INPUTS = ("index.html", "stage.html", "vite.config.js", "inlining.js", "compress.js", "postcss.config.js",
           "package.json", "package-lock.json", "src", "public")
 
 # a build is a few megabytes; anything far past that is not one

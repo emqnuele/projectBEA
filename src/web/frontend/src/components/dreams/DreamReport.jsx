@@ -66,7 +66,7 @@ export function DreamReport({ dream }) {
                                 {found.matters.map((matter) => (
                                     <li key={`${matter.change}:${matter.what}`} className="text-[13px] leading-snug text-dim">
                                         {matter.what}
-                                        <span className="block text-[11px] text-faint">{t('dreamReport.with', { name: matter.name, said: matter.said })}</span>
+                                        <span className="block text-[12px] text-faint">{t('dreamReport.with', { name: matter.name, said: matter.said })}</span>
                                     </li>
                                 ))}
                             </ul>
@@ -78,7 +78,7 @@ export function DreamReport({ dream }) {
                                 {found.soon.map((fact) => (
                                     <li key={fact.text} className="text-[13px] leading-snug text-dim">
                                         {fact.text}
-                                        <span className="block text-[11px] text-faint">{fades(fact.until)}</span>
+                                        <span className="block text-[12px] text-faint">{fades(fact.until)}</span>
                                     </li>
                                 ))}
                             </ul>

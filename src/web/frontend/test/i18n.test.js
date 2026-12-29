@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FALLBACK, LANGUAGES, chooseLanguage, language, listed, pickLanguage, subscribe, t, tryLanguage } from '../src/i18n/index.js';
-import { optionText, said, sectionText } from '../src/i18n/engine.js';
+import { CODES, FALLBACK, LANGUAGES, chooseLanguage, language, listed, load, pickLanguage, subscribe, t, tryLanguage } from '../src/i18n/index.js';
+import { moodText, optionText, said, sectionText } from '../src/i18n/engine.js';
 import { pieces } from '../src/i18n/pieces.js';
 
 const SRC = fileURLToPath(new URL('../src/', import.meta.url));
@@ -18,6 +18,9 @@ function texts(tree, path = []) {
 }
 
 const english = new Map(texts(LANGUAGES[FALLBACK]));
+
+// a screen downloads the one language it is in: here they are all wanted
+await Promise.all(CODES.map(load));
 const others = Object.entries(LANGUAGES).filter(([code]) => code !== FALLBACK);
 const placeholders = (text) => new Set([...text.matchAll(/\{\w+\}|<\/?\w+>/g)].map(([found]) => found));
 
@@ -26,6 +29,11 @@ const sources = readdirSync(SRC, { recursive: true })
     .map((file) => [file, readFileSync(join(SRC, file), 'utf8')]);
 
 describe('the language files', () => {
+    it('there is one for every file of the folder', () => {
+        const files = readdirSync(join(SRC, 'i18n')).filter((file) => file.endsWith('.json'));
+        assert.deepEqual(files.map((file) => file.replace('.json', '')).sort(), [...CODES].sort());
+    });
+
     for (const [code, tree] of others) {
         // what the engine sends is translated beside the interface, and has no english here
         const { engine, ...ours } = tree;
@@ -61,12 +69,13 @@ describe('the language of the interface', () => {
 
     it('is the one chosen for her, and English when that one has no texts', () => {
         assert.equal(pickLanguage('it', ['en-US']), 'it');
-        assert.equal(pickLanguage('ja', ['it-IT']), 'en');
+        assert.equal(pickLanguage('ja', ['it-IT']), 'ja');
+        assert.equal(pickLanguage('ru', ['it-IT']), 'en');
     });
 
     it('is the one of the browser while none is chosen', () => {
-        assert.equal(pickLanguage('auto', ['ja', 'it-IT']), 'it');
-        assert.equal(pickLanguage('', ['ja']), 'en');
+        assert.equal(pickLanguage('auto', ['ru', 'zh-CN', 'it-IT']), 'zh');
+        assert.equal(pickLanguage('', ['ru']), 'en');
     });
 
     it('changes at once, and tells whoever is drawing', () => {
@@ -91,6 +100,15 @@ describe('the language of the interface', () => {
         assert.equal(t('sidebar.messages', { count: 3 }), '3 messages');
         chooseLanguage('it');
         assert.equal(t('sidebar.messages', { count: 1 }), '1 messaggio');
+    });
+
+    it('counts in every language, whatever plurals it has', () => {
+        for (const code of CODES) {
+            chooseLanguage(code);
+            for (const count of [0, 1, 2, 5, 1000000]) {
+                assert.match(t('sidebar.messages', { count }), new RegExp(`${count}`), code);
+            }
+        }
     });
 
     it('lists things the way the language does', () => {
@@ -124,6 +142,8 @@ describe('what the engine sends', () => {
         assert.equal(settings[0].label, 'Attivo');
         assert.equal(settings[1].label, 'Brand new');
         assert.equal(optionText('never'), 'mai');
+        assert.equal(moodText('happy'), 'felice');
+        assert.equal(moodText('smug'), 'smug');
     });
 
     it('keeps the words that change inside a sentence', () => {

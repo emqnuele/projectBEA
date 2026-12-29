@@ -1,0 +1,3454 @@
+{
+    "api": {
+        "theBrainIsNotAnswering": "O motor não está respondendo"
+    },
+    "bodyPicker": {
+        "mb": "{value} MB",
+        "didNotGetTheBody": "Não foi possível baixar o corpo de {name}",
+        "isGettingDressedYouCan": "{name} está se arrumando: {value}%. Você já pode conversar.",
+        "hasNoBodyToShow": "{name} ainda não tem um corpo para mostrar. Dá para conversar mesmo assim.",
+        "use": "Usar {name}",
+        "downloading": "Baixando",
+        "downloadTheSampleBody": "Baixar o corpo de exemplo ({size})",
+        "chooseAnotherInStreamSettings": "Escolha outro nas configurações de Live"
+    },
+    "checklist": {
+        "ready": "Pronto",
+        "notReady": "Não está pronto",
+        "notChecked": "Não verificado",
+        "whatNeeds": "O que falta para {name}",
+        "isEverythingWorking": "Está tudo funcionando?"
+    },
+    "common": {
+        "settings": "Configurações",
+        "listening": "Ouvindo",
+        "newConversation": "Nova conversa",
+        "tryAgain": "Tentar de novo",
+        "talking": "Falando",
+        "thinking": "Pensando",
+        "wakeHerUp": "Acordar",
+        "nothingWasSaved": "Nada foi salvo",
+        "close": "Fechar",
+        "stop": "Parar",
+        "back": "Voltar",
+        "saved": "Salvo",
+        "save": "Salvar",
+        "use": "Usar",
+        "dreaming": "Sonhando",
+        "notNow": "Agora não",
+        "hide": "Ocultar",
+        "show": "Mostrar",
+        "cost": "Custo",
+        "today": "Hoje",
+        "donations": "Doações",
+        "voice": "Voz",
+        "name": "Nome",
+        "memory": "Memória",
+        "people": "Pessoas",
+        "recall": "Buscar lembranças",
+        "intentions": "Intenções",
+        "rightNow": "Agora",
+        "engine": "Motor",
+        "ms2": "{ms} ms",
+        "next": "Próximo",
+        "rewritten": "Reescrito",
+        "cancel": "Cancelar",
+        "add": "Adicionar",
+        "unsavedChanges": "Alterações não salvas",
+        "discard": "Descartar",
+        "password": "Senha",
+        "model": "Modelo",
+        "couldNotAddIt": "Não foi possível adicionar",
+        "language": "Idioma",
+        "couldNotInterruptHer": "Não foi possível interromper",
+        "couldNotWakeHer": "Não foi possível acordá-la",
+        "theDreamPassFailed": "O sonho falhou"
+    },
+    "composer": {
+        "handsFreeIsOnJust": "Viva-voz ligado, é só falar",
+        "message": "Mensagem para {name}",
+        "turnHandsFreeOff": "Desligar o viva-voz",
+        "handsFreeListenWithoutHolding": "Viva-voz: ela ouve sem você segurar nada",
+        "stopTalkingEscape": "Fazer {name} parar de falar (Esc)",
+        "send": "Enviar",
+        "holdToTalkOrHold": "Segure para falar, ou segure a barra de espaço",
+        "talkingOverStopsTheLine": "Se você falar por cima, {name} para. Use fones, senão o microfone capta as caixas de som.",
+        "talkingOverStopsTheLine2": "Se você falar por cima, {name} para"
+    },
+    "room": {
+        "sAvatar": "Avatar de {name}",
+        "answersInWritingHereGive": "{name} responde por escrito aqui. <link>Dê uma voz a ela</link>",
+        "thisBrowserCannotPlayS": "Este navegador não consegue tocar a voz de {name}.",
+        "unmuteThisWindow": "Ativar o som desta janela",
+        "muteThisWindow": "Silenciar esta janela",
+        "reconnectingVoice": "Reconectando a voz",
+        "mutedHere": "Silenciada aqui",
+        "heardHere": "Tocando aqui",
+        "useTheSpeakers": "Usar as caixas de som",
+        "takeItHere": "Trazer para cá",
+        "hearHerHere": "Ouvir aqui",
+        "herVoiceLeftThisWindow": "A voz dela não toca mais nesta janela.",
+        "theBrowserWouldNotStart": "O navegador não iniciou o áudio. Clique de novo.",
+        "herVoiceComesOutOf": "A voz dela sai no computador onde ela roda. Clique para ouvir nesta página."
+    },
+    "transcript": {
+        "writeBelowOrHoldThe": "Escreva abaixo, ou segure o botão do microfone e fale. Ou comece com uma destas:",
+        "saySomethingTo": "Diga algo para {name}",
+        "isThinking": "{name} está pensando",
+        "jumpToTheLatest": "Ir para o mais recente",
+        "nothingMoreWasReported": "Nada mais foi informado.",
+        "isAsleepAndDidNot": "{name} está dormindo e não ouviu isso.",
+        "heardItAndChoseNot": "{name} ouviu e preferiu não responder.",
+        "checkTheEngine": "Verificar o motor",
+        "whatTheProviderSaid": "O que o provedor disse",
+        "writingDownWhatYouSaid": "Escrevendo o que você disse",
+        "notSent": "Não enviado: {error}",
+        "cutOffHereTheFaded": "Cortado aqui. A parte apagada não foi ouvida.",
+        "noSoundCameOutCheck": "Não saiu nenhum som. <link>Verifique a voz de {name}</link>",
+        "copyThisMessage": "Copiar esta mensagem"
+    },
+    "bodyOffer": {
+        "theDownloadFailed": "O download falhou"
+    },
+    "presence": {
+        "notConnected": "Sem conexão",
+        "asleep": "Dormindo",
+        "listeningToYou": "Ouvindo você",
+        "hereWithYou": "Aqui com você"
+    },
+    "readiness": {
+        "yourVoiceArrivedAsWords": "Sua voz chegou como texto.",
+        "holdTheMicrophoneAndSay": "Segure o microfone e diga algo.",
+        "thereIsNothingToDraw": "Ainda não há nada para mostrar.",
+        "tryIt": "Testar",
+        "hearingYou": "Ouvir você",
+        "beingSeen": "Aparecer na tela",
+        "mind": "Mente",
+        "voice": "Voz"
+    },
+    "recorder": {
+        "thisPageCannotReachA": "Esta página não tem acesso ao microfone. Abra o painel em localhost ou por https.",
+        "thisBrowserCannotRecordAudio": "Este navegador não consegue gravar áudio."
+    },
+    "saved": {
+        "you": "Você"
+    },
+    "useEars": {
+        "canHearYouNow": "{name} já consegue ouvir você",
+        "holdTheMicrophoneButtonAnd": "Segure o botão do microfone e fale.",
+        "stillCannotHearYou": "{name} ainda não consegue ouvir você",
+        "theDownloadDidNotFinish": "O download não terminou. Tente de novo.",
+        "letHearYou": "Quer que {name} ouça você?",
+        "toTurnYourVoiceInto": "Para transformar sua voz em texto, {name} precisa de um download de cerca de {megabytes} MB. É uma vez só, e nada do que você diz sai deste computador. Enquanto isso, dá para continuar escrevendo.",
+        "downloadIt": "Baixar",
+        "cannotHearYouYet": "{name} ainda não ouve você"
+    },
+    "useMic": {
+        "noMicrophone": "Sem microfone",
+        "theBrowserRefusedAccessTo": "O navegador negou o acesso.",
+        "handsFreeCouldNotOpen": "O viva-voz não conseguiu abri-lo."
+    },
+    "useTalk": {
+        "couldNotLoadTheConversation": "Não foi possível carregar a conversa"
+    },
+    "work": {
+        "nobodyHeardThatTurn": "Ninguém ouviu essa resposta",
+        "failed": "{tool} falhou",
+        "whyNothingWasSaid": "Por que nada foi dito",
+        "wroteOn": "Escreveu no {platform}",
+        "used": "Usou {value}"
+    },
+    "attentionFlux": {
+        "wokeHer": "Chamou a atenção dela",
+        "noted": "Percebido",
+        "ignored": "Ignorado",
+        "nothingHasReachedHerYet": "nada chegou até ela ainda",
+        "wokeHer2": "{value}% chamou a atenção dela"
+    },
+    "commandPalette": {
+        "goTo": "Ir para",
+        "everySectionWithASearch": "Todas as seções, com busca",
+        "settings": "Configurações · {label}",
+        "opensInANewTab": "Abre em uma nova aba",
+        "goesWith": "Relacionado a {label}",
+        "goesWithThisPage": "Relacionado a esta página",
+        "docsFor": "Documentação de {label}",
+        "howThisScreenWorks": "Como esta tela funciona",
+        "help": "Ajuda",
+        "allTheDocs": "Toda a documentação",
+        "setupEveryAbilityAndEvery": "Instalação, todas as habilidades e cada configuração explicadas",
+        "getTheMinecraftModLatest": "Baixar o mod de Minecraft (mais recente)",
+        "beacraftOnModrinth": "BeaCraft no Modrinth",
+        "openTheMinecraftConsole": "Abrir o console do Minecraft",
+        "driveHerBodyInThe": "Controle diretamente o personagem dela no jogo",
+        "do": "Ações",
+        "startANewConversation": "Começar uma nova conversa",
+        "closesTheCurrentOneAnd": "Fecha a atual e guarda o que ela aprendeu",
+        "newConversationStarted": "Nova conversa iniciada",
+        "putHerToSleep": "Colocar para dormir",
+        "backToTheLiveLoop": "Ela volta a ficar ativa",
+        "runsADreamPassOver": "Ela repassa em sonho tudo o que lembra",
+        "switchToTheLightTheme": "Mudar para o tema claro",
+        "switchToTheDarkTheme": "Mudar para o tema escuro",
+        "saveThisConversationToMemory": "Salvar esta conversa na memória agora",
+        "doesNotWaitForThe": "Sem esperar o próximo sonho",
+        "savedToLongTermMemory": "Salvo na memória de longo prazo",
+        "stopHerTalking": "Fazer ela parar de falar",
+        "cutsTheAudioAndThe": "Corta a voz e o texto na hora",
+        "thatCommandFailed": "Esse comando falhou",
+        "whereToOrWhatShould": "Para onde, ou o que ela deve fazer?",
+        "searchCommands": "Buscar comandos",
+        "nothingMatches": "Nada corresponde a “{query}”."
+    },
+    "howToStart": {
+        "openHerFromHerIcon": "Abra pelo ícone dela ou execute <code>bea --web</code> em um terminal. Esta página volta sozinha."
+    },
+    "refineBox": {
+        "nothingChanged": "Nada mudou",
+        "sayWhatToChangeLess": "Diga o que mudar: “menos educada, e que fale palavrão”",
+        "whatToChange": "O que mudar",
+        "changeIt": "Mudar"
+    },
+    "sidebar": {
+        "startANewConversation": "Começar uma nova conversa?",
+        "theCurrentOneIsSaved": "A atual é salva e fechada. Ela guarda o que aprendeu.",
+        "startNew": "Começar",
+        "newConversationStarted": "Nova conversa iniciada",
+        "couldNotStartAConversation": "Não foi possível começar uma conversa",
+        "couldNotRenameIt": "Não foi possível renomear",
+        "youAreStillSignedIn": "Não foi possível sair da conta",
+        "delete": "Excluir “{session}”?",
+        "theTranscriptIsRemovedFrom": "A transcrição é apagada do disco. O que ela já lembra continua.",
+        "delete2": "Excluir",
+        "conversationDeleted": "Conversa excluída",
+        "couldNotDeleteIt": "Não foi possível excluir",
+        "sections": "Seções",
+        "collapseTheSidebar": "Recolher a barra lateral",
+        "closeTheMenu": "Fechar o menu",
+        "behindTheScenes": "Bastidores",
+        "conversations": "Conversas",
+        "savedTranscriptsTheCompanion": "Transcrições salvas. A tela Companhia sempre mostra a conversa ao vivo.",
+        "nothingYetSaySomethingTo": "Nada ainda. Diga algo a ela e aparece aqui.",
+        "findAConversation": "Buscar uma conversa",
+        "noConversationByThatName": "Nenhuma conversa com esse nome.",
+        "conversationName": "Nome da conversa",
+        "saveTheName": "Salvar o nome",
+        "open": "Abrir “{session}”",
+        "messages": {
+            "one": "{count} mensagem",
+            "other": "{count} mensagens"
+        },
+        "rename": "Renomear",
+        "expandTheSidebar": "Expandir a barra lateral",
+        "settingsChangesNotSavedYet": "Configurações: há alterações não salvas",
+        "changesNotSavedYet": "alterações não salvas",
+        "docsAndGuides": "Documentação e guias",
+        "setupGuidesAndHowEverything": "Guias de instalação e como tudo funciona",
+        "turnHerOff": "Desligar",
+        "signOut": "Sair da conta",
+        "controlRoom": "Sala de controle de {name}",
+        "by": "por {author}",
+        "untitled": "Sem título",
+        "controlRoom2": "Sala de controle"
+    },
+    "starNudge": {
+        "enjoyingHerStarTheRepo": "Gostou dela? Dê uma estrela ao projeto",
+        "itIsFreeItTakes": "É grátis, leva um segundo, e é assim que outras pessoas o encontram.",
+        "dontAskAgain": "Não perguntar de novo",
+        "starOnGithub": "Dar estrela no GitHub"
+    },
+    "topBar": {
+        "sleeping": "Dormindo",
+        "goingBackOverTheDay": "Repassando o dia",
+        "speaking": "Falando",
+        "audioIsGoingOut": "O áudio está tocando",
+        "awake": "Acordada",
+        "saySomethingOrLetHer": "Diga algo, ou deixe ela em paz",
+        "openMenu": "Abrir o menu",
+        "abilitiesRunning": {
+            "one": "{count} habilidade ativa",
+            "other": "{count} habilidades ativas"
+        },
+        "herVoicePlaysInThis": "A voz dela toca nesta janela em vez das caixas de som do motor. Clique para devolver.",
+        "heardHere": "Tocando aqui",
+        "reconnectingVoice": "Reconectando a voz",
+        "tokensUsedByHerModel": "Tokens usados pelo modelo dela desde que o motor iniciou",
+        "tokensThisRun": "tokens desde o início",
+        "live": "ao vivo",
+        "polling": "atualização periódica",
+        "offline": "offline",
+        "putHerToSleepShe": "Colocar para dormir: ela repassa o dia e organiza as lembranças",
+        "putHerToSleepAnd": "Colocar para dormir e organizar a memória",
+        "wake": "Acordar",
+        "sleep": "Dormir",
+        "searchAndCommands": "Busca e comandos",
+        "searchPagesSettingsAndActions": "Buscar páginas, configurações e ações (Ctrl+K)",
+        "searchOrJumpTo": "Buscar ou ir para…",
+        "switchToTheLightTheme": "Mudar para o tema claro",
+        "switchToTheDarkTheme": "Mudar para o tema escuro",
+        "youAreHere": "Você está aqui",
+        "howWorksInTheDocs": "Como {label} funciona, na documentação",
+        "docsFor": "Documentação de {label}",
+        "docs": "Docs"
+    },
+    "usePanel": {
+        "setUpAs": "Configurada como {label}",
+        "everySwitchBelowIsStill": "Você ainda pode mudar qualquer opção abaixo.",
+        "nothingWasChanged": "Nada foi alterado",
+        "whatIsSheFor": "Para que você quer ela?",
+        "pickTheClosestOneAnd": "Escolha a opção mais próxima e os controles abaixo se ajustam sozinhos. Depois você pode mudar o que quiser.",
+        "inUseNow": "Em uso agora",
+        "asSheIsSetUp": "Do jeito que está agora",
+        "showMeHow": "Mostre como",
+        "doesSheTalk": "Ela fala?",
+        "turnsOn": "Liga {on}.",
+        "turnsOff": "Desliga {off}.",
+        "inYourWords": "Com suas palavras",
+        "sheReadsThisEveryTurn": "Ela lê isto a cada resposta. Aqui fica o que ela deve fazer; quem ela é fica em <link>Configurações, Personalidade</link>.",
+        "youPlayMinecraftWithMy": "Você joga Minecraft com meus amigos. Nunca age como se alguém estivesse assistindo."
+    },
+    "gamePanel": {
+        "playing": "jogando",
+        "standingStill": "parada",
+        "notInTheGame": "fora do jogo",
+        "inTheGame": "No jogo",
+        "shePlaysThroughBeacraftA": "Ela joga pelo BeaCraft, um mod no seu próprio Minecraft. Quatro passos e ela entra:",
+        "theNewestBeacraftForFabric": "O BeaCraft mais recente para Fabric, NeoForge ou Forge está no topo da página no Modrinth. Escolha o jar da sua versão do Minecraft.",
+        "getTheMod": "Baixe o mod",
+        "intoMinecraftModsWithThe": "Em <code>.minecraft/mods/</code>, com o carregador correspondente instalado.",
+        "dropItInYourMods": "Coloque na sua pasta de mods",
+        "theModListensOnWs": "O mod escuta em <code>ws://127.0.0.1:8080</code>; a URL do agente abaixo precisa ser igual.",
+        "startMinecraftAndJoinA": "Abra o Minecraft e entre em um mundo",
+        "sheConnectsAndThisPanel": "Ela se conecta, e este painel mostra o que ela está fazendo.",
+        "turnMinecraftOnJustBelow": "Ligue o Minecraft, logo abaixo",
+        "getBeacraftLatest": "Baixar o BeaCraft (mais recente)",
+        "installGuide": "Guia de instalação",
+        "openTheConsole": "Abrir o console",
+        "herHandsAreFreeShe": "Ela está livre. Quem decide o próximo passo é ela.",
+        "lastFinished": "Último concluído: {last}",
+        "sheDidNotStop": "Ela não parou",
+        "askHerWhatSheIs": "Pergunte o que ela está fazendo",
+        "sheDidNotAnswer": "Ela não respondeu",
+        "console": "Console"
+    },
+    "minecraftConsole": {
+        "connectedToTheMod": "conectada ao mod",
+        "theModSentSomethingThat": "o mod enviou algo que não é JSON",
+        "notConnectedNothingWasSent": "sem conexão, nada foi enviado",
+        "minecraftConsole": "Console do Minecraft",
+        "herBody": "O personagem dela",
+        "closeTheConsole": "Fechar o console",
+        "move": "Mover",
+        "go": "Ir",
+        "stopEverything": "Parar tudo",
+        "target": "Alvo",
+        "theBlockTheActionsBelow": "O bloco em que as ações abaixo atuam.",
+        "blockNameEGDirt": "Nome do bloco, ex.: dirt",
+        "mine": "Minerar",
+        "place": "Colocar",
+        "find": "Encontrar",
+        "wood": "wood",
+        "mayPillar": "Pode subir empilhando",
+        "mayBridge": "Pode fazer pontes",
+        "terrain": "Terreno",
+        "pillarUp": "Subir empilhando",
+        "mineDown": "Cavar para baixo",
+        "bridgeDirection": "Direção da ponte",
+        "bridge": "Fazer ponte",
+        "bridgeToTheTarget": "Fazer ponte até o alvo",
+        "craft": "Fabricar",
+        "recipesSheCanMakeRight": "{count} receitas que ela pode fazer agora",
+        "stick": "stick",
+        "qty": "Qtd.",
+        "upTo": "até {max_craftable}",
+        "containers": "Recipientes",
+        "input": "Material",
+        "fuel": "Combustível",
+        "smelt": "Fundir",
+        "item": "Item",
+        "store": "Guardar",
+        "take": "Pegar",
+        "inventory": "Inventário",
+        "itemToEquip": "Item para equipar",
+        "whereToEquipIt": "Onde equipar",
+        "equip": "Equipar",
+        "itemToThrowAway": "Item para jogar fora",
+        "throwItAway": "Jogar fora",
+        "eatSomething": "Comer algo",
+        "fight": "Lutar",
+        "entityIdOrName": "Id ou nome da entidade",
+        "attack": "Atacar",
+        "saySomething": "Dizer algo",
+        "intoTheGameChat": "No chat do jogo",
+        "sendToGameChat": "Enviar no chat do jogo",
+        "whatSheSees": "O que ela vê",
+        "refresh": "Atualizar",
+        "herCurrentViewOfThe": "A visão atual dela do mundo",
+        "noImageYet": "sem imagem ainda",
+        "log": "Registro",
+        "nothingYet": "nada ainda",
+        "position": "Posição",
+        "health": "Vida",
+        "food": "Fome",
+        "aroundHerClickToTarget": "Ao redor dela: clique para mirar",
+        "hotbar": "Barra rápida",
+        "slots": {
+            "mainhand": "Mão principal",
+            "offhand": "Mão secundária",
+            "armor": "Armadura"
+        }
+    },
+    "payoutBanner": {
+        "notConfirmed": "Não confirmado",
+        "notRefused": "Não recusado",
+        "aPayoutToConfirm": "Um pagamento para confirmar",
+        "sheSaysWon": "Ela diz que <b>{outcome}</b> venceu. {payout}",
+        "aPayoutCannotBeUndone": "Um pagamento não pode ser desfeito. Até você responder, os pontos ficam retidos e nenhum outro palpite pode começar. Se ninguém escolher o vencedor em 24 horas, a Twitch devolve os pontos a todos.",
+        "theDirectorIsOffTurn": "A direção está desligada: ligue para confirmar, ou resolva na Twitch.",
+        "refuse": "Recusar",
+        "refused": "Recusado",
+        "nobodyWasPaidThePoints": "Ninguém recebeu. Os pontos continuam retidos na Twitch.",
+        "confirmAndPay": "Confirmar e pagar",
+        "paidOut": "Pago",
+        "thePointsWentTo": "Os pontos foram para “{outcome}”."
+    },
+    "dreamBanner": {
+        "whileSheSlept": "Enquanto ela dormia, {ended_at}",
+        "dismiss": "Dispensar",
+        "readTheDream": "Ler o sonho"
+    },
+    "dreamReport": {
+        "whatSheIsDoing": "O que ela está fazendo",
+        "whatSheWokeUpStill": "No que ela ainda pensava ao acordar",
+        "whatSheDecidedAboutPeople": "O que ela decidiu sobre as pessoas",
+        "whatSheWorkedOutAbout": "O que ela descobriu sobre si mesma",
+        "herIs": "{key}: {value}",
+        "sheAlreadyKnew": "Ela já sabia: {value}",
+        "whatIsOpenWithPeople": "O que está em aberto com as pessoas",
+        "with": "com {name}, {said}",
+        "toRememberForAFew": "Para lembrar por alguns dias",
+        "onHerMindWhenShe": "O que ocupava a cabeça dela ao acordar",
+        "whatSheWentBackOver": "O que ela repassou",
+        "everyStepMinuteByMinute": "Cada passo, minuto a minuto",
+        "asleepFor": "dormiu {asleep}",
+        "faded": "Esquecido {until}",
+        "until": "Até {until}",
+        "wroteThemDownForThe": "criou uma ficha pela primeira vez",
+        "notedButNotCloseEnough": "anotado, mas sem intimidade suficiente para uma ficha",
+        "howSheSeesThem": "Como ela vê essa pessoa: <span>{attitude}</span>",
+        "before": "(antes: {attitudeWas})",
+        "letGoOfToMake": "Deixado para trás, para abrir espaço: {value}",
+        "readingItNow": "Lendo agora",
+        "leftHalfRead": "Lido pela metade",
+        "untitled": "Sem título",
+        "toLines": "{from} a {to}, {lines} linhas",
+        "itWasTooLongTo": {
+            "one": "Era longo demais para ler tudo: ela pulou a primeira entrada",
+            "other": "Era longo demais para ler tudo: ela pulou as primeiras {count} entradas"
+        },
+        "sheCouldNotMakeSense": "Ela não conseguiu entender: {why}.",
+        "sheWillNotTryAgain": "Ela não vai tentar de novo.",
+        "sheWillTryAgainIn": "Ela vai tentar de novo no próximo sonho.",
+        "readHerDiaryPage": "Ler a página do diário"
+    },
+    "dreamWatcher": {
+        "sheWokeUp": "Ela acordou"
+    },
+    "moonPhase": {
+        "failed": "Falhou",
+        "thingsKept": {
+            "one": "{count} coisa guardada",
+            "other": "{count} coisas guardadas"
+        }
+    },
+    "doctorPanel": {
+        "theChecksCouldNotStart": "Não foi possível iniciar as verificações",
+        "diagnosis": "Diagnóstico",
+        "isEverythingWorking": "Está tudo funcionando?",
+        "keysTheMindHerVoice": "Chaves, mente, voz, audição, memória, corpo, OBS e painel, verificados na ordem em que dependem um do outro. Para no primeiro problema que a impediria de funcionar.",
+        "runAgain": "Rodar de novo",
+        "runTheChecks": "Iniciar as verificações",
+        "ofChecked": "{count} de {total} verificados…",
+        "starting": "Iniciando…",
+        "someOfTheseCallYour": "algumas consultam seus provedores, espere um momento",
+        "nothingHasBeenCheckedYet": "Nada foi verificado ainda. O teste gera a voz dela, transcreve uma frase e faz uma pergunta à mente, então gasta algumas requisições no seu provedor."
+    },
+    "powerPanel": {
+        "herIconIsThere": "O ícone dela está criado",
+        "onYourDesktopOrAmong": "Na área de trabalho ou entre seus programas. Clique nele para abri-la.",
+        "noIconWasMade": "Não foi possível criar o ícone",
+        "onAndOff": "Ligar e desligar",
+        "sheIsComingBackThis": "Ela está voltando. Esta página recarrega sozinha.",
+        "whatSheRemembersIsKept": "O que ela lembra é mantido de qualquer jeito.",
+        "putHerIconOnThis": "Colocar o ícone dela neste computador",
+        "restart": "Reiniciar",
+        "turnOff": "Desligar"
+    },
+    "promptReview": {
+        "nothingWasChanged": "Nada foi alterado",
+        "lineDifferSheIsRunning": {
+            "one": "{count} linha diferente · ela está usando a versão da esquerda",
+            "other": "{count} linhas diferentes · ela está usando a versão da esquerda"
+        },
+        "loadingBothVersions": "Carregando as duas versões…",
+        "offWhileSheIsReachable": "Desligado enquanto ela puder ser acessada de fora. Para resolver aqui, inicie com <code>BEA_ALLOW_REMOTE_UPDATE=1</code>.",
+        "yourPassword": "Sua senha",
+        "decideLater": "Decidir depois",
+        "useTheNewVersion": "Usar a nova versão",
+        "keepMine": "Manter a minha",
+        "yoursInUse": "A sua · em uso",
+        "theNewVersion": "A nova versão",
+        "theseFilesAreTooLong": "Estes arquivos são longos demais para alinhar direito, então aparecem lado a lado.",
+        "yourVersionIsInUse": "Sua versão está em uso. Compare com a nova.",
+        "compare": "Comparar"
+    },
+    "updatePanel": {
+        "theUpdateCouldNotStart": "Não foi possível iniciar a atualização",
+        "version": "Versão",
+        "runningInDocker": "rodando no docker",
+        "commit": "commit {current}",
+        "notAGitCheckout": "não é uma cópia git",
+        "checkAgain": "Verificar de novo",
+        "installUpdate": "Instalar atualização",
+        "updatingFromTheDashboardIs": "Atualizar pelo painel está desativado aqui. Execute <code>uv run bea --update</code> no computador dela.",
+        "yourPassword": "Sua senha",
+        "yourPasswordToInstallIt": "Sua senha, para instalar",
+        "anUpdateChangedTheSame": "Uma atualização mudou as mesmas linhas que você tinha editado, então nada foi tocado: ela usa exatamente o que você escreveu. A nova versão está guardada ao lado.",
+        "yourVersionStays": "Sua versão fica",
+        "theNewVersionIsIn": "A nova versão está no lugar",
+        "sheIsUpToDate": "Ela está atualizada",
+        "checked": "Verificado {value}",
+        "neverChecked": "Nunca verificado",
+        "thisInstallCannotUpdateItself": "Esta instalação não consegue se atualizar sozinha",
+        "updatingFromHereIsNot": "Não dá para atualizar por aqui.",
+        "aNewVersionIsReady": "Há uma nova versão",
+        "itTakesAMinuteOr": "Leva um ou dois minutos. A memória dela, suas configurações e tudo o que você escreveu ganham um backup antes e ficam como estão.",
+        "sheIsOnTheNew": "Ela está na nova versão, mas parte da reconstrução não foi executada.",
+        "backupDataBackups": "backup · data/.backups/{backup}",
+        "sheIsComingBackThis": "Ela está voltando. Esta página recarrega sozinha.",
+        "theNewVersionIsReady": "A nova versão está pronta. Ela segue com a antiga até reiniciar.",
+        "closeHerAndStartHer": "Feche e inicie de novo com <code>uv run bea --web</code>.",
+        "restartHerNow": "Reiniciar agora",
+        "promptsKept": {
+            "one": "{count} prompt manteve a sua versão",
+            "other": "{count} prompts mantiveram a sua versão"
+        },
+        "whatChanged": {
+            "one": "O que mudou: {count} commit, até {latest}",
+            "other": "O que mudou: {count} commits, até {latest}"
+        },
+        "closeHerAndStartHerWithPackages": "Feche e inicie de novo com <code>uv run bea --web</code>, que também instala os novos pacotes desta versão."
+    },
+    "updatePill": {
+        "updating": "Atualizando…",
+        "restartToFinish": "Reinicie para concluir",
+        "openMaintenance": "Abrir a manutenção"
+    },
+    "feedback": {
+        "loading": "Carregando"
+    },
+    "fields": {
+        "forgottenWhenYouSave": "Será apagada ao salvar",
+        "storedTypeToReplaceIt": "Salva. Digite para substituir",
+        "keepTheStoredOne": "Manter a salva",
+        "forgetTheStoredOne": "Apagar a salva"
+    },
+    "steps": {
+        "theirExactWords": "As palavras exatas"
+    },
+    "appShell": {
+        "isOff": "{name} está desligada."
+    },
+    "abilities": {
+        "whereSheTalks": "Onde ela fala",
+        "whatSheDoes": "O que ela faz",
+        "whatSheRemembers": "O que ela lembra"
+    },
+    "access": {
+        "sessionsEndAfterUnusedOr": "As sessões terminam após {idle} sem uso, ou {lifetime} no total.",
+        "sessionsEndAfter": "As sessões terminam após {lifetime}.",
+        "tooManyAttempts": "Tentativas demais.",
+        "thatSetupCodeWasNot": "Esse código de configuração não foi aceito. Ele aparece no console de onde ela foi iniciada.",
+        "thatUsernameAndPasswordDo": "Usuário e senha não conferem.",
+        "hours": {
+            "one": "{count} hora",
+            "other": "{count} horas"
+        },
+        "days": {
+            "one": "{count} dia",
+            "other": "{count} dias"
+        }
+    },
+    "activity": {
+        "perceptions": "Percepções",
+        "thoughts": "Pensamentos",
+        "speech": "Fala",
+        "actions": "Ações",
+        "tools": "Ferramentas",
+        "errors": "Erros",
+        "attention": "Atenção",
+        "noClipboard": "sem área de transferência",
+        "linesCopied": {
+            "one": "{count} linha copiada",
+            "other": "{count} linhas copiadas"
+        },
+        "couldNotCopyTheLog": "Não foi possível copiar o registro",
+        "saveItToAFile": "Salve em um arquivo.",
+        "attentionGate": "Filtro de atenção",
+        "everyPerceptionAndTheVerdict": "Cada percepção e o que ela decidiu fazer com ela",
+        "events": "Eventos",
+        "session": "Sessão",
+        "live": "ao vivo",
+        "polling": "atualização periódica",
+        "filter": "Filtrar",
+        "filterTheLog": "Filtrar o registro",
+        "clearFilter": "Limpar o filtro",
+        "resumeTheFeed": "Retomar o registro",
+        "freezeTheFeed": "Congelar o registro",
+        "copyTheseLines": "Copiar estas linhas",
+        "saveTheseLinesToA": "Salvar estas linhas em um arquivo",
+        "nothingYet": "Nada ainda",
+        "eventsAllFilteredOut": {
+            "one": "{count} evento, oculto pelos filtros",
+            "other": "{count} eventos, todos ocultos pelos filtros"
+        },
+        "eventsLandHereTheMoment": "Os eventos aparecem aqui assim que algo chega até ela.",
+        "turnAFilterBackOn": "Ligue um filtro de novo ou limpe a busca para vê-los.",
+        "showEverything": "Mostrar tudo",
+        "shownOf": "{count} de {total} visíveis",
+        "frozenNewEventsAreStill": "congelado, novos eventos continuam chegando",
+        "fields": {
+            "one": "{count} campo",
+            "other": "{count} campos"
+        },
+        "providerSaid": "resposta do provedor"
+    },
+    "audioDevices": {
+        "aboutMsFromHerVoice": "Cerca de {latency_ms} ms da voz dela até a caixa de som, normal em bluetooth. A boca e o rosto acompanham esse atraso; para uma live, uma saída com fio ou um cabo virtual é mais rápida."
+    },
+    "cn": {
+        "in": "ENTRA",
+        "perception": "Percepção",
+        "think": "PENSA",
+        "thought": "Pensamento",
+        "out": "SAI",
+        "speech": "Fala",
+        "act": "AGE",
+        "action": "Ação",
+        "tool": "FERR.",
+        "toolCall": "Uso de ferramenta",
+        "fail": "FALHA",
+        "error": "Erro",
+        "sys": "SIS",
+        "system": "Sistema",
+        "cost": "CUSTO",
+        "dream": "SONHO",
+        "dream2": "Sonho",
+        "wake": "REAGE",
+        "wokeHer": "Chamou a atenção dela",
+        "note": "NOTA",
+        "noted": "Percebido",
+        "drop": "IGNORA",
+        "ignored": "Ignorado"
+    },
+    "days": {
+        "yesterday": "Ontem",
+        "earlier": "Antes"
+    },
+    "director": {
+        "twitchHasNotSaidYet": "A Twitch ainda não informou quantos pontos estão em jogo.",
+        "stakes": "{points} em jogo, {winning} neste resultado, de {people}.",
+        "points": {
+            "one": "{points} ponto",
+            "other": "{points} pontos"
+        },
+        "people": {
+            "one": "{count} pessoa",
+            "other": "{count} pessoas"
+        }
+    },
+    "discord": {
+        "herBotIsCalled": "O bot dela se chama {name}",
+        "herBot": "O bot dela",
+        "sheIsOnline": "Ela está online",
+        "gettingWhatSheNeedsFor": "Preparando o que ela precisa para o Discord",
+        "goingOnline": "Entrando online",
+        "about150MbTheFirst": "Cerca de 150 MB, só na primeira vez. Enquanto isso, pode continuar.",
+        "sheIsIn": "Ela está em {servers}",
+        "sheIsNotInA": "Ela ainda não está em nenhum servidor",
+        "andMore": "{names} e mais {more}",
+        "bringHerToDiscord": "Leve ela para o Discord",
+        "onDiscordSheHasAn": "No Discord ela tem uma conta própria, chamada bot. Você cria uma vez só, no site deles, e é grátis.",
+        "openDiscordsPageForBots": "Abrir a página de bots do Discord",
+        "signInIfItAsks": "Entre na sua conta se pedir. Dê um nome a ela, aceite os termos e clique em <b>Create</b>.",
+        "inTheMenuOnThe": "No menu à esquerda, abra <b>Bot</b>. Clique em <b2>Reset Token</b2>, confirme e copie o código longo que aparece.",
+        "comeBackHereAndPaste": "Volte aqui e cole:",
+        "askingDiscordAFewSeconds": "Consultando o Discord. Alguns segundos.",
+        "itIsThePasswordOf": "É a senha do bot dela: fica neste computador. As outras opções daquela página podem ficar como estão.",
+        "connectHer": "Conectar",
+        "done": "Pronto",
+        "turnDiscordOn": "Ligar o Discord",
+        "discordDoesNotLetHer": "O Discord ainda não deixa ela ler mensagens. Abra <link>a página do bot dela</link>, ligue <b>Message Content Intent</b> e clique em Save. Esta página percebe sozinha.",
+        "addHerToAnotherServer": "Adicionar a outro servidor",
+        "chooseAServerForHer": "Escolher um servidor para ela",
+        "pickOneOfYoursAnd": "Escolha um dos seus e clique em Autorizar. Ainda não tem servidor? No Discord, clique no + abaixo dos seus servidores para criar um.",
+        "howToTalkToHer": "Como falar com ela por lá",
+        "inAChannelWrite": "Em um canal, escreva <b>@{name}</b> e depois o que quiser dizer. Em uma mensagem privada, é só escrever.",
+        "forAVoiceCallEnter": "Para uma chamada de voz, entre em um canal de voz e escreva <b>!join</b> em qualquer canal de texto. <b2>!leave</b2> faz ela sair.",
+        "sheCannotHearYetPress": "Ela ainda não consegue ouvir. Clique uma vez no microfone na <link>tela Companhia</link> e ela ganha audição.",
+        "sheIsOnDiscordWhile": "Ela fica no Discord enquanto este computador estiver ligado e ela rodando.",
+        "useAnotherToken": "Usar outro token",
+        "allDiscordSettings": "Todas as configurações do Discord"
+    },
+    "dreams": {
+        "leftOpen": "em aberto",
+        "stillOpen": "ainda em aberto",
+        "letGo": "abandonado",
+        "dreamingNow": "Sonhando agora",
+        "andMore": "{title} e mais {more}",
+        "sheCouldNotDream": "Ela não conseguiu sonhar",
+        "wokenUpEarly": "Acordada antes da hora",
+        "cutShort": "Interrompido",
+        "nothingSheCouldMakeSense": "Nada que ela conseguisse entender",
+        "nothingNew": "Nada de novo",
+        "thingsAboutPeople": {
+            "one": "{count} coisa sobre outras pessoas",
+            "other": "{count} coisas sobre outras pessoas"
+        },
+        "thingsAboutHerself": {
+            "one": "{count} coisa sobre si mesma",
+            "other": "{count} coisas sobre si mesma"
+        },
+        "thingsForTheNextFew": {
+            "one": "{count} coisa para os próximos dias",
+            "other": "{count} coisas para os próximos dias"
+        },
+        "changesToWhatIsOpen": {
+            "one": "{count} mudança no que está em aberto com as pessoas",
+            "other": "{count} mudanças no que está em aberto com as pessoas"
+        },
+        "soFar": "{read} até agora.",
+        "sheHasJustFallenAsleep": "Ela acabou de dormir.",
+        "youWokeHerBeforeShe": "Você a acordou antes de ela terminar.",
+        "theDreamWasCutShort": "O sonho foi interrompido.",
+        "sheHadAlready": "Ela já tinha guardado {things}.",
+        "whateverSheHadNotGot": "O que ela não chegou a repassar fica para o próximo sonho.",
+        "nothingHadBeenSaidSince": "Nada foi dito desde o último sonho, então não havia o que repassar.",
+        "and": "{read} e guardou {things}.",
+        "butCouldNotMakeSense": "{read}, mas não conseguiu entender.",
+        "andFoundNothingWorthKeeping": "{read} e não achou nada que valesse guardar.",
+        "ofThemDidNotGo": {
+            "one": "{count} não deu certo.",
+            "other": "{count} não deu certo."
+        },
+        "itWasHerUsualHour": "Era a hora de sempre",
+        "youPutHerToSleep": "Você a colocou para dormir",
+        "sheWentToSleepOn": "Ela dormiu por conta própria",
+        "sheMadeUpForA": "Ela compensou uma noite em que este computador estava desligado",
+        "theLiveRoom": "A conversa ao vivo",
+        "couldNotReadHerDreams": "Não foi possível ler os sonhos dela",
+        "whenSheSleepsSheGoes": "Quando dorme, ela repassa o dia, decide o que vale guardar e escreve. Isso acontece sozinho toda noite, e as conclusões dela aparecem aqui.",
+        "sheHasNotDreamtYet": "Ela ainda não sonhou",
+        "couldNotReadTheOlder": "Não foi possível ler os sonhos mais antigos",
+        "dreams": "Sonhos",
+        "olderDreams": "Sonhos mais antigos",
+        "couldNotWakeHer": "Não foi possível acordá-la",
+        "putHerToSleepNow": "Colocar para dormir agora",
+        "couldNotReadThisDream": "Não foi possível ler este sonho",
+        "wentBackOver": {
+            "one": "Ela repassou {count} conversa",
+            "other": "Ela repassou {count} conversas"
+        },
+        "whereChatsLeftOff": {
+            "one": "onde {count} chat parou",
+            "other": "onde {count} chats pararam"
+        },
+        "diaryPages": {
+            "one": "{count} página de diário",
+            "other": "{count} páginas de diário"
+        },
+        "didNotFinish": "O sonho não terminou: {why}.",
+        "noReasonGiven": "nenhum motivo informado",
+        "settled": "resolvido",
+        "placeWith": "{place} com {people}"
+    },
+    "format": {
+        "justNow": "agora mesmo",
+        "now": "agora"
+    },
+    "memory": {
+        "dashboard": "Painel",
+        "alias": "Apelido",
+        "unknown": "Desconhecido",
+        "diary": "Diário",
+        "diaryPage": "página do diário",
+        "onePagePerSessionWritten": "Uma página por sessão, escrita enquanto ela sonha",
+        "recaps": "Resumos",
+        "oneRecapPerConversation": "Um resumo por conversa",
+        "notesOnPeople": "Notas sobre pessoas",
+        "whatSheLearnedAboutSomeone": "O que ela aprendeu sobre alguém, com ou sem ficha",
+        "herOwnNotes": "As notas dela",
+        "noteOfHers": "nota dela",
+        "whatSheWroteDownOn": "O que ela anotou de propósito, ou você por ela",
+        "howItEnded": "Como terminou",
+        "whatWasOpenWithSomebody": "O que estava em aberto com alguém e como se resolveu",
+        "once": "uma vez",
+        "everyDay": "todo dia",
+        "everyWeekday": "dias úteis",
+        "everyWeek": "toda semana",
+        "cold": "Fria",
+        "cool": "Distante",
+        "neutral": "Neutra",
+        "warm": "Carinhosa",
+        "veryWarm": "Muito carinhosa",
+        "recentlyUpdated": "Atualizadas há pouco",
+        "mostKnown": "Mais conhecidas",
+        "undated": "Sem data",
+        "thePeopleSheKeepsA": "As pessoas de quem ela tem uma ficha",
+        "everyoneMet": "Todos que ela conheceu",
+        "everyAccountThatEverSpoke": "Todas as contas que já falaram com ela",
+        "notebook": "Caderno",
+        "diaryPagesRecapsAndNotes": "Diário, resumos e notas, linha por linha",
+        "searchHerMemoryTheWay": "Busque na memória dela do jeito que ela faz",
+        "herself": "Ela mesma",
+        "herSelfLoreHerProfile": "O que ela sabe de si, o perfil e o que é verdade agora",
+        "whatSheMeansToDo": "O que ela pretende fazer depois",
+        "herWorkingMemoryTheLive": "A memória de trabalho: o contexto em uso",
+        "thisConversationWentIntoLong": "Esta conversa entrou na memória de longo prazo",
+        "everythingSheHasWrittenDown": "Tudo o que ela anotou. Clique em qualquer linha para corrigir: aqui tudo pode ser editado.",
+        "saveThisChatNow": "Salvar este chat agora",
+        "writeTheCurrentConversation": "Grava já a conversa atual na memória de longo prazo, sem esperar ela dormir",
+        "memorySections": "Seções da memória",
+        "longTermMemoryIsOff": "A memória de longo prazo está desligada. Ligue a memória em Habilidades para ela manter um caderno e buscar nele.",
+        "recap": "resumo",
+        "note": "nota",
+        "ending": "desfecho",
+        "oneMemory": "lembrança"
+    },
+    "modelError": {
+        "pasteANewKey": "Colar uma nova chave",
+        "openProviderSettings": "Abrir as configurações de Provedor",
+        "openModelsSettings": "Abrir as configurações de Modelos",
+        "hasNoQuotaLeft": "A cota de {model} acabou",
+        "freePlansStartAgainBy": "Os planos grátis se renovam sozinhos, em geral no dia seguinte. Se não, adicione crédito no site deles ou use a chave de outro serviço.",
+        "isReceivingTooManyRequests": "{model} está recebendo requisições demais",
+        "waitAMomentAndTry": "Espere um momento e tente de novo.",
+        "refusedTheApiKey": "{model} recusou a chave de API",
+        "itMayHaveBeenDeleted": "Ela pode ter sido excluída ou copiada pela metade.",
+        "wasNotFound": "{model} não foi encontrado",
+        "checkTheModelNameAnd": "Confira o nome do modelo e o endereço do endpoint.",
+        "theProviderOfIsHaving": "O provedor de {model} está com problemas",
+        "tryAgainInAWhile": "Tente daqui a pouco ou escolha outro modelo.",
+        "rejectedTheRequest": "{model} rejeitou a requisição",
+        "sheHasNoModelTo": "Ela ainda não tem um modelo para pensar",
+        "sheNeedsAKeyFrom": "Ela precisa da chave de um serviço de IA. Leva um minuto.",
+        "giveHerAKey": "Adicionar uma chave",
+        "theModelDidNotAnswer": "O modelo não respondeu a tempo",
+        "tryAgainOrPickA": "Tente de novo ou escolha um modelo mais rápido.",
+        "theModelProviderCannotBe": "Não foi possível acessar o provedor do modelo",
+        "checkTheConnectionAndThe": "Verifique a conexão e o endereço do endpoint.",
+        "theModelCouldNotAnswer": "O modelo não conseguiu responder"
+    },
+    "nav": {
+        "companion": "Companhia",
+        "seeHerHearHerTalk": "Veja, ouça e converse com ela",
+        "herVoice": "A voz dela",
+        "hearing": "Audição",
+        "herBody": "O corpo dela",
+        "abilities": "Habilidades",
+        "whatSheIsForAnd": "Para que ela serve e o que ela sabe fazer",
+        "allSettings": "Todas as configurações",
+        "todaysObjectives": "Objetivos de hoje",
+        "initiative": "Iniciativa",
+        "whoSheKnowsAndWhat": "Quem ela conhece e o que ela lembra",
+        "memorySettings": "Configurações da memória",
+        "dreams": "Sonhos",
+        "whatSheWentOverAnd": "O que ela repassou e concluiu dormindo",
+        "dreamingSettings": "Configurações dos sonhos",
+        "overview": "Visão geral",
+        "everythingAtAGlance": "Tudo em um relance",
+        "activity": "Atividade",
+        "whatSheIsPerceivingAnd": "O que ela percebe e faz",
+        "attentionSettings": "Configurações da atenção",
+        "usage": "Consumo",
+        "whatSheSpendsInTokens": "Quantos tokens ela gasta, e com quê",
+        "models": "Modelos",
+        "providerAndKeys": "Provedor e chaves",
+        "maintenance": "Manutenção",
+        "updatesAndWhetherAnything": "Atualizações, e se algo está com defeito",
+        "turnItOnOrOff": "Ligar ou desligar",
+        "whoSheIs": "Quem ela é",
+        "personality": "Personalidade",
+        "herNameHerPronounsWho": "O nome, os pronomes e o jeito dela",
+        "talkToHer": "Conversar com ela",
+        "mind": "Mente",
+        "languageAndTheFilesBehind": "O idioma e os arquivos que a definem",
+        "whatSheKeepsAndHow": "O que ela guarda e como encontra",
+        "whoSheKnows": "Quem ela conhece",
+        "knowingWhoIsWhoAnd": "Saber quem é quem, e como tratar cada um",
+        "theNightlyConsolidationPass": "A revisão de cada noite",
+        "herDreams": "Os sonhos dela",
+        "mood": "Humor",
+        "whetherWhatHappensToHer": "Se o que acontece com ela deixa marcas",
+        "howSheThinks": "Como ela pensa",
+        "provider": "Provedor",
+        "keysAndTheDefaultModel": "As chaves e o modelo padrão",
+        "checkEverythingWorks": "Verificar se tudo funciona",
+        "whatSheCosts": "Quanto ela custa",
+        "whichModelsThinkForHer": "Quais modelos pensam por ela, e em que velocidade",
+        "window": "Contexto",
+        "theSlidingWindowAndThe": "Quanto da conversa ela mantém e quando resume",
+        "attention": "Atenção",
+        "whatWakesHerAndWhat": "O que chama a atenção dela e o que ela deixa passar",
+        "whatReachedHer": "O que chegou até ela",
+        "whenSheStartsSomethingHerself": "Quando ela toma a iniciativa",
+        "todaysPlan": "O plano de hoje",
+        "idleThoughts": "Pensar em voz alta",
+        "whatSheSaysIntoA": "O que ela diz no meio do silêncio",
+        "voiceAndStage": "Voz e palco",
+        "whenSheTalks": "Quando ela fala",
+        "whetherSheTalksOutLoud": "Se ela fala em voz alta, e onde",
+        "howSheSoundsAndWhere": "Como ela soa e por onde sai o áudio",
+        "hearHer": "Ouvir",
+        "howSpeechBecomesText": "Como a fala vira texto",
+        "tryTheMicrophone": "Testar o microfone",
+        "fitToThisPc": "Ajuste a este PC",
+        "whichVoiceAndEarsThis": "Qual voz e qual audição rodam melhor nesta máquina",
+        "stream": "Live",
+        "obsTheAvatarAndThe": "OBS, o avatar e o balão de texto",
+        "theObsLink": "O link do OBS",
+        "settingUpObs": "Configurar o OBS",
+        "whereSheGoes": "Por onde ela anda",
+        "voiceDmsAndWhoShe": "Voz, mensagens privadas e quem ela ouve",
+        "groupsDmsPhotosAndVoice": "Grupos, mensagens privadas, fotos e áudios",
+        "chatRaidsAndSubs": "Chat, raids e inscrições",
+        "liveChatSuperChatsAnd": "Chat ao vivo, Super Chats e membros",
+        "herBodyOnTheServer": "O personagem dela no servidor",
+        "getTheModLatest": "Baixar o mod (mais recente)",
+        "screen": "Tela",
+        "watchingWhileYouPlayOr": "Assistir enquanto você joga ou trabalha",
+        "director": "Direção",
+        "scenesPollsPredictionsAnd": "Cenas, enquetes, palpites e clipes",
+        "theWebhookThatTellsHer": "O webhook que avisa ela das doações",
+        "web": "Web",
+        "searchAndPagesSheMay": "A busca e as páginas que ela pode ler",
+        "thisDashboard": "Este painel",
+        "access": "Acesso",
+        "passwordSigningOutAndThe": "Senha, saída da conta e o link do OBS",
+        "appearance": "Aparência",
+        "themeGlassAndMotion": "Tema, vidro e movimento",
+        "dreaming": "Sonhos"
+    },
+    "takes": {
+        "forSOfVoiceFaster": "{spent} para {value} s de voz, {value2}× mais rápido do que ela fala",
+        "forSOfVoiceToo": "{spent} para {value} s de voz: lento demais para acompanhar a própria fala"
+    },
+    "update": {
+        "update": "Atualização · {value}",
+        "anUpdateIsRunning": "Uma atualização está em andamento",
+        "sheRestartsByHerselfWhen": "Ela reinicia sozinha quando estiver pronta.",
+        "couldNotLookForA": "Não foi possível procurar uma nova versão",
+        "sheIsUpToDate": "Ela está atualizada",
+        "versionIsOut": "A versão {latest} saiu",
+        "sheRunsInDockerSo": "Ela roda no Docker, então a atualização começa na máquina onde ela roda, na pasta dela. Mantém os prompts que você editou, as configurações e a memória, e volta sozinha se a nova versão não iniciar."
+    },
+    "usage": {
+        "n24Hours": "24 horas",
+        "n7Days": "7 dias",
+        "n30Days": "30 dias",
+        "voiceCalls": "Chamadas de voz",
+        "talkingToYouHere": "Conversar com você aqui",
+        "discordChat": "Chat do Discord",
+        "twitchChat": "Chat da Twitch",
+        "youtubeChat": "Chat do YouTube",
+        "watchingYourScreen": "Assistir à sua tela",
+        "runningTheStream": "Cuidar da live",
+        "speakingUpOnHerOwn": "Falar por conta própria",
+        "readingTheWeb": "Ler a web",
+        "dreamingAndDiary": "Sonhos e diário",
+        "rememberingPeople": "Lembrar das pessoas",
+        "summingUpOldConversation": "Resumir conversas antigas",
+        "startingUp": "Inicialização",
+        "checksAndSetup": "Verificações e configuração",
+        "whoSheIsAndHow": "Quem ela é e como funciona",
+        "theThingsSheCanDo": "O que ela sabe fazer",
+        "memoriesAndWhatIsGoing": "Lembranças e o que está acontecendo",
+        "theConversationSoFar": "A conversa até agora",
+        "wroteAMessage": "escreveu uma mensagem",
+        "stayedSilent": "ficou em silêncio",
+        "times": "{label} ({times} vezes)",
+        "readFromCache": "Lido do cache",
+        "read": "Lido",
+        "written": "Escrito",
+        "only": "Só {purpose}",
+        "showEverything": "Mostrar tudo",
+        "couldNotRefresh": "Não foi possível atualizar: {error}",
+        "couldNotReadWhatShe": "Não foi possível ler o consumo dela",
+        "everyTimeSheThinksWhat": "Cada vez que ela pensa, o custo aparece aqui. Converse com ela ou escolha um período maior.",
+        "nothingSpentInThisTime": "Nada gasto neste período",
+        "whatItWentOn": "Com o que foi gasto",
+        "pickOneToSeeOnly": "Escolha um para ver só ele no gráfico",
+        "whatSheReadsEachTime": "O que ela lê a cada vez",
+        "howTheTokensSheReads": "Como se dividem os tokens que ela lê, estimativa",
+        "whichModel": "Por modelo",
+        "unknownModel": "Modelo desconhecido",
+        "tokens": "tokens",
+        "onOpenrouter": "no OpenRouter",
+        "thePriceIsKnownFor": {
+            "one": "O preço é conhecido para {priced} dessas chamadas",
+            "other": "O preço é conhecido para {priced} dessas chamadas"
+        },
+        "tokens2": "{total} tokens",
+        "calls2": "Chamadas",
+        "mostExpensive": "Mais caras",
+        "latest": "Mais recentes",
+        "oneByOne": "Uma a uma",
+        "openOneToSeeWhat": "Abra uma para ver do que ela é feita",
+        "couldNotReadTheList": "Não foi possível ler a lista: {error}",
+        "nothingToListInThis": "Nada para listar neste período.",
+        "read2": "Lido: {value}",
+        "anUnknownModel": "um modelo desconhecido",
+        "whatSheDid": "O que ela fez: {did}",
+        "showTheNumbers": "Mostrar os números",
+        "when": "Quando",
+        "callsToTheModel": {
+            "one": "{calls} chamada ao modelo",
+            "other": "{calls} chamadas ao modelo"
+        },
+        "callsAndCache": {
+            "one": "{calls} chamada ao modelo, {hit}% do que ela leu veio do cache",
+            "other": "{calls} chamadas ao modelo, {hit}% do que ela leu veio do cache"
+        },
+        "jobCalls": {
+            "one": "{calls} chamada a {model}.",
+            "other": "{calls} chamadas a {model}."
+        },
+        "jobCallsAndCache": {
+            "one": "{calls} chamada a {model}, {cached} tokens lidos do cache.",
+            "other": "{calls} chamadas a {model}, {cached} tokens lidos do cache."
+        },
+        "callCount": {
+            "one": "{calls} chamada",
+            "other": "{calls} chamadas"
+        },
+        "spoke": "falou",
+        "reacted": "reagiu"
+    },
+    "voice": {
+        "anyLanguage": "qualquer idioma",
+        "oneVoiceForAllOf": "uma voz só para todos",
+        "mbOnce": "{megabytes} MB, uma vez só",
+        "needsAKey": "precisa de uma chave",
+        "listensForNames": "reconhece nomes",
+        "sheHasNoEarsYet": "Ela ainda não tem audição. Escolha um motor, salve e reinicie.",
+        "isGettingReadyUntilThen": "{loading} está se preparando. Até lá, quem ouve é {provider}.",
+        "stillOn": "Ainda com {provider}: {error}",
+        "itCouldNotBeLoaded": "Não foi possível carregar.",
+        "isListeningSaveToChange": "{provider} está ouvindo. Salve para trocar.",
+        "isListening": "{provider} está ouvindo.",
+        "fasterThanSheTalks": "{pace}× mais rápido do que ela fala",
+        "slowerThanSheTalks": "mais lento do que ela fala",
+        "everyWordRight": "todas as palavras certas",
+        "right": "{value}% certo",
+        "languages": {
+            "one": "{count} idioma",
+            "other": "{count} idiomas"
+        }
+    },
+    "wayfinding": {
+        "everythingSheCanBeTold": "Tudo o que dá para mudar no jeito dela",
+        "everyoneMet": "Todos que ela conheceu",
+        "notebook": "Caderno",
+        "herself": "Ela mesma",
+        "savedConversation": "Conversa salva",
+        "setHerUp": "Deixe ela com a sua cara",
+        "oneNight": "Uma noite",
+        "onePerson": "Uma pessoa"
+    },
+    "welcome": {
+        "free": "Grátis",
+        "needsAGoogleAccountFree": "Precisa de uma conta Google. Grátis, com um limite por dia.",
+        "signInWithYourGoogle": "Entre com sua conta Google, se pedir.",
+        "pressCreateApiKeyThen": "Clique em “Create API key” e copie a chave que aparece.",
+        "payAsYouGo": "Pague pelo que usar",
+        "youAddAFewDollars": "Você adiciona alguns dólares uma vez e eles duram bastante. Também serve para ela ouvir você.",
+        "createAnAccountAndAdd": "Crie uma conta e adicione um pouco de crédito.",
+        "pressCreateApiKeyGive": "Clique em “Create API Key”, dê qualquer nome e copie a chave.",
+        "freePlan": "Plano grátis",
+        "veryFastTheFreePlan": "Muito rápido. O plano grátis pode ser pequeno para conversas longas.",
+        "createAnAccount": "Crie uma conta.",
+        "notTheSameAsA": "Não é o mesmo que a assinatura do ChatGPT: precisa de crédito próprio.",
+        "signInAndAddA": "Entre na conta e adicione um pouco de crédito.",
+        "pressCreateNewSecretKey": "Clique em “Create new secret key” e copie a chave.",
+        "notTheSameAsA2": "Não é o mesmo que a assinatura do Claude: precisa de crédito próprio.",
+        "pressCreateKeyGiveIt": "Clique em “Create Key”, dê qualquer nome e copie a chave.",
+        "doesNotLookLikeA": "{shape} não parece uma chave de nenhum destes serviços.",
+        "looksCutShortCopyAll": "{shape} parece incompleta. Copie inteira.",
+        "aKeyFrom": "{shape}, uma chave de {name}.",
+        "stepOf2": "Passo {step} de 2",
+        "thisIsBea": "Esta é a Bea",
+        "twoShortStepsAndYou": "Dois passos rápidos e você já pode conversar com ela.",
+        "yourLanguage": "Seu idioma",
+        "whatShouldSheCallYou": "Como ela deve chamar você?",
+        "aNameOrANickname": "Um nome ou apelido. Pode deixar vazio.",
+        "sheThinksWithAnAi": "Ela pensa com um serviço de IA na internet. Ele dá uma chave, um código longo que funciona como uma senha, e você cola aqui.",
+        "pasteANewKeyAnd": "Cole uma nova chave e ela continua de onde parou.",
+        "giveHerAMind": "Dê uma mente a ela",
+        "aNewKeyForHer": "Uma nova chave para ela",
+        "whereTheKeyComesFrom": "De onde vem a chave",
+        "thisComputer": "Este computador",
+        "freePrivate": "Grátis, privado",
+        "usesOllamaNeedsAPowerful": "Usa o Ollama. Precisa de um computador potente.",
+        "iUseSomethingElse": "Uso outra coisa",
+        "setEverythingUpByHand": "Configurar tudo manualmente",
+        "open": "Abrir {pageName}",
+        "comeBackHereAndPaste": "Volte aqui e cole:",
+        "tryingItAFewSeconds": "Testando. Alguns segundos.",
+        "openTheirCreditPage": "Abrir a página de créditos",
+        "showTheStepsFor": "Mostrar os passos de {name}",
+        "tryingTheKey": "Testando a chave",
+        "startTalking": "Começar a conversar",
+        "getOllama": "Baixar o Ollama",
+        "itIsRunningHereAlready": "Já está rodando aqui.",
+        "installItAndLeaveIt": "Instale e deixe aberto.",
+        "inOllamaPickTheModel": "No Ollama, escolha o modelo <b>qwen3:8b</b> e envie uma mensagem. Ele baixa cerca de 5 GB.",
+        "iDidItLookAgain": "Fiz isso, verifique de novo",
+        "sheAnswersAsWellAs": "Ela responde tão bem quanto este modelo, e tão rápido quanto este computador consegue rodá-lo.",
+        "wakingTheModelTheFirst": "Acordando o modelo. A primeira vez leva um minuto"
+    },
+    "boot": {
+        "beaIsOff": "A Bea está desligada",
+        "lookAgain": "Verificar de novo",
+        "goInAnyway": "Entrar mesmo assim"
+    },
+    "companion": {
+        "couldNotStop": "Não foi possível parar {name}",
+        "startANewConversation": "Começar uma nova conversa?",
+        "theCurrentOneIsSaved": "A atual é salva e fechada. {name} guarda o que aprendeu.",
+        "startNew": "Começar",
+        "couldNotStartAConversation": "Não foi possível começar uma conversa",
+        "couldNotStartAudio": "Não foi possível iniciar o áudio",
+        "thisConversation": "Esta conversa",
+        "checkWhatNeeds": "Ver o que falta para {name}",
+        "justHideTheConversation": "Só {name}: ocultar a conversa",
+        "showTheConversation": "Mostrar a conversa",
+        "isDozingWriteToHer": "{name} está cochilando. Escreva algo para acordar.",
+        "isAsleepAndWillNot": "{name} está dormindo e não vai responder.",
+        "wake": "Acordar {name}",
+        "couldNotWake": "Não foi possível acordar {name}",
+        "isInADiscordCall": "{name} está em uma chamada do Discord, então a voz sai por lá.",
+        "isLearningToHearYou": "{name} está aprendendo a ouvir você. Leva alguns minutos, uma vez só. Enquanto isso, você pode escrever.",
+        "cannotAnswerYetThereIs": "{name} ainda não consegue responder: falta a chave de um modelo para pensar.",
+        "giveHerOne": "Adicionar",
+        "enterSendsShiftAndEnter": "Enter envia, Shift+Enter quebra a linha, Esc faz {name} parar. <link>Problemas com o microfone?</link>"
+    },
+    "conversation": {
+        "couldNotOpenThatConversation": "Não foi possível abrir essa conversa",
+        "noClipboard": "sem área de transferência",
+        "conversationCopied": "Conversa copiada",
+        "couldNotCopyIt": "Não foi possível copiar",
+        "conversation": "Conversa",
+        "backToTheCompanion": "Voltar para Companhia",
+        "thisIsTheOpenConversation": "Esta é a conversa aberta.",
+        "readingOnlyIsNotIn": "Somente leitura. {name} não está nesta conversa agora.",
+        "copyAll": "Copiar tudo",
+        "continueThisConversation": "Continuar esta conversa",
+        "couldNotReadIt": "Não foi possível ler",
+        "showingTheLastLines": "Mostrando as últimas {MOST_LINES} linhas.",
+        "neitherOfYouSaidAnything": "Nenhum de vocês disse nada nesta tela durante essa conversa.",
+        "nothingToRead": "Nada para ler"
+    },
+    "home": {
+        "sheIsOff": "Ela está desligada",
+        "asleep": "dormindo",
+        "awake": "acordada",
+        "sheHasNotSaidAnything": "Ela ainda não disse nada desde que iniciou.",
+        "said": "dito {timestamp}",
+        "runningFor": "Rodando há",
+        "thisChat": "Este chat",
+        "abilities": "Habilidades",
+        "stopHerTalking": "Fazer ela parar de falar",
+        "sleepAndConsolidate": "Dormir e organizar a memória",
+        "talkToHer": "Conversar com ela",
+        "attentionGate": "Filtro de atenção",
+        "everythingThatReachedHerAnd": "Tudo o que chegou até ela, e o que ela fez com isso",
+        "whatSheIsWorkingThrough": "No que ela está trabalhando",
+        "noOrdersForTodayShe": "Sem instruções para hoje. Ela vai reagir, mas não vai começar nada por conta própria.",
+        "ofClosed": "{closed} de {total} concluídos",
+        "spend": "Gasto",
+        "last24Hours": "Últimas 24 horas",
+        "live": "Ao vivo",
+        "perceptionsThoughtsActions": "Percepções, pensamentos, ações",
+        "nothingHasHappenedYet": "Nada aconteceu ainda.",
+        "whoSheKnows": "Quem ela conhece",
+        "seen": "Conhecidos",
+        "memories": "Lembranças",
+        "thingsSheHasWorkedOut": "{self_facts} coisas que ela descobriu sobre si mesma, {hot_facts} valendo agora.",
+        "recallIsOffEnableThe": "A busca de lembranças está desligada: ligue a memória para ela poder buscar no que lembra.",
+        "lastDreamed": "Último sonho {last_night}",
+        "sheHasNotDreamtYet": "Ela ainda não sonhou",
+        "thinksWith": "Pensa com",
+        "speaksWith": "Fala com",
+        "hearsWith": "Ouve com",
+        "context": "Contexto",
+        "theOneSlidingWindow": "A conversa que ela tem na cabeça",
+        "theMindIsNotRunning": "A mente não está rodando.",
+        "callSpeed": "Velocidade na chamada",
+        "lastAnswersInACall": "Últimas {turns} respostas em chamada",
+        "fromTheyStopToShe": "De quando a pessoa para até ela ser ouvida",
+        "ofOn": "{count} de {total} ligadas",
+        "tokens": "tokens",
+        "onOpenrouter": "{cost} no OpenRouter",
+        "noCallToAModel": "Nenhuma chamada a um modelo ainda.",
+        "lastTurnTookTokens": "A última resposta usou {tokens} tokens.",
+        "sheHasJustFallenAsleep": "Ela acabou de dormir.",
+        "watchTheWholeDream": "Ver o sonho inteiro",
+        "talkTo": "Converse com {name}",
+        "sAvatar": "Avatar de {name}",
+        "theHandoffIsOffThe": "O resumo automático está desligado: o contexto só cresce.",
+        "handingOffToTheNext": "Resumindo e passando para um novo contexto…",
+        "pastTheCeilingTrimmingThe": "Passou do limite: cortando o mais antigo.",
+        "pastTheTriggerTheHandoff": "Passou do gatilho: o resumo está começando.",
+        "handedOffTheWindowBreathes": "Resumiu {handoff_swaps}×: há espaço de novo.",
+        "fillingUpTheHandoffStarts": "Enchendo. O resumo começa no gatilho.",
+        "ofTokens": "{total_tokens} de {max_tokens} tokens",
+        "triggerAt": "gatilho em {trigger_tokens}",
+        "tokensTrimmedAtTheCeiling": "{valve_evicted_tokens} tokens cortados no limite",
+        "nothingMeasuredYetAfterShe": "Nada medido ainda. Depois que ela responder a alguém em uma chamada do Discord, aqui aparece quanto a pessoa esperou e qual parte foi lenta.",
+        "typicalWaitForHerFirst": "espera típica até a primeira palavra dela",
+        "ms": "{label}: {ms} ms",
+        "slow": "Lento: {label}.",
+        "noPartOfHerAnswer": "Nenhuma parte da resposta é mais lenta que a configuração mais rápida conhecida.",
+        "makeHerYours": "Ela pode ser quem você quiser",
+        "sheHasTheCharacterShe": "Ela ainda é o personagem que vem de fábrica. Responda a seis perguntas e ela vira alguém só seu.",
+        "answerThem": "Deixe ela com a sua cara",
+        "callsToTheModel": {
+            "one": "{calls} chamada ao modelo.",
+            "other": "{calls} chamadas ao modelo."
+        },
+        "messages": {
+            "one": "{count} msg",
+            "other": "{count} msgs"
+        },
+        "connected": "conectado",
+        "notConnected": "sem conexão"
+    },
+    "onboarding": {
+        "couldNotStartTheSetup": "Não foi possível iniciar a configuração",
+        "couldNotWriteHer": "Não foi possível criar o personagem",
+        "isReady": "{name} está pronta",
+        "sheIsAlreadyBeingHerself": "A nova personalidade já está valendo.",
+        "readHerOver": "Reler",
+        "questionOf": "Pergunta {value} de {count}",
+        "thisIs": "Esta é {name}",
+        "createACharacter": "Criar um personagem",
+        "changeAnythingYouDisagree": "Mude o que não gostar. Nada é salvo até você mandar.",
+        "writeAsMuchOrAs": "Escreva o quanto quiser. O que ficar vazio é inventado para você.",
+        "isWhereHerNameGoes": "é onde vai o nome dela: deixe aí e você poderá renomeá-la depois sem reescrever nada.",
+        "thisIsOnlyWhatYou": "Isto é só o que você escreveu: nenhum modelo trabalhou nele. {problem}",
+        "backToTheQuestions": "Voltar às perguntas",
+        "writeAnother": "Escrever outra versão",
+        "thisIsHer": "É ela: salvar",
+        "skipForNow": "Pular por enquanto",
+        "writeHer": "Criar"
+    },
+    "person": {
+        "couldNotReadThisCard": "Não foi possível ler esta ficha",
+        "deleteSCard": "Excluir a ficha de {name}?",
+        "herFactsAndFeelingsAbout": "O que ela sabe e sente sobre a pessoa some. As contas continuam no registro com a contagem, e as notas do caderno também, então ela pode criar uma nova ficha depois.",
+        "deleteCard": "Excluir ficha",
+        "sCardIsGone": "A ficha de {name} foi excluída",
+        "couldNotDeleteTheCard": "Não foi possível excluir a ficha",
+        "itWasDeletedOrMerged": "Ela foi excluída ou unida a outra ficha.",
+        "thisCardIsNotThere": "Esta ficha não existe mais",
+        "everyoneSheKnows": "Todos que ela conhece",
+        "facts": "Fatos",
+        "notes": "Notas",
+        "mentions": "Menções",
+        "whatTheySaid": "O que a pessoa disse",
+        "accounts": "Contas",
+        "alsoKnownAs": "também conhecido como {value}",
+        "cardSinceUpdated": "ficha criada {created_at} · atualizada {last_updated}",
+        "mergeACardIn": "Unir outra ficha",
+        "anotherCardIsTheSame": "Outra ficha é a mesma pessoa: junte nesta",
+        "onThisPage": "Nesta página",
+        "whatSheKnowsAboutThem": "O que ela sabe sobre a pessoa",
+        "theCardSheReadsEvery": "A ficha que ela lê sempre que a pessoa fala. Ela guarda os {FACTS_KEPT} fatos mais recentes.",
+        "noFactsYet": "Nenhum fato ainda.",
+        "somethingTrueAbout": "Algo verdadeiro sobre {name}",
+        "notesAboutThem": "Notas sobre a pessoa",
+        "whatTheDreamPassWrote": "O que ela escreveu no caderno sobre a pessoa enquanto sonhava, uma nota por noite em que o assunto surgiu.",
+        "noNotesInHerNotebook": "Nenhuma nota no caderno ainda.",
+        "whereTheyComeUp": "Onde a pessoa aparece",
+        "diaryPagesAndRecapsThat": "Páginas de diário e resumos que citam a pessoa ({value}).",
+        "noDiaryPageOrRecap": "Nenhuma página de diário ou resumo cita a pessoa ainda.",
+        "whatTheySaidToHer": "O que a pessoa disse a ela",
+        "theirLatestLinesFromEvery": "As últimas mensagens, de todas as contas desta ficha.",
+        "nothingOnRecord": "Nada registrado.",
+        "as": "como {name}",
+        "writtenByYou": "escrito por você",
+        "fromWhenSheMetThem": "de quando se conheceram",
+        "sheNotedIt": "ela anotou",
+        "fromADream": "de um sonho",
+        "howSheFeelsAboutThem": "O que ela sente pela pessoa",
+        "herSettledOpinion": "A opinião formada dela",
+        "noOpinionYetHoverTo": "Sem opinião ainda. Passe o mouse para escrever uma.",
+        "lately": "Ultimamente",
+        "nothingInParticularNeutral": "Nada em especial: neutra.",
+        "over": "Por causa de “{mood_why}”",
+        "setHowSheStandsWith": "Defina como ela está com a pessoa agora",
+        "itFadesBackTowardNeutral": "Volta aos poucos para neutra nos próximos dias, como sempre.",
+        "whySheKeepsACard": "Por que ela mantém uma ficha",
+        "noReasonWritten": "Nenhum motivo escrito.",
+        "takeOffThisCard": "Tirar {value} desta ficha?",
+        "useThisWhenTwoDifferent": "Use quando duas pessoas diferentes foram parar na mesma ficha. A conta continua no registro como alguém que ela conheceu, com a contagem, e pode ganhar uma ficha própria.",
+        "takeItOff": "Tirar",
+        "couldNotTakeItOff": "Não foi possível tirar",
+        "everyAccountSheKnowsIs": "Todas as contas desta pessoa que ela conhece, em qualquer plataforma.",
+        "noAccountIsLinkedShe": "Nenhuma conta vinculada: ela só conhece pelo nome.",
+        "noticed": "destacada",
+        "messages": {
+            "one": "{messages} mensagem",
+            "other": "{messages} mensagens"
+        },
+        "firstLast": "primeira vez {first_seen} · última {last_seen}",
+        "donated": "{value} em doações",
+        "notTheSamePersonTake": "Não é a mesma pessoa: tirar",
+        "namesSheKnowsThemBy": "Nomes pelos quais ela conhece a pessoa",
+        "anyOfTheseSaidIn": "Qualquer um destes, dito no chat, leva a esta ficha.",
+        "account": "Conta de {platform}",
+        "forgetTheName": "Esquecer o nome {name}",
+        "forgetThisName": "Esquecer este nome",
+        "couldNotRemoveIt": "Não foi possível remover",
+        "only": "Só {name}.",
+        "anotherNameTheyGoBy": "Outro nome que a pessoa usa",
+        "couldNotReadHerCards": "Não foi possível ler as fichas dela",
+        "mergedInto": "Unida a {name}",
+        "theirFactsAccountsAndNames": "Os fatos, as contas e os nomes agora estão nesta ficha.",
+        "couldNotMerge": "Não foi possível unir",
+        "mergeCardsInto": "Unir fichas a {name}",
+        "pickTheCardsThatAre": "Escolha as fichas que são a mesma pessoa. Os fatos, contas e nomes vêm para cá; as outras fichas somem.",
+        "merge": "Unir {count}",
+        "findACard": "Buscar uma ficha",
+        "noOtherCardMatches": "Nenhuma outra ficha corresponde.",
+        "noAccount": "sem conta"
+    },
+    "plan": {
+        "toDo": "A fazer",
+        "doing": "Fazendo",
+        "done": "Pronto",
+        "dropped": "Abandonado",
+        "couldNotLoadThePlan": "Não foi possível carregar o plano",
+        "theOrdersWereNotSaved": "As instruções não foram salvas",
+        "ordersSaved": "Instruções salvas",
+        "askedHer": "Pergunta enviada",
+        "sheDidNotHearThat": "Sua pergunta não chegou até ela",
+        "theObjectiveWasNotAdded": "O objetivo não foi adicionado",
+        "thatObjectiveDidNotChange": "Esse objetivo não mudou",
+        "theWordingDidNotSave": "O texto não foi salvo",
+        "removeThisObjective": "Remover este objetivo?",
+        "remove": "Remover",
+        "itCouldNotBeRemoved": "Não foi possível remover",
+        "theNewOrderDidNot": "A nova ordem não foi salva",
+        "clearToday": "Limpar o dia",
+        "theOrdersAndEveryObjective": "As instruções e todos os objetivos somem. Tudo recomeça do zero.",
+        "clearIt": "Limpar",
+        "thePlanWasNotCleared": "O plano não foi limpo",
+        "planCleared": "Plano limpo",
+        "todayInHerOwnContext": "O plano de hoje, sempre na cabeça dela",
+        "saving": "salvando…",
+        "whatAreYouDoing": "O que você está fazendo?",
+        "closed": "{closed}/{count} concluídos",
+        "whatIsTodayAbout": "Qual é a de hoje?",
+        "todaysOrders": "Instruções de hoje",
+        "sheReadsThisEverySingle": "Ela lê a cada resposta. Salva quando você clica fora.",
+        "objectives": "Objetivos",
+        "sheWillStillReactTo": "Ela ainda reage ao que acontecer, só não começa nada por conta própria.",
+        "nothingOnTheList": "A lista está vazia",
+        "buildABaseBeforeDark": "Construir uma base antes de escurecer",
+        "newObjective": "Novo objetivo",
+        "reorder": "Reordenar",
+        "startIt": "Começar",
+        "markDone": "Marcar como feito",
+        "reopen": "Reabrir",
+        "dropIt": "Abandonar"
+    },
+    "settings": {
+        "couldNotReadTheSettings": "Não foi possível ler as configurações",
+        "savedRestartToApply": "Salvo: reinicie para aplicar",
+        "switchingProviderNeedsThe": "Trocar de provedor exige reiniciar o motor.",
+        "settingsSaved": "Configurações salvas",
+        "sheIsAlreadyUsingThem": "Ela já está usando.",
+        "worthChecking": "Confira",
+        "changesDiscarded": "Alterações descartadas",
+        "allSettings": "Todas as configurações",
+        "noSettingIsAboutTry": "Nenhuma configuração fala de “{filter}”. Tente menos palavras ou <action>veja todas</action>.",
+        "settingsSection": "Seção das configurações",
+        "whatDoYouWantTo": "O que você quer mudar? Tente “voz”, “chave”, “obs”…",
+        "findASetting": "Buscar uma configuração",
+        "clear": "Limpar",
+        "everythingSheCanBeTold": "Tudo o que dá para mudar no jeito dela. Escolha uma seção ou busque o que quer mudar. Para ligar ou desligar uma habilidade inteira, vá em <link>Habilidades</link>.",
+        "thereIsNoSectionCalled": "Não existe uma seção chamada “{missing}”. Aqui estão todas.",
+        "enterOpens": "Enter abre {label}",
+        "nothingIsAboutTheDocs": "Nada fala de “{query}”. Talvez a <link>documentação</link> saiba.",
+        "howThisWorks": "Como funciona",
+        "otherSections": "Outras seções",
+        "previous": "Anterior"
+    },
+    "signIn": {
+        "theTwoPasswordsAreNot": "As duas senhas não são iguais.",
+        "createYourAccount": "Crie sua conta",
+        "signIn": "Entrar",
+        "openTheControlRoom": "Abra a sala de controle.",
+        "thisIsTheFirstStart": "Esta é a primeira vez. A conta fica neste computador.",
+        "nobodyOwnsHerYetThe": "Ela ainda não é de ninguém. O código de configuração está no console de onde ela foi iniciada.",
+        "setupCode": "Código de configuração",
+        "username": "Usuário",
+        "n3To32LettersNumbers": "3 a 32 letras, números, pontos, hífens ou sublinhados.",
+        "atLeast12CharactersA": "Pelo menos 12 caracteres. Algumas palavras sem relação funcionam bem.",
+        "repeatThePassword": "Repita a senha",
+        "tryAgainInS": "Tente de novo em {wait} s.",
+        "createTheAccount": "Criar a conta"
+    },
+    "skills": {
+        "turnItOffAndShe": "Desligue e ela nunca fala em voz alta: só escreve.",
+        "onThisComputer": "Neste computador",
+        "inDiscordCalls": "Em chamadas do Discord",
+        "idleThoughts": "Pensar em voz alta",
+        "sheSaysSomethingOnHer": "Ela diz algo por conta própria quando está tudo quieto há um tempo.",
+        "personCardsTheDiaryAnd": "Fichas de pessoas, diário e busca por significado. Sem isso, ela esquece todo mundo entre uma sessão e outra.",
+        "socialMemory": "Memória social",
+        "keepsTrackOfWhoIs": "Sabe quem é quem em todas as plataformas e o que ela sente por cada um.",
+        "whileAsleepSheRereadsThe": "Dormindo, ela relê o dia, anota as pessoas e descobre coisas sobre si mesma.",
+        "aBodyOnAVanilla": "Um personagem em um servidor vanilla. Ela joga e conversa com as pessoas no chat do jogo.",
+        "screen": "Tela",
+        "sheSeesYourScreenWhile": "Ela vê sua tela enquanto você joga ou trabalha e comenta. Desligado até você permitir: a imagem vai para o modelo.",
+        "director": "Direção",
+        "sheSwitchesObsScenesRuns": "Ela troca as cenas do OBS, faz enquetes e palpites e guarda os grandes momentos em clipes.",
+        "readsYourTwitchChatAnd": "Lê seu chat da Twitch e responde ao que tem a ver com ela.",
+        "readsTheLiveChatOf": "Lê o chat ao vivo da sua live e nota Super Chats e novos membros.",
+        "alertsReachHerAsPerceptions": "Os alertas de doação chegam na hora, para ela reagir ao vivo.",
+        "web": "Web",
+        "sheCanSearchTheWeb": "Ela pode buscar na web e ler páginas. Desligado até você permitir: as páginas são escritas por estranhos.",
+        "privateConversationsThatRun": "Conversas privadas que correm ao lado de todo o resto.",
+        "channelsAndPrivateMessages": "Canais e mensagens privadas, e chamadas de voz se a voz dela for permitida nelas.",
+        "couldNotReadHerAbilities": "Não foi possível ler as habilidades dela",
+        "thatSwitchDidNotTake": "Essa mudança não foi aplicada",
+        "running": "rodando",
+        "idle": "em espera",
+        "off": "desligada",
+        "howToReachHer": "Como falar com ela",
+        "bringHerThere": "Leve ela para lá",
+        "configure": "Configurar",
+        "console": "Console",
+        "getTheMod": "Baixe o mod",
+        "theNewestBeacraftJarOn": "O jar mais recente do BeaCraft, no Modrinth",
+        "docs": "Docs",
+        "howWorks": "Como {title} funciona",
+        "howWorksInTheDocs": "Como {title} funciona, na documentação",
+        "whatTheyHaveBeenDoing": "O que elas têm feito",
+        "noAbilityHasDoneAnything": "Nenhuma habilidade fez nada ainda desde o início.",
+        "turnOff": "Desligar {title}",
+        "turnOn": "Ligar {title}",
+        "isOn": "{title}: ligado",
+        "isOff": "{title}: desligado"
+    },
+    "ticket": {
+        "openBeaFromHerIcon": "Abra a Bea pelo ícone dela",
+        "sheIsOnThisBrowser": "Ela está ligada, mas este navegador ainda não tem acesso: clique no ícone dela na área de trabalho ou na lista de programas, e a página abre sozinha.",
+        "noIconInATerminal": "Sem ícone? Em um terminal, <code>bea open</code> faz o mesmo.",
+        "lookAgain": "Verificar de novo"
+    },
+    "memoryAgenda": {
+        "couldNotReadHerIntentions": "Não foi possível ler as intenções dela",
+        "sheMeansTo": "O que ela pretende fazer",
+        "shePicksEachOneUp": "Ela cuida de cada uma sozinha quando chega a hora: se envolve alguém, ela escreve para a pessoa; se não, ela mesma faz. Uma semana depois do prazo, ela abandona.",
+        "nothingPlanned": "Nada planejado.",
+        "doneOrDropped": "{count} feitas ou abandonadas",
+        "doneOrDropped2": "Feitas ou abandonadas",
+        "moveIt": "Mover",
+        "wasDue": "era para",
+        "due": "para",
+        "overdue": "atrasada",
+        "with": "com {person}",
+        "in": "em {conversation_key}",
+        "reopen": "reabrir",
+        "markDone": "marcar como feita",
+        "somethingSheShouldDoLater": "Algo que ela deve fazer depois",
+        "when": "Quando",
+        "howOften": "Com que frequência",
+        "withWhom": "Com quem",
+        "withNobody": "com ninguém"
+    },
+    "memoryHerself": {
+        "n1Hour": "1 hora",
+        "n6Hours": "6 horas",
+        "n1Day": "1 dia",
+        "n3Days": "3 dias",
+        "n1Week": "1 semana",
+        "couldNotReadWhatShe": "Não foi possível ler o que ela sabe sobre si mesma",
+        "whatSheHasWorkedOut": "O que ela descobriu sobre si mesma",
+        "writtenByTheDreamPass": "Escrito enquanto ela sonha. O arquivo do personagem nunca muda; isto cresce. Os 15 mais recentes entram em cada prompt.",
+        "nothingYetADreamOnly": "Nada ainda: um sonho só guarda o que é novo e concreto sobre ela.",
+        "notInThePrompt": "fora do prompt",
+        "somethingTrueAboutHer": "Algo verdadeiro sobre ela",
+        "trueRightNow": "Verdade agora",
+        "shortLivedFactsThatFade": "Fatos passageiros que somem sozinhos. Ficam sempre na cabeça dela enquanto duram.",
+        "nothingVolatileInHerHead": "Nada passageiro na cabeça dela no momento.",
+        "you": "você",
+        "fades": "some {expires_at}",
+        "eGTodayIsThe": "ex.: hoje é aniversário do servidor",
+        "howLongItStaysTrue": "Por quanto tempo vale",
+        "herProfile": "O perfil dela",
+        "theFewStructuredBitsThe": "Os poucos dados fixos que ela lê toda manhã, como o aniversário.",
+        "name": "nome",
+        "value": "valor"
+    },
+    "memoryMind": {
+        "heard": "ouviu",
+        "sheSaid": "ela disse",
+        "did": "fez",
+        "note": "nota",
+        "couldNotReadHerWorking": "Não foi possível ler a memória de trabalho dela",
+        "whatIsInHerHead": "O que está na cabeça dela agora",
+        "linesTokens": {
+            "one": "{count} linha · {used} tokens",
+            "other": "{count} linhas · {used} tokens"
+        },
+        "of": "de {max}",
+        "handingOverToAFresh": "passando para um novo contexto",
+        "live": "Ao vivo",
+        "refreshOnItsOwn": "Atualizar sozinho",
+        "howFullTheWindowIs": "Quanto do contexto está cheio; na marca, ela passa para um novo",
+        "carriedOverFromBefore": "Trazido de antes",
+        "whenTheWindowFillsShe": "Quando o contexto enche, ela resume e começa um novo a partir disto.",
+        "everyRoom": "Todos os lugares",
+        "herHeadIsEmpty": "A cabeça dela está vazia",
+        "nothingHasHappenedSinceShe": "Nada aconteceu desde a última vez que ela dormiu.",
+        "theMindIsNotRunning": "A mente não está rodando.",
+        "did2": "usou {tool}",
+        "tok": "{tokens} tok"
+    },
+    "memoryNotebook": {
+        "couldNotReadTheNotebook": "Não foi possível ler o caderno",
+        "sheWillRecallTheCorrected": "De agora em diante, ela vai lembrar da versão corrigida.",
+        "findWordsInTheNotebook": "Buscar no caderno",
+        "writeSomethingDown": "Anotar algo",
+        "everything": "Tudo",
+        "anyone": "Qualquer pessoa",
+        "toldToHer": "O que contaram a ela",
+        "herOwnWords": "As palavras dela",
+        "nothingMatches": "Nada encontrado",
+        "theNotebookIsEmpty": "O caderno está vazio",
+        "tryFewerWordsOrAnother": "Tente menos palavras ou outro filtro.",
+        "pagesLandHereAsShe": "As páginas chegam aqui conforme ela sonha: uma de diário por sessão, um resumo por conversa, uma nota por pessoa.",
+        "of": "{count} de {total}",
+        "loadMore": "Carregar mais",
+        "deleteThis": "Excluir este item ({scope})?",
+        "sheWillNotRecallIt": "Ela não vai mais lembrar disso. Não dá para desfazer.",
+        "herOwnWords2": "palavras dela",
+        "match": "{value}% de semelhança",
+        "notSearchableYet": "ainda não dá para buscar",
+        "showLess": "Mostrar menos",
+        "readAllOfIt": "Ler tudo",
+        "sheAlreadyHadThatWritten": "Ela já tinha isso anotado",
+        "writtenDown": "Anotado",
+        "sheCanRecallItFrom": "De agora em diante, ela pode lembrar disso.",
+        "couldNotWriteItDown": "Não foi possível anotar",
+        "kindOfMemory": "Tipo de lembrança",
+        "aboutWhomOptional": "Sobre quem (opcional)",
+        "whatSheShouldRememberIn": "O que ela deve lembrar, em palavras simples",
+        "saveToMemory": "Salvar na memória"
+    },
+    "memoryOpenMatters": {
+        "couldNotReadWhatIs": "Não foi possível ler o que ainda está em aberto",
+        "couldNotCloseIt": "Não foi possível encerrar",
+        "stillOpenWithPeople": "Ainda em aberto com as pessoas",
+        "promisesDebtsAndQuestions": "Promessas, dívidas e perguntas pendentes, uma por pessoa. Depois de duas semanas sem novidade, ela deixa para lá. Se você encerrar aqui, ela não vai lembrar como terminou.",
+        "nothingLeftHanging": "Nada pendente.",
+        "with": "com {person}",
+        "opened": "aberto {opened_at}",
+        "saidToHerInPrivate": "Dito a ela em particular: ela só toca no assunto a sós com a pessoa",
+        "private": "particular"
+    },
+    "memoryPeople": {
+        "couldNotReadHerCards": "Não foi possível ler as fichas dela",
+        "aCardAppearsOnceSomeone": "Uma ficha aparece quando alguém está por perto há tempo suficiente para valer a lembrança: alguém frequente, quem doou, alguém com quem ela conversou a sós. Ela as escreve enquanto sonha.",
+        "sheHasNotWrittenAnyone": "Ela ainda não fez a ficha de ninguém",
+        "findByAnyNameAccount": "Buscar por nome, conta ou fato",
+        "of": "{count} de {total}",
+        "tryAnotherNameEveryAlias": "Tente outro nome: a busca passa por todos os apelidos e contas de cada ficha.",
+        "nobodyMatches": "Ninguém corresponde",
+        "also": "também {value}",
+        "noAccount": "sem conta",
+        "facts": {
+            "one": "{count} fato",
+            "other": "{count} fatos"
+        },
+        "accounts": {
+            "one": "{count} conta",
+            "other": "{count} contas"
+        }
+    },
+    "memoryRecall": {
+        "recallFailed": "A busca de lembranças falhou",
+        "askHerMemorySomething": "Pergunte algo à memória dela",
+        "theSameSearchSheRuns": "É a mesma busca que ela faz a cada resposta, pelo significado e não pelas palavras. O que as pessoas contaram fica separado do que ela mesma disse: às vezes ela inventa de propósito, e as frases dela nunca podem voltar como verdade. Um resultado errado pode ser corrigido ou excluído aqui mesmo.",
+        "whatDoesSheKnowAbout": "o que ela sabe sobre minecraft?",
+        "searchHerMemory": "Buscar na memória dela",
+        "everything": "Tudo",
+        "whatPeopleToldHer": "O que as pessoas contaram",
+        "nothingCloseEnoughInWhat": "Nada parecido o bastante no que os outros disseram.",
+        "thingsSheSaidHerself": "O que ela mesma disse",
+        "sheHasNotSaidAnything": "Ela não disse nada parecido com isso.",
+        "whoPlaysWithHerMost": "quem mais joga com ela?",
+        "whatHappenedLastNight": "o que aconteceu ontem à noite?"
+    },
+    "memoryRoster": {
+        "where": "Onde",
+        "messages": "Mensagens",
+        "sessions": "Sessões",
+        "lastSeen": "Visto por último",
+        "couldNotReadTheRoster": "Não foi possível ler o registro",
+        "couldNotChangeIt": "Não foi possível alterar",
+        "forget": "Esquecer {value}?",
+        "theirTallyAndEveryMemory": "A contagem e todas as lembranças sobre a pessoa ou atribuídas a ela somem. Se houver uma ficha, ela mantém os fatos, mas perde esta conta. Não dá para desfazer.",
+        "forgetThem": "Esquecer esta pessoa",
+        "forgot": "{value} caiu no esquecimento",
+        "memoriesRemoved": {
+            "one": "{count} lembrança removida",
+            "other": "{count} lembranças removidas"
+        },
+        "couldNotForgetThem": "Não foi possível esquecer esta pessoa",
+        "everyoneWhoSaysSomethingOn": "Todos que dizem algo em qualquer canal são contados aqui, bem antes de ela decidir que merecem uma ficha.",
+        "nobodyOnTheRosterYet": "Ninguém no registro ainda",
+        "findSomeone": "Buscar alguém",
+        "all": "Todos",
+        "anyone": "Qualquer pessoa",
+        "hasACard": "Com ficha",
+        "noCard": "Sem ficha",
+        "noticed": "Destacados",
+        "card": "ficha",
+        "noticed2": "destacada",
+        "openTheirCard": "Abrir a ficha",
+        "stopNoticing": "Remover destaque",
+        "markAsNoticed": "Destacar",
+        "nobodyMatchesTheseFilters": "Ninguém corresponde a estes filtros."
+    },
+    "memoryParts": {
+        "couldNotSaveTheChange": "Não foi possível salvar a alteração",
+        "delete": "Excluir",
+        "couldNotDeleteIt": "Não foi possível excluir",
+        "edit": "Editar",
+        "escToCancel": "Esc para cancelar",
+        "ctrlEnterToSave": "Ctrl+Enter para salvar",
+        "enterToSave": "Enter para salvar",
+        "clear": "Limpar"
+    },
+    "settingsAccess": {
+        "signInIsOff": "O login está desligado",
+        "signInWasSwitchedOff": "O login foi desligado com <code>BEA_AUTH=off</code> ou <code>server.auth</code>, então qualquer programa neste computador pode controlá-la. Volte para <code>auto</code> e reinicie para usar uma conta.",
+        "theObsBrowserSource": "A fonte de navegador do OBS",
+        "theTwoPasswordsAreNot": "As duas senhas não são iguais.",
+        "passwordAdded": "Senha adicionada",
+        "sheAsksForItFrom": "Ela vai pedir a partir do próximo navegador.",
+        "addAPassword": "Adicionar uma senha",
+        "sheHasNoneHerIcon": "Ela não tem: o ícone a abre para quem usar este computador. Adicione uma se outras pessoas também usam, ou se você quer entrar por um navegador.",
+        "username": "Usuário",
+        "n3To32LettersNumbers": "3 a 32 letras, números, pontos, hífens ou sublinhados.",
+        "atLeast12CharactersA": "Pelo menos 12 caracteres. Algumas palavras sem relação funcionam bem.",
+        "repeatThePassword": "Repita a senha",
+        "addThePassword": "Adicionar a senha",
+        "theTwoNewPasswordsAre": "As duas senhas novas não são iguais.",
+        "passwordChanged": "Senha alterada",
+        "signInWithTheNew": "Entre com a nova.",
+        "tryAgainInS": "Tente de novo em {retryAfter} s.",
+        "theCurrentPasswordIsNot": "A senha atual não está certa.",
+        "account": "Conta",
+        "signedInAsTheAccount": "Conta em uso: <b>{username}</b>. Ela vem das variáveis de ambiente: mude lá e reinicie.",
+        "changingItSignsOutEvery": "Mudar a senha desconecta todos os navegadores, inclusive este, e troca o link do OBS.",
+        "currentPassword": "Senha atual",
+        "newPassword": "Nova senha",
+        "atLeast12Characters": "Pelo menos 12 caracteres.",
+        "repeatTheNewPassword": "Repita a nova senha",
+        "changeThePassword": "Mudar a senha",
+        "youAreStillSignedIn": "Não foi possível sair da conta",
+        "thisBrowser": "Este navegador",
+        "signedInAs": "Conta em uso: {username}. {lasts}",
+        "signOut": "Sair da conta"
+    },
+    "settingsAppearance": {
+        "refraction": "Refração",
+        "howFarTheBackdropBends": "Quanto o fundo se curva. É a diferença entre vidro e plástico fosco.",
+        "dispersion": "Dispersão",
+        "theRainbowFringeAtThe": "A borda de arco-íris, porque cada canal de cor se curva de um jeito.",
+        "frost": "Fosco",
+        "blurBehindTheSurface": "O desfoque atrás da superfície.",
+        "splay": "Extensão",
+        "howFarInFromThe": "Até onde a curvatura chega a partir da borda. Mais baixo curva mais da superfície.",
+        "light": "Luz",
+        "theSpecularRimThatMakes": "O brilho da borda, que faz parecer um objeto de verdade.",
+        "depth": "Profundidade",
+        "howFarTheSurfaceFloats": "A que altura a superfície flutua sobre o que está atrás.",
+        "colourLift": "Realce de cor",
+        "howMuchColourTheSurface": "Quanta cor a superfície puxa do fundo.",
+        "pickAnyColour": "Escolha qualquer cor",
+        "custom": "Personalizada",
+        "customAccentColour": "Cor de destaque personalizada",
+        "theme": "Tema",
+        "darkIsTheDefaultThis": "O escuro é o padrão: à noite, isto fica ao lado do OBS.",
+        "dark": "Escuro",
+        "accent": "Destaque",
+        "theRoomIsBlackAnd": "A interface é preto e branco. Esta é a única cor, e significa uma coisa só: ela está acordada e fazendo algo.",
+        "liquidGlass": "Vidro líquido",
+        "everySurfaceInTheRoom": "Cada painel é uma placa de vidro sobre um fundo em movimento. Aqui você ajusta a óptica.",
+        "refractTheBackdrop": "Refratar o fundo",
+        "turnThisOffOnA": "Desligue em um computador lento: o fosco e a luz da borda ficam.",
+        "ground": "Fundo",
+        "glassNeedsSomethingBehind": "O vidro precisa de algo atrás que valha a pena curvar.",
+        "lightTheme": "Claro",
+        "silkBackdrop": "Fundo de seda",
+        "foldsOfSilkMovingSlowly": "Dobras lentas de seda, com um toque da sua cor de destaque. Elas param quando ninguém está olhando.",
+        "motionIsDroppedAutomatically": "O movimento é desligado sozinho quando o sistema pede menos animações.",
+        "backToTheDefaults": "Voltar ao padrão",
+        "colours": {
+            "blue": "Azul",
+            "ice": "Gelo",
+            "indigo": "Índigo",
+            "violet": "Violeta",
+            "emerald": "Esmeralda",
+            "rose": "Rosa",
+            "graphite": "Grafite"
+        },
+        "ladder": {
+            "speech": "Fala",
+            "thought": "Pensamento",
+            "action": "Ação",
+            "perception": "Percepção",
+            "ignored": "Ignorado",
+            "failure": "Falha"
+        }
+    },
+    "settingsHearing": {
+        "whatTurnsSpeechIntoText": "O que transforma fala em texto. Ela continua ouvindo com o atual até o novo ficar pronto.",
+        "onThisMachine": "Nesta máquina",
+        "freeAndNoVoiceLeaves": "Grátis, e nenhuma voz sai daqui.",
+        "overTheInternet": "Pela internet",
+        "nothingToComputeHereWhat": "Nada para processar aqui, mas o que as pessoas dizem é enviado para fora.",
+        "doesNotUnderstandItWould": "{label} não entende {languages}: escreveria coisas sem sentido.",
+        "licenceOfTheModel": "Licença do modelo: {licence}.",
+        "parakeetAlwaysWorksItOut": "O Parakeet sempre descobre pelo som. O que você escolher aqui vale para os outros, e para o reserva se ele falhar.",
+        "autoGuessesOnEveryTurn": "O automático adivinha a cada fala e costuma errar as curtas. Se todos na chamada falam o mesmo idioma, escolha-o.",
+        "theTestCouldNotRun": "Não foi possível fazer o teste",
+        "theMicrophoneWouldNotOpen": "Não foi possível abrir o microfone",
+        "tryIt": "Testar",
+        "sayASentenceWithA": "Diga uma frase com um nome. Ela não fica sabendo, só mostra o que ela teria ouvido.",
+        "stopAndReadIt": "Parar e transcrever",
+        "record": "Gravar",
+        "sameWordsAgain": "Repetir com a mesma gravação",
+        "listeningToYou": "Ouvindo você",
+        "nothingThatSoundedLikeSpeech": "Nada que parecesse fala",
+        "downloadedOnFirstUseAny": "Baixado no primeiro uso. Qualquer modelo faster-whisper do Hugging Face também funciona.",
+        "leftEmptyOrWithThe": "Vazio, ou com o nome de um modelo de outro serviço, usa o primeiro destes.",
+        "default": "{value} (padrão)",
+        "modelId": "Id do modelo",
+        "device": "Dispositivo",
+        "autoUsesTheGpuWhen": "O automático usa a GPU quando existe; em um Mac com Apple Silicon, só para medium e large-v3-turbo, pois modelos menores erram mais na GPU dele.",
+        "auto": "Automático",
+        "precision": "Precisão",
+        "autoMeansInt8OnA": "Automático significa int8 na CPU e float16 na GPU. Escolher uma mantém o Mac na CPU.",
+        "dropSilenceBeforeTranscribing": "Remover silêncio antes de transcrever",
+        "whisperInventsWordsForSilence": "O Whisper inventa palavras no silêncio. Deixe ligado, a menos que esteja cortando falas baixas.",
+        "namesSheShouldGetRight": "Nomes que ela deve acertar",
+        "listensForTheseAndWhat": "{label} fica atento a estes, e o que ele escreve é comparado com eles mais uma vez.",
+        "whatWasHeardIsChecked": "O que foi ouvido é comparado com estes: uma palavra com o mesmo som vira a certa.",
+        "sheAlreadyKnows": "Ela já conhece <span>{value}</span>.",
+        "alwaysAMistake": "Correções fixas",
+        "whenSheKeepsHearingOne": "Para quando ela sempre ouve uma coisa no lugar de outra. É a palavra final, seja qual for o motor.",
+        "heard": "Ouvido",
+        "heardBae": "ouvido: bae",
+        "meant": "Correto",
+        "addACorrection": "Adicionar uma correção",
+        "ifHerEarsFail": "Motor reserva",
+        "whoListensWhenHersCannot": "Quem ouve quando o dela não pode: sem internet, sem crédito. É carregado antes, então ocupa memória o tempo todo.",
+        "nobodyTheWordsAreLost": "Nenhum: as palavras se perdem",
+        "remove": "Remover {word}",
+        "addAName": "Adicionar um nome",
+        "means": "vira"
+    },
+    "settingsModelLibrary": {
+        "mb": "{value} MB",
+        "allow": "Permitir",
+        "commercialUse": "Uso comercial",
+        "nonCommercial": "Não comercial",
+        "redistributable": "Redistribuível",
+        "creditRequired": "Crédito obrigatório",
+        "onStage": "Em uso",
+        "vrm": "VRM {vrm}",
+        "notAVrm": "não é um VRM",
+        "outsideTheLibrary": "fora da biblioteca",
+        "creditOnStream": "Crédito na live: {credit}",
+        "preview": "Prévia",
+        "deleteFile": "Excluir arquivo",
+        "delete": "Excluir {file}",
+        "thatFileWasNotAdded": "Esse arquivo não foi adicionado",
+        "wasNotAdded": "{name} não foi adicionado",
+        "adding": "Adicionando {sending}",
+        "youMustCredit": "Você precisa dar crédito: {credit}",
+        "of": "{written} de {total}",
+        "download": "Baixar",
+        "unreadable": "ilegível",
+        "mixamoRetargetedWhenItPlays": "Mixamo, adaptado ao tocar",
+        "idleMotion": "Animação de descanso",
+        "gesture": "Gesto",
+        "couldNotReadTheModel": "Não foi possível ler a biblioteca de modelos",
+        "isOnStage": "{name} está no palco",
+        "wasNotPutOnStage": "Não foi possível colocar {name} no palco",
+        "didNotStartDownloading": "O download de {name} não começou",
+        "wasNotDeleted": "{file} não foi excluído",
+        "models": "Modelos",
+        "readingTheLibrary": "Lendo a biblioteca",
+        "theVrmFilesInChoosing": "Os arquivos .vrm em {models_dir}. Escolher um troca o corpo dela no palco sem reiniciar nada.",
+        "noModelYet": "Nenhum modelo ainda",
+        "getAndHerIdleMotion": "Baixe {name} e a animação de descanso ({defaultsSize}). {licence}",
+        "getTheFreeModel": "Baixar o modelo grátis",
+        "addYourOwnModel": "Adicione seu próprio modelo",
+        "dropAVrmHereOr": "Solte um .vrm aqui ou escolha um. Exportações do VRoid Studio funcionam, 1.0 ou 0.x. A licença é lida do arquivo.",
+        "freeModels": "Modelos grátis",
+        "pinnedToAnExactFile": "Cada um é um arquivo exato, verificado antes de ser salvo. A licença aparece antes do download.",
+        "motions": "Animações",
+        "theVrmaClipsInThe": "Os clipes .vrma em {clips_dir}. A animação de descanso se repete sempre; um gesto toca quando ela escreve <do:…> ou quando um humor pede.",
+        "noClipsYetTheFree": "Nenhum clipe ainda. O download do modelo grátis inclui a animação de descanso.",
+        "addAMotion": "Adicionar uma animação",
+        "dropAVrmaOrA": "Solte um .vrma ou um .fbx do Mixamo. Dê um nome que diga o que ele faz: é pelo nome que ela escolhe um gesto.",
+        "fromMixamoDownloadFbxBinary": "No <link>Mixamo</link>, baixe FBX Binary, Without Skin, e guarde o arquivo só para você: os termos da Adobe não permitem compartilhar. Um idle do Mixamo também serve como animação de descanso.",
+        "vroidsFreeMotionPackBooth": "O pacote grátis do VRoid (<link>booth.pm</link>) tem sete clipes. A licença não permite compartilhar os arquivos, e uma live que os use deve creditar \"Character animation credits to pixiv Inc.'s VRoid Project\".",
+        "theLibraryTakes": "A biblioteca aceita arquivos {kinds}.",
+        "added": "{file} adicionado",
+        "clip": "{seconds} s, {count} ossos",
+        "clipWithGaze": "{seconds} s, {count} ossos, move os olhos",
+        "deleted": "{file} excluído"
+    },
+    "settingsPersonality": {
+        "couldNotReadHerPersona": "Não foi possível ler o personagem dela",
+        "sheIsAlreadyBeingHerself": "A nova personalidade já está valendo.",
+        "sheIsStillTheCharacter": "Ela ainda é o personagem de fábrica",
+        "answerAFewOpenQuestions": "Responda a algumas perguntas abertas e ela vira alguém só seu.",
+        "setHerUp": "Deixe ela com a sua cara",
+        "everythingFollowsThisWhat": "Tudo segue daqui: a que nome ela responde, como as mensagens dela são guardadas e o nome no canto deste painel.",
+        "called": "Nome",
+        "referredToAs": "Pronomes",
+        "twoOrThreeFormsSeparated": "Em inglês, duas ou três formas, separadas por barras.",
+        "sheHer": "she/her",
+        "whatSheCallsYou": "Como ela chama você",
+        "soSheKnowsWhoIs": "Assim ela sabe quem escreve por este painel, e que é a mesma pessoa das suas contas no Discord e no Telegram.",
+        "yourNameOrANickname": "Seu nome ou apelido",
+        "alsoAnswersTo": "Também responde a",
+        "extraWordsThatReachHer": "Outras palavras que chamam a atenção dela, com pausa ou não. O próprio nome sempre conta, não importa o que você puser aqui.",
+        "rightNowSheComesRunning": "Agora ela vem correndo quando ouve",
+        "character": "Personagem",
+        "writtenInHerSecondPerson": "Escrito na segunda pessoa: “Você é…”. Use {name} onde vai o nome, e assim dá para renomeá-la depois. É um arquivo no disco; tanto faz editar aqui ou em um editor.",
+        "startANewCharacter": "Começar um novo personagem",
+        "charactersThePreviousVersion": "{count} caracteres · a versão anterior fica ao lado, em <span>soul.md.bak</span>"
+    },
+    "settingsPromptEditor": {
+        "bold": "Negrito",
+        "italic": "Itálico",
+        "heading": "Título",
+        "listItem": "Item de lista",
+        "codeBlock": "Bloco de código",
+        "instructions": "Instruções",
+        "markdownCharactersApplied": "Markdown · {count} caracteres · vale quando você salvar as configurações",
+        "useTheseInstructions": "Usar estas instruções",
+        "leaveEmptyToUseThe": "Deixe vazio para usar o padrão."
+    },
+    "settingsScenePicker": {
+        "scenesSheMayUse": "Cenas que ela pode usar",
+        "noSceneIsChosenSo": "Nenhuma cena foi escolhida, então ela não pode trocar. Escolha as que ela pode colocar no ar.",
+        "obsHasNoSceneWith": "O OBS não tem mais uma cena com este nome.",
+        "obsIsNotConnectedSo": "O OBS não está conectado, então não dá para listar as cenas. Abra e leia de novo, ou digite um nome exatamente como no OBS.",
+        "readAgain": "Ler de novo",
+        "sceneName": "Nome da cena",
+        "aSceneNameThenEnter": "Um nome de cena e depois Enter"
+    },
+    "settingsSchema": {
+        "notSet": "Não definido",
+        "emptyUses": "Vazio: usa {fallback}",
+        "commaSeparated": "separado por vírgulas",
+        "nothingSheGoesByHer": "Nada: ela segue as próprias regras",
+        "sheIsConnectedAndReading": "Ela está conectada e lendo. Desligar a desconecta na hora.",
+        "nothingIsConnectedTurnIt": "Nada está conectado. Ligue depois de preencher as configurações abaixo.",
+        "sheCanBeHeardWherever": "Ela pode ser ouvida onde for permitido abaixo. Desligar corta a fala no meio.",
+        "sheNeverTalksOutLoud": "Ela nunca fala em voz alta: só escreve.",
+        "sheBreaksALongSilence": "Ela quebra sozinha um silêncio longo. Precisa de uma voz para isso.",
+        "aSilenceStaysASilence": "O silêncio continua silêncio até algo acontecer.",
+        "sheKnowsWhoIsWho": "Ela sabe quem é quem. Desligar não faz esquecer ninguém: ela só para de olhar.",
+        "everybodyIsAStrangerWhat": "Todo mundo é estranho. O que ela sabia continua lá para quando você religar.",
+        "isOn": "{label}: ligado",
+        "isOff": "{label}: desligado",
+        "couldNotReadTheseSettings": "Não foi possível ler estas configurações",
+        "savedRestartToApply": "Salvo: reinicie para aplicar",
+        "someOfThisOnlyTakes": "Parte disto só vale depois de reiniciar.",
+        "sheIsAlreadyUsingIt": "Ela já está usando.",
+        "checkTheFieldsMarkedBelow": "Confira os campos marcados abaixo.",
+        "advancedMore": "Avançado: mais {count}",
+        "advanced": "Avançado",
+        "manualOverridesForTheSlider": "Valores manuais no lugar do controle acima. Deixe tudo em 0 e o controle decide.",
+        "fieldsMarkedRestartOnlyTake": "Os campos marcados com <span>reiniciar</span> só valem depois de reiniciar o motor.",
+        "pinned": "manual",
+        "restart": "reiniciar",
+        "everyTurnWouldRecap": "{first} ({trigger}) encosta em {second} ({hot}): haveria um resumo a cada resposta. Aumente o primeiro ou diminua o segundo."
+    },
+    "settingsStageLink": {
+        "theLinkCouldNotBe": "Não foi possível ler o link: {problem}",
+        "readingTheLink": "Lendo o link…",
+        "replaceTheStageLink": "Trocar o link do OBS?",
+        "theCurrentOneStopsWorking": "O atual para de funcionar na hora, e o novo precisa ser colado no OBS.",
+        "replaceTheLink": "Trocar o link",
+        "linkReplaced": "Link trocado",
+        "pasteTheNewOneInto": "Cole o novo no OBS.",
+        "theLinkWasNotReplaced": "O link não foi trocado",
+        "treatItLikeAPassword": "Trate como uma senha: quem tiver o link pode ver o palco dela. Ele não permite mudar nada."
+    },
+    "settingsStagePreview": {
+        "idle": "Em repouso",
+        "nothingIsMappedForOr": "Não há nada definido para <span>{mood} / {state}</span>, ou o arquivo não está no disco.",
+        "asleep": "Dormindo",
+        "loadingTheModelIntoThe": "Carregando o modelo na prévia…",
+        "sayATestLine": "Dizer uma frase de teste",
+        "onlyThisPreviewChangesThe": "Só esta prévia muda: a live continua igual. Os ajustes de rosto e enquadramento aparecem aqui na hora, mesmo sem salvar.",
+        "chooseAModelInThe": "Escolha um modelo na biblioteca abaixo ou baixe o grátis. O projectBEA não traz nenhum modelo, e <span>make model</span> baixa esse mesmo.",
+        "previewingNotOnStage": "Prévia de <span>{previewId}</span>, fora do palco",
+        "closeThePreview": "Fechar a prévia",
+        "whatTheStreamSees": "O que a live vê",
+        "tryThingsOn": "Experimente",
+        "modelPreview": "Prévia do modelo",
+        "theBrowserSource": "A fonte de navegador",
+        "thisIsTheBrowserSource": "Esta é a própria fonte de navegador, não uma simulação. O xadrez é a parte transparente: no OBS, ela aparece sobre a sua cena. Salvar uma mudança aqui atualiza ao vivo.",
+        "connectedTo": "Conectada a <span>{model}</span>. Quem desenha o modelo é o próprio VTube Studio, então veja na janela dele.",
+        "vtubeStudioRendersInIts": "O VTube Studio desenha na própria janela, então não há nada para mostrar aqui. Use <span>Testar a conexão</span> abaixo para ver se ela consegue acessá-lo.",
+        "preview": "Prévia",
+        "whatTheStreamSeesBefore": "O que a live vê, sem precisar abrir o OBS."
+    },
+    "settingsTune": {
+        "herVoice": "A voz dela",
+        "toStartTalking": "para começar a falar",
+        "herEars": "A audição dela",
+        "toHearASentence": "para entender uma frase",
+        "itCouldNotStart": "Não foi possível iniciar",
+        "fitToThisPc": "Ajuste a este PC",
+        "stopAfterThisOne": "Parar depois deste",
+        "tryThemAgain": "Testar de novo",
+        "findTheBestForThis": "Achar os melhores para este PC",
+        "in": "{label}",
+        "tryingOf": "Testando {now} · {value} de {total}",
+        "downloadsMbFirst": "Antes, baixa {toDownload} MB.",
+        "enginesAlreadyOnThisMachine": {
+            "one": "{count} motor, já nesta máquina.",
+            "other": "{count} motores, já nesta máquina."
+        },
+        "bestForThisPc": "Os melhores para este PC",
+        "onThisPageAlready": "Já selecionado",
+        "wouldStillBeSlowHere": {
+            "one": "{which} ainda seria lento aqui. Um motor online tira esse peso da máquina.",
+            "other": "{which} ainda seria lento aqui. Um motor online tira esse peso da máquina."
+        },
+        "noEngineThatRunsHere": "Nenhum motor que roda aqui fala o idioma dela.",
+        "howLongItTakesShorter": "Quanto tempo leva {timed}. Menos é melhor.",
+        "bestHere": "o melhor aqui",
+        "onThePage": "selecionado",
+        "mb": "{megabytes} MB",
+        "ms": "{label}: {ms} ms, {result}",
+        "whatItDoes": {
+            "one": "Os motores que rodam aqui dizem uma frase e ouvem de volta, um de cada vez, no único núcleo desta máquina ({count}). Teste com o jogo e a live abertos: é quando importa.",
+            "other": "Os motores que rodam aqui dizem uma frase e ouvem de volta, um de cada vez, nos {count} núcleos desta máquina. Teste com o jogo e a live abertos: é quando importa."
+        },
+        "useThese": {
+            "one": "Usar",
+            "other": "Usar os dois"
+        },
+        "speaksOnly": "Ela não tem um idioma fixo, e {label} só fala {languages}.",
+        "understandsOnly": "Ela não tem um idioma fixo, e {label} só entende {languages}."
+    },
+    "settingsVoice": {
+        "whoMakesTheSoundShe": "O motor que faz a voz. Ela continua falando com o atual até o novo ficar pronto.",
+        "onThisMachine": "Nesta máquina",
+        "freeAndNothingLeavesThe": "Grátis, e nada sai daqui.",
+        "overTheInternet": "Pela internet",
+        "nothingToComputeHereHer": "Nada para processar aqui, mas as palavras dela são enviadas para fora.",
+        "hasNoVoiceInThe": "{label} não tem voz no idioma escolhido, então ela fica muda sempre que responder nele.",
+        "whereTheAudioGoes": "Por onde sai o áudio",
+        "pointThisAtTheVirtual": "Aponte para o cabo virtual que o OBS escuta, não para as suas caixas de som.",
+        "licenceOfTheVoices": "Licença das vozes: {licence}.",
+        "testTheVoiceSheHas": "Testar a voz atual dela",
+        "pickOneOrWriteThe": "Escolha uma ou escreva o id de qualquer outra.",
+        "askAgain": "Buscar de novo",
+        "voiceId": "Id da voz",
+        "theVoiceId": "o id da voz",
+        "anyOtherId": "qualquer outro id",
+        "closeTheList": "Fechar a lista",
+        "listenToTheVoices": "Ouvir as {count} vozes",
+        "hear": "Ouvir {label}",
+        "everyLanguage": "Todos os idiomas",
+        "theAccentIsThatOf": "O sotaque é o da voz com maior parte. Vozes do mesmo idioma se misturam melhor.",
+        "addASecondOneAnd": "Adicione uma segunda e ela fala com uma voz no meio do caminho entre as duas.",
+        "voice": "Voz {value}",
+        "takeThisVoiceOut": "Tirar esta voz",
+        "share": "Parte",
+        "blendInAnotherVoice": "Misturar outra voz",
+        "aVoiceForEachLanguage": "Uma voz para cada idioma",
+        "sheAnswersInTheLanguage": "Ela responde no idioma em que escreveram para ela. Dê a um deles uma voz própria, e a de sempre cuida do resto.",
+        "engineFor": "Motor para {name}",
+        "voiceFor": "Voz para {name}",
+        "hear2": "Ouvir {name}",
+        "remove": "Remover {name}",
+        "addALanguage": "Adicionar um idioma",
+        "addALanguage2": "Adicionar um idioma…",
+        "style": "Estilo",
+        "onTopOfWhicheverEngine": "Vai por cima de qualquer motor, então a voz continua sendo dela quando você troca.",
+        "presets": "Predefinições",
+        "yourOwn": "Personalizada",
+        "nobodyTheLineIsLost": "Nenhum: a fala se perde",
+        "howToSayIt": "Como pronunciar",
+        "namesAndAcronymsAnEngine": "Nomes e siglas que um motor pronuncia errado. Por escrito, ela continua usando a forma normal.",
+        "written": "Escrito",
+        "writtenGg": "escrito: GG",
+        "said": "Pronunciado",
+        "giGi": "gê gê",
+        "isSaid": "se diz",
+        "addAWord": "Adicionar uma palavra"
+    },
+    "settingsVoiceStudio": {
+        "plain": "Neutra",
+        "happy": "Feliz",
+        "surprised": "Surpresa",
+        "sad": "Triste",
+        "angry": "Com raiva",
+        "bored": "Entediada",
+        "studio": "Estúdio",
+        "hearHerAsThisPage": "Ouça como ela está nesta página, antes de salvar. Toca aqui, não na live.",
+        "whatSheSays": "O que ela diz",
+        "howSheFeelsIt": "Emoção",
+        "takes": "Gravações",
+        "hearItWithTheseSettings": "Ouvir com estes ajustes",
+        "isWorkingOnItThe": "{label} está trabalhando nisso. Na primeira vez, baixa {megabytes} MB.",
+        "workingOnIt": "Trabalhando nisso.",
+        "eachTakeIsARequest": "Cada gravação é uma requisição a {label}, na sua conta se houver chave. Ctrl+Enter toca.",
+        "pressPlayOrCtrlEnter": "Clique em tocar ou use Ctrl+Enter. Depois mude algo abaixo e ouça de novo.",
+        "hearIt": "Ouvir",
+        "playThisTake": "Tocar esta gravação",
+        "on": "em uso",
+        "theseAreTheSettingsOn": "Estes são os ajustes da página",
+        "useTheseSettings": "Usar estes ajustes",
+        "download": "Baixar",
+        "forgetThisTake": "Apagar esta gravação",
+        "semitones": "st"
+    },
+    "settingsEngines": {
+        "endpoint": "Endpoint",
+        "baseUrl": "URL base",
+        "upToAndIncludingV1": "Até /v1, incluindo.",
+        "apiKey": "Chave de API",
+        "apiKeyOptional": "Chave de API (opcional)",
+        "savedToEnv": "salva em .env",
+        "getAKey": "Obter uma chave",
+        "remove": "Remover"
+    },
+    "settingsParts": {
+        "set": "definida",
+        "missing": "faltando",
+        "theTestCouldNotRun": "Não foi possível fazer o teste",
+        "copied": "Copiado",
+        "couldNotCopy": "Não foi possível copiar",
+        "selectTheAddressAndCopy": "Selecione o endereço e copie manualmente.",
+        "copy": "Copiar",
+        "outputDevice": "Dispositivo de saída",
+        "isNotPluggedInRight": "{chosen} não está conectado agora: até lá, ela fala pelo padrão do sistema.",
+        "systemDefault": "Padrão do sistema",
+        "notPluggedIn": "{chosen} (não conectado)",
+        "advanced3More": "Avançado: mais 3",
+        "writtenAheadMs": "Áudio adiantado (ms)",
+        "howMuchOfHerVoice": "Quanto da voz espera no dispositivo. Menos faz ela parar mais rápido quando falam por cima; o buffer do dispositivo pode ser menor. Mínimo 20.",
+        "askedLatencyS": "Latência pedida (s)",
+        "letGoAfterS": "Liberar após (s)",
+        "secondsOfSilenceBeforeThe": "Segundos de silêncio até liberar a placa de som. 0 mantém aberta.",
+        "n0IsTheQuickest": "0 é o mais rápido. Aumente (0.1) só se a voz falhar em uma máquina ocupada: o primeiro som sai mais tarde."
+    },
+    "settingsSections": {
+        "sheAlwaysAnswersInThe": "Ela sempre responde no idioma em que escreveram. Este é o que ela usa quando fala primeiro, e o deste painel. O idioma que ela ouve fica em <link>Audição</link>.",
+        "speaksFirstIn": "Quando fala primeiro, usa",
+        "theFilesBehindHer": "Os arquivos que a definem",
+        "herPersonaIsAFile": "O personagem dela é um arquivo no disco, não uma caixa de texto. Aqui você indica quais arquivos usar.",
+        "soul": "Personagem",
+        "whoSheIsPrependedTo": "Quem ela é. Vem no início de todo contexto: chat, jogo, monólogo.",
+        "operatingManual": "Manual de operação",
+        "howSheWorksHowPerceptions": "Como ela funciona: como ler as percepções e como responder.",
+        "chatRules": "Regras do chat",
+        "onlyUsedWhenTheOperating": "Usadas só quando falta o manual de operação.",
+        "oneEndpointAlmostAnyModel": "Um endpoint, quase qualquer modelo.",
+        "gptModelsCalledDirectly": "Modelos GPT, chamados diretamente.",
+        "fastestInferenceFewerModels": "A inferência mais rápida, menos modelos.",
+        "geminiWithAFreeTier": "Gemini, com cota grátis.",
+        "anthropicCalledDirectly": "Anthropic, chamada diretamente.",
+        "localModels": "Modelos locais",
+        "ollamaOrLmStudioNo": "Ollama ou LM Studio. Sem chave, tudo offline.",
+        "customOpenai": "OpenAI personalizado",
+        "anyOpenaiProtocolServer": "Qualquer servidor com o protocolo da OpenAI.",
+        "customAnthropic": "Anthropic personalizado",
+        "anyMessagesProtocolServer": "Qualquer servidor com o protocolo Messages.",
+        "usuallyEmpty": "geralmente vazio",
+        "ifTheEndpointWantsOne": "se o endpoint pedir",
+        "theModelIdTheEndpoint": "o id do modelo que o endpoint oferece",
+        "provider": "Provedor",
+        "whereHerThinkingIsDone": "O serviço com que ela pensa.",
+        "credentials": "Credenciais",
+        "endpointUrl": "URL do endpoint",
+        "ollamaAnswersAt11434Lm": "O Ollama responde em :11434, o LM Studio em :1234. Sem chave, sem conta.",
+        "theBaseUrlEndingIn": "A URL base, terminando em /v1, sem /chat/completions.",
+        "apiKeyOptional": "Chave de API (opcional)",
+        "apiKey": "Chave de API",
+        "savedToEnv": "salva em .env",
+        "savedToEnvTheOnly": "Salva em .env, o único arquivo onde ficam as chaves. Nunca volta para esta página.",
+        "theExactIdentifierTheProvider": "O identificador exato que o provedor espera.",
+        "askTheModelSomething": "Pergunte algo ao modelo",
+        "noMoodsAreConfigured": "Nenhum humor configurado.",
+        "none": "Nenhum",
+        "expressionsHotkeys": "{count} expressões, {count2} atalhos",
+        "notBundledAndNotRequired": "Não vem junto nem é obrigatório: se você usa, ela pode controlá-lo. Seu modelo continua seu.",
+        "host": "Host",
+        "port": "Porta",
+        "n8001ByDefault": "8001 por padrão.",
+        "theFirstTimeSheConnects": "Na primeira conexão, o VTube Studio pede para você permitir o plugin. Aceite na janela dele; o token fica em <span>data/</span> e nunca sai desta máquina.",
+        "testTheConnection": "Testar a conexão",
+        "keepHerAliveWithoutA": "Dar vida a ela sem webcam",
+        "sheMovesHerHeadEyes": "Ela mexe a cabeça, os olhos e as pálpebras sozinha, como o corpo 3D, e avisa ao VTube Studio que há um rosto. Deixe desligado se você controla o modelo com rastreamento facial.",
+        "aFacePerMood": "Um rosto para cada humor",
+        "expressionsComeFromYourModel": "As expressões vêm do seu modelo, então escolha entre as que ele tem de verdade.",
+        "aBehaviourPerMood": "Uma animação para cada humor",
+        "hotkeysAsYourModelDefines": "Os atalhos como o seu modelo os define.",
+        "images": "Imagens",
+        "onePicturePerMoodSwapped": "Uma imagem por humor, trocada no OBS.",
+        "n3dModel": "Modelo 3D",
+        "aVrmYouBringRendered": "Um VRM seu, exibido em uma fonte de navegador.",
+        "yourOwnLive2dModelDriven": "Seu próprio modelo Live2D, controlado pela API dele.",
+        "obsText": "Texto do OBS",
+        "typedIntoATextSource": "Digitado em uma fonte de texto.",
+        "browserSource": "Fonte de navegador",
+        "typedInThePageOne": "Digitado na página, uma mensagem por frase em vez de uma por letra.",
+        "off": "Desligado",
+        "sheSpeaksNothingIsWritten": "Ela fala, nada é escrito.",
+        "howSheAppears": "Como ela aparece",
+        "twoIndependentChoicesTheBody": "Duas escolhas independentes: o corpo e as palavras na tela.",
+        "avatar": "Avatar",
+        "whatTheAudienceActuallySees": "O que o público vê dela.",
+        "speechBubble": "Balão de fala",
+        "sheIsAlreadyInThe": "Ela já está na fonte de navegador: escrever as palavras lá também envia uma mensagem por frase em vez de uma requisição ao OBS por letra.",
+        "howHerWordsAreShown": "Como as palavras dela aparecem enquanto ela fala.",
+        "theBrowserSource": "A fonte de navegador",
+        "addThisUrlToObs": "Adicione esta URL ao OBS como fonte de navegador. Desmarque “Desligar a fonte quando não estiver visível” para ela manter a pose.",
+        "sheSwapsTheAvatarAnd": "Ela troca o avatar e escreve em uma fonte de texto por WebSocket.",
+        "connectToObs": "Conectar ao OBS",
+        "sources": "Fontes",
+        "theNamesExactlyAsThey": "Os nomes exatamente como aparecem na sua cena do OBS.",
+        "imageSource": "Fonte de imagem",
+        "staticPngAvatars": "Avatares PNG estáticos.",
+        "mediaSource": "Fonte de mídia",
+        "videoOrAnimatedFiles": "Vídeos ou arquivos animados.",
+        "avatarSource": "Fonte do avatar",
+        "textSource": "Fonte de texto",
+        "theTextBubble": "O balão de texto",
+        "howHerWordsAppearOn": "Como as palavras dela aparecem na tela enquanto ela fala.",
+        "lineWidth": "Largura da linha",
+        "fontSize": "Tamanho da letra",
+        "typingDelay": "Intervalo de digitação",
+        "secondsBetweenCharacters": "Segundos entre um caractere e outro.",
+        "minimumTimeOnScreen": "Tempo mínimo na tela",
+        "secondsAShortLineStays": "Segundos que uma frase curta fica visível.",
+        "oneImagePerMoodOne": "Duas imagens por humor: uma parada e uma falando.",
+        "drawnIn": "Exibido em",
+        "inTheBrowserSourceThe": "Na fonte de navegador, a boca segue a voz dela e nada espera pelo OBS.",
+        "obsSource": "Fonte do OBS",
+        "thePictureIsSwappedIn": "A imagem é trocada em uma fonte de imagem ou mídia.",
+        "thePageDrawsHerThe": "A página a desenha: a boca mexe com a voz, ela respira e pisca.",
+        "imageFolder": "Pasta de imagens",
+        "idle": "Em repouso",
+        "mouthShutMidLine": "Boca fechada, falando",
+        "optionalWithoutItTheMouth": "Opcional. Sem ela, a boca alterna entre parada e falando.",
+        "blinking": "Piscando",
+        "optionalShownForAMoment": "Opcional. Aparece por um instante a cada poucos segundos.",
+        "howSheIsShown": "Como ela é mostrada",
+        "framingMotionAndTheClips": "Enquadramento, movimento e a pasta de clipes.",
+        "modelFile": "Arquivo do modelo",
+        "setByChoosingAModel": "Definido ao escolher um modelo acima. Digite um caminho só para um .vrm fora da biblioteca.",
+        "light": "Luz",
+        "judgeItInThePreview": "Avalie na prévia: ao salvar, vale na hora na fonte de navegador.",
+        "flat": "Plana",
+        "oneLightFromTheCamera": "Uma luz do lado da câmera e um preenchimento uniforme. O visual original.",
+        "soft": "Suave",
+        "aWarmKeyACool": "Luz principal quente, preenchimento frio e luz do céu: sombras mais suaves.",
+        "studio": "Estúdio",
+        "keyFillAndALight": "Luz principal, preenchimento e uma luz por trás que contorna a silhueta dela.",
+        "framing": "Enquadramento",
+        "computedFromTheHeadBone": "Calculado a partir do osso da cabeça, então todo modelo é enquadrado igual.",
+        "bust": "Busto",
+        "headAndShoulders": "Cabeça e ombros.",
+        "half": "Meio corpo",
+        "fromTheHipsUp": "Do quadril para cima.",
+        "full": "Corpo inteiro",
+        "allOfHer": "Da cabeça aos pés.",
+        "behavioursFolder": "Pasta de animações",
+        "theVrmaClipsSheCan": "Os clipes .vrma que ela pode tocar.",
+        "lipSyncRate": "Taxa da sincronia labial",
+        "mouthUpdatesPerSecond": "Atualizações da boca por segundo.",
+        "idleMotion": "Animação de descanso",
+        "theClipAlwaysPlayingUnder": "O clipe que toca sempre ao fundo, para ela nunca ficar em T-pose. Sem ele, ela fica parada com os braços para baixo.",
+        "stillPose": "Pose parada",
+        "notInstalled": "{idle_clip} (não instalado)",
+        "herFace": "O rosto dela",
+        "howStronglyAMoodReads": "Com que força um humor aparece neste modelo. Ao salvar, vale na hora na fonte de navegador.",
+        "expressionStrength": "Força da expressão",
+        "lipSyncUnderAStrong": "Sincronia labial em emoções fortes",
+        "softenBlinksUnderASmile": "Suavizar as piscadas ao sorrir",
+        "aFaceWhoseEyesAre": "Um rosto que já está de olhos fechados não os fecha de novo ao piscar.",
+        "optionalLeaveOneEmptyAnd": "Opcional. Se deixar um vazio, ela só muda a expressão.",
+        "wave": "wave",
+        "howShePlays": "Como ela joga",
+        "playingAndTalkingAtOnce": "Jogar e falar ao mesmo tempo, as pessoas em volta dela, o guia de sobrevivência.",
+        "instructions": "Instruções",
+        "leaveOneEmptyAndShe": "Se deixar um vazio, ela usa o arquivo que vem de fábrica.",
+        "rewrittenCharacters": "Reescrito: {count} caracteres",
+        "edit": "Editar",
+        "hotkeyId": "id do atalho"
+    },
+    "brain": {
+        "wakeHerUpMidDream": "Acordar no meio do sonho?",
+        "sheWasHavingSuchA": "Ela estava tendo um sonho tão bom. Se você a acordar agora, ela nunca vai saber como termina. O que ainda não repassou fica para o próximo sonho.",
+        "wakeHerAnyway": "Acordar mesmo assim",
+        "letHerDream": "Deixar sonhar",
+        "theEngineGaveNoReason": "o motor não informou o motivo"
+    },
+    "console": {
+        "usingTheDefaultAddress": "Usando o endereço padrão"
+    },
+    "dialog": {
+        "confirm": "Confirmar"
+    },
+    "toast": {
+        "dismiss": "Dispensar"
+    },
+    "power": {
+        "sheDidNotComeBack": "Ela não voltou",
+        "openHerFromHerIcon": "Abra pelo ícone dela.",
+        "sheCouldNotRestart": "Não foi possível reiniciar",
+        "turnHerOff": "Desligar?",
+        "whatSheRemembersIsSaved": "O que ela lembra está salvo. Para acordá-la de novo, inicie como desta vez.",
+        "whatSheRemembersIsSaved2": "O que ela lembra está salvo. Para acordá-la de novo, abra pelo ícone dela.",
+        "turnOff": "Desligar",
+        "sheIsStillOn": "Ela ainda está ligada"
+    },
+    "engine": {
+        "settings": {
+            "any": {
+                "fields": {
+                    "enabled": {
+                        "label": "Ativado"
+                    },
+                    "instructions": {
+                        "label": "Suas instruções",
+                        "help": "O que você quer dela aqui, com suas palavras: como se comportar, o que evitar, em quem prestar atenção. Ela lê a cada resposta enquanto isto estiver ligado."
+                    }
+                }
+            },
+            "speak": {
+                "label": "Voz",
+                "blurb": "Se ela fala em voz alta, e onde. Desligado, ela só escreve.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Se ela tem voz ou não."
+                    },
+                    "aloud": {
+                        "label": "Em voz alta",
+                        "help": "Por este computador: as caixas de som, o painel, uma live."
+                    },
+                    "calls": {
+                        "label": "Em chamadas do Discord",
+                        "help": "Se ela pode entrar em uma chamada de voz e falar. Desligado, ela não entra em nenhuma."
+                    },
+                    "dashboard": {
+                        "label": "Respostas no painel",
+                        "help": "Se no chat do painel ela responde em voz alta ou só por escrito. Com a voz desligada, é sempre por escrito."
+                    }
+                }
+            },
+            "voice": {
+                "label": "Estilo da voz",
+                "blurb": "O que faz a voz ser dela, seja qual for o motor.",
+                "fields": {
+                    "speed": {
+                        "label": "Velocidade",
+                        "help": "Soma ao ritmo próprio do motor."
+                    },
+                    "pitch": {
+                        "label": "Tom",
+                        "help": "Em semitons. O ritmo continua: só a voz sobe ou desce."
+                    },
+                    "bass": {
+                        "label": "Graves",
+                        "help": "Em dB."
+                    },
+                    "treble": {
+                        "label": "Agudos",
+                        "help": "Em dB."
+                    },
+                    "warmth": {
+                        "label": "Calor",
+                        "help": "Um pouco de distorção de válvula e agudos mais suaves."
+                    },
+                    "evenness": {
+                        "label": "Uniformidade",
+                        "help": "Aproxima as palavras baixas das altas, como nas vozes de rádio."
+                    },
+                    "room": {
+                        "label": "Sala",
+                        "help": "O tamanho do lugar de onde ela parece falar."
+                    },
+                    "echo": {
+                        "label": "Eco",
+                        "help": "As palavras dela voltam."
+                    },
+                    "chorus": {
+                        "label": "Coro",
+                        "help": "Como se várias dela falassem."
+                    },
+                    "robot": {
+                        "label": "Robô",
+                        "help": "Metálica, até virar máquina."
+                    },
+                    "radio": {
+                        "label": "Rádio",
+                        "help": "Por um alto-falante pequeno."
+                    },
+                    "gain": {
+                        "label": "Volume",
+                        "help": "Mais alto ou mais baixo, em dB, sem estourar."
+                    },
+                    "mood_pitch": {
+                        "label": "O humor muda o tom",
+                        "help": "Sobe e desce a voz com o humor dela, nos motores que não fazem isso sozinhos."
+                    },
+                    "pronunciations": {
+                        "label": "Como pronunciar",
+                        "help": "Palavras que um motor pronuncia errado, como escrito=dito: GG=gê gê. Por escrito, ela continua usando a forma normal."
+                    },
+                    "languages": {
+                        "label": "Outra voz para um idioma",
+                        "help": "Quem fala quando ela responde nesse idioma, como idioma=motor/voz: en=kokoro/af_heart. Cada uma é carregada antes, então uma local ocupa memória o tempo todo."
+                    },
+                    "backup": {
+                        "label": "Se a voz dela falhar",
+                        "help": "O motor que fala quando o dela não pode: sem internet, sem crédito. Um local é carregado antes, então ocupa memória o tempo todo."
+                    }
+                }
+            },
+            "hearing": {
+                "label": "Ao que ela fica atenta",
+                "blurb": "Os nomes que ela acerta, e quem ouve quando a audição dela falha.",
+                "fields": {
+                    "vocabulary": {
+                        "label": "Nomes e palavras",
+                        "help": "Pessoas, jogos, apelidos. O nome dela e os que importam para ela já estão incluídos."
+                    },
+                    "corrections": {
+                        "label": "Sempre um erro",
+                        "help": "O que é ouvido e o que deveria ser, como ouvido=correto: bae=Bea."
+                    },
+                    "backup": {
+                        "label": "Se a audição dela falhar",
+                        "help": "Quem ouve quando o dela não pode: sem internet, sem crédito. É carregado antes, então ocupa memória o tempo todo."
+                    }
+                }
+            },
+            "telegram": {
+                "label": "Telegram",
+                "blurb": "Grupos e mensagens privadas. Ela lê tudo e responde onde é chamada.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Se ela está conectada ao Telegram."
+                    },
+                    "token": {
+                        "label": "Token do bot",
+                        "help": "Do @BotFather. Salvo em `.env` como TELEGRAM_TOKEN, nunca em config.json."
+                    },
+                    "owner_id": {
+                        "label": "Seu id do Telegram",
+                        "help": "Seu id numérico. As mensagens dele são tratadas como vindas do dono dela."
+                    },
+                    "allowed_chats": {
+                        "label": "Chats permitidos",
+                        "help": "Ids dos chats em que ela pode falar, separados por vírgulas. Vazio significa todos."
+                    },
+                    "read_media": {
+                        "label": "Ver fotos, figurinhas e áudios",
+                        "help": "Desligado, ela só vê o texto e nada mais."
+                    },
+                    "reactions": {
+                        "label": "Pode reagir com um emoji",
+                        "help": "Permite responder a uma mensagem com uma reação em vez de escrever."
+                    },
+                    "transcribe_voice": {
+                        "label": "Transcrever áudios",
+                        "help": "Transforma os áudios em texto para ela poder responder."
+                    },
+                    "group_salience": {
+                        "label": "Interesse nos grupos",
+                        "help": "Quanto uma mensagem comum de grupo chama a atenção dela."
+                    }
+                }
+            },
+            "discord": {
+                "label": "Discord",
+                "blurb": "Voz e texto. O único lugar onde ela fala de viva voz com outras pessoas.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Se o bot do Discord roda ou não."
+                    },
+                    "token": {
+                        "label": "Token do bot",
+                        "help": "Do portal de desenvolvedores do Discord. Salvo em `.env` como DISCORD_TOKEN."
+                    },
+                    "admin_id": {
+                        "label": "Seu id do Discord",
+                        "help": "Seu id numérico. Só ele pode usar os comandos de administração. O bot lê ao iniciar, então precisa reiniciar."
+                    },
+                    "access_mode": {
+                        "label": "Quem ela ouve",
+                        "help": "Strict: só a lista de permitidos. Boost: todos, com prioridade para a lista. Open: todos por igual. O bot lê ao iniciar, então precisa reiniciar."
+                    },
+                    "talk_over": {
+                        "label": "Falar por cima dos outros",
+                        "help": "Como ela entra na conversa em uma chamada. Educada: espera uma brecha e nunca corta. Natural: em grupo, entra depois de um instante e pode cortar quem não para de falar. Ousada: mais cedo e mais vezes."
+                    },
+                    "api_port": {
+                        "label": "Porta da API do bot",
+                        "help": "A porta local pela qual o motor fala com o bot. Mude em caso de conflito."
+                    },
+                    "brain_api_url": {
+                        "label": "URL do motor",
+                        "help": "O endereço em que o bot chama o motor. No padrão, segue --host/--port; se você mudar, o seu sempre vale."
+                    },
+                    "duck_threshold_ms": {
+                        "label": "Abaixar a voz após",
+                        "help": "Por quanto tempo alguém precisa falar por cima até ela abaixar o volume. Um simples “aham” não a para: ela continua e volta ao volume normal."
+                    },
+                    "interrupt_threshold_ms": {
+                        "label": "Parar após",
+                        "help": "Por quanto tempo alguém precisa continuar falando até ela parar para ouvir."
+                    },
+                    "early_stt_ms": {
+                        "label": "Transcrever antes",
+                        "help": "Quanto tempo de pausa até a transcrição começar, enquanto o bot ainda confirma se a pessoa terminou. 0 espera primeiro; -1 escolhe o que mediu melhor para o seu motor."
+                    },
+                    "finish_lines": {
+                        "label": "Terminar o que está dizendo",
+                        "help": "Quando ela termina a frase mesmo com alguém falando por cima. Nunca: ela para para quem continuar falando. Grupo: termina quando há várias pessoas. Sempre: termina também com uma pessoa só."
+                    },
+                    "give_way_ms": {
+                        "label": "Ceder no começo",
+                        "help": "Se a pessoa a quem ela responde continuar logo depois que ela começou, ela para e deixa terminar. Uma tosse não conta. 0 nunca cede. Não vale onde ela termina o que está dizendo."
+                    },
+                    "group_size": {
+                        "label": "Quantas pessoas são um grupo",
+                        "help": "A partir de quantas pessoas na chamada, sem contar com ela, ela deixa de esperar silêncio e fala como se fala em grupo."
+                    },
+                    "think_ahead": {
+                        "label": "Pensar durante as pausas",
+                        "help": "Ela começa a pensar assim que alguém se cala, e desiste se a pessoa continuar. Responde meio segundo antes; uma pausa no meio da frase pode gastar uma chamada ao modelo à toa."
+                    },
+                    "fill_silences": {
+                        "label": "Quebrar silêncios",
+                        "help": "Se ela pode falar em uma chamada quieta sem ser chamada. Quem decide se vale a pena ainda é ela."
+                    },
+                    "silence_seconds": {
+                        "label": "Silêncio antes de ela falar",
+                        "help": "Quanto tempo a chamada fica quieta até ela poder falar. Baixo preenche cada brecha; alto é uma presença calma."
+                    },
+                    "silence_jitter_seconds": {
+                        "label": "Variação do silêncio",
+                        "help": "Uma variação aleatória nessa espera. Um tempo fixo parece um cronômetro."
+                    },
+                    "silence_min_gap_seconds": {
+                        "label": "Intervalo entre silêncios",
+                        "help": "Quanto tempo depois de quebrar um silêncio até poder quebrar outro."
+                    },
+                    "unprompted_per_minute": {
+                        "label": "Falas espontâneas por minuto",
+                        "help": "O limite de vezes que ela fala sem ser chamada. Uma é discreta; três é a pessoa mais barulhenta da sala."
+                    },
+                    "invite_max_age_seconds": {
+                        "label": "Validade do convite",
+                        "help": "Por quanto tempo vale um convite que ela envia. Nunca ilimitado. O bot lê ao iniciar, então precisa reiniciar."
+                    },
+                    "invite_max_uses": {
+                        "label": "Usos do convite",
+                        "help": "Quantas pessoas entram com um convite dela. O bot lê ao iniciar, então precisa reiniciar."
+                    },
+                    "auto_leave_seconds": {
+                        "label": "Sair de uma chamada vazia após",
+                        "help": "Segundos sozinha em um canal de voz até ela sair. 0 para ficar."
+                    }
+                }
+            },
+            "twitch": {
+                "label": "Twitch",
+                "blurb": "O chat da live. Barulhento, rápido e mais clima do que conversa.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Se ela lê o seu chat."
+                    },
+                    "channel": {
+                        "label": "Canal",
+                        "help": "O canal a ler, sem o #."
+                    },
+                    "nick": {
+                        "label": "Nome do bot",
+                        "help": "A conta com que ela escreve. Vazio lê de forma anônima e não consegue escrever."
+                    },
+                    "oauth_token": {
+                        "label": "Token OAuth",
+                        "help": "Só é preciso para escrever; para ler o chat, não. Salvo em `.env`."
+                    },
+                    "say_rate_limit": {
+                        "label": "Mensagens a cada 30 s",
+                        "help": "A Twitch silencia por um tempo a conta que passa de 20. Fique abaixo disso."
+                    },
+                    "announce_raids": {
+                        "label": "Notar raids",
+                        "help": "Uma raid chega até ela como uma doação: ela sempre reage."
+                    },
+                    "announce_subs": {
+                        "label": "Notar inscrições",
+                        "help": "Ela pode agradecer por inscrições novas, renovadas e de presente."
+                    },
+                    "chatter_salience": {
+                        "label": "Interesse no chat",
+                        "help": "Quanto uma mensagem comum chama a atenção. Baixo mantém barato um chat movimentado."
+                    }
+                }
+            },
+            "youtube": {
+                "label": "YouTube",
+                "blurb": "O chat ao vivo da sua live. Para ler, basta o canal.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Se ela lê o seu chat ao vivo."
+                    },
+                    "channel": {
+                        "label": "Canal",
+                        "help": "Seu nome de usuário, como @bea, ou um link do canal. Ela encontra a live sozinha. Uma live não listada precisa do próprio link."
+                    },
+                    "client_id": {
+                        "label": "ID do cliente",
+                        "help": "Só é preciso para escrever; para ler o chat, não. Do seu projeto no Google Cloud."
+                    },
+                    "client_secret": {
+                        "label": "Segredo do cliente",
+                        "help": "A outra metade do ID do cliente. Salvo em `.env`."
+                    },
+                    "refresh_token": {
+                        "label": "Token de atualização",
+                        "help": "A conta com que ela escreve. Salvo em `.env`."
+                    },
+                    "say_rate_limit": {
+                        "label": "Mensagens a cada 30 s",
+                        "help": "A velocidade com que ela pode escrever. O Google também permite só cerca de 500 mensagens por dia."
+                    },
+                    "announce_raids": {
+                        "label": "Notar raids",
+                        "help": "Ela fica sabendo quando outro canal manda seus espectadores para cá."
+                    },
+                    "announce_members": {
+                        "label": "Notar membros",
+                        "help": "Ela pode agradecer por novos membros, marcos e assinaturas de presente."
+                    },
+                    "chatter_salience": {
+                        "label": "Interesse no chat",
+                        "help": "Quanto uma mensagem comum chama a atenção. Baixo mantém barato um chat movimentado."
+                    }
+                }
+            },
+            "minecraft": {
+                "label": "Minecraft",
+                "blurb": "Ela joga em um servidor vanilla.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Se ela está no jogo."
+                    },
+                    "server_url": {
+                        "label": "URL do agente",
+                        "help": "O websocket do mod BeaCraft no jogo dela."
+                    },
+                    "idle_nudge_seconds": {
+                        "label": "Cutucar após",
+                        "help": "Segundos parada no jogo sem fazer nada até ela ser avisada. 0 nunca."
+                    },
+                    "commentary_seconds": {
+                        "label": "Comentar a cada",
+                        "help": "Durante uma ação longa, no máximo um comentário nesse intervalo, e só se algo mudou. 0 a deixa quieta até terminar."
+                    },
+                    "build_scripts": {
+                        "label": "Construir com scripts",
+                        "help": "Permite desenhar uma construção com um pequeno programa (torres, escadas, domos). O programa só desenha: não pode movê-la nem tocar no seu computador."
+                    },
+                    "chat_commands": {
+                        "label": "Comandos do servidor",
+                        "help": "Permite digitar comandos no chat, como /tpa, /home ou /spawn. Ela pode usar tudo o que o servidor permitir à conta dela. Vale na hora."
+                    },
+                    "vision": {
+                        "label": "Visão",
+                        "help": "Permite ver o jogo por capturas de tela. Gasta mais tokens a cada resposta e precisa de um modelo que aceite imagens; se não aceitar, desliga sozinho."
+                    },
+                    "vision_seconds": {
+                        "label": "Olhar a cada",
+                        "help": "Segundos entre duas olhadas na tela. Só a mais recente é usada."
+                    }
+                }
+            },
+            "screen": {
+                "label": "Tela",
+                "blurb": "Ela assiste à sua tela enquanto você joga ou trabalha. Precisa de um modelo que aceite imagens: o que está nela é enviado a esse modelo.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Se ela pode ver a sua tela."
+                    },
+                    "source": {
+                        "label": "O que ela olha",
+                        "help": "O automático lê a tela deste computador, e recorre ao OBS onde isso não é possível: Docker, um servidor, Wayland."
+                    },
+                    "monitor": {
+                        "label": "Monitor",
+                        "help": "Qual, quando há vários. 0 é todos lado a lado."
+                    },
+                    "obs_source": {
+                        "label": "Fonte do OBS",
+                        "help": "Uma fonte pelo nome, como a captura do jogo. Vazio é a cena no ar."
+                    },
+                    "look_seconds": {
+                        "label": "Olhar a cada",
+                        "help": "Segundos entre duas olhadas. Elas ficam neste computador até uma resposta precisar."
+                    },
+                    "comment_seconds": {
+                        "label": "Comentar a cada",
+                        "help": "No máximo nesse intervalo, e só quando a tela mudou. 0 nunca: ela ainda vê quando você fala com ela."
+                    }
+                }
+            },
+            "director": {
+                "label": "Direção",
+                "blurb": "Ela cuida da live enquanto participa: cenas, enquetes, palpites e clipes.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Se ela pode mexer na live."
+                    },
+                    "switch_scenes": {
+                        "label": "Trocar de cena",
+                        "help": "Ela pode colocar outra cena do OBS no ar."
+                    },
+                    "scenes": {
+                        "label": "Cenas que ela pode usar",
+                        "help": "Só estas. Sem nenhuma escolhida, ela não pode trocar."
+                    },
+                    "broadcaster_token": {
+                        "label": "Token de transmissão da Twitch",
+                        "help": "Um token da conta que faz a live, para enquetes, palpites e clipes. O do chat é outro. Salvo em `.env`."
+                    },
+                    "polls": {
+                        "label": "Enquetes",
+                        "help": "Só para afiliados e parceiros."
+                    },
+                    "predictions": {
+                        "label": "Palpites",
+                        "help": "O público aposta pontos do canal, e ela diz quem ganhou. Só para afiliados e parceiros."
+                    },
+                    "confirm_payouts": {
+                        "label": "Perguntar antes de pagar",
+                        "help": "Os pontos de um palpite só são pagos quando você confirma o vencedor neste painel. Desligado, ela mesma paga, e isso não pode ser desfeito."
+                    },
+                    "clips": {
+                        "label": "Clipes",
+                        "help": "Na Twitch, ou como arquivo quando o buffer de replay do OBS está ativo."
+                    },
+                    "auto_clips": {
+                        "label": "Guardar os grandes momentos",
+                        "help": "Raids, doações grandes, mortes no jogo e o chat explodindo são guardados sem perguntar a ela."
+                    },
+                    "clip_cooldown": {
+                        "label": "Intervalo entre esses clipes",
+                        "help": "Em segundos. Os clipes que ela mesma faz não esperam."
+                    }
+                }
+            },
+            "donations": {
+                "label": "Doações",
+                "blurb": "Dinheiro sempre ganha uma reação.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Se o webhook de doações está ativo."
+                    },
+                    "react_from": {
+                        "label": "Sempre reage a partir de",
+                        "help": "Abaixo disso, ela ainda vê e lembra de quem doou, mas não precisa largar tudo. 0 faz ela reagir a todas."
+                    },
+                    "big_from": {
+                        "label": "Uma doação grande é",
+                        "help": "Daqui para cima, ela faz uma festa. 0 para não diferenciar."
+                    },
+                    "goal": {
+                        "label": "Meta",
+                        "help": "Para que é o dinheiro. Um nome novo começa a contar do zero."
+                    },
+                    "goal_amount": {
+                        "label": "Valor da meta",
+                        "help": "Quanto é preciso. Ela sempre sabe quanto já juntou e fica sabendo quando chega lá. 0 para não ter meta."
+                    },
+                    "goal_currency": {
+                        "label": "Moeda da meta",
+                        "help": "Só doações nesta moeda contam."
+                    }
+                }
+            },
+            "web": {
+                "label": "Web",
+                "blurb": "Procurar coisas e ler o que encontra.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Se ela pode buscar e ler a web. As páginas são escritas por estranhos."
+                    },
+                    "search_provider": {
+                        "label": "Buscar com",
+                        "help": "O automático usa o que tiver chave ou URL abaixo, e depois a busca grátis. A grátis não precisa de configuração, mas pode ter limites."
+                    },
+                    "brave_api_key": {
+                        "label": "Chave do Brave Search",
+                        "help": "Opcional. Salva em `.env` como BRAVE_API_KEY, nunca em config.json."
+                    },
+                    "tavily_api_key": {
+                        "label": "Chave do Tavily",
+                        "help": "Opcional. Salva em `.env` como TAVILY_API_KEY, nunca em config.json."
+                    },
+                    "searxng_url": {
+                        "label": "Instância SearXNG",
+                        "help": "Opcional. Sua própria instância, com o formato json ativado."
+                    },
+                    "safesearch": {
+                        "label": "Busca segura",
+                        "help": "Filtra resultados adultos onde o provedor permite."
+                    },
+                    "max_results": {
+                        "label": "Resultados por busca",
+                        "help": "Mais resultados ocupam mais contexto em cada busca."
+                    },
+                    "max_chars": {
+                        "label": "Máximo por página",
+                        "help": "Quantos caracteres de uma página ela recebe no máximo. As mais longas são cortadas ou reduzidas ao que interessa."
+                    },
+                    "long_pages": {
+                        "label": "Páginas longas",
+                        "help": "Quando ela diz o que procura: `passages` escolhe os parágrafos certos, grátis e na hora. `model` faz o modelo de segundo plano ler a página por ela: respostas melhores, por alguns segundos e uma chamada a mais por página."
+                    },
+                    "wait_seconds": {
+                        "label": "Espera na resposta",
+                        "help": "Quanto tempo uma busca segura a resposta dela. As rápidas entram na mesma resposta; as lentas terminam em segundo plano e chegam depois."
+                    }
+                }
+            },
+            "monologue": {
+                "label": "Pensar em voz alta",
+                "blurb": "O que ela diz em voz alta quando ninguém fala há um tempo.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Se ela pode quebrar um silêncio."
+                    },
+                    "interval_seconds": {
+                        "label": "Fala após",
+                        "help": "Segundos de quietude até ela dizer algo. 0 segue “Ociosa após” nas configurações de Contexto."
+                    },
+                    "in_a_row": {
+                        "label": "Pensamentos seguidos",
+                        "help": "Quantos ela diz sem resposta antes de esperar algo acontecer. Cada um é uma chamada ao modelo. 0 para não ter limite."
+                    },
+                    "topics": {
+                        "label": "Assuntos para puxar",
+                        "help": "Assuntos com que ela pode começar, separados por vírgulas. Nunca o mesmo duas vezes em pouco tempo."
+                    },
+                    "sparks": {
+                        "label": "Partir do que ela sabe",
+                        "help": "Dá a ela algo sobre si mesma, ou uma nota que guardou, para começar. Nunca o diário, uma nota secreta ou o que ela sabe das pessoas."
+                    }
+                }
+            },
+            "attention": {
+                "label": "Atenção",
+                "blurb": "O que chama a atenção dela, e o que ela só nota de canto de olho.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Desligado, ela reage a absolutamente tudo. Caro e cansativo."
+                    },
+                    "cooldown_seconds": {
+                        "label": "Pausa",
+                        "help": "Quanto tempo ela fica quieta depois de falar, a menos que falem com ela."
+                    },
+                    "voice_cooldown_seconds": {
+                        "label": "Pausa na chamada",
+                        "help": "A mesma pausa, em uma chamada. Vinte segundos de silêncio parecem discrição no chat e ausência em uma conversa."
+                    },
+                    "trigger_words": {
+                        "label": "A que ela responde",
+                        "help": "Dizer uma destas palavras sempre chama a atenção dela, com pausa ou não. Vazio, vale o nome dela."
+                    },
+                    "hot_names": {
+                        "label": "Nomes que importam para ela",
+                        "help": "Pessoas e coisas que a puxam para uma conversa."
+                    },
+                    "quiet_hours": {
+                        "label": "Fica quieta entre",
+                        "help": "Dois horários, início e fim. Ela ainda responde quando falam com ela."
+                    },
+                    "followup_enabled": {
+                        "label": "Sempre responder a uma resposta",
+                        "help": "Quando alguém responde a ela, ela responde de volta sem precisar ouvir o nome. Desligado, a resposta é avaliada como todo o resto."
+                    },
+                    "followup_window_seconds": {
+                        "label": "Conta como resposta por",
+                        "help": "Quanto tempo depois de ela falar uma resposta ainda é uma resposta."
+                    },
+                    "followup_max_turns": {
+                        "label": "Respostas seguidas",
+                        "help": "Quantas vezes ela continua antes de esperar que a chamem de novo."
+                    },
+                    "followup_max_interposed": {
+                        "label": "Outros podem falar no meio",
+                        "help": "Quantas mensagens sem relação cabem entre a fala dela e a resposta antes de não contar mais como resposta."
+                    },
+                    "followup_active_bonus": {
+                        "label": "Bônus de conversa animada",
+                        "help": "Peso extra para uma resposta em uma conversa que já está animada."
+                    },
+                    "followup_lookback": {
+                        "label": "Falas para olhar atrás",
+                        "help": "Quantas falas recentes ela pode ler para saber se é uma resposta."
+                    }
+                }
+            },
+            "rhythm": {
+                "label": "Iniciativa",
+                "blurb": "Quando ela começa algo em vez de esperar que falem com ela.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Se ela tem um ritmo próprio."
+                    },
+                    "tick_seconds": {
+                        "label": "Olhar a cada",
+                        "help": "De quanto em quanto tempo ela procura algo que valha a pena começar."
+                    },
+                    "spontaneous_enabled": {
+                        "label": "Pode puxar conversa",
+                        "help": "Desligado, ela só responde."
+                    },
+                    "spontaneous_probability": {
+                        "label": "Com que frequência",
+                        "help": "Mesmo quando tudo se encaixa, normalmente ela não faz."
+                    },
+                    "spontaneous_min_silence": {
+                        "label": "Só depois de um silêncio de",
+                        "help": "Segundos que ela precisa ter ficado quieta por lá."
+                    },
+                    "spontaneous_min_activity": {
+                        "label": "Só com pelo menos",
+                        "help": "Mensagens recentes, para ela não falar com uma sala vazia."
+                    },
+                    "cross_platform": {
+                        "label": "Pode seguir você para outro lugar",
+                        "help": "Permite levar algo de um lugar para outro, como escrever para você no Telegram sobre o que aconteceu no Discord."
+                    }
+                }
+            },
+            "affect": {
+                "label": "Humor",
+                "blurb": "Se o que acontece com ela deixa marcas, e por quanto tempo.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Desligado, cada frase começa neutra e nada fica."
+                    },
+                    "half_life_minutes": {
+                        "label": "Um humor dura",
+                        "help": "Minutos até um humor cair pela metade. Curto, nada a abala; longo, uma conversa ruim estraga a noite toda."
+                    },
+                    "person_half_life_hours": {
+                        "label": "Guarda rancor por",
+                        "help": "Horas até o que ela sente por alguém cair pela metade. Ela lembra o motivo enquanto isso aparecer. Dias, não minutos: a frieza com alguém dura mais do que um humor."
+                    }
+                }
+            },
+            "models": {
+                "label": "Modelos",
+                "blurb": "Com quais modelos ela pensa e a velocidade das respostas.",
+                "fields": {
+                    "mind": {
+                        "label": "Modelos principais",
+                        "help": "provedor:modelo, separados por vírgulas. Todos precisam aceitar ferramentas."
+                    },
+                    "background": {
+                        "label": "Modelos de segundo plano",
+                        "help": "Diário, sonhos, fichas de pessoas. Lento e barato serve bem aqui."
+                    },
+                    "reasoning": {
+                        "label": "Pensando",
+                        "help": "Desligado é o que a deixa rápida o bastante para uma chamada de voz. O automático mantém o padrão de cada modelo."
+                    },
+                    "openrouter_sort": {
+                        "label": "Host do OpenRouter",
+                        "help": "Qual host o OpenRouter escolhe para um modelo. Latency encurta as respostas mais lentas; default é a escolha do próprio OpenRouter, pelo preço."
+                    }
+                }
+            },
+            "consciousness": {
+                "label": "Mente",
+                "blurb": "Como é uma rodada de pensamento.",
+                "fields": {
+                    "context_max_tokens": {
+                        "label": "Tamanho do contexto",
+                        "help": "O tamanho da memória dela, em tokens: quanto da conversa ela lembra. Mais alto guarda mais, mas cada resposta custa mais e o modelo precisa de um contexto pelo menos desse tamanho. Acima do limite do modelo, a chamada é simplesmente recusada.",
+                        "derives": {
+                            "handoff_trigger_tokens": "resume a partir de",
+                            "hot_tokens": "mantém palavra por palavra"
+                        }
+                    },
+                    "idle_after": {
+                        "label": "Ociosa após",
+                        "help": "Segundos de silêncio até ela notar que há silêncio."
+                    },
+                    "window": {
+                        "label": "Pausa, ao vivo",
+                        "help": "Quanto tempo tudo precisa ficar quieto antes de ela pensar. É a espera sentida em uma chamada: cada segundo aqui é um segundo a mais até a resposta."
+                    },
+                    "call_window": {
+                        "label": "Pausa, chamada de voz",
+                        "help": "Quanto uma frase ouvida em chamada espera por outra antes de ela pensar. Zero é o certo: a chamada já avisa quando alguém ainda está falando, e ela espera. Cada décimo de segundo aqui é um décimo a mais até a resposta."
+                    },
+                    "text_window": {
+                        "label": "Pausa, mensagens escritas",
+                        "help": "O mesmo para mensagens escritas. Maior, porque entre duas linhas a pessoa costuma ainda estar digitando; em 0, ela responde a cada linha separadamente."
+                    },
+                    "max_window": {
+                        "label": "Espera máxima",
+                        "help": "O teto de uma espera, por mais agitado que esteja, para que um chat sem fim não segure a resposta para sempre."
+                    },
+                    "burst_steps": {
+                        "label": "Passos por rodada",
+                        "help": "O máximo de passos de uma rodada. Ela continua falando e agindo até não ter mais o que fazer; isto só para uma rodada que nunca terminaria."
+                    },
+                    "handoff_trigger_tokens": {
+                        "label": "O resumo começa em",
+                        "help": "Valor manual: o tamanho da memória em que ela resume o passado antigo. Em 0, segue o controle acima. Deve ser maior que “Mantido palavra por palavra”."
+                    },
+                    "hot_tokens": {
+                        "label": "Mantido palavra por palavra",
+                        "help": "Valor manual: quanto do chat mais recente sobrevive a um resumo do jeito que foi escrito. Em 0, segue o controle acima. Deve ser menor que “O resumo começa em”."
+                    },
+                    "context_handoff": {
+                        "label": "Resumo da memória",
+                        "help": "Ligado, ela resume o passado antigo de tempos em tempos para abrir espaço e continua conversando. Desligado, a memória só cresce até ser cortada no tamanho acima."
+                    },
+                    "window_persist_after_turn": {
+                        "label": "Salvar a memória a cada resposta",
+                        "help": "Ligado, a memória vai para o disco a cada resposta. Desligado, só salva ao desligar: se travar, a noite se perde."
+                    },
+                    "dynamic_context_timeout": {
+                        "label": "Espera pelas lembranças",
+                        "help": "Segundos que ela espera pelas lembranças antes de responder sem elas."
+                    }
+                }
+            },
+            "memory": {
+                "label": "Memória",
+                "blurb": "O que ela guarda e com que facilidade encontra de novo.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Desligar faz ela esquecer tudo."
+                    },
+                    "min_similarity": {
+                        "label": "Limite de semelhança",
+                        "help": "Quão próxima uma lembrança precisa ser para contar. Mais alto lembra menos, mas com mais acerto."
+                    },
+                    "recall_limit": {
+                        "label": "Lembranças por vez",
+                        "help": "Quantas de cada tipo voltam a cada resposta. Mais é uma memória melhor e um prompt mais longo toda vez."
+                    },
+                    "notes_shown": {
+                        "label": "Notas por vez",
+                        "help": "Quantas das notas que ela guardou de propósito voltam junto."
+                    },
+                    "diary_pages": {
+                        "label": "Páginas de diário por vez",
+                        "help": "Quantas páginas do próprio diário podem voltar junto."
+                    },
+                    "embedding_model": {
+                        "label": "Modelo de embeddings",
+                        "help": "Precisa ser multilíngue se as pessoas dela não escrevem em inglês."
+                    }
+                }
+            },
+            "social_memory": {
+                "label": "Pessoas",
+                "blurb": "Saber quem é quem, de onde quer que escrevam.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Desligado, todos com quem ela fala são estranhos toda vez."
+                    }
+                }
+            },
+            "dream": {
+                "label": "Sonhos",
+                "blurb": "À noite, ela repassa o dia e decide o que ele significou.",
+                "fields": {
+                    "enabled": {
+                        "label": "Ligado",
+                        "help": "Se ela organiza as lembranças à noite."
+                    },
+                    "hour": {
+                        "label": "Hora",
+                        "help": "A hora local em que ela faz isso."
+                    },
+                    "catch_up": {
+                        "label": "Compensar uma noite perdida",
+                        "help": "Se este computador estava desligado nessa hora, ela faz no dia seguinte, quando ninguém falar por dez minutos. Um sonho interrompido termina do mesmo jeito."
+                    },
+                    "interrupt": {
+                        "label": "Falar com ela a acorda",
+                        "help": "“de dia”: só de uma noite que ela compensa durante o dia. “sempre”: de qualquer sonho; com um chat movimentado, ela quase não dorme. “nunca”: primeiro ela termina, e não responde até lá. O botão de acordar funciona em todos os casos."
+                    }
+                }
+            }
+        },
+        "options": {
+            "voice": "voz",
+            "written": "por escrito",
+            "off": "desligada",
+            "low": "baixo",
+            "medium": "médio",
+            "high": "alto",
+            "screen": "tela",
+            "polite": "educada",
+            "natural": "natural",
+            "bold": "ousada",
+            "strict": "strict",
+            "boost": "boost",
+            "open": "open",
+            "moderate": "moderado",
+            "never": "nunca",
+            "daytime": "de dia",
+            "always": "sempre",
+            "group": "grupo",
+            "studio": "estúdio",
+            "warm": "quente",
+            "bright": "brilhante",
+            "tiny": "pequenina",
+            "deep": "grave",
+            "radio": "rádio",
+            "robot": "robô",
+            "dream": "sonho",
+            "ghost": "fantasma",
+            "arena": "arena",
+            "on": "ligado",
+            "auto": "automático"
+        },
+        "moods": {
+            "neutral": "neutra",
+            "happy": "feliz",
+            "sad": "triste",
+            "angry": "brava",
+            "surprised": "surpresa",
+            "disgusted": "enojada",
+            "bored": "entediada"
+        },
+        "voices": {
+            "edge": {
+                "blurb": "Grátis, sem chave, todos os idiomas. Precisa de internet.",
+                "knobs": {
+                    "tts_pitch": {
+                        "label": "Tom",
+                        "help": "Por exemplo, +5Hz."
+                    },
+                    "tts_rate": {
+                        "label": "Velocidade",
+                        "help": "Por exemplo, +10%."
+                    },
+                    "tts_volume": {
+                        "label": "Volume",
+                        "help": "Por exemplo, +33%."
+                    }
+                }
+            },
+            "supertonic": {
+                "blurb": "Roda nesta máquina a 44.1 kHz. A mesma voz em oito idiomas, em qualquer um que ela responda.",
+                "knobs": {
+                    "supertonic_steps": {
+                        "label": "Qualidade",
+                        "help": "Quantas vezes cada frase é refinada. Cada passo leva o mesmo tempo que o anterior; abaixo de 5, ela começa a resmungar."
+                    }
+                }
+            },
+            "kokoro": {
+                "blurb": "Roda nesta máquina, em cinco idiomas. Sem chave, e nada sai daqui.",
+                "knobs": {
+                    "kokoro_speed": {
+                        "label": "Velocidade"
+                    }
+                }
+            },
+            "piper": {
+                "blurb": "Roda nesta máquina e em outras bem mais fracas: o mais leve e o mais rápido para começar."
+            },
+            "elevenlabs": {
+                "blurb": "Suas vozes do ElevenLabs, inclusive clonadas. Pago, por caractere.",
+                "knobs": {
+                    "elevenlabs_model": {
+                        "label": "Modelo",
+                        "help": "Turbo e Flash respondem mais rápido, v4 tem o melhor som."
+                    },
+                    "elevenlabs_stability": {
+                        "label": "Estabilidade",
+                        "help": "Baixa é mais emotiva e menos previsível."
+                    },
+                    "elevenlabs_similarity": {
+                        "label": "Semelhança",
+                        "help": "O quanto se mantém fiel à voz original."
+                    },
+                    "elevenlabs_style": {
+                        "label": "Estilo",
+                        "help": "Exagera o jeito da voz. Acima de 0, responde mais tarde."
+                    }
+                }
+            },
+            "cartesia": {
+                "blurb": "Feito para conversa ao vivo, e interpreta o humor dela. Pago.",
+                "knobs": {
+                    "cartesia_model": {
+                        "label": "Modelo",
+                        "help": "sonic-3.6 se atualiza sozinho."
+                    }
+                }
+            },
+            "deepgram": {
+                "blurb": "Rápido e natural, em seis idiomas. Pago; a mesma chave serve para a audição."
+            },
+            "gemini": {
+                "blurb": "Dirigido com palavras, como uma atriz, e segue o humor dela. Usa sua chave do Google AI Studio. Começa mais tarde: só envia cada trecho quando está completo.",
+                "knobs": {
+                    "gemini_tts_model": {
+                        "label": "Modelo",
+                        "help": "Lite responde mais rápido."
+                    },
+                    "gemini_tts_style": {
+                        "label": "Direção",
+                        "help": "Como ela deve soar, com suas palavras: brincalhona, meio sem fôlego."
+                    }
+                }
+            },
+            "orpheus": {
+                "blurb": "Muito expressivo. Só em inglês, e precisa de um endpoint do Baseten."
+            },
+            "openai_compat": {
+                "label": "OpenAI personalizado",
+                "blurb": "Qualquer servidor compatível com a API de voz da OpenAI. Você traz a URL, o modelo e a voz.",
+                "knobs": {
+                    "tts_compat_model": {
+                        "label": "Modelo"
+                    },
+                    "tts_compat_speed": {
+                        "label": "Velocidade"
+                    }
+                }
+            }
+        },
+        "ears": {
+            "parakeet": {
+                "blurb": "Roda nesta máquina e só pesa enquanto ela fala. A melhor escolha para idiomas europeus."
+            },
+            "sensevoice": {
+                "blurb": "Roda nesta máquina, leve e muito rápido. A melhor escolha para japonês, chinês e coreano."
+            },
+            "faster_whisper": {
+                "label": "Whisper local",
+                "blurb": "Roda nesta máquina, em todos os idiomas, no tamanho que você escolher. Os bons pedem uma GPU."
+            },
+            "groq": {
+                "blurb": "Whisper, hospedado e muito rápido."
+            },
+            "openrouter": {
+                "blurb": "Whisper com a chave que a mente dela talvez já use."
+            },
+            "openai": {
+                "blurb": "O transcritor da própria OpenAI, com o vocabulário dela."
+            },
+            "deepgram": {
+                "blurb": "Feito para conversa ao vivo, e aceita o vocabulário dela. A mesma chave da voz."
+            },
+            "elevenlabs": {
+                "blurb": "Noventa idiomas. O vocabulário dela custa um quinto a mais. A mesma chave da voz."
+            },
+            "mistral": {
+                "blurb": "Um serviço europeu, que aceita o vocabulário dela."
+            },
+            "openai_compat": {
+                "label": "OpenAI personalizado",
+                "blurb": "Qualquer servidor compatível com a API de transcrição da OpenAI: speaches, LocalAI, whisper.cpp."
+            }
+        },
+        "presets": {
+            "companion": {
+                "label": "Companhia",
+                "blurb": "Alguém para conversar, pelo painel. Sem público, sem live."
+            },
+            "discord": {
+                "label": "Amiga no Discord",
+                "blurb": "Mais uma da turma em um servidor do Discord."
+            },
+            "player": {
+                "label": "Jogadora de Minecraft",
+                "blurb": "Joga em um servidor e conversa com as pessoas no chat do jogo."
+            },
+            "discord_minecraft": {
+                "label": "Discord e Minecraft",
+                "blurb": "Joga com as pessoas e mantém contato com elas no Discord."
+            },
+            "streamer": {
+                "label": "Streamer",
+                "blurb": "Ao vivo diante de um público: chat da Twitch, doações, pensamentos em voz alta."
+            }
+        },
+        "questions": {
+            "name": {
+                "label": "Qual é o nome?",
+                "help": "O nome a que o personagem responde e que assina as mensagens. Dá para mudar depois.",
+                "placeholder": "Um nome"
+            },
+            "idea": {
+                "label": "Quem é?",
+                "help": "Escreva o quanto quiser: um passado, um trabalho, uma idade, o mundo de onde veio, um personagem que está na sua cabeça há anos, três palavras soltas. O que você escrever aqui vale mais do que qualquer coisa inventada para você.",
+                "placeholder": "Cuidava de um farol, sabe demais sobre naufrágios…"
+            },
+            "voice": {
+                "label": "Como é o jeito de falar?",
+                "help": "Descreva ou, melhor ainda, cole algumas frases típicas. Gíria, dialeto, palavrão, longas ou curtas: os exemplos ensinam mais do que a descrição.",
+                "placeholder": "“nah. de jeito nenhum. tá, talvez.”"
+            },
+            "opinions": {
+                "label": "O que ama, e o que não suporta?",
+                "help": "Quanto mais específico, melhor: uma banda, uma comida, um tipo de pessoa, uma opinião que defende até o fim.",
+                "placeholder": "Ama trens e ter razão. Odeia mensagens de áudio."
+            },
+            "flaws": {
+                "label": "Quais são os defeitos?",
+                "help": "Pontos fracos, contradições, algo que negaria. É isso que faz alguém parecer real.",
+                "placeholder": "Diz que não liga, mas olha se você respondeu."
+            },
+            "people": {
+                "label": "Quem é você para o personagem, e como ele trata todos os outros?",
+                "help": "Você, amigos, estranhos, alguém sendo grosseiro.",
+                "placeholder": "Crescemos juntos. Timidez com estranhos por dez minutos, depois ninguém segura."
+            },
+            "never": {
+                "label": "Algo proibido?",
+                "help": "Assuntos, palavras, comportamentos. Deixe vazio se não houver nada.",
+                "placeholder": "Nunca faz piada com o meu trabalho."
+            },
+            "owner": {
+                "label": "Que nome usar para falar com você?",
+                "help": "Para saber quem escreve por este painel.",
+                "placeholder": "Seu nome ou apelido"
+            }
+        },
+        "said": {
+            "Detect automatically": "Detectar automaticamente",
+            "Never, only in writing": "Nunca, só por escrito",
+            "Only in Discord calls": "Só em chamadas do Discord",
+            "Yes, out loud": "Sim, em voz alta",
+            "Voice": "Voz",
+            "Dashboard": "Painel",
+            "Your screen": "Sua tela",
+            "Your stream": "Sua live",
+            "When it is quiet": "Quando está quieto",
+            "Talks on this computer": "Fala neste computador",
+            "Talks on this computer and in Discord calls": "Fala neste computador e em chamadas do Discord",
+            "Only talks in Discord calls": "Só fala em chamadas do Discord",
+            "Never talks out loud": "Nunca fala em voz alta",
+            "Answers in writing": "Responde por escrito",
+            "Answers out loud": "Responde em voz alta",
+            "Writes, and joins calls": "Escreve e entra em chamadas",
+            "Only writes": "Só escreve",
+            "Writes": "Escreve",
+            "Plays, and talks in the game chat": "Joga e fala no chat do jogo",
+            "Plays, and talks in the game chat and out loud": "Joga e fala no chat do jogo e em voz alta",
+            "Answers in the chat": "Responde no chat",
+            "Answers out loud and in the chat": "Responde em voz alta e no chat",
+            "Reads the chat, and cannot answer": "Lê o chat, mas não consegue responder",
+            "Watches it, and comments": "Assiste e comenta",
+            "Sees it when you talk to her": "Vê quando você fala com ela",
+            "Runs scenes, polls, predictions and clips": "Cuida de cenas, enquetes, palpites e clipes",
+            "Runs polls, predictions and clips": "Cuida de enquetes, palpites e clipes",
+            "Runs the OBS scenes": "Cuida das cenas do OBS",
+            "Keeps clips with the OBS replay buffer": "Guarda clipes com o buffer de replay do OBS",
+            "Thinks out loud": "Pensa em voz alta",
+            "The voice is on, but there is nowhere to use it. Turn on talking out loud, or Discord with its calls.": "A voz está ligada, mas não há onde usá-la. Ligue a fala em voz alta, ou o Discord com as chamadas.",
+            "Discord is on, but the bot has no token yet.": "O Discord está ligado, mas o bot ainda não tem token.",
+            "Telegram is on, but the bot has no token yet. Add it in Settings, Telegram.": "O Telegram está ligado, mas o bot ainda não tem token. Adicione em Configurações, Telegram.",
+            "{name} is on, but no channel is set. Add it in Settings, {name}.": "{name} está ligado, mas nenhum canal foi definido. Adicione em Configurações, {name}.",
+            "The {name} chat is read but never answered: there is no voice and no token to write with.": "Ela lê o chat de {name}, mas nunca responde: não há voz nem token para escrever.",
+            "Donations are on, but there is no way to thank anybody: no voice, and no Twitch or YouTube token to write with.": "As doações estão ligadas, mas ela não tem como agradecer: sem voz, e sem token da Twitch ou do YouTube para escrever.",
+            "She watches your screen but cannot comment on it: that is said out loud, and there is no voice.": "Ela assiste à sua tela, mas não pode comentar: isso é em voz alta, e ela não tem voz.",
+            "Director is on, but there is nothing to direct: OBS is off, and there is no Twitch broadcaster token.": "A direção está ligada, mas não há o que dirigir: o OBS está desligado e falta o token de transmissão da Twitch.",
+            "She cannot change scene: none is chosen. Choose the ones she may use in Settings, Director.": "Ela não pode trocar de cena: nenhuma foi escolhida. Escolha as que ela pode usar em Configurações, Direção.",
+            "Idle thoughts are on, but they are said out loud and there is no voice.": "Os pensamentos em voz alta estão ligados, mas precisam de uma voz, e ela não tem.",
+            "end of turn": "fim da fala",
+            "hearing": "escuta",
+            "gathering": "coleta",
+            "briefing": "preparação",
+            "thinking": "pensamento",
+            "voice": "voz",
+            "waiting her turn": "espera da vez",
+            "to the call": "envio para a chamada",
+            "Python and uv": "Python e uv",
+            "Config and secrets": "Configuração e segredos",
+            "API keys": "Chaves de API",
+            "The mind": "A mente",
+            "The operating manual": "O manual de operação",
+            "Audio output": "Saída de áudio",
+            "Her voice": "A voz dela",
+            "Local weights": "Modelos locais",
+            "Her ears": "A audição dela",
+            "Her memory": "A memória dela",
+            "Performance": "Desempenho",
+            "Her body": "O corpo dela",
+            "Twitch chat": "Chat da Twitch",
+            "YouTube chat": "Chat do YouTube",
+            "Stream director": "Direção da live",
+            "The dashboard": "O painel",
+            "Updates": "Atualizações",
+            "Paste the key first.": "Cole a chave primeiro.",
+            "That is not a key: it has letters no key has. Copy it again.": "Isso não é uma chave: tem caracteres que nenhuma chave tem. Copie de novo.",
+            "{who} answered with something that could not be read. Try again in a minute.": "{who} respondeu algo que não deu para ler. Tente de novo em um minuto.",
+            "There is no provider called {provider}.": "Não existe um provedor chamado {provider}.",
+            "API Endpoint not found": "Endpoint da API não encontrado",
+            "Brain not initialized": "O motor ainda não está pronto",
+            "Sign-in is off on this server.": "O login está desligado neste servidor.",
+            "She asks for a password.": "É preciso uma senha.",
+            "The password comes from BEA_OWNER_PASSWORD: change it there and restart.": "A senha vem de BEA_OWNER_PASSWORD: mude lá e reinicie.",
+            "She already has an owner.": "Ela já tem dono.",
+            "She is already somebody's: open her from her icon, or run `bea open`.": "Ela já é de alguém: abra pelo ícone dela ou execute `bea open`.",
+            "Session not found": "Conversa não encontrada",
+            "Session not found, or it is the one currently open": "Conversa não encontrada, ou é a que está aberta agora",
+            "Invalid session id": "Id de conversa inválido",
+            "There is no director here": "Não há direção aqui",
+            "Donations are not enabled": "As doações não estão ligadas",
+            "No such dream": "Esse sonho não existe",
+            "The checks are already running.": "As verificações já estão em andamento.",
+            "Nothing called {name} in the catalog": "Não há nada chamado {name} no catálogo",
+            "{name} is already downloading": "{name} já está sendo baixado",
+            "No picture for that model": "Esse modelo não tem imagem",
+            "No model called {name}": "Nenhum modelo chamado {name}",
+            "Another upload is still running.": "Outro envio ainda está em andamento.",
+            "That file is too large for the library.": "Esse arquivo é grande demais para a biblioteca.",
+            "{name} is already in the library": "{name} já está na biblioteca",
+            "Memory skill not initialized": "A memória ainda não está pronta",
+            "No such person": "Essa pessoa não existe",
+            "Recall needs the memory skill enabled": "Buscar lembranças exige a memória ligada",
+            "Browsing needs the memory skill enabled": "Ver a memória exige que ela esteja ligada",
+            "A card needs a name": "Uma ficha precisa de um nome",
+            "A fact needs some text": "Um fato precisa de algum texto",
+            "A memory needs at least {count} characters": "Uma lembrança precisa de pelo menos {count} caracteres",
+            "She needs a name.": "Falta o nome.",
+            "A persona over {count} characters is not one.": "O personagem está longo demais: no máximo {count} caracteres.",
+            "The model gave back something broken. Nothing changed: try again, or say it another way.": "O modelo devolveu algo quebrado. Nada mudou: tente de novo ou diga de outro jeito.",
+            "The model could not be asked. Check the engine log.": "Não foi possível consultar o modelo. Veja o registro do motor.",
+            "An objective needs some text": "Um objetivo precisa de algum texto",
+            "No such objective": "Esse objetivo não existe",
+            "{provider} has no list of voices": "{provider} não tem lista de vozes",
+            "Nothing was saved: {why}.": "Nada foi salvo: {why}.",
+            "Nothing was saved: the secrets could not be written to .env ({why}).": "Nada foi salvo: não foi possível gravar os segredos em .env ({why}).",
+            "No model is configured": "Nenhum modelo configurado",
+            "Skill not found": "Habilidade não encontrada",
+            "There is no desktop here to put an icon on.": "Não há uma área de trabalho aqui para colocar um ícone.",
+            "Her icon could not be made on this computer.": "Não foi possível criar o ícone dela neste computador.",
+            "She cannot start herself again here: restart her the way she was started.": "Ela não consegue se reiniciar aqui: reinicie do mesmo jeito que você a iniciou.",
+            "She is in a container: stop that instead.": "Ela está em um contêiner: pare o contêiner.",
+            "Pick at least one engine to try.": "Escolha pelo menos um motor para testar.",
+            "They are already being tried.": "O teste já está em andamento.",
+            "{name} is not waiting for a decision.": "{name} não está esperando uma decisão.",
+            "Updating from the dashboard is switched off. Run `uv run bea --update` in a terminal.": "Atualizar pelo painel está desativado. Execute `uv run bea --update` em um terminal.",
+            "An update is already running.": "Já há uma atualização em andamento.",
+            "Could not transcribe that. Check the engine log.": "Não foi possível transcrever. Veja o registro do motor.",
+            "Say which service the key is from.": "Diga de qual serviço é a chave.",
+            "Type your password to update her.": "Digite sua senha para atualizar.",
+            "Updating from the dashboard is off while she is exposed. Run `uv run bea --update` on the machine.": "Atualizar pelo painel fica desligado enquanto ela puder ser acessada de fora. Execute `uv run bea --update` na máquina.",
+            "Too many attempts.": "Tentativas demais.",
+            "Discord token not configured (env DISCORD_TOKEN or config).": "Token do Discord não configurado (variável DISCORD_TOKEN ou configuração).",
+            "The discord bot's packages are not installed. Run `uv run bea --install-node`.": "Os pacotes do bot do Discord não estão instalados. Execute `uv run bea --install-node`.",
+            "The discord bot is a node program and node is not installed. Run `uv run bea --install-node`.": "O bot do Discord precisa do Node, que não está instalado. Execute `uv run bea --install-node`.",
+            "Failed to start Discord bot: {why}": "Não foi possível iniciar o bot do Discord: {why}",
+            "This is not a whole bot token. It is long, with two dots in it, and it is on the “Bot” page, under “Reset Token”.": "Este token de bot não está completo. Ele é longo, tem dois pontos (.) e fica na página “Bot”, em “Reset Token”.",
+            "{provider} answered in {ms} ms": "{provider} respondeu em {ms} ms",
+            "The model did not answer": "O modelo não respondeu",
+            "No voice engine is loaded": "Nenhum motor de voz carregado",
+            "{provider} made no sound": "{provider} não produziu som",
+            "The log says why.": "O registro diz o motivo.",
+            "{provider} rendered {seconds}s in {ms} ms": "{provider} gerou {seconds} s em {ms} ms",
+            "The voice engine failed": "O motor de voz falhou",
+            "OBS is not configured": "O OBS não está configurado",
+            "Connected to OBS": "Conectada ao OBS",
+            "OBS refused the connection": "O OBS recusou a conexão",
+            "Could not reach OBS": "Não foi possível acessar o OBS",
+            "Connected, but no model is loaded in VTube Studio": "Conectada, mas não há modelo carregado no VTube Studio",
+            "Connected to {name}": "Conectada a {name}",
+            "Could not save memory (Skill disabled or empty session).": "Não foi possível salvar na memória (habilidade desligada ou conversa vazia).",
+            "Ollama is not answering. Open it on this computer, then try again.": "O Ollama não está respondendo. Abra-o neste computador e tente de novo.",
+            "{who} could not be reached. Check the internet connection, then try again.": "Não foi possível acessar {who}. Verifique a internet e tente de novo.",
+            "{model} cannot use tools, and she speaks through them. Pick another model.": "{model} não usa ferramentas, e é por elas que ela fala. Escolha outro modelo.",
+            "The key is right, but the {who} account has no credit on it. Add some on their site, then try again.": "A chave está certa, mas a conta de {who} não tem crédito. Adicione no site deles e tente de novo.",
+            "{who} does not know this key. Copy it again from their page, all of it.": "{who} não reconhece esta chave. Copie de novo da página deles, inteira.",
+            "The key is right. {who} is asking to slow down: she may need a minute before she answers.": "A chave está certa. {who} está pedindo calma: ela pode levar um minuto para responder.",
+            "Ollama does not have the model {model} yet.": "O Ollama ainda não tem o modelo {model}.",
+            "{who} does not have a model called {model} for this key.": "{who} não tem um modelo chamado {model} para esta chave.",
+            "{who} is having trouble right now. Try again in a while.": "{who} está com problemas agora. Tente daqui a pouco.",
+            "{who} took too long to answer. Try again.": "{who} demorou demais para responder. Tente de novo.",
+            "Discord does not know this token. Press “Reset Token” on their page and copy the new one, all of it.": "O Discord não reconhece este token. Clique em “Reset Token” na página deles e copie o novo, inteiro.",
+            "Discord answered with an error ({status}). Try again in a minute.": "O Discord respondeu com um erro ({status}). Tente de novo em um minuto.",
+            "Discord could not be reached. Check the internet connection and try again.": "Não foi possível acessar o Discord. Verifique a internet e tente de novo.",
+            "{engine} has no {name} voice, so it cannot be the one she answers in.": "{engine} não tem voz em {name}, então ela não pode responder nesse idioma.",
+            "The voice {voice} chosen for {name} speaks {spoken}.": "A voz {voice} escolhida para {name} fala {spoken}.",
+            "{engine} needs {key} for the {name} voice and it is not set.": "{engine} precisa de {key} para a voz em {name}, e ela não está definida.",
+            "{engine} has no {name} voice, and `language` is set to {code}. She will be silent whenever she answers in it. EdgeTTS speaks every language she supports.": "{engine} não tem voz em {name}, e `language` está em {code}. Ela fica muda sempre que responder nesse idioma. O EdgeTTS fala todos os idiomas que ela aceita.",
+            "The voice {voice} speaks {spoken}, but `language` is set to {code}. Pick a voice that matches, or she will read one language in another one's accent.": "A voz {voice} fala {spoken}, mas `language` está em {code}. Escolha uma voz que combine, ou ela vai ler um idioma com o sotaque de outro.",
+            "{engine} needs {key} and it is not set.": "{engine} precisa de {key}, e ela não está definida.",
+            "{engine} does not understand {name}: it would write nonsense. On this machine, {better} does.": "{engine} não entende {name}: escreveria coisas sem sentido. Nesta máquina, {better} entende.",
+            "{who} refused: {why}": "{who} recusou: {why}",
+            "New Conversation": "Nova conversa"
+        }
+    }
+}

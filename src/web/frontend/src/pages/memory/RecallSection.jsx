@@ -62,7 +62,7 @@ export default function RecallSection({ onChanged }) {
                 {!result && (
                     <div className="mt-3 flex flex-wrap gap-1.5">
                         {EXAMPLES.map((key) => t(`memoryRecall.${key}`)).map((e) => (
-                            <button key={e} type="button" onClick={() => search(e)} className="rounded-full border border-line px-2.5 py-1 text-[11px] text-dim hover:border-line-strong hover:text-text">
+                            <button key={e} type="button" onClick={() => search(e)} className="rounded-full border border-line px-2.5 py-1 text-[12px] text-dim hover:border-line-strong hover:text-text">
                                 {e}
                             </button>
                         ))}
@@ -92,7 +92,7 @@ export default function RecallSection({ onChanged }) {
                             return (
                                 <Glass quiet key={column.title} className="rounded-b3 p-2">
                                     <h3 className="px-2 pb-1.5 pt-1.5 font-display text-[12px] font-semibold" style={{ color: column.tone }}>
-                                        {column.title} <span className="font-mono text-[10px] text-faint">{items.length}</span>
+                                        {column.title} <span className="font-mono text-[11px] text-faint">{items.length}</span>
                                     </h3>
                                     {items.length === 0 ? (
                                         <p className="py-6 text-center text-[12px] text-faint">{column.empty}</p>

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Download, Eye, Loader2, Plus, Trash2, Upload } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { cn } from '../../lib/cn';
 import { Button, IconButton } from '../../components/ui/controls';
 import { useToast } from '../../state/ToastProvider';
@@ -35,7 +35,7 @@ function Terms({ items }) {
             {items.map((t) => (
                 <li
                     key={t.text}
-                    className={cn('rounded-full border px-2 py-0.5 text-[10px] leading-tight',
+                    className={cn('rounded-full border px-2 py-0.5 text-[11px] leading-tight',
                         t.warn ? 'text-text' : 'border-line text-dim')}
                     style={t.warn ? { borderColor: 'color-mix(in srgb, var(--vital) 40%, transparent)' } : undefined}
                 >
@@ -79,7 +79,7 @@ function ModelCard({ model, busy, onUse, onPreview, onDelete, previewing }) {
                 <Portrait model={model} />
                 {model.active && (
                     <span
-                        className="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold text-text"
+                        className="absolute left-2 top-2 rounded-full px-2 py-0.5 text-[11px] font-semibold text-text"
                         style={{ background: 'var(--vital-soft)', backdropFilter: 'blur(6px)' }}
                     >
                         {t('settingsModelLibrary.onStage')}
@@ -89,16 +89,16 @@ function ModelCard({ model, busy, onUse, onPreview, onDelete, previewing }) {
             <div className="flex flex-1 flex-col gap-2 p-3">
                 <div className="min-w-0">
                     <p className="truncate text-[13px] font-semibold text-text" title={model.name}>{model.name}</p>
-                    <p className="truncate text-[11px] text-faint" title={model.file}>
+                    <p className="truncate text-[12px] text-faint" title={model.file}>
                         {model.authors?.length ? `${model.authors.join(', ')}, ` : ''}
                         {model.vrm ? t('settingsModelLibrary.vrm', { vrm: model.vrm }) : t('settingsModelLibrary.notAVrm')}, {mb(model.size)}
                         {model.external ? `, ${t('settingsModelLibrary.outsideTheLibrary')}` : ''}
                     </p>
                 </div>
                 <Terms items={terms(model.licence)} />
-                {model.credit && <p className="text-[11px] leading-snug text-dim">{t('settingsModelLibrary.creditOnStream', { credit: model.credit })}</p>}
+                {model.credit && <p className="text-[12px] leading-snug text-dim">{t('settingsModelLibrary.creditOnStream', { credit: model.credit })}</p>}
                 {model.warnings?.map((w) => (
-                    <p key={w} className="flex gap-1.5 text-[11px] leading-snug text-dim">
+                    <p key={w} className="flex gap-1.5 text-[12px] leading-snug text-dim">
                         <AlertTriangle size={12} className="mt-0.5 shrink-0" style={{ color: 'var(--flux-err)' }} />
                         {w}
                     </p>
@@ -171,7 +171,7 @@ function DropTile({ accept, kind, onUploaded, title, help, compact }) {
                 ? <Loader2 size={18} className="animate-spin text-dim" />
                 : (compact ? <Upload size={16} className="text-dim" /> : <Plus size={20} className="text-dim" />)}
             <span className="text-[12px] font-semibold text-text">{sending ? t('settingsModelLibrary.adding', { sending }) : title}</span>
-            {!sending && <span className="max-w-[16rem] text-[11px] leading-snug text-faint">{help}</span>}
+            {!sending && <span className="max-w-[16rem] text-[12px] leading-snug text-faint">{help}</span>}
         </label>
     );
 }
@@ -184,19 +184,19 @@ function CatalogCard({ asset, onDownload }) {
         <li className="flex flex-col gap-2 rounded-b2 border border-line bg-fill p-3">
             <div className="flex items-baseline justify-between gap-2">
                 <p className="text-[13px] font-semibold text-text">{asset.name}</p>
-                <span className="shrink-0 text-[11px] text-faint">{mb(asset.size)}</span>
+                <span className="shrink-0 text-[12px] text-faint">{mb(asset.size)}</span>
             </div>
-            <p className="text-[11px] leading-snug text-dim">{asset.licence}</p>
-            {asset.credit && <p className="text-[11px] leading-snug text-text">{t('settingsModelLibrary.youMustCredit', { credit: asset.credit })}</p>}
+            <p className="text-[12px] leading-snug text-dim">{asset.licence}</p>
+            {asset.credit && <p className="text-[12px] leading-snug text-text">{t('settingsModelLibrary.youMustCredit', { credit: asset.credit })}</p>}
             {job?.state === 'failed' && (
-                <p className="text-[11px] leading-snug" style={{ color: 'var(--flux-err)' }}>{job.error}</p>
+                <p className="text-[12px] leading-snug" style={{ color: 'var(--flux-err)' }}>{job.error}</p>
             )}
             {running ? (
                 <div className="mt-auto space-y-1 pt-1" role="progressbar" aria-valuenow={Math.round(share * 100)} aria-valuemin={0} aria-valuemax={100}>
                     <div className="h-1 overflow-hidden rounded-full bg-fill-3">
                         <div className="h-full rounded-full transition-[width] duration-300" style={{ width: `${share * 100}%`, background: 'var(--vital)' }} />
                     </div>
-                    <p className="text-[11px] text-faint">{t('settingsModelLibrary.of', { written: mb(job.written), total: mb(job.total) })}</p>
+                    <p className="text-[12px] text-faint">{t('settingsModelLibrary.of', { written: mb(job.written), total: mb(job.total) })}</p>
                 </div>
             ) : (
                 <Button size="sm" variant="outline" className="mt-auto self-start" onClick={() => onDownload(asset)}>
@@ -211,13 +211,13 @@ function ClipRow({ clip }) {
     return (
         <li className="flex items-center gap-3 border-b border-line py-2 last:border-b-0">
             <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-text" title={clip.file}>{clip.name}</span>
-            <span className="shrink-0 text-[11px] text-faint">
+            <span className="shrink-0 text-[12px] text-faint">
                 {clip.error ? t('settingsModelLibrary.unreadable')
                     : clip.format === 'mixamo' ? t('settingsModelLibrary.mixamoRetargetedWhenItPlays')
                         : t(clip.drives_gaze ? 'settingsModelLibrary.clipWithGaze' : 'settingsModelLibrary.clip', { seconds: clip.duration?.toFixed(1), count: clip.bones })}
             </span>
             <span
-                className={cn('shrink-0 rounded-full border px-2 py-0.5 text-[10px]', clip.role === 'base' ? 'text-text' : 'border-line text-dim')}
+                className={cn('shrink-0 rounded-full border px-2 py-0.5 text-[11px]', clip.role === 'base' ? 'text-text' : 'border-line text-dim')}
                 style={clip.role === 'base' ? { borderColor: 'color-mix(in srgb, var(--vital) 40%, transparent)' } : undefined}
             >
                 {clip.role === 'base' ? t('settingsModelLibrary.idleMotion') : t('settingsModelLibrary.gesture')}
@@ -228,7 +228,7 @@ function ClipRow({ clip }) {
 
 export function ModelLibrary({ stage, adoptSaved, onPreview, previewId, onClipsChanged }) {
     const toast = useToast();
-    const [data, setData] = useState(null);
+    const [data, setData] = useState(() => last(() => api.library()) ?? null);
     const [using, setUsing] = useState(null);
     // after "get the free model": the model to put on stage once it has landed, if the stage is still empty
     const wantOnStage = useRef(null);
@@ -329,7 +329,7 @@ export function ModelLibrary({ stage, adoptSaved, onPreview, previewId, onClipsC
                     <div className="flex flex-wrap items-center gap-3 rounded-b2 border border-line bg-fill p-3">
                         <div className="min-w-0 flex-1">
                             <p className="text-[13px] font-semibold text-text">{t('settingsModelLibrary.noModelYet')}</p>
-                            <p className="text-[11px] leading-snug text-dim">
+                            <p className="text-[12px] leading-snug text-dim">
                                 {t('settingsModelLibrary.getAndHerIdleMotion', { name: defaultModel.name, defaultsSize: mb(defaultsSize), licence: defaultModel.licence })}
                             </p>
                         </div>
@@ -384,10 +384,10 @@ export function ModelLibrary({ stage, adoptSaved, onPreview, previewId, onClipsC
                     title={t('settingsModelLibrary.addAMotion')}
                     help={t('settingsModelLibrary.dropAVrmaOrA')}
                 />
-                <p className="text-[11px] leading-snug text-faint">
+                <p className="text-[12px] leading-snug text-faint">
                     <Rich id="settingsModelLibrary.fromMixamoDownloadFbxBinary" tags={{ link: (text) => <a className="underline hover:text-dim" href="https://www.mixamo.com" target="_blank" rel="noreferrer">{text}</a> }} />
                 </p>
-                <p className="text-[11px] leading-snug text-faint">
+                <p className="text-[12px] leading-snug text-faint">
                     <Rich id="settingsModelLibrary.vroidsFreeMotionPackBooth" tags={{ link: (text) => <a className="underline hover:text-dim" href="https://booth.pm/ja/items/5512385" target="_blank" rel="noreferrer">{text}</a> }} />
                 </p>
             </Group>

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronRight, Coins, X } from 'lucide-react';
-import { api } from '../api';
+import { api, last } from '../api';
 import { cn } from '../lib/cn';
 import { compact } from '../lib/format';
 import {
@@ -24,10 +24,15 @@ const PARTS = [
 
 const exact = (n) => n.toLocaleString(locale());
 
+const kept = (range) => {
+    const data = last(() => api.usage(rangeOf(range).hours));
+    return data ? { range, ...data } : null;
+};
+
 export default function UsagePage() {
     const [rangeName, setRangeName] = useState('day');
     const [purpose, setPurpose] = useState(null);
-    const [answer, setAnswer] = useState(null);
+    const [answer, setAnswer] = useState(() => kept('day'));
     const [error, setError] = useState('');
 
     const load = useCallback(async (name, signal) => {
@@ -42,6 +47,7 @@ export default function UsagePage() {
 
     useEffect(() => {
         const gone = new AbortController();
+        setAnswer((was) => kept(rangeName) ?? was);
         load(rangeName, gone.signal);
         const timer = setInterval(() => load(rangeName, gone.signal), REFRESH_MS);
         return () => { gone.abort(); clearInterval(timer); };
@@ -70,7 +76,7 @@ export default function UsagePage() {
                     </Button>
                 )}
                 {error && answer && (
-                    <span className="text-[11px] text-faint" role="status">
+                    <span className="text-[12px] text-faint" role="status">
                         {t('usage.couldNotRefresh', { error })}
                     </span>
                 )}
@@ -108,7 +114,7 @@ export default function UsagePage() {
 
                     <Glass quiet className="rounded-b3 p-4 xl:col-span-8">
                         <h2 className="font-display text-[13px] font-semibold text-text">{t('usage.whatItWentOn')}</h2>
-                        <p className="mb-3 text-[11px] text-faint">{t('usage.pickOneToSeeOnly')}</p>
+                        <p className="mb-3 text-[12px] text-faint">{t('usage.pickOneToSeeOnly')}</p>
                         <Ranking
                             groups={purposes}
                             label={purposeLabel}
@@ -120,7 +126,7 @@ export default function UsagePage() {
                     <div className="grid content-start gap-2.5 xl:col-span-4">
                         <Glass quiet className="rounded-b3 p-4">
                             <h2 className="font-display text-[13px] font-semibold text-text">{t('usage.whatSheReadsEachTime')}</h2>
-                            <p className="mb-3 text-[11px] text-faint">{t('usage.howTheTokensSheReads')}</p>
+                            <p className="mb-3 text-[12px] text-faint">{t('usage.howTheTokensSheReads')}</p>
                             <Ranking groups={contents} />
                         </Glass>
                         <Glass quiet className="rounded-b3 p-4">
@@ -156,19 +162,19 @@ function Headline({ total, purpose }) {
                         </p>
                     )}
                 </div>
-                <p className="mt-2 text-[11px] text-dim">
+                <p className="mt-2 text-[12px] text-dim">
                     {purpose ? `${purposeLabel(purpose)}: ` : ''}
                     {t(hit > 0 ? 'usage.callsAndCache' : 'usage.callsToTheModel', { count: total.calls, calls: exact(total.calls), hit })}
                 </p>
                 {total.priced > 0 && total.priced < total.calls && (
-                    <p className="mt-1 text-[11px] text-faint">
+                    <p className="mt-1 text-[12px] text-faint">
                         {t('usage.thePriceIsKnownFor', { count: total.priced, priced: exact(total.priced) })}
                     </p>
                 )}
             </div>
             <ul className="flex flex-wrap gap-x-4 gap-y-1">
                 {PARTS.map((part) => (
-                    <li key={part.key} className="flex items-center gap-1.5 text-[11px] text-dim">
+                    <li key={part.key} className="flex items-center gap-1.5 text-[12px] text-dim">
                         <span className="h-2 w-2 rounded-[2px]" style={{ background: part.color }} />
                         {part.label}
                         <span className="tnum font-mono text-faint">{compact(total[part.key])}</span>
@@ -190,7 +196,7 @@ function TokenChart({ slots, range }) {
 
     return (
         <div className="flex gap-2" onPointerLeave={() => setOver(null)}>
-            <div className="tnum flex h-52 w-9 shrink-0 flex-col justify-between text-right font-mono text-[10px] leading-none text-faint">
+            <div className="tnum flex h-52 w-9 shrink-0 flex-col justify-between text-right font-mono text-[11px] leading-none text-faint">
                 <span>{compact(top)}</span>
                 <span>{compact(top / 2)}</span>
                 <span>0</span>
@@ -229,7 +235,7 @@ function TokenChart({ slots, range }) {
                         <span key={slot.start} className="relative h-3 min-w-0 flex-1">
                             {named(i) && (
                                 <span className={cn(
-                                    'absolute top-0 whitespace-nowrap font-mono text-[10px] leading-none text-faint',
+                                    'absolute top-0 whitespace-nowrap font-mono text-[11px] leading-none text-faint',
                                     i === slots.length - 1 ? 'right-0' : 'left-1/2 -translate-x-1/2',
                                 )}>
                                     {slotLabel(slot.start, range)}
@@ -265,22 +271,22 @@ function Tooltip({ slot, range, at }) {
             // leaning as it goes, so the first bar's and the last bar's both stay inside
             style={{ left: `${at * 100}%`, transform: `translateX(-${at * 100}%)` }}
         >
-            <p className="text-[11px] text-dim">{slotLabel(slot.start, range, true)}</p>
+            <p className="text-[12px] text-dim">{slotLabel(slot.start, range, true)}</p>
             <p className="tnum font-display text-sm font-semibold text-text">{t('usage.tokens2', { total: exact(slot.total) })}</p>
             <dl className="mt-1.5 space-y-0.5">
                 {[...PARTS].reverse().map((part) => (
-                    <div key={part.key} className="flex items-center gap-1.5 text-[11px]">
+                    <div key={part.key} className="flex items-center gap-1.5 text-[12px]">
                         <span className="h-2 w-2 shrink-0 rounded-[2px]" style={{ background: part.color }} />
                         <dt className="text-dim">{part.label}</dt>
                         <dd className="tnum ml-auto font-mono text-text">{exact(slot[part.key])}</dd>
                     </div>
                 ))}
-                <div className="flex text-[11px]">
+                <div className="flex text-[12px]">
                     <dt className="text-dim">{t('usage.calls2')}</dt>
                     <dd className="tnum ml-auto font-mono text-text">{exact(slot.calls)}</dd>
                 </div>
                 {slot.priced > 0 && (
-                    <div className="flex text-[11px]">
+                    <div className="flex text-[12px]">
                         <dt className="text-dim">{t('common.cost')}</dt>
                         <dd className="tnum ml-auto font-mono text-text">{money(slot.cost)}</dd>
                     </div>
@@ -298,7 +304,7 @@ const ORDERS = [
 // `asOf` only says when to ask again: it moves each time the page refreshes
 function Jobs({ since, purpose, asOf }) {
     const [order, setOrder] = useState('cost');
-    const [jobs, setJobs] = useState(null);
+    const [jobs, setJobs] = useState(() => last(() => api.usageJobs({ since, purpose, order: 'cost' }))?.jobs ?? null);
     const [error, setError] = useState('');
 
     useEffect(() => {
@@ -314,11 +320,11 @@ function Jobs({ since, purpose, asOf }) {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
                 <div>
                     <h2 className="font-display text-[13px] font-semibold text-text">{t('usage.oneByOne')}</h2>
-                    <p className="text-[11px] text-faint">{t('usage.openOneToSeeWhat')}</p>
+                    <p className="text-[12px] text-faint">{t('usage.openOneToSeeWhat')}</p>
                 </div>
                 <Segmented size="sm" value={order} onChange={setOrder} options={ORDERS} />
             </div>
-            {error && <p className="text-[11px] text-faint" role="status">{t('usage.couldNotReadTheList', { error })}</p>}
+            {error && <p className="text-[12px] text-faint" role="status">{t('usage.couldNotReadTheList', { error })}</p>}
             {!jobs && !error && <Skeleton className="h-40" />}
             {jobs?.length === 0 && <p className="text-[13px] text-dim">{t('usage.nothingToListInThis')}</p>}
             <ul className="divide-y divide-line">
@@ -344,20 +350,20 @@ function JobRow({ job }) {
                 <ChevronRight size={13} className="shrink-0 text-faint transition-transform group-open:rotate-90" aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] text-text">{job.about || purposeLabel(job.purpose)}</span>
-                    <span className="block truncate text-[11px] text-faint">
+                    <span className="block truncate text-[12px] text-faint">
                         {job.about ? `${purposeLabel(job.purpose)}, ${when}` : when}
                     </span>
                 </span>
                 {job.priced_calls > 0 && (
-                    <span className="tnum shrink-0 font-mono text-[11px] text-text">{money(job.cost)}</span>
+                    <span className="tnum shrink-0 font-mono text-[12px] text-text">{money(job.cost)}</span>
                 )}
-                <span className="tnum shrink-0 font-mono text-[11px] text-dim" title={t('usage.tokens2', { total: exact(total) })}>
+                <span className="tnum shrink-0 font-mono text-[12px] text-dim" title={t('usage.tokens2', { total: exact(total) })}>
                     {compact(total)}
                 </span>
             </summary>
             <div className="pb-3 pl-9 pr-2">
                 {job.about && <p className="mb-2 break-words text-[12px] text-dim">{job.about}</p>}
-                <dl className="max-w-lg space-y-0.5 text-[11px]">
+                <dl className="max-w-lg space-y-0.5 text-[12px]">
                     {split.map((part) => (
                         <div key={part.name} className="flex gap-3">
                             <dt className="text-dim">{part.name}</dt>
@@ -365,7 +371,7 @@ function JobRow({ job }) {
                         </div>
                     ))}
                 </dl>
-                <p className="mt-2 text-[11px] text-faint">
+                <p className="mt-2 text-[12px] text-faint">
                     {t(job.cached_tokens > 0 ? 'usage.jobCallsAndCache' : 'usage.jobCalls', {
                         count: job.calls, calls: exact(job.calls), cached: exact(job.cached_tokens),
                         model: job.model || t('usage.anUnknownModel'),
@@ -387,13 +393,13 @@ function Ranking({ groups, label = (name) => name, selected, onSelect }) {
                     <>
                         <span className="flex items-baseline gap-3">
                             <span className="min-w-0 truncate text-[13px] text-text">{label(group.name)}</span>
-                            <span className="tnum ml-auto shrink-0 font-mono text-[11px] text-dim" title={exact(group.total)}>
+                            <span className="tnum ml-auto shrink-0 font-mono text-[12px] text-dim" title={exact(group.total)}>
                                 {compact(group.total)}
                             </span>
                             {group.priced > 0 && (
-                                <span className="tnum shrink-0 font-mono text-[11px] text-text">{money(group.cost)}</span>
+                                <span className="tnum shrink-0 font-mono text-[12px] text-text">{money(group.cost)}</span>
                             )}
-                            <span className="tnum w-9 shrink-0 text-right font-mono text-[11px] text-faint">
+                            <span className="tnum w-9 shrink-0 text-right font-mono text-[12px] text-faint">
                                 {all ? Math.round((group.total / all) * 100) : 0}%
                             </span>
                         </span>
@@ -429,9 +435,9 @@ function SlotTable({ slots, range }) {
     const priced = slots.some((slot) => slot.priced > 0);
     return (
         <details className="mt-4">
-            <summary className="cursor-pointer text-[11px] text-faint hover:text-dim">{t('usage.showTheNumbers')}</summary>
+            <summary className="cursor-pointer text-[12px] text-faint hover:text-dim">{t('usage.showTheNumbers')}</summary>
             <div className="mt-2 max-h-64 overflow-auto">
-                <table className="tnum w-full text-right font-mono text-[11px] text-dim">
+                <table className="tnum w-full text-right font-mono text-[12px] text-dim">
                     <thead className="text-faint">
                         <tr>
                             <th scope="col" className="py-1 text-left font-normal">{t('usage.when')}</th>

@@ -10,11 +10,18 @@ import { ToastProvider } from './state/ToastProvider';
 import { DialogProvider } from './state/DialogProvider';
 import { UpdateProvider } from './state/UpdateProvider';
 import { VoiceProvider } from './state/VoiceProvider';
-import { DitherField } from './components/atmosphere/DitherField';
+import { Backdrop } from './components/atmosphere/Backdrop';
 import '@fontsource-variable/bricolage-grotesque/opsz.css';
 import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
+import { opened } from './i18n/index.js';
 import './index.css';
+import { sendFor } from './pages';
+
+// beside the sign-in check, not after it
+sendFor(window.location.pathname);
+
+await opened;
 
 createRoot(document.getElementById('root')).render(
     <StrictMode>
@@ -23,7 +30,7 @@ createRoot(document.getElementById('root')).render(
         <AppearanceProvider>
             <ToastProvider>
                 <DialogProvider>
-                    <DitherField />
+                    <Backdrop />
                     {/* nothing under the gate asks the brain for anything until it may */}
                     <AuthProvider>
                         <BrainProvider>

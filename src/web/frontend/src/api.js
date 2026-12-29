@@ -2,6 +2,7 @@
 
 import { said } from './i18n/engine.js';
 import { t } from './i18n/index.js';
+import { createKept, until } from './lib/kept.js';
 
 // In `npm run dev` there is no backend on the vite origin, so point at the default.
 // no vite env under the test runner
@@ -44,14 +45,68 @@ async function failure(res, path, url) {
                 : payload.detail;
         }
     } catch { /* a non-JSON error body is still an error */ }
-    if (res.status === 401 && !SIGN_IN.has(path)) signedOut?.();
+    if (res.status === 401 && !SIGN_IN.has(path)) {
+        // what she remembers is not for whoever sits down next
+        answers.forget();
+        signedOut?.();
+    }
     const retryAfter = Number(res.headers.get('Retry-After')) || 0;
     return new ApiError(said(detail), { status: res.status, url, retryAfter });
 }
 
+const answers = createKept();
+
+// writes that change nothing any page has read: talking to her must not empty every screen
+const CHANGES_NOTHING = /^\/(chat|audio|interrupt|companion\/listening|voices\/take|test\/.+)$/;
+// who is signed in, and a key: asked every time
+const NEVER_KEPT = /^\/auth\//;
+
+let peeking = false;
+let warming = false;
+
+/**
+ * What a read said last time, without asking: `last(() => api.plan())`. Undefined the
+ * first time. It names the same call the page makes, so the two cannot drift apart.
+ */
+export function last(ask) {
+    peeking = true;
+    try { return ask(); } finally { peeking = false; }
+}
+
+/** Asks ahead of a page that is likely next, unless it was answered a moment ago. */
+export function warm(ask) {
+    warming = true;
+    try { ask()?.catch(() => { /* the page will say it */ }); } finally { warming = false; }
+}
+const FRESH_MS = 10_000;
+
 // Every failure used to end in console.error and a screen that kept lying.
 // One place to turn a fetch into either data or an error worth showing.
-export async function request(path, { method = 'GET', body, signal, raw } = {}) {
+export function request(path, { method = 'GET', body, signal } = {}) {
+    if (method !== 'GET') return write(path, method, body, signal);
+    if (peeking) return answers.last(path);
+    if (warming && answers.fresher(path, FRESH_MS)) return undefined;
+    if (NEVER_KEPT.test(path)) return ask(path, { signal }).then((res) => res.json());
+    return until(answers.ask(path, async (tag) => {
+        const res = await ask(path, { headers: tag ? { 'If-None-Match': tag } : undefined });
+        if (res.status === 304) return { same: true };
+        return { data: res.status === 204 ? null : await res.json(), tag: res.headers.get('ETag') };
+    }), signal);
+}
+
+async function write(path, method, body, signal) {
+    const changes = !CHANGES_NOTHING.test(path);
+    // before too: what is read while it is being written may be either
+    if (changes) answers.forget();
+    try {
+        const res = await ask(path, { method, body, signal });
+        return res.status === 204 ? null : await res.json();
+    } finally {
+        if (changes) answers.forget();
+    }
+}
+
+async function ask(path, { method = 'GET', body, signal, headers } = {}) {
     const url = `${API_BASE}${path}`;
     let res;
     try {
@@ -60,7 +115,7 @@ export async function request(path, { method = 'GET', body, signal, raw } = {}) 
             signal,
             credentials: CREDENTIALS,
             headers: body instanceof FormData || body === undefined
-                ? GUARD
+                ? { ...GUARD, ...headers }
                 : { ...GUARD, 'Content-Type': 'application/json' },
             body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
         });
@@ -68,12 +123,8 @@ export async function request(path, { method = 'GET', body, signal, raw } = {}) 
         if (e.name === 'AbortError') throw e;
         throw new ApiError(t('api.theBrainIsNotAnswering'), { url });
     }
-
-    if (!res.ok) throw await failure(res, path, url);
-
-    if (raw) return res;
-    if (res.status === 204) return null;
-    return res.json();
+    if (!res.ok && res.status !== 304) throw await failure(res, path, url);
+    return res;
 }
 
 // every stream and socket is opened here, so there is one place that knows how to reach the brain
@@ -100,6 +151,7 @@ async function upload(path, file) {
     } catch {
         throw new ApiError(t('api.theBrainIsNotAnswering'), { url });
     }
+    answers.forget();
     if (!res.ok) throw await failure(res, path, url);
     return res.json();
 }
@@ -134,14 +186,14 @@ export const api = {
     savePersona: (patch) => request('/persona', { method: 'PUT', body: patch }),
 
     // the first run: a name, a key, and the ears that need none
-    welcome: () => request('/welcome'),
-    welcomeYou: (you) => request('/welcome/you', { method: 'POST', body: you }),
-    welcomeMind: (mind) => request('/welcome/mind', { method: 'POST', body: mind }),
-    welcomeLocal: () => request('/welcome/local'),
-    canHear: () => request('/welcome/ears'),
+    welcome: () => request('/first-run'),
+    welcomeYou: (you) => request('/first-run/you', { method: 'POST', body: you }),
+    welcomeMind: (mind) => request('/first-run/mind', { method: 'POST', body: mind }),
+    welcomeLocal: () => request('/first-run/local'),
+    canHear: () => request('/first-run/ears'),
     discord: () => request('/discord/setup'),
     connectDiscord: (token) => request('/discord/setup', { method: 'POST', body: { token } }),
-    giveEars: () => request('/welcome/ears', { method: 'POST' }),
+    giveEars: () => request('/first-run/ears', { method: 'POST' }),
 
     // the process she runs in
     system: () => request('/system'),

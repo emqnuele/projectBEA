@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { AlertTriangle, RotateCcw, Save } from 'lucide-react';
-import { api } from '../../api';
+import { api, last, warm } from '../../api';
 import { Glass, MotionGlass } from '../../components/glass/Glass';
 import { Button, Switch } from '../../components/ui/controls';
 import { CheckRow, Field, Select, Slider, StoredSecret, TextArea, TextInput } from '../../components/ui/fields';
@@ -171,7 +171,7 @@ function LiveSwitch({ label, checked, onChange, busy, help = CONNECTION }) {
                 <h2 className="font-display text-[13px] font-semibold text-text">
                     {checked ? t('settingsSchema.isOn', { label }) : t('settingsSchema.isOff', { label })}
                 </h2>
-                <p className="mt-1 text-[11px] leading-snug text-faint">
+                <p className="mt-1 text-[12px] leading-snug text-faint">
                     {checked ? help.on : help.off}
                 </p>
             </div>
@@ -182,21 +182,23 @@ function LiveSwitch({ label, checked, onChange, busy, help = CONNECTION }) {
 
 export function createSchemaSection(sectionKey) {
     function SchemaSection() {
-        const [described, setSchema] = useState(null);
+        const [described, setSchema] = useState(() => last(() => api.settingsSection(sectionKey)) ?? null);
         const schema = described && sectionText(described);
-        const [values, setValues] = useState({});
-        const [saved, setSaved] = useState('');
+        const [values, setValues] = useState(described?.values ?? {});
+        const [saved, setSaved] = useState(() => (described ? JSON.stringify(described.values) : ''));
         const [errors, setErrors] = useState({});
         const [saving, setSaving] = useState(false);
         const toast = useToast();
         const mounted = useRef(true);
+        // edited since the last save: the form is drawn before the fresh answer lands on it
+        const touched = useRef({});
 
         const load = useCallback(async () => {
             try {
                 const data = await api.settingsSection(sectionKey);
                 if (!mounted.current) return;
                 setSchema(data);
-                setValues(data.values);
+                setValues({ ...data.values, ...touched.current });
                 setSaved(JSON.stringify(data.values));
                 setErrors({});
             } catch (e) {
@@ -216,6 +218,7 @@ export function createSchemaSection(sectionKey) {
         );
 
         const set = (key, value) => {
+            touched.current[key] = value;
             setValues((prev) => ({ ...prev, [key]: value }));
             setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
         };
@@ -225,6 +228,7 @@ export function createSchemaSection(sectionKey) {
             try {
                 const result = await api.saveSettings(sectionKey, patch);
                 const next = { ...values, ...patch };
+                touched.current = {};
                 setValues(next);
                 setSaved(JSON.stringify(next));
                 setErrors({});
@@ -254,6 +258,7 @@ export function createSchemaSection(sectionKey) {
         const save = () => persist(formPatch(schema.settings, values, JSON.parse(saved)));
 
         const discard = () => {
+            touched.current = {};
             setValues(JSON.parse(saved));
             setErrors({});
         };
@@ -300,7 +305,7 @@ export function createSchemaSection(sectionKey) {
                         />
                     )}
                     {setting.type !== 'bool' && (
-                        <p className="text-[11px] leading-snug text-faint">{setting.help}</p>
+                        <p className="text-[12px] leading-snug text-faint">{setting.help}</p>
                     )}
                     {errors[setting.key] && <FieldError text={errors[setting.key]} />}
                 </div>
@@ -343,7 +348,7 @@ export function createSchemaSection(sectionKey) {
 
                 {advanced.length > 0 && (
                     <details className="group mt-2.5" open={advancedHasError ? true : undefined}>
-                        <summary className="cursor-pointer list-none px-1 text-[11px] font-semibold uppercase tracking-wider text-faint transition-colors hover:text-dim">
+                        <summary className="cursor-pointer list-none px-1 eyebrow text-faint transition-colors hover:text-dim">
                             {t('settingsSchema.advancedMore', { count: advanced.length })}
                         </summary>
                         <div className="mt-2.5">
@@ -358,7 +363,7 @@ export function createSchemaSection(sectionKey) {
                 )}
 
                 {needsRestart && (
-                    <p className="px-1 text-[11px] leading-snug text-faint">
+                    <p className="px-1 text-[12px] leading-snug text-faint">
                         <Rich id="settingsSchema.fieldsMarkedRestartOnlyTake" tags={{ span: (text) => <span className="font-mono uppercase tracking-wider">{text}</span> }} />
                     </p>
                 )}
@@ -390,6 +395,7 @@ export function createSchemaSection(sectionKey) {
     }
 
     SchemaSection.displayName = `SchemaSection(${sectionKey})`;
+    SchemaSection.sendFor = () => warm(() => api.settingsSection(sectionKey));
     return SchemaSection;
 }
 
@@ -411,7 +417,7 @@ function DerivedShape({ setting, ceiling, values }) {
     };
     return (
         <div className="space-y-1 px-0.5">
-            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[11px] text-faint">
+            <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[12px] text-faint">
                 {shape.map(({ key, label, tokens, pinned }) => (
                     <span key={key}>
                         {label}{' '}
@@ -421,7 +427,7 @@ function DerivedShape({ setting, ceiling, values }) {
                 ))}
             </p>
             {warning && (
-                <p className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--flux-err)' }}>
+                <p className="flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--flux-err)' }}>
                     <AlertTriangle size={11} className="shrink-0" />
                     {t('settingsSchema.everyTurnWouldRecap', {
                         first: labelOf('handoff_trigger_tokens', 'recap'), trigger: compact(warning.trigger),
@@ -435,7 +441,7 @@ function DerivedShape({ setting, ceiling, values }) {
 
 function FieldError({ text }) {
     return (
-        <p className="flex items-center gap-1.5 text-[11px]" style={{ color: 'var(--flux-err)' }}>
+        <p className="flex items-center gap-1.5 text-[12px]" style={{ color: 'var(--flux-err)' }}>
             <AlertTriangle size={11} className="shrink-0" />
             {text}
         </p>
@@ -443,5 +449,5 @@ function FieldError({ text }) {
 }
 
 function RestartTag() {
-    return <span className="font-mono text-[10px] uppercase tracking-wider text-faint">{t('settingsSchema.restart')}</span>;
+    return <span className="eyebrow text-faint">{t('settingsSchema.restart')}</span>;
 }

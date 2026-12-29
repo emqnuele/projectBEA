@@ -1,8 +1,8 @@
 import React from 'react';
-import { Check, Plus, X } from 'lucide-react';
-import { cn } from '../../lib/cn';
+import { Plus, X } from 'lucide-react';
 import { engineTraits } from '../../lib/voice';
 import { Button, IconButton } from '../../components/ui/controls';
+import { OptionCard } from '../../components/ui/OptionCard';
 import { Field, StoredSecret, TextInput } from '../../components/ui/fields';
 import { SecretState } from './parts';
 import { t } from '../../i18n/index.js';
@@ -28,43 +28,20 @@ export function EngineCards({ icon, title, note, engines, value, onChange, trait
     const Icon = icon;
     return (
         <section>
-            <p className="mb-2 flex items-baseline gap-1.5 text-[11px] text-faint">
+            <p className="mb-2 flex flex-wrap items-baseline gap-x-1.5 text-[12px] text-faint">
                 <Icon size={12} className="self-center" />
-                <span className="font-semibold text-dim">{title}</span>
-                {note}
+                <span className="whitespace-nowrap font-semibold text-dim">{title}</span>
+                <span>{note}</span>
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
-                {engines.map((engine) => {
-                    const active = engine.id === value;
-                    return (
-                        <button
-                            key={engine.id}
-                            type="button"
-                            onClick={() => onChange(engine.id)}
-                            aria-pressed={active}
-                            className={cn(
-                                'flex h-full flex-col items-stretch rounded-b2 border p-3 text-left',
-                                'transition-[background-color,border-color,box-shadow,transform] duration-150 ease-out active:scale-[0.99] active:duration-75',
-                                active ? 'border-transparent' : 'border-line hover:border-line-strong',
-                            )}
-                            style={active ? {
-                                background: 'var(--vital-soft)',
-                                boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--vital) 45%, transparent)',
-                            } : undefined}
-                        >
-                            <span className="flex items-center gap-2">
-                                <span className={cn('text-[13px] font-semibold', active ? 'text-text' : 'text-dim')}>
-                                    {engine.label}
-                                </span>
-                                {active && <Check size={13} className="ml-auto shrink-0" style={{ color: 'var(--vital)' }} />}
-                            </span>
-                            <span className="mt-1 block text-[11px] leading-snug text-faint">{engine.blurb}</span>
-                            <span className="mt-auto pt-2 text-[10px] leading-snug text-dim">
-                                {traits(engine).join(' · ')}
-                            </span>
-                        </button>
-                    );
-                })}
+                {engines.map((engine) => (
+                    <OptionCard
+                        key={engine.id}
+                        name={engine.label} note={engine.blurb} foot={traits(engine).join(' · ')}
+                        chosen={engine.id === value} aria-pressed={engine.id === value}
+                        onChoose={() => onChange(engine.id)}
+                    />
+                ))}
             </div>
         </section>
     );
@@ -124,7 +101,7 @@ export function PairRows({ rows, onChange, left, right, between, add }) {
                         <li key={index} className="flex items-center gap-2">
                             <TextInput aria-label={left.label} placeholder={left.example} value={row.from}
                                 onChange={(e) => edit(index, { from: e.target.value.replace('=', '') })} />
-                            <span className="shrink-0 text-[11px] text-faint">{between}</span>
+                            <span className="shrink-0 text-[12px] text-faint">{between}</span>
                             <TextInput aria-label={right.label} placeholder={right.example} value={row.to}
                                 onChange={(e) => edit(index, { to: e.target.value })} />
                             <IconButton size="sm" label={t('settingsEngines.remove')} onClick={() => onChange(rows.filter((_, i) => i !== index))}>

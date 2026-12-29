@@ -47,6 +47,9 @@ code { color: var(--text); font: 12px ui-monospace, Menlo, Consolas, monospace; 
 #steps li.done::before { border-color: var(--accent); background: var(--accent); }
 #steps li.now { opacity: 1; color: var(--text); }
 #steps li.now::before { border-color: var(--accent); border-right-color: transparent; animation: turn 0.9s linear infinite; }
+#progress { appearance: none; display: block; width: 100%; height: 6px; margin-top: 1.4rem; border: 0; border-radius: 3px; overflow: hidden; }
+#progress::-webkit-progress-bar { background: var(--line); }
+#progress::-webkit-progress-value { background: var(--accent); border-radius: 3px; transition: inline-size 0.3s; }
 #detail { min-height: 1.5em; margin-top: 0.8rem; font-size: 12px; font-variant-numeric: tabular-nums; }
 #actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.25rem; }
 button {

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Flame, IdCard, Sparkles } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { relativeTime, titleCase } from '../../lib/format';
 import { useToast } from '../../state/ToastProvider';
 import { Button } from '../../components/ui/controls';
@@ -19,12 +19,12 @@ const LIFETIMES = [
 ];
 
 export default function HerselfSection({ onChanged }) {
-    const [self, setSelf] = useState(null);
+    const [self, setSelf] = useState(() => last(() => api.selfLore()) ?? null);
     const [hours, setHours] = useState(6);
     const toast = useToast();
 
     const load = useCallback(() => api.selfLore().then(setSelf).catch((e) => {
-        setSelf({ facts: [], profile: {}, hot_facts: [] });
+        setSelf((was) => was ?? { facts: [], profile: {}, hot_facts: [] });
         toast.error(t('memoryHerself.couldNotReadWhatShe'), e.message);
     }), [toast]);
 

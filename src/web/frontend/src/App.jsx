@@ -1,23 +1,12 @@
-import React, { Suspense, lazy } from 'react';
+import React from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import AppShell from './layouts/AppShell';
 import BootPage from './pages/BootPage';
 import { useLanguage } from './i18n/useLanguage';
-const WelcomePage = lazy(() => import('./pages/WelcomePage'));
-const HomePage = lazy(() => import('./pages/HomePage'));
-const CompanionPage = lazy(() => import('./pages/CompanionPage'));
-const ConversationPage = lazy(() => import('./pages/ConversationPage'));
-const PlanPage = lazy(() => import('./pages/PlanPage'));
-const ActivityPage = lazy(() => import('./pages/ActivityPage'));
-const UsagePage = lazy(() => import('./pages/UsagePage'));
-const MemoryPage = lazy(() => import('./pages/MemoryPage'));
-const PersonPage = lazy(() => import('./pages/PersonPage'));
-const DreamsPage = lazy(() => import('./pages/DreamsPage'));
-const SkillsPage = lazy(() => import('./pages/SkillsPage'));
-const DiscordPage = lazy(() => import('./pages/DiscordPage'));
-const SettingsPage = lazy(() => import('./pages/SettingsPage'));
-const MaintenancePage = lazy(() => import('./pages/MaintenancePage'));
-const OnboardingPage = lazy(() => import('./pages/OnboardingPage'));
+import {
+    ActivityPage, CompanionPage, ConversationPage, DiscordPage, DreamsPage, HomePage, MaintenancePage, MemoryPage,
+    OnboardingPage, PersonPage, PlanPage, SettingsPage, SkillsPage, UsagePage, WelcomePage,
+} from './pages';
 
 export default function App() {
     // every screen is under here, so all of them follow the language
@@ -25,7 +14,7 @@ export default function App() {
     return (
         <Routes>
             <Route path="/" element={<BootPage />} />
-            <Route path="/welcome" element={<Suspense fallback={null}><WelcomePage /></Suspense>} />
+            <Route path="/welcome" element={<WelcomePage />} />
             <Route path="/dashboard" element={<AppShell />}>
                 <Route index element={<HomePage />} />
                 <Route path="companion" element={<CompanionPage />} />

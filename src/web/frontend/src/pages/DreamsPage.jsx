@@ -75,7 +75,7 @@ export default function DreamsPage() {
                                 <span className={cn('block truncate text-[13px]', kept(dream) || dream.status === 'running' ? 'text-text' : 'text-dim')}>
                                     {titleOf(dream)}
                                 </span>
-                                <span className="block truncate text-[11px] text-faint">{dayAndTime(dream.started_at)}</span>
+                                <span className="block truncate text-[12px] text-faint">{dayAndTime(dream.started_at)}</span>
                             </span>
                         </Link>
                     ))}

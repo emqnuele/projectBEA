@@ -27,10 +27,10 @@ Design decisions worth knowing before changing anything:
   category the engine publishes and `FILTERS` in `activity.js` one filter each;
   a category missing from either is invisible rather than obvious, so
   `test/flux.test.js` checks both against the list in `src/core/events.py`.
-- **Pages load on demand, motion stays off the main thread.** `App.jsx` splits
+- **Pages load on demand, motion stays off the main thread.** `pages/index.js` splits
   every page into its own chunk (the shell shows a skeleton while one arrives),
   and `vite.config.js` keeps react and framer in their own vendor chunks so an
-  update does not re-download them. Looping icon states are CSS keyframes on
+  update does not re-download them, and what every page shares in one. Looping icon states are CSS keyframes on
   `transform`/`opacity`, `CountUp` writes to its text node instead of
   re-rendering, and `MotionConfig reducedMotion="user"` makes framer honour the
   same `prefers-reduced-motion` the stylesheet already does.
@@ -41,6 +41,8 @@ Design decisions worth knowing before changing anything:
   `subscribeTalk`. Lines that arrive together are drawn together
   (`lib/feed.js`), and a hidden tab polls less (`lib/poll.js`): `/status` every
   ten seconds, the rest not until the tab is looked at again.
+- **Nothing is asked twice, and nobody waits for what was already here.** See
+  [below](#what-is-kept-and-what-is-fetched-ahead).
 - **Unsaved settings survive the page.** Only what changed is held
   (`lib/draft.js`) and put back over a freshly read config, with a mark beside
   Settings in the sidebar. `Ctrl S` / `⌘S` saves.
@@ -86,6 +88,24 @@ stored key alone, typing replaces it, and forgetting one takes its own button.
 The stage page reads `#key=` from its address, trades it for a cookie at
 `POST /stage/session`, and does so again whenever its stream is refused.
 
+## What is kept, and what is fetched ahead
+
+- **A page starts from the last answer.** `api.js` keeps every read in memory
+  (`lib/kept.js`). `useState(() => last(() => api.plan()) ?? null)` draws a page at once
+  with what it said before, and the page asks again anyway: what it shows is old for one
+  round trip. A new page that reads something should start the same way.
+- **An answer that did not change is not sent.** Each carries an `ETag`; asked again, she
+  says `304` and the page gets the same object back, so React draws nothing.
+- **A write empties it all.** Any request that is not a read does, before and after, except
+  the ones in `CHANGES_NOTHING`. So does signing out. Nothing is written to the disk.
+- **A form is drawn before the fresh answer lands on it**, so what was typed meanwhile is
+  put back over it (`touched` in `SchemaSection` and `PersonalitySection`).
+- **Pages are sent for ahead** (`pages/index.js`): the one in the address beside the
+  sign-in check, the others one at a time once the first is drawn, and any of them with its
+  data when the mouse is over its link. Not with the browser's data saver on.
+- **The build is compressed once** (`compress.js`), into `.br` and `.gz` files beside each
+  script, and served with names that never go stale (`src/web/built.py`).
+
 ## What it costs while nobody looks
 
 Each pane of glass blurs what is behind it again whenever anything moves, so a
@@ -94,6 +114,11 @@ when nobody is looking: the window is behind another one, or untouched for 30 s.
 Then the backdrop and the pulses that only say "alive" stand still, and go on from
 the same place at the first move of the mouse. Anything that carries news (a new
 event, a spinner, her thinking) keeps moving.
+
+On a computer that cannot draw it, it stands still for good. `watchFrames` counts a
+few frames now and then, and when most take longer than 28 ms twice in a row the backdrop and those pulses
+stop until the window is closed: otherwise every click waits for them. A computer that
+keeps up sees no difference.
 
 ## What the content security policy asks of the build
 
@@ -113,6 +138,7 @@ src/web/frontend/
 ├── public/                     served as they are: icon, theme.js
 ├── vite.config.js              two entry points, vendor chunks
 ├── inlining.js                 what the build may inline
+├── compress.js                 the compressed copies the build leaves
 ├── postcss.config.js           Tailwind v4 runs through @tailwindcss/postcss
 ├── eslint.config.js
 ├── test/                       node --test suites over the plain modules
@@ -120,7 +146,7 @@ src/web/frontend/
 └── src/
     ├── main.jsx                providers, backdrop, router
     ├── App.jsx                 routes
-    ├── api.js                  fetch wrapper + every endpoint, one place
+    ├── api.js                  fetch wrapper + every endpoint, one place, and what they last said
     ├── index.css               tokens, themes, the liquid-glass material
     ├── stage/                  the OBS browser source, no React
     ├── i18n/                   every text of the interface, one file per language
@@ -136,6 +162,7 @@ src/web/frontend/
     │   ├── springs.js          the three springs every motion uses
     │   ├── usage.js            token rows folded into bars, totals and rankings
     │   ├── activity.js         the event filters and their counts
+    │   ├── kept.js · page.js   the answers kept in memory; a page that can be sent for ahead
     │   ├── feed.js · poll.js   batching the live feed, timers that rest when hidden
     │   ├── draft.js            settings edited and not saved yet, and the shortcut that saves them
     │   ├── update.js           which new version to offer, which was put off, the docker command
@@ -159,7 +186,7 @@ src/web/frontend/
     ├── layouts/AppShell.jsx    sidebar + status bar + outlet + ⌘K
     ├── components/
     │   ├── glass/              Glass surface, with its own lens filter
-    │   ├── atmosphere/         the ordered-dither backdrop
+    │   ├── atmosphere/         the silk backdrop; vendor/ holds the React Bits shader it draws
     │   ├── motion/             CountUp, SplitText, Magnetic, Spotlight, rings
     │   ├── ui/                 controls, fields, feedback, Modal
     │   ├── abilities/          the presets panel
@@ -314,9 +341,27 @@ dispersion, frost, splay, colour lift) and persisted in `localStorage`, with a
 single switch to turn refraction off entirely on a slow machine. **Splay** is
 the width of the rim the lens bends.
 
-The ground underneath is `DitherField`: a slow two-tone field quantised with an
-8×8 Bayer matrix, drawn at a fifth of the screen resolution and scaled up with
-`image-rendering: pixelated`. Glass needs something behind it worth bending.
+The ground underneath is `Backdrop`: slow folds of silk, nearly neutral with a trace
+of the accent, because glass needs something behind it worth bending. The shader is
+**Silk** from [React Bits](https://reactbits.dev/backgrounds/silk), in
+`components/atmosphere/vendor/` with its own licence (MIT + Commons Clause, see
+`NOTICE`). Every pane blurs it again on each frame, so it is drawn at half the
+resolution and at most 24 times a second, never follows the pointer, and stops while
+nobody is looking (`lib/rest.js`). A scrim (`.backdrop-scrim`) keeps it calm under text
+that sits on the ground itself. It can be turned off in **Settings › Appearance**.
+
+---
+
+## Laying things out
+
+- **It has to fit in 320 px, in Italian.** Labels in other languages are longer: what
+  sits side by side wraps (`flex-wrap`) and a name never breaks in the middle. Buttons
+  and `Segmented` do this already.
+- **Choices are `OptionCard`**: a name, a tag, a note, and a tick that always has its
+  place. The welcome, the providers and the engines all use it.
+- **Tabs that may not fit go in `ScrollRow`**, which fades the end with more in it.
+- **Nothing shows only on hover.** A finger cannot hover: add `pointer-coarse:opacity-100`.
+- **No text under 11 px.** `.eyebrow` is the small label over a group or a number.
 
 ---
 
@@ -332,7 +377,7 @@ so nothing overshoots. A surface enters and leaves along the same path
 hover. Switching theme cross-fades through a view transition where the browser
 has one.
 `prefers-reduced-motion` is honoured globally in `index.css` and checked again
-inside `CountUp`, `Magnetic` and `DitherField`, which would otherwise keep
+inside `CountUp`, `Magnetic` and the backdrop, which would otherwise keep
 animating through it.
 
 ---

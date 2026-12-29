@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check, Moon, RotateCcw, Sun } from 'lucide-react';
-import { DEFAULTS, useAppearance } from '../../state/AppearanceProvider';
+import { DEFAULTS } from '../../lib/appearance';
+import { useAppearance } from '../../state/AppearanceProvider';
 import { Glass } from '../../components/glass/Glass';
 import { Button, Segmented, Switch } from '../../components/ui/controls';
 import { Slider } from '../../components/ui/fields';
@@ -93,7 +94,7 @@ function AccentPicker({ value, onChange }) {
             })}
 
             <label
-                className="ml-1 flex cursor-pointer items-center gap-2 rounded-full border border-line px-3 py-1.5 text-[11px] font-medium text-dim transition-colors hover:border-line-strong hover:text-text"
+                className="ml-1 flex cursor-pointer items-center gap-2 rounded-full border border-line px-3 py-1.5 text-[12px] font-medium text-dim transition-colors hover:border-line-strong hover:text-text"
                 title={t('settingsAppearance.pickAnyColour')}
             >
                 <span
@@ -118,7 +119,7 @@ function AccentLadder() {
     return (
         <div className="flex flex-wrap gap-x-4 gap-y-2 rounded-b2 border border-line bg-fill p-3">
             {LADDER.map(([name, color]) => (
-                <span key={name} className="flex items-center gap-1.5 text-[11px] text-dim">
+                <span key={name} className="flex items-center gap-1.5 text-[12px] text-dim">
                     <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
                     {t(`settingsAppearance.ladder.${name}`)}
                 </span>
@@ -138,7 +139,7 @@ export function AppearanceSection() {
                     onChange={(value) => set('theme', value)}
                     options={[
                         { value: 'dark', label: t('settingsAppearance.dark'), icon: <Moon size={12} /> },
-                        { value: 'light', label: t('settingsAppearance.light'), icon: <Sun size={12} /> },
+                        { value: 'light', label: t('settingsAppearance.lightTheme'), icon: <Sun size={12} /> },
                     ]}
                 />
             </Group>
@@ -158,7 +159,7 @@ export function AppearanceSection() {
                 <div className="flex items-center justify-between gap-4 rounded-b2 border border-line bg-fill p-3">
                     <span>
                         <span className="block text-[13px] font-medium text-text">{t('settingsAppearance.refractTheBackdrop')}</span>
-                        <span className="mt-0.5 block text-[11px] leading-snug text-faint">
+                        <span className="mt-0.5 block text-[12px] leading-snug text-faint">
                             {t('settingsAppearance.turnThisOffOnA')}
                         </span>
                     </span>
@@ -184,7 +185,7 @@ export function AppearanceSection() {
                                     step={control.step}
                                     format={control.format}
                                 />
-                                <p className="mt-1 text-[11px] leading-snug text-faint">{control.help}</p>
+                                <p className="mt-1 text-[12px] leading-snug text-faint">{control.help}</p>
                             </div>
                         ))}
                     </div>
@@ -194,18 +195,18 @@ export function AppearanceSection() {
             <Group title={t('settingsAppearance.ground')} description={t('settingsAppearance.glassNeedsSomethingBehind')}>
                 <div className="flex items-center justify-between gap-4 rounded-b2 border border-line bg-fill p-3">
                     <span>
-                        <span className="block text-[13px] font-medium text-text">{t('settingsAppearance.ditheredBackdrop')}</span>
-                        <span className="mt-0.5 block text-[11px] leading-snug text-faint">
-                            {t('settingsAppearance.aSlowTwoToneField')}
+                        <span className="block text-[13px] font-medium text-text">{t('settingsAppearance.silkBackdrop')}</span>
+                        <span className="mt-0.5 block text-[12px] leading-snug text-faint">
+                            {t('settingsAppearance.foldsOfSilkMovingSlowly')}
                         </span>
                     </span>
                     <Switch
-                        checked={settings.dither}
-                        onChange={(value) => set('dither', value)}
-                        label={t('settingsAppearance.ditheredBackdrop')}
+                        checked={settings.backdrop}
+                        onChange={(value) => set('backdrop', value)}
+                        label={t('settingsAppearance.silkBackdrop')}
                     />
                 </div>
-                <p className="text-[11px] leading-snug text-faint">
+                <p className="text-[12px] leading-snug text-faint">
                     {t('settingsAppearance.motionIsDroppedAutomatically')}
                 </p>
             </Group>
@@ -217,7 +218,9 @@ export function AppearanceSection() {
                     onClick={reset}
                     disabled={CONTROLS.every((c) => settings[c.key] === DEFAULTS[c.key])
                         && settings.theme === DEFAULTS.theme
-                        && settings.accent === DEFAULTS.accent}
+                        && settings.accent === DEFAULTS.accent
+                        && settings.backdrop === DEFAULTS.backdrop
+                        && settings.glass === DEFAULTS.glass}
                 >
                     <RotateCcw size={13} /> {t('settingsAppearance.backToTheDefaults')}
                 </Button>

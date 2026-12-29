@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Brain, History, RefreshCw } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { compact, timeOfDay } from '../../lib/format';
 import { cn } from '../../lib/cn';
 import { useToast } from '../../state/ToastProvider';
@@ -8,6 +8,7 @@ import { Glass } from '../../components/glass/Glass';
 import { Switch } from '../../components/ui/controls';
 import { Badge, EmptyState } from '../../components/ui/feedback';
 import { Chips, Panel, SectionSkeleton } from './parts';
+import { moodText } from '../../i18n/engine.js';
 import { t } from '../../i18n/index.js';
 
 const ROLE = {
@@ -23,13 +24,13 @@ const ROLE = {
  * this is what she is thinking with, not what she wrote down.
  */
 export default function MindSection() {
-    const [data, setData] = useState(null);
+    const [data, setData] = useState(() => last(() => api.memoryWindow()) ?? null);
     const [live, setLive] = useState(true);
     const [room, setRoom] = useState('all');
     const toast = useToast();
 
     const load = useCallback(() => api.memoryWindow().then(setData).catch((e) => {
-        setData({ enabled: false, rows: [], status: {}, continuity: '' });
+        setData((was) => was ?? { enabled: false, rows: [], status: {}, continuity: '' });
         toast.error(t('memoryMind.couldNotReadHerWorking'), e.message);
     }), [toast]);
 
@@ -61,13 +62,13 @@ export default function MindSection() {
                     <Brain size={15} style={{ color: 'var(--vital)' }} />
                     <div className="mr-auto">
                         <p className="font-display text-[13px] font-semibold text-text">{t('memoryMind.whatIsInHerHead')}</p>
-                        <p className="text-[11px] text-faint">
+                        <p className="text-[12px] text-faint">
                             {t('memoryMind.linesTokens', { count: data.rows.length, used: compact(used) })}
                             {max ? ` ${t('memoryMind.of', { max: compact(max) })}` : ''}
                             {status.handoff_running ? ` · ${t('memoryMind.handingOverToAFresh')}` : ''}
                         </p>
                     </div>
-                    <label className="flex items-center gap-2 text-[11px] text-dim">
+                    <label className="flex items-center gap-2 text-[12px] text-dim">
                         <RefreshCw size={11} className={cn(live && 'animate-spin [animation-duration:3s]')} /> {t('memoryMind.live')}
                         <Switch checked={live} onChange={setLive} label={t('memoryMind.refreshOnItsOwn')} />
                     </label>
@@ -105,14 +106,14 @@ export default function MindSection() {
                         const role = ROLE[row.role] || ROLE.system;
                         return (
                             <div key={row.seq} className="flex gap-3 px-4 py-2.5">
-                                <span className="w-12 shrink-0 pt-0.5 font-mono text-[10px] text-faint">{timeOfDay(row.ts)}</span>
+                                <span className="w-12 shrink-0 pt-0.5 font-mono text-[11px] text-faint">{timeOfDay(row.ts)}</span>
                                 <div className="min-w-0 flex-1">
-                                    <p className="mb-1 flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-faint">
+                                    <p className="mb-1 flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-faint">
                                         <Badge color={role.color}>{row.tool ? t('memoryMind.did2', { tool: row.tool }) : role.label}</Badge>
                                         {row.author && <span className="text-dim">{row.author}</span>}
                                         {row.addressee && <span>→ {row.addressee}</span>}
                                         <span>{row.key}</span>
-                                        {row.mood && <span>· {row.mood}</span>}
+                                        {row.mood && <span>· {moodText(row.mood)}</span>}
                                         <span className="ml-auto">{t('memoryMind.tok', { tokens: row.tokens })}</span>
                                     </p>
                                     <p className="whitespace-pre-wrap break-words text-[12.5px] leading-snug text-text">{row.content}</p>

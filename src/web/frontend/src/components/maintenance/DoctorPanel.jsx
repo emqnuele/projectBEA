@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertTriangle, Check, Stethoscope, X } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { cn } from '../../lib/cn';
 import { useToast } from '../../state/ToastProvider';
 import { Glass } from '../glass/Glass';
@@ -28,7 +28,7 @@ const POLL_EVERY = 700;
  * a minute and a screen that sits still for a minute reads as broken.
  */
 export function DoctorPanel() {
-    const [run, setRun] = useState(null);
+    const [run, setRun] = useState(() => last(() => api.doctor()) ?? null);
     const toast = useToast();
     const polling = useRef(null);
 
@@ -65,7 +65,7 @@ export function DoctorPanel() {
         <Glass quiet className="rounded-b3 p-5">
             <header className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <p className="font-mono text-[10px] uppercase tracking-widest text-faint">{t('doctorPanel.diagnosis')}</p>
+                    <p className="eyebrow text-faint">{t('doctorPanel.diagnosis')}</p>
                     <h2 className="font-display text-[17px] font-bold leading-tight text-text">
                         {t('doctorPanel.isEverythingWorking')}
                     </h2>
@@ -164,7 +164,7 @@ function Finding({ finding }) {
                     {/* the fix is the whole point of a failed check, so it is never folded away */}
                     {!finding.ok && finding.fix && (
                         <pre className="mt-1.5 whitespace-pre-wrap rounded-b1 border border-line bg-fill px-2.5 py-2
-                                        font-mono text-[11px] leading-relaxed text-dim">
+                                        font-mono text-[12px] leading-relaxed text-dim">
                             {finding.fix}
                         </pre>
                     )}

@@ -15,6 +15,7 @@ import { TuneSection } from './TuneSection';
 import { VoiceSection } from './VoiceSection';
 import { useVoiceCatalogue } from './useVoiceCatalogue';
 import { StageLink } from './StageLink';
+import { moodText } from '../../i18n/engine.js';
 import { t } from '../../i18n/index.js';
 import { Rich } from '../../i18n/Rich';
 
@@ -199,7 +200,7 @@ function MoodMap({ moods, values, onChange, placeholder, options }) {
         <div className="grid gap-2">
             {moods.map((mood) => (
                 <div key={mood} className="grid items-center gap-2 sm:grid-cols-[7rem_1fr]">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-dim">{mood}</span>
+                    <span className="eyebrow text-dim">{moodText(mood)}</span>
                     {options ? (
                         <Select value={values[mood] || ''} onChange={(e) => onChange(mood, e.target.value)}>
                             <option value="">{t('settingsSections.none')}</option>
@@ -212,7 +213,7 @@ function MoodMap({ moods, values, onChange, placeholder, options }) {
                             value={values[mood] || ''}
                             onChange={(e) => onChange(mood, e.target.value)}
                             placeholder={placeholder}
-                            className="font-mono text-[11px]"
+                            className="font-mono text-[12px]"
                         />
                     )}
                 </div>
@@ -246,7 +247,7 @@ function VTubeStudioGroups({ stage, moods, updateStage, updateStageMap, model, s
                         <TextInput type="number" value={stage.vts_port ?? 8001} onChange={(e) => updateStage('vts_port', parseInt(e.target.value, 10) || 0)} />
                     </Field>
                 </div>
-                <p className="text-[11px] leading-snug text-faint">
+                <p className="text-[12px] leading-snug text-faint">
                     <Rich id="settingsSections.theFirstTimeSheConnects" tags={{ span: (text) => <span className="font-mono">{text}</span> }} />
                 </p>
                 <TestButton label={t('settingsSections.testTheConnection')} run={load} />
@@ -453,21 +454,21 @@ function StreamSection({ config, update, secrets, setConfig, adoptSaved }) {
                     </Field>
                     {Object.entries(config.avatar_map || {}).map(([mood, paths]) => (
                         <div key={mood} className="rounded-b2 border border-line bg-fill p-3">
-                            <p className="mb-2.5 font-mono text-[10px] uppercase tracking-wider text-dim">{mood}</p>
+                            <p className="mb-2.5 eyebrow text-dim">{moodText(mood)}</p>
                             <div className="grid gap-2.5 sm:grid-cols-2">
                                 <Field label={t('settingsSections.idle')}>
-                                    <TextInput value={paths.idle || ''} onChange={(e) => updateAvatar(mood, 'idle', e.target.value)} className="font-mono text-[11px]" />
+                                    <TextInput value={paths.idle || ''} onChange={(e) => updateAvatar(mood, 'idle', e.target.value)} className="font-mono text-[12px]" />
                                 </Field>
                                 <Field label={t('common.talking')}>
-                                    <TextInput value={paths.talking || ''} onChange={(e) => updateAvatar(mood, 'talking', e.target.value)} className="font-mono text-[11px]" />
+                                    <TextInput value={paths.talking || ''} onChange={(e) => updateAvatar(mood, 'talking', e.target.value)} className="font-mono text-[12px]" />
                                 </Field>
                                 {pngInPage && (
                                     <>
                                         <Field label={t('settingsSections.mouthShutMidLine')} help={t('settingsSections.optionalWithoutItTheMouth')}>
-                                            <TextInput value={paths.talking_closed || ''} onChange={(e) => updateAvatar(mood, 'talking_closed', e.target.value)} className="font-mono text-[11px]" />
+                                            <TextInput value={paths.talking_closed || ''} onChange={(e) => updateAvatar(mood, 'talking_closed', e.target.value)} className="font-mono text-[12px]" />
                                         </Field>
                                         <Field label={t('settingsSections.blinking')} help={t('settingsSections.optionalShownForAMoment')}>
-                                            <TextInput value={paths.blink || ''} onChange={(e) => updateAvatar(mood, 'blink', e.target.value)} className="font-mono text-[11px]" />
+                                            <TextInput value={paths.blink || ''} onChange={(e) => updateAvatar(mood, 'blink', e.target.value)} className="font-mono text-[12px]" />
                                         </Field>
                                     </>
                                 )}
@@ -614,7 +615,7 @@ function WorldSection({ config, updateSkill }) {
                     <div key={key} className="flex items-center justify-between gap-3 rounded-b2 border border-line bg-fill p-3">
                         <div className="min-w-0">
                             <p className="text-[12px] text-text">{title}</p>
-                            <p className="mt-0.5 text-[11px] leading-snug text-faint">
+                            <p className="mt-0.5 text-[12px] leading-snug text-faint">
                                 {minecraft[key] ? t('settingsSections.rewrittenCharacters', { count: minecraft[key].length }) : blurb}
                             </p>
                         </div>

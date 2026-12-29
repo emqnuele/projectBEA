@@ -18,10 +18,10 @@
   --line-strong: rgb(255 255 255 / 18%);
 
   --text: #ededf0;
-  --text-dim: #9a9aa4;
-  --text-faint: #64646e;
+  --text-dim: #a6a6b1;
+  --text-faint: #7f7f8b;
 
-  --glass-tint: rgb(255 255 255 / 4.5%);
+  --glass-tint: rgb(24 25 31 / 58%);
   --glass-tint-raised: rgb(255 255 255 / 8%);
   --glass-sheen: rgb(255 255 255 / 55%);
   --glass-tint-thick: rgb(20 20 25 / 74%);
@@ -35,6 +35,7 @@
   --fill-2: rgb(255 255 255 / 6%);
   --fill-3: rgb(255 255 255 / 10%);
   --sunk: rgb(0 0 0 / 24%);
+  --scrim: 8 8 10;
 
   /* The interface is black and white. Exactly one hue is allowed in, and the
      operator picks it in Settings › Appearance — everything below is derived
@@ -87,10 +88,10 @@
   --line-strong: rgb(12 12 16 / 21%);
 
   --text: #131316;
-  --text-dim: #5c5c66;
-  --text-faint: #8b8b95;
+  --text-dim: #4d4d57;
+  --text-faint: #6a6a75;
 
-  --glass-tint: rgb(255 255 255 / 46%);
+  --glass-tint: rgb(255 255 255 / 58%);
   --glass-tint-raised: rgb(255 255 255 / 66%);
   --glass-sheen: rgb(255 255 255 / 85%);
   --glass-tint-thick: rgb(250 250 252 / 80%);
@@ -102,6 +103,7 @@
   --fill-2: rgb(10 12 20 / 6%);
   --fill-3: rgb(10 12 20 / 10%);
   --sunk: rgb(10 12 20 / 5%);
+  --scrim: 237 237 239;
 
   /* the same hue, darkened until it holds up against a white ground */
   --accent: color-mix(in oklab, var(--accent-raw) 74%, #000);
@@ -189,6 +191,12 @@ p {
   text-wrap: pretty;
 }
 
+/* korean has spaces: without this a word is cut in half at the end of a line */
+:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 h1,
 h2,
 h3,
@@ -262,6 +270,37 @@ textarea.bare:focus-visible {
 }
 
 @layer components {
+  /* the small label over a group or a number: quiet by size and weight, not by
+     shouting in capitals, and never smaller than can be read */
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .eyebrow::first-letter {
+    text-transform: uppercase;
+  }
+
+  /* text sits straight on the ground here and there: the middle of the screen,
+     where it is, is kept calmer than the edges */
+  .backdrop-scrim {
+    background:
+      radial-gradient(90% 75% at 55% 50%, rgb(var(--scrim) / 58%) 0%, rgb(var(--scrim) / 12%) 100%);
+  }
+
+  /* a row that scrolls sideways fades at the end that has more in it */
+  .scroll-row {
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-padding-inline: 2rem;
+    mask-image: linear-gradient(90deg, transparent, #000 var(--fade-start, 0px), #000 calc(100% - var(--fade-end, 0px)), transparent);
+  }
+
+  .scroll-row::-webkit-scrollbar {
+    display: none;
+  }
+
   /* --- liquid glass -------------------------------------------------------- */
 
   /*
@@ -377,10 +416,8 @@ textarea.bare:focus-visible {
     background:
       linear-gradient(
         145deg,
-        rgb(255 255 255 / calc(0.14 * var(--lg-light))) 0%,
-        transparent 34%,
-        transparent 66%,
-        rgb(255 255 255 / calc(0.05 * var(--lg-light))) 100%
+        rgb(255 255 255 / calc(0.09 * var(--lg-light))) 0%,
+        transparent 42%
       );
   }
 
@@ -561,6 +598,24 @@ textarea.bare:focus-visible {
 
 .icon-breathe {
   animation: bea-icon-breathe 2.6s ease-in-out infinite;
+}
+
+/* a page and a card arriving. Plain css: the browser runs it on its own, while the
+   script is still drawing the rest */
+@keyframes bea-arrive {
+  from {
+    transform: translateY(8px);
+  }
+}
+
+.page-in {
+  animation: bea-arrive 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* a long list of cards: the ones out of sight are not drawn until they come near */
+.far-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 190px;
 }
 
 /* nobody is looking: what moves only to look alive waits (lib/rest.js) */

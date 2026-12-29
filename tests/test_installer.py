@@ -144,10 +144,16 @@ def test_the_app_is_told_how_it_goes_and_does_the_rest_itself(bootstrap, tmp_pat
 
 def test_each_package_is_named_to_the_app_as_it_goes_by(bootstrap, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(bootstrap, "APP", True)
-    done = bootstrap._run_aloud([sys.executable, "-c", "print('Downloading numpy (16.0MiB)'); print('Built x'); exit(3)"],
+    done = bootstrap._run_aloud([sys.executable, "-c", "print('Downloading numpy (16.0MiB)'); print('Downloading rich (512.0KiB)');"
+                                  "print('Built x'); print(' Downloaded numpy'); exit(3)"],
                                 tmp_path)
     assert done.returncode == 3 and "Built x" in done.stdout
-    assert capsys.readouterr().out.strip() == '@bea {"event": "detail", "text": "numpy (16.0MiB)"}'
+    told = [json.loads(line.removeprefix("@bea ")) for line in capsys.readouterr().out.splitlines()]
+    assert told == [
+        {"event": "packages", "waiting": [["numpy", 16.0]], "done": 0.0, "total": 16.0},
+        {"event": "packages", "waiting": [["numpy", 16.0], ["rich", 0.5]], "done": 0.0, "total": 16.5},
+        {"event": "packages", "waiting": [["rich", 0.5]], "done": 16.0, "total": 16.5},
+    ]
 
 
 # --- the end of it -------------------------------------------------------------

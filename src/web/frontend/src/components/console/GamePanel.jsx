@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, BookOpen, Download, Hand, Square, Terminal } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { docsPage, LINKS } from '../../lib/links';
 import { useMinecraftConsole } from '../../state/ConsoleProvider';
 import { Glass } from '../glass/Glass';
@@ -33,7 +33,7 @@ function elapsed(seconds) {
  * and she can never be looking at different games.
  */
 export default function GamePanel() {
-    const [now, setNow] = useState(null);
+    const [now, setNow] = useState(() => last(() => api.minecraftNow()) ?? null);
     const [busy, setBusy] = useState(false);
     const mounted = useRef(true);
     const toast = useToast();
@@ -76,7 +76,7 @@ export default function GamePanel() {
             <div className="mb-3 flex flex-wrap items-center gap-3">
                 <h2 className="mr-auto font-display text-[13px] font-semibold text-text">{t('gamePanel.inTheGame')}</h2>
                 {doing && (
-                    <span className="tnum font-mono text-[11px] text-faint">{elapsed(now.elapsed)}</span>
+                    <span className="tnum font-mono text-[12px] text-faint">{elapsed(now.elapsed)}</span>
                 )}
                 <Badge color={state.color} dot>{state.label}</Badge>
             </div>
@@ -91,10 +91,10 @@ export default function GamePanel() {
                             {t('gamePanel.theNewestBeacraftForFabric')}
                         </Step>
                         <Step n={2} title={t('gamePanel.dropItInYourMods')}>
-                            <Rich id="gamePanel.intoMinecraftModsWithThe" tags={{ code: (text) => <code className="font-mono text-[11px]">{text}</code> }} />
+                            <Rich id="gamePanel.intoMinecraftModsWithThe" tags={{ code: (text) => <code className="font-mono text-[12px]">{text}</code> }} />
                         </Step>
                         <Step n={3} title={t('gamePanel.startMinecraftAndJoinA')}>
-                            <Rich id="gamePanel.theModListensOnWs" tags={{ code: (text) => <code className="font-mono text-[11px]">{text}</code> }} />
+                            <Rich id="gamePanel.theModListensOnWs" tags={{ code: (text) => <code className="font-mono text-[12px]">{text}</code> }} />
                         </Step>
                         <Step n={4} title={t('gamePanel.turnMinecraftOnJustBelow')}>
                             {t('gamePanel.sheConnectsAndThisPanel')}
@@ -175,12 +175,12 @@ export default function GamePanel() {
 function Step({ n, title, children }) {
     return (
         <li className="flex gap-3">
-            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-line font-mono text-[10px] text-dim">
+            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full border border-line font-mono text-[11px] text-dim">
                 {n}
             </span>
             <span className="min-w-0">
                 <span className="block text-[12px] font-semibold text-text">{title}</span>
-                <span className="mt-0.5 block text-[11px] leading-snug text-faint">{children}</span>
+                <span className="mt-0.5 block text-[12px] leading-snug text-faint">{children}</span>
             </span>
         </li>
     );

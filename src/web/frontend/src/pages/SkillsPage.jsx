@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { docsPage, LINKS } from '../lib/links';
 import { useMinecraftConsole } from '../state/ConsoleProvider';
-import { api } from '../api';
+import { api, last } from '../api';
 import { grouped } from '../lib/abilities';
 import { cn, fluxOf } from '../lib/cn';
 import { clockTime, titleCase } from '../lib/format';
@@ -120,8 +120,8 @@ const fromAbility = (event) => event.category === 'skill'
     || (event.category === 'error' && SOURCES.has(event.source));
 
 export default function SkillsPage() {
-    const [skills, setSkills] = useState(null);
-    const [use, setUse] = useState(null);
+    const [skills, setSkills] = useState(() => last(() => api.skills()) ?? null);
+    const [use, setUse] = useState(() => last(() => api.use()) ?? null);
     const gameConsole = useMinecraftConsole();
     const [busy, setBusy] = useState(null);
 
@@ -137,7 +137,7 @@ export default function SkillsPage() {
             setSkills(runtime);
             setUse(purpose);
         } catch (e) {
-            setSkills({});
+            setSkills((was) => was ?? {});
             toast.error(t('skills.couldNotReadHerAbilities'), e.message);
         }
     }, [toast]);
@@ -270,7 +270,7 @@ export default function SkillsPage() {
                                             </ul>
                                         )}
 
-                                        <div className="mt-auto flex items-center gap-2 pt-3.5">
+                                        <div className="mt-auto flex flex-wrap items-center gap-x-1 gap-y-1.5 pt-3.5">
                                             {name === 'discord' && (
                                                 <Button
                                                     size="sm" variant={discordReady(skills) ? 'outline' : 'primary'}
@@ -282,7 +282,7 @@ export default function SkillsPage() {
                                             {meta.settings && (
                                                 <Link
                                                     to={`/dashboard/settings/${meta.settings}`}
-                                                    className="inline-flex h-8 items-center gap-1.5 rounded-b1 px-2.5 text-xs
+                                                    className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-b1 px-2.5 text-xs
                                                                font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
                                                 >
                                                     <Settings2 size={13} /> {t('skills.configure')}
@@ -299,7 +299,7 @@ export default function SkillsPage() {
                                                     target="_blank"
                                                     rel="noreferrer"
                                                     title={t('skills.theNewestBeacraftJarOn')}
-                                                    className="inline-flex h-8 items-center gap-1.5 rounded-b1 px-2.5 text-xs font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
+                                                    className="inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-b1 px-2.5 text-xs font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
                                                 >
                                                     <Download size={13} /> {t('skills.getTheMod')}
                                                 </a>
@@ -311,7 +311,7 @@ export default function SkillsPage() {
                                                     rel="noreferrer"
                                                     aria-label={t('skills.howWorks', { title: meta.title })}
                                                     title={t('skills.howWorksInTheDocs', { title: meta.title })}
-                                                    className="ml-auto inline-flex h-8 items-center gap-1 rounded-b1 px-2 text-xs font-semibold text-faint transition-colors hover:bg-fill-2 hover:text-text"
+                                                    className="ml-auto inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-b1 px-2 text-xs font-semibold text-faint transition-colors hover:bg-fill-2 hover:text-text"
                                                 >
                                                     <BookOpen size={13} /> {t('skills.docs')} <ArrowUpRight size={11} />
                                                 </a>
@@ -337,17 +337,17 @@ export default function SkillsPage() {
                             const flux = fluxOf(event);
                             return (
                                 <li key={event.id} className="flex items-start gap-3 py-2">
-                                    <span className="tnum shrink-0 pt-px font-mono text-[10px] text-faint">
+                                    <span className="tnum shrink-0 pt-px font-mono text-[11px] text-faint">
                                         {clockTime(event.timestamp)}
                                     </span>
                                     <span
-                                        className="w-16 shrink-0 truncate font-mono text-[10px]"
+                                        className="w-16 shrink-0 truncate font-mono text-[11px]"
                                         style={{ color: flux.color }}
                                     >
                                         {event.source}
                                     </span>
                                     <span className={cn(
-                                        'min-w-0 flex-1 break-words font-mono text-[11px]',
+                                        'min-w-0 flex-1 break-words font-mono text-[12px]',
                                         event.category === 'error' ? 'text-[color:var(--flux-err)]' : 'text-dim',
                                     )}>
                                         {event.message}

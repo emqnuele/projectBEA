@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api } from '../api';
+import { api, last } from '../api';
 import { useDialog } from './DialogProvider';
 import { useToast } from './ToastProvider';
 import { t } from '../i18n/index.js';
@@ -25,7 +25,7 @@ async function comeBack(before) {
 export function usePower() {
     const dialog = useDialog();
     const toast = useToast();
-    const [can, setCan] = useState({ can_restart: false, can_stop: false });
+    const [can, setCan] = useState(() => last(() => api.system()) ?? { can_restart: false, can_stop: false });
     const [busy, setBusy] = useState('');
 
     useEffect(() => {

@@ -47,6 +47,8 @@ function draw(state) {
         if (i === now) item.setAttribute('aria-current', 'step');
         return item;
     }));
+    at('progress').hidden = typeof state.progress !== 'number';
+    at('progress').value = state.progress || 0;
     began = state.began || 0;
     detail = state.detail || '';
     at('detail').textContent = '';

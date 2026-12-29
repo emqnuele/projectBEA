@@ -1,5 +1,5 @@
 import React, { forwardRef, useId } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { secretDraft, typedSecret } from '../../lib/access';
 import { cn } from '../../lib/cn';
 import { t } from '../../i18n/index.js';
@@ -19,7 +19,7 @@ export function Field({ label, help, error, children, htmlFor, className, action
             {(label || action) && (
                 <div className="flex items-baseline justify-between gap-3">
                     {label && (
-                        <label htmlFor={htmlFor} className="text-[11px] font-semibold uppercase tracking-wider text-dim">
+                        <label htmlFor={htmlFor} className="eyebrow text-dim">
                             {label}
                         </label>
                     )}
@@ -28,9 +28,9 @@ export function Field({ label, help, error, children, htmlFor, className, action
             )}
             {children}
             {error ? (
-                <p className="text-[11px] leading-snug" style={{ color: 'var(--flux-err)' }}>{error}</p>
+                <p className="text-[12px] leading-snug" style={{ color: 'var(--flux-err)' }}>{error}</p>
             ) : help ? (
-                <p className="text-[11px] leading-snug text-faint">{help}</p>
+                <p className="text-[12px] leading-snug text-faint">{help}</p>
             ) : null}
         </div>
     );
@@ -46,9 +46,12 @@ export const TextArea = forwardRef(function TextArea({ className, ...props }, re
 
 export const Select = forwardRef(function Select({ className, children, ...props }, ref) {
     return (
-        <select ref={ref} className={cn(BASE, 'appearance-none pr-8', className)} {...props}>
-            {children}
-        </select>
+        <span className="relative block w-full">
+            <select ref={ref} className={cn(BASE, 'appearance-none truncate pr-9', className)} {...props}>
+                {children}
+            </select>
+            <ChevronDown size={15} aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-faint" />
+        </span>
     );
 });
 
@@ -101,7 +104,7 @@ export function StoredSecret({ value, onChange, stored, placeholder, ...props })
                 <button
                     type="button"
                     onClick={() => onChange(forgetting ? undefined : '')}
-                    className="mt-1.5 text-[11px] font-semibold text-faint transition-colors hover:text-text"
+                    className="mt-1.5 text-[12px] font-semibold text-faint transition-colors hover:text-text"
                 >
                     {forgetting ? t('fields.keepTheStoredOne') : t('fields.forgetTheStoredOne')}
                 </button>
@@ -116,10 +119,10 @@ export function Slider({ value, onChange, min = 0, max = 1, step = 0.01, label, 
     return (
         <div className={cn('space-y-1.5', className)}>
             <div className="flex items-baseline justify-between">
-                <label htmlFor={id} className="text-[11px] font-semibold uppercase tracking-wider text-dim">
+                <label htmlFor={id} className="eyebrow text-dim">
                     {label}
                 </label>
-                <span className="tnum font-mono text-[11px] text-faint">
+                <span className="tnum font-mono text-[12px] text-faint">
                     {format ? format(value) : value}
                 </span>
             </div>
@@ -162,7 +165,7 @@ export function CheckRow({ checked, onChange, title, help }) {
             />
             <span className="min-w-0">
                 <span className="block text-[13px] font-medium text-text">{title}</span>
-                {help && <span className="mt-0.5 block text-[11px] leading-snug text-faint">{help}</span>}
+                {help && <span className="mt-0.5 block text-[12px] leading-snug text-faint">{help}</span>}
             </span>
         </label>
     );

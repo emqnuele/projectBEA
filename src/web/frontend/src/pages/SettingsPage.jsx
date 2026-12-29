@@ -4,7 +4,7 @@ import { AnimatePresence } from 'framer-motion';
 import {
     ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, CornerDownLeft, RotateCcw, Save, Search, X,
 } from 'lucide-react';
-import { api } from '../api';
+import { api, last } from '../api';
 import { applyChanges, changes, draft, onSaveKey } from '../lib/draft';
 import { cn } from '../lib/cn';
 import { SETTINGS_GROUPS, SETTINGS_SECTIONS } from '../lib/nav';
@@ -36,16 +36,22 @@ export default function SettingsPage() {
     const { section = null } = useParams();
     const [filter, setFilter] = useState('');
     const navigate = useNavigate();
-    const [config, setConfig] = useState(null);
-    const [saved, setSaved] = useState(null);
-    const [secrets, setSecrets] = useState({});
-    const [devices, setDevices] = useState([]);
+    const [config, setConfig] = useState(() => {
+        const data = last(() => api.config());
+        return data ? applyChanges(data, draft.read()) : null;
+    });
+    const [saved, setSaved] = useState(() => {
+        const data = last(() => api.config());
+        return data ? JSON.stringify(data) : null;
+    });
+    const [secrets, setSecrets] = useState(() => last(() => api.secrets()) ?? {});
+    const [devices, setDevices] = useState(() => last(() => api.audioDevices()) ?? []);
     const [saving, setSaving] = useState(false);
 
     const toast = useToast();
     const { refreshOverview } = useBrain();
     const loadedOnce = useRef(false);
-    const loaded = useRef(false);
+    const loaded = useRef(config !== null);
 
     const loadSecrets = useCallback(() => {
         api.secrets().then(setSecrets).catch(() => { });
@@ -60,11 +66,11 @@ export default function SettingsPage() {
             loaded.current = true;
         } catch (e) {
             toast.error(t('settings.couldNotReadTheSettings'), e.message);
-            setConfig({});
-            setSaved('{}');
+            setConfig((was) => was ?? {});
+            setSaved((was) => was ?? '{}');
         }
         loadSecrets();
-        api.audioDevices().then(setDevices).catch(() => setDevices([]));
+        api.audioDevices().then(setDevices).catch(() => { });
     }, [toast, loadSecrets]);
 
     useEffect(() => {
@@ -175,7 +181,7 @@ export default function SettingsPage() {
                         if (shown.length === 0) return null;
                         return (
                             <div key={group.label} className="mt-3 first:mt-0">
-                                <p className="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-widest text-faint">{group.label}</p>
+                                <p className="px-2.5 pb-1 eyebrow text-faint">{group.label}</p>
                                 {shown.map((item) => {
                                     const Icon = item.icon;
                                     return (
@@ -183,6 +189,7 @@ export default function SettingsPage() {
                                             key={item.id}
                                             to={`/dashboard/settings/${item.id}`}
                                             title={item.hint}
+                                            onPointerEnter={() => SECTIONS[item.id]?.sendFor?.()}
                                             className={({ isActive }) => cn(
                                                 'flex items-center gap-2.5 rounded-b2 px-2.5 py-1.5 text-[13px] font-medium transition-colors',
                                                 isActive
@@ -354,7 +361,7 @@ function SettingsHome({ missing }) {
                     onEnter={() => first && navigate(`/dashboard/settings/${first.id}`)}
                 />
                 {query && first && (
-                    <p className="mt-2 flex items-center gap-1.5 px-1 text-[11px] text-faint">
+                    <p className="mt-2 flex items-center gap-1.5 px-1 text-[12px] text-faint">
                         <CornerDownLeft size={11} /> {t('settings.enterOpens', { label: first.label })}
                     </p>
                 )}
@@ -365,7 +372,7 @@ function SettingsHome({ missing }) {
                 if (shown.length === 0) return null;
                 return (
                     <section key={group.label} className="mb-6">
-                        <h2 className="mb-2 px-1 text-[11px] font-semibold uppercase tracking-widest text-faint">{group.label}</h2>
+                        <h2 className="mb-2 px-1 eyebrow text-faint">{group.label}</h2>
                         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                             {shown.map((item) => {
                                 const Icon = item.icon;
@@ -378,9 +385,9 @@ function SettingsHome({ missing }) {
                                             <span className="min-w-0 flex-1">
                                                 <span className="flex items-center gap-1 text-[13px] font-semibold text-text">
                                                     {item.label}
-                                                    <ArrowRight size={13} className="opacity-0 transition-opacity group-hover:opacity-100" />
+                                                    <ArrowRight size={13} className="ml-auto shrink-0 text-faint opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100" />
                                                 </span>
-                                                <span className="mt-0.5 block text-[11px] leading-snug text-faint">{item.hint}</span>
+                                                <span className="mt-0.5 block text-[12px] leading-snug text-faint">{item.hint}</span>
                                             </span>
                                         </Glass>
                                     </Link>
@@ -422,7 +429,7 @@ function SectionHeader({ section }) {
                     href={docsPage(section.docs)}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[11px] font-semibold text-dim transition-colors hover:border-line-strong hover:text-text"
+                    className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[12px] font-semibold text-dim transition-colors hover:border-line-strong hover:text-text"
                 >
                     <BookOpen size={12} /> {t('settings.howThisWorks')}
                 </a>
@@ -435,7 +442,7 @@ function SectionHeader({ section }) {
 }
 
 function RelatedLink({ link }) {
-    const className = 'inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[11px] font-semibold text-dim transition-colors hover:border-line-strong hover:text-text';
+    const className = 'inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[12px] font-semibold text-dim transition-colors hover:border-line-strong hover:text-text';
     if (link.href) {
         return (
             <a href={link.href} target="_blank" rel="noreferrer" className={className}>
@@ -457,13 +464,13 @@ function SectionPager({ id }) {
         <nav aria-label={t('settings.otherSections')} className="mt-6 grid grid-cols-2 gap-2.5">
             {previous ? (
                 <Link to={`/dashboard/settings/${previous.id}`} className="group rounded-b3 border border-line p-3 transition-colors hover:border-line-strong hover:bg-fill">
-                    <span className="flex items-center gap-1 text-[10px] uppercase tracking-widest text-faint"><ArrowLeft size={11} /> {t('settings.previous')}</span>
+                    <span className="flex items-center gap-1 eyebrow text-faint"><ArrowLeft size={11} /> {t('settings.previous')}</span>
                     <span className="mt-1 block truncate text-[13px] font-semibold text-dim group-hover:text-text">{previous.label}</span>
                 </Link>
             ) : <span />}
             {next ? (
                 <Link to={`/dashboard/settings/${next.id}`} className="group rounded-b3 border border-line p-3 text-right transition-colors hover:border-line-strong hover:bg-fill">
-                    <span className="flex items-center justify-end gap-1 text-[10px] uppercase tracking-widest text-faint">{t('common.next')} <ArrowRight size={11} /></span>
+                    <span className="flex items-center justify-end gap-1 eyebrow text-faint">{t('common.next')} <ArrowRight size={11} /></span>
                     <span className="mt-1 block truncate text-[13px] font-semibold text-dim group-hover:text-text">{next.label}</span>
                 </Link>
             ) : <span />}

@@ -15,7 +15,7 @@ export default function Room({ name, presence, voice, voiceOff, onClaim, compact
     const body = config?.companion_body;
 
     return (
-        <section aria-label={`${name}, ${presence.line}`} className={cn('relative isolate flex flex-col overflow-hidden rounded-b4 border border-line bg-sunken', className)}>
+        <section aria-label={`${name}, ${presence.line}`} className={cn('relative isolate flex flex-col overflow-hidden rounded-b4 border border-line bg-sunken/55', className)}>
             {/* the one lit thing on the screen: it comes up when she listens, thinks and talks */}
             <div
                 aria-hidden="true"
@@ -91,7 +91,7 @@ function VoiceControls({ name, voice, onClaim }) {
                 <Headphones size={16} />
                 {voice.status === 'elsewhere' ? t('room.takeItHere') : t('room.hearHerHere')}
             </Button>
-            <p className="text-[11px] text-dim">
+            <p className="text-[12px] text-dim">
                 {voice.status === 'elsewhere' && t('room.herVoiceLeftThisWindow')}
                 {voice.status === 'blocked' && t('room.theBrowserWouldNotStart')}
                 {voice.status === 'off' && t('room.herVoiceComesOutOf')}

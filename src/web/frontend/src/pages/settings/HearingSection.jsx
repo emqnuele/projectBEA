@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Cloud, Cpu, Mic, RotateCcw, Square } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { micBlocked, openRecorder } from '../../companion/recorder';
 import { pollWhileVisible } from '../../lib/poll';
 import { earsState, earTraits, readPairs, writePairs } from '../../lib/voice';
@@ -81,7 +81,7 @@ const nameOf = (languages, code) => languages.find((l) => l.code === code)?.labe
 
 /** The transcribers and how hers is doing, asked again while the page is open. */
 function useEars() {
-    const [ears, setEars] = useState(NOTHING);
+    const [ears, setEars] = useState(() => last(() => api.ears()) ?? NOTHING);
     const refresh = useCallback(() => { api.ears().then(setEars).catch(() => { }); }, []);
     useEffect(() => {
         refresh();
@@ -154,7 +154,7 @@ function EarsTest({ ears, chosen, onDone }) {
                         <RotateCcw size={13} /> {t('settingsHearing.sameWordsAgain')}
                     </Button>
                 )}
-                <span role="status" className="flex items-center gap-1.5 text-[11px] text-faint">
+                <span role="status" className="flex items-center gap-1.5 text-[12px] text-faint">
                     <span
                         className={phase === 'recording' || state.tone === 'busy' ? 'h-1.5 w-1.5 animate-pulse rounded-full' : 'h-1.5 w-1.5 rounded-full'}
                         style={{ background: TONES[phase === 'recording' ? 'live' : state.tone] }}
@@ -166,7 +166,7 @@ function EarsTest({ ears, chosen, onDone }) {
                 <ol className="space-y-1.5">
                     {results.map((result) => (
                         <li key={result.at} className="rounded-b2 border border-line bg-fill px-3 py-2.5">
-                            <p className="flex items-baseline justify-between gap-3 text-[11px] text-faint">
+                            <p className="flex items-baseline justify-between gap-3 text-[12px] text-faint">
                                 <span className="font-semibold text-dim">{labelOf(result.provider)}</span>
                                 <span className="font-mono tabular-nums">{t('common.ms2', { ms: result.ms })}</span>
                             </p>
@@ -262,7 +262,7 @@ function Names({ ears, engine, config, update }) {
             >
                 <WordList words={words} onChange={(vocabulary) => change({ vocabulary })} />
                 {given.length > 0 && (
-                    <p className="text-[11px] leading-snug text-faint">
+                    <p className="text-[12px] leading-snug text-faint">
                         <Rich id="settingsHearing.sheAlreadyKnows" values={{ value: given.join(', ') }} tags={{ span: (text) => <span className="text-dim">{text}</span> }} />
                     </p>
                 )}

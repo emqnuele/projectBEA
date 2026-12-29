@@ -20,6 +20,7 @@ BEA_APP      `1` when the desktop app runs this: it is told how things go in lin
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -27,7 +28,7 @@ import tempfile
 import threading
 import time
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 REPO = os.environ.get("BEA_REPO") or "https://github.com/emqnuele/projectBEA.git"
 BRANCH = os.environ.get("BEA_BRANCH") or "main"
@@ -210,17 +211,31 @@ def _run(command: List[str], folder: Path) -> "subprocess.CompletedProcess[str]"
                           encoding="utf-8", errors="replace")
 
 
+# "Downloading torch (119.6MiB)", and " Downloaded torch" when it is there. The
+# small ones uv keeps to itself
+COMING = re.compile(r"\s*Downloading (\S+) \(([\d.]+)([KMG])iB\)")
+CAME = re.compile(r"\s*Downloaded (\S+)")
+MEGABYTES = {"K": 1 / 1024, "M": 1.0, "G": 1024.0}
+
+
 def _run_aloud(command: List[str], folder: Path) -> "subprocess.CompletedProcess[str]":
-    """The same, telling the app each package as it goes by: minutes pass in here."""
+    """The same, telling the app how much is still to download: minutes pass in here."""
     env = {k: v for k, v in os.environ.items() if k not in ("VIRTUAL_ENV", "PYTHONPATH", "PYTHONHOME")}
     said: List[str] = []
+    waiting: Dict[str, float] = {}
+    done = 0.0
     with subprocess.Popen(command, cwd=folder, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace") as process:
         assert process.stdout is not None
         for line in process.stdout:
             said.append(line)
-            if line.strip().startswith("Downloading "):
-                tell("detail", text=line.strip().removeprefix("Downloading "))
+            if coming := COMING.match(line):
+                waiting[coming[1]] = float(coming[2]) * MEGABYTES[coming[3]]
+            elif (came := CAME.match(line)) and came[1] in waiting:
+                done += waiting.pop(came[1])
+            else:
+                continue
+            tell("packages", waiting=list(waiting.items()), done=done, total=done + sum(waiting.values()))
     return subprocess.CompletedProcess(command, process.returncode, "".join(said), "")
 
 

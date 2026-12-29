@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, Reorder, useDragControls } from 'framer-motion';
 import { Ban, Check, GripVertical, Megaphone, Play, Plus, RotateCcw, Trash2, Undo2 } from 'lucide-react';
-import { api } from '../api';
+import { api, last } from '../api';
 import { relativeTime } from '../lib/format';
 import { pollWhileVisible } from '../lib/poll';
 import { cn } from '../lib/cn';
@@ -21,12 +21,12 @@ const STATUS = {
 };
 
 export default function PlanPage() {
-    const [plan, setPlan] = useState(null);
-    const [directive, setDirective] = useState('');
+    const [plan, setPlan] = useState(() => last(() => api.plan()) ?? null);
+    const [directive, setDirective] = useState(plan?.directive || '');
     const [newObjective, setNewObjective] = useState('');
-    const [order, setOrder] = useState([]);
+    const [order, setOrder] = useState(plan?.objectives || []);
     const [savingDirective, setSavingDirective] = useState(false);
-    const [inGame, setInGame] = useState(false);
+    const [inGame, setInGame] = useState(() => Boolean(last(() => api.skills())?.minecraft?.active));
     const [asking, setAsking] = useState(false);
 
     const dirty = useRef(false);
@@ -43,7 +43,7 @@ export default function PlanPage() {
         try {
             apply(await api.plan());
         } catch (e) {
-            setPlan({ directive: '', objectives: [] });
+            setPlan((was) => was ?? { directive: '', objectives: [] });
             toast.error(t('plan.couldNotLoadThePlan'), e.message);
         }
         // asking what she is doing only means anything while she has a body in there
@@ -149,11 +149,11 @@ export default function PlanPage() {
             <div className="mx-auto w-full max-w-3xl space-y-2.5 pb-6">
 
                 <Glass className="rounded-b3 p-5 sm:p-6">
-                    <div className="mb-3 flex items-center gap-3">
-                        <span className="font-mono text-[10px] uppercase tracking-widest text-faint">
+                    <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <span className="eyebrow text-faint">
                             {t('plan.todayInHerOwnContext')}
                         </span>
-                        {savingDirective && <span className="text-[10px] text-faint">{t('plan.saving')}</span>}
+                        {savingDirective && <span className="text-[11px] text-faint">{t('plan.saving')}</span>}
                         <span className="ml-auto flex items-center gap-3">
                             {inGame && (
                                 <Button size="sm" onClick={askWhatSheIsDoing} loading={asking}>
@@ -163,7 +163,7 @@ export default function PlanPage() {
                             {objectives.length > 0 && (
                                 <ProgressRing value={progress} size={30} thickness={2.5} />
                             )}
-                            <span className="tnum font-mono text-[11px] text-faint">
+                            <span className="tnum whitespace-nowrap font-mono text-[12px] text-faint">
                                 {t('plan.closed', { closed, count: objectives.length })}
                             </span>
                         </span>
@@ -176,10 +176,10 @@ export default function PlanPage() {
                         rows={2}
                         placeholder={t('plan.whatIsTodayAbout')}
                         aria-label={t('plan.todaysOrders')}
-                        className="bare w-full resize-none bg-transparent font-display text-2xl font-bold leading-snug
+                        className="bare field-sizing-content w-full resize-none bg-transparent font-display text-[22px] font-bold leading-snug
                                    tracking-tight text-text outline-none placeholder:text-faint sm:text-3xl"
                     />
-                    <p className="mt-2 text-[11px] text-faint">
+                    <p className="mt-2 text-[12px] text-faint">
                         {t('plan.sheReadsThisEverySingle')}
                     </p>
                 </Glass>
@@ -191,7 +191,7 @@ export default function PlanPage() {
                         {(objectives.length > 0 || plan.directive) && (
                             <button
                                 onClick={clearPlan}
-                                className="flex items-center gap-1.5 text-[11px] text-faint transition-colors hover:text-text"
+                                className="flex items-center gap-1.5 text-[12px] text-faint transition-colors hover:text-text"
                             >
                                 <RotateCcw size={11} /> {t('plan.clearToday')}
                             </button>
@@ -261,14 +261,14 @@ function ObjectiveRow({ objective, onStatus, onEdit, onRemove }) {
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, height: 0 }}
-            className="group flex items-start gap-2.5 rounded-b2 border border-transparent px-2 py-2
+            className="group flex flex-wrap items-start gap-x-2.5 gap-y-1 rounded-b2 border border-transparent px-2 py-2
                        transition-colors hover:border-line hover:bg-fill"
         >
             <button
                 onPointerDown={(e) => controls.start(e)}
                 aria-label={t('plan.reorder')}
                 className="mt-0.5 cursor-grab touch-none text-faint opacity-0 transition-opacity
-                           group-hover:opacity-100 active:cursor-grabbing"
+                           focus-visible:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 active:cursor-grabbing"
             >
                 <GripVertical size={13} />
             </button>
@@ -281,7 +281,7 @@ function ObjectiveRow({ objective, onStatus, onEdit, onRemove }) {
                 style={{ background: status.color }}
             />
 
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-[1_1_0%]">
                 {editing ? (
                     <input
                         autoFocus
@@ -305,45 +305,45 @@ function ObjectiveRow({ objective, onStatus, onEdit, onRemove }) {
                         {objective.text}
                     </button>
                 )}
-                {objective.detail && <p className="mt-0.5 text-[11px] text-faint">{objective.detail}</p>}
+                {objective.detail && <p className="mt-0.5 text-[12px] text-faint">{objective.detail}</p>}
                 {closed && objective.updated_at && (
-                    <p className="mt-0.5 font-mono text-[10px] text-faint">
+                    <p className="mt-0.5 font-mono text-[11px] text-faint">
                         {status.label.toLowerCase()} {relativeTime(objective.updated_at)}
                     </p>
                 )}
                 {objective.outcome && (
-                    <p className="mt-1 text-[11px] italic text-dim">“{objective.outcome}”</p>
+                    <p className="mt-1 text-[12px] italic text-dim">“{objective.outcome}”</p>
                 )}
             </div>
 
             <span
-                className="mt-0.5 shrink-0 font-mono text-[9px] uppercase tracking-wider"
+                className="eyebrow mt-0.5 shrink-0"
                 style={{ color: status.color }}
             >
                 {status.label}
             </span>
 
-            <span className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+            <span className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 max-sm:ml-auto max-sm:basis-full max-sm:justify-end pointer-coarse:opacity-100">
                 {objective.status === 'todo' && (
-                    <IconButton label={t('plan.startIt')} size="sm" onClick={() => onStatus(objective.id, 'doing')}>
+                    <IconButton label={t('plan.startIt')} size="sm" className="pointer-coarse:h-10 pointer-coarse:w-10" onClick={() => onStatus(objective.id, 'doing')}>
                         <Play size={12} />
                     </IconButton>
                 )}
                 {objective.status !== 'done' && (
-                    <IconButton label={t('plan.markDone')} size="sm" onClick={() => onStatus(objective.id, 'done')}>
+                    <IconButton label={t('plan.markDone')} size="sm" className="pointer-coarse:h-10 pointer-coarse:w-10" onClick={() => onStatus(objective.id, 'done')}>
                         <Check size={12} />
                     </IconButton>
                 )}
                 {closed ? (
-                    <IconButton label={t('plan.reopen')} size="sm" onClick={() => onStatus(objective.id, 'todo')}>
+                    <IconButton label={t('plan.reopen')} size="sm" className="pointer-coarse:h-10 pointer-coarse:w-10" onClick={() => onStatus(objective.id, 'todo')}>
                         <Undo2 size={12} />
                     </IconButton>
                 ) : (
-                    <IconButton label={t('plan.dropIt')} size="sm" onClick={() => onStatus(objective.id, 'dropped')}>
+                    <IconButton label={t('plan.dropIt')} size="sm" className="pointer-coarse:h-10 pointer-coarse:w-10" onClick={() => onStatus(objective.id, 'dropped')}>
                         <Ban size={12} />
                     </IconButton>
                 )}
-                <IconButton label={t('plan.remove')} size="sm" onClick={() => onRemove(objective)}>
+                <IconButton label={t('plan.remove')} size="sm" className="pointer-coarse:h-10 pointer-coarse:w-10" onClick={() => onRemove(objective)}>
                     <Trash2 size={12} />
                 </IconButton>
             </span>

@@ -4,7 +4,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
     BookOpen, Check, ChevronDown, ChevronLeft, LogOut, MessageSquarePlus, PanelLeft, Pencil, Power, Search, Settings, Trash2, X,
 } from 'lucide-react';
-import { api } from '../api';
+import { api, last, warm } from '../api';
+import { comingTo } from '../pages';
 import { cn } from '../lib/cn';
 import { NAV } from '../lib/nav';
 import { AUTHOR, LINKS, pretty } from '../lib/links';
@@ -37,7 +38,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         () => localStorage.getItem(COLLAPSE_KEY) === '1',
     );
     const [behindPreference, setBehindPreference] = useState(() => localStorage.getItem(BEHIND_KEY));
-    const [sessions, setSessions] = useState(null);
+    const [sessions, setSessions] = useState(() => last(() => api.sessions()) ?? null);
     const [renaming, setRenaming] = useState(null);
     const [draftTitle, setDraftTitle] = useState('');
     const [search, setSearch] = useState('');
@@ -73,7 +74,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         try {
             setSessions(await api.sessions());
         } catch {
-            setSessions([]);
+            setSessions((was) => was ?? []);
         }
     }, []);
 
@@ -207,7 +208,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                             type="button"
                                             aria-expanded={behindOpen}
                                             onClick={() => foldBehind(!behindOpen)}
-                                            className="flex w-full items-center gap-1.5 px-2.5 pb-1 pt-3 text-left text-[11px] font-semibold text-faint hover:text-text"
+                                            className="flex w-full items-center gap-1.5 px-2.5 pb-1 pt-3 text-left text-[12px] font-semibold text-faint hover:text-text"
                                         >
                                             {t('sidebar.behindTheScenes')}
                                             <ChevronDown size={12} className={cn('transition-transform', !behindOpen && '-rotate-90')} />
@@ -218,6 +219,9 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                 to={item.to}
                                 end={item.end}
                                 onClick={onCloseMobile}
+                                onPointerEnter={() => comingTo(item.to)}
+                                onPointerDown={() => comingTo(item.to)}
+                                onFocus={() => comingTo(item.to)}
                                 title={rail ? `${item.label}: ${item.hint}` : item.hint}
                                 className={({ isActive }) => cn(
                                     'group relative flex items-center rounded-b2 py-2 text-[13px] font-medium transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.985] active:duration-75',
@@ -247,7 +251,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                 <div className="mt-4 flex min-h-0 flex-1 flex-col">
                     <div className={cn('mb-2 flex shrink-0 items-center', rail ? 'justify-center' : 'gap-2 px-2.5')}>
                         {!rail && (
-                            <span className="text-[10px] font-semibold uppercase tracking-widest text-faint" title={t('sidebar.savedTranscriptsTheCompanion')}>
+                            <span className="eyebrow text-faint" title={t('sidebar.savedTranscriptsTheCompanion')}>
                                 {t('sidebar.conversations')}
                             </span>
                         )}
@@ -267,7 +271,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                 <div className="flex justify-center py-4"><Spinner /></div>
                             )}
                             {sessions?.length === 0 && (
-                                <p className="px-2.5 py-2 text-[11px] leading-snug text-faint">
+                                <p className="px-2.5 py-2 text-[12px] leading-snug text-faint">
                                     {t('sidebar.nothingYetSaySomethingTo')}
                                 </p>
                             )}
@@ -281,16 +285,16 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                         onKeyDown={(e) => e.key === 'Escape' && setSearch('')}
                                         placeholder={t('sidebar.findAConversation')}
                                         aria-label={t('sidebar.findAConversation')}
-                                        className="w-full rounded-b1 border border-line bg-fill py-1 pl-7 pr-2 text-[11px] text-text outline-none placeholder:text-faint"
+                                        className="w-full rounded-b1 border border-line bg-fill py-1 pl-7 pr-2 text-[12px] text-text outline-none placeholder:text-faint"
                                     />
                                 </label>
                             )}
                             {needle && found.length === 0 && (
-                                <p className="px-2.5 py-2 text-[11px] text-faint">{t('sidebar.noConversationByThatName')}</p>
+                                <p className="px-2.5 py-2 text-[12px] text-faint">{t('sidebar.noConversationByThatName')}</p>
                             )}
                             {days.map((day) => (
                                 <React.Fragment key={`${day.label}:${day.items[0].id}`}>
-                                <p className="px-2.5 pb-0.5 pt-2 font-mono text-[9px] uppercase tracking-wider text-faint">{day.label}</p>
+                                <p className="px-2.5 pb-0.5 pt-2 eyebrow text-faint">{day.label}</p>
                                 {day.items.map((session) => {
                                 const isActive = session.id === activeSession;
                                 if (renaming === session.id) {
@@ -325,13 +329,14 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                     >
                                         <button
                                             onClick={() => openSession(session.id)}
+                                            onPointerEnter={() => { if (!isActive) warm(() => api.sessionMessages(session.id)); }}
                                             title={t('sidebar.open', { session: sessionLabel(session) })}
                                             className="min-w-0 flex-1 px-1.5 py-1.5 text-left"
                                         >
                                             <span className={cn('block truncate text-xs font-medium', isActive ? 'text-text' : 'text-dim')}>
                                                 {sessionLabel(session)}
                                             </span>
-                                            <span className="block truncate text-[10px] text-faint">
+                                            <span className="block truncate text-[11px] text-faint">
                                                 {relativeTime(session.timestamp)} · {t('sidebar.messages', { count: session.message_count })}
                                             </span>
                                         </button>
@@ -433,7 +438,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                     )}
                     {!rail && (
                         <>
-                            <p className="truncate px-2.5 pt-2 font-mono text-[10px] tracking-wider text-faint">
+                            <p className="truncate px-2.5 pt-2 text-[11px] tracking-wider text-faint">
                                 {t('sidebar.controlRoom', { name })}{status?.version ? ` · v${status.version}` : ''}
                             </p>
                             <ProjectLinks />
@@ -454,13 +459,13 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
  */
 function ProjectLinks() {
     // "Docs and guides" sits right above, so the docs are not listed again here;
-    // two links on one line never wrap into a separator left hanging at the end
+    // two links with no separator, which would be left hanging when they wrap
     const links = [
         { href: LINKS.site, label: pretty(LINKS.site) },
         { href: LINKS.author, label: t('sidebar.by', { author: AUTHOR }) },
     ];
     return (
-        <p className="flex items-center gap-3 px-2.5 pt-1 text-[10px] text-faint">
+        <p className="flex flex-wrap items-center gap-x-3 px-2.5 pt-1 text-[11px] text-faint">
             {links.map((link) => (
                 <a
                     key={link.href}
@@ -493,7 +498,7 @@ function BrandMark({ rail }) {
             {!rail && (
                 <span className="min-w-0">
                     <span className="block truncate font-display text-[13px] font-bold leading-none text-text">{name}</span>
-                    <span className="mt-1 block truncate text-[10px] uppercase tracking-widest text-faint">{t('sidebar.controlRoom2')}</span>
+                    <span className="mt-1 block truncate eyebrow text-faint">{t('sidebar.controlRoom2')}</span>
                 </span>
             )}
         </div>

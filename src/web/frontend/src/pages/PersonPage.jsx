@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
     ArrowLeft, AtSign, BookOpen, Combine, Heart, ListChecks, MessageSquareQuote, Quote, StickyNote, Tag, Trash2, Unlink, User, X,
 } from 'lucide-react';
-import { api } from '../api';
+import { api, last } from '../api';
 import { compact, dayAndTime, relativeTime } from '../lib/format';
 import { byDay, initials, matchesPerson, platformLabel, platformsOf, WARMTH_CHOICES } from '../lib/memory';
 import { useDialog } from '../state/DialogProvider';
@@ -27,7 +27,7 @@ const FACTS_KEPT = 12;
  */
 export default function PersonPage() {
     const { personId } = useParams();
-    const [person, setPerson] = useState(null);
+    const [person, setPerson] = useState(() => last(() => api.person(personId)) ?? null);
     const [missing, setMissing] = useState(false);
     const [merging, setMerging] = useState(false);
     const navigate = useNavigate();
@@ -46,7 +46,7 @@ export default function PersonPage() {
 
     useEffect(() => {
         const controller = new AbortController();
-        setPerson(null);
+        setPerson(last(() => api.person(personId)) ?? null);
         setMissing(false);
         load(controller.signal);
         return () => controller.abort();
@@ -110,7 +110,7 @@ export default function PersonPage() {
         <div className="h-full overflow-y-auto pr-0.5">
             <div className="space-y-2.5 pb-6">
                 <Glass className="rounded-b3 p-5">
-                    <Link to="/dashboard/memory" className="mb-3 inline-flex items-center gap-1.5 text-[11px] font-medium text-faint hover:text-text">
+                    <Link to="/dashboard/memory" className="mb-3 inline-flex items-center gap-1.5 text-[12px] font-medium text-faint hover:text-text">
                         <ArrowLeft size={12} /> {t('person.everyoneSheKnows')}
                     </Link>
                     <div className="flex flex-wrap items-start gap-4">
@@ -127,7 +127,7 @@ export default function PersonPage() {
                             )}
                             <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                 {platformsOf(person.identities).map((p) => <Badge key={p}>{platformLabel(p)}</Badge>)}
-                                <span className="font-mono text-[10px] text-faint">
+                                <span className="font-mono text-[11px] text-faint">
                                     {t('person.cardSinceUpdated', { created_at: dayAndTime(person.created_at), last_updated: relativeTime(person.last_updated) })}
                                 </span>
                             </div>
@@ -149,9 +149,9 @@ export default function PersonPage() {
                                     e.preventDefault();
                                     document.getElementById(j.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                                 }}
-                                className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[11px] font-semibold text-dim hover:border-line-strong hover:text-text"
+                                className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[12px] font-semibold text-dim hover:border-line-strong hover:text-text"
                             >
-                                {j.label} <span className="tnum font-mono text-[10px] font-medium text-faint">{j.count}</span>
+                                {j.label} <span className="tnum font-mono text-[11px] font-medium text-faint">{j.count}</span>
                             </a>
                         ))}
                     </nav>
@@ -217,14 +217,14 @@ export default function PersonPage() {
                             {person.messages.length === 0 && <p className="py-3 text-center text-[12px] text-faint">{t('person.nothingOnRecord')}</p>}
                             {byDay([...person.messages].reverse(), 'ts').map((group) => (
                                 <div key={group.day}>
-                                    <p className="mb-1 font-mono text-[10px] uppercase tracking-wider text-faint">{group.day}</p>
+                                    <p className="mb-1 eyebrow text-faint">{group.day}</p>
                                     <ul className="space-y-1">
                                         {group.items.map((m) => (
                                             <li key={m.id} className="flex gap-2.5 rounded-b2 px-2 py-1.5 hover:bg-fill">
                                                 <Quote size={11} className="mt-1 shrink-0 text-faint" />
                                                 <div className="min-w-0 flex-1">
                                                     <p className="whitespace-pre-wrap break-words text-[12.5px] leading-snug text-text">{m.content}</p>
-                                                    <p className="mt-0.5 font-mono text-[10px] text-faint">
+                                                    <p className="mt-0.5 font-mono text-[11px] text-faint">
                                                         {new Date(m.ts * 1000).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}
                                                         {' · '}{platformLabel(m.platform)}{m.name ? ` ${t('person.as', { name: m.name })}` : ''}
                                                     </p>
@@ -289,7 +289,7 @@ function FeelingPanel({ person, apply }) {
     return (
         <Panel icon={Heart} tone="var(--vital)" title={t('person.howSheFeelsAboutThem')} bodyClassName="space-y-3">
             <div>
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-faint">{t('person.herSettledOpinion')}</p>
+                <p className="mb-1 eyebrow text-faint">{t('person.herSettledOpinion')}</p>
                 <EditableRow text={person.attitude || ''} multiline onSave={(attitude) => save({ attitude })} className="-mx-2.5">
                     {person.attitude
                         ? <p className="text-[12.5px] italic leading-snug text-text">“{person.attitude}”</p>
@@ -297,11 +297,11 @@ function FeelingPanel({ person, apply }) {
                 </EditableRow>
             </div>
             <div>
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-faint">{t('person.lately')}</p>
+                <p className="mb-1 eyebrow text-faint">{t('person.lately')}</p>
                 <p className="text-[12.5px] italic text-dim">{person.mood || t('person.nothingInParticularNeutral')}</p>
-                {person.mood_why && <p className="mt-0.5 text-[11.5px] text-faint">{t('person.over', { mood_why: person.mood_why })}</p>}
+                {person.mood_why && <p className="mt-0.5 text-[12px] text-faint">{t('person.over', { mood_why: person.mood_why })}</p>}
                 <div className="mt-2.5 rounded-b2 border border-line bg-fill p-2.5">
-                    <p className="mb-2 text-[11px] text-dim">{t('person.setHowSheStandsWith')}</p>
+                    <p className="mb-2 text-[12px] text-dim">{t('person.setHowSheStandsWith')}</p>
                     <Chips
                         value={chosen}
                         onChange={async (value) => {
@@ -314,7 +314,7 @@ function FeelingPanel({ person, apply }) {
                 </div>
             </div>
             <div>
-                <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-faint">{t('person.whySheKeepsACard')}</p>
+                <p className="mb-1 eyebrow text-faint">{t('person.whySheKeepsACard')}</p>
                 <EditableRow text={person.reason || ''} onSave={(reason) => save({ reason })} className="-mx-2.5">
                     <p className="text-[12px] text-dim">{person.reason || t('person.noReasonWritten')}</p>
                 </EditableRow>
@@ -355,8 +355,8 @@ function AccountsPanel({ person, apply }) {
                             <Badge>{platformLabel(a.platform)}</Badge>
                             {a.marked && <Badge color="var(--vital)">{t('person.noticed')}</Badge>}
                         </p>
-                        <p className="truncate font-mono text-[10px] text-faint">{a.identity}</p>
-                        <p className="mt-1 font-mono text-[10px] text-faint">
+                        <p className="truncate font-mono text-[11px] text-faint">{a.identity}</p>
+                        <p className="mt-1 font-mono text-[11px] text-faint">
                             {t('person.messages', { count: a.message_count, messages: compact(a.message_count) })}
                             {a.donation_total > 0 && ` · ${t('person.donated', { value: a.donation_total.toFixed(2) })}`}
                             {' · '}{t('person.firstLast', { first_seen: relativeTime(a.first_seen), last_seen: relativeTime(a.last_seen) })}
@@ -383,12 +383,12 @@ function AliasPanel({ person, apply, reload }) {
         <Panel icon={Tag} title={t('person.namesSheKnowsThemBy')} hint={t('person.anyOfTheseSaidIn')} count={aliases.length + accountNames.length} bodyClassName="space-y-2">
             <div className="flex flex-wrap gap-1.5">
                 {accountNames.map((a) => (
-                    <span key={a.identity} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[11.5px] text-dim" title={t('person.account', { platform: platformLabel(a.platform) })}>
-                        {a.name} <span className="font-mono text-[9px] uppercase text-faint">{platformLabel(a.platform)}</span>
+                    <span key={a.identity} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[12px] text-dim" title={t('person.account', { platform: platformLabel(a.platform) })}>
+                        {a.name} <span className="text-[12px] text-faint">{platformLabel(a.platform)}</span>
                     </span>
                 ))}
                 {aliases.map((a) => (
-                    <span key={a.identity} className="inline-flex h-7 items-center gap-1 rounded-full border border-line-strong bg-fill-2 pl-2.5 pr-1 text-[11.5px] text-text">
+                    <span key={a.identity} className="inline-flex h-7 items-center gap-1 rounded-full border border-line-strong bg-fill-2 pl-2.5 pr-1 text-[12px] text-text">
                         {a.name}
                         <button
                             type="button"
@@ -479,12 +479,12 @@ function MergeDialog({ open, person, onClose, onMerged }) {
                             aria-pressed={on}
                             className={`flex w-full items-center gap-2.5 rounded-b2 border px-2.5 py-2 text-left transition-colors ${on ? 'border-line-strong bg-fill-3' : 'border-line hover:bg-fill'}`}
                         >
-                            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-b1 font-display text-[11px] font-bold" style={{ background: 'var(--cognition-soft)', color: 'var(--cognition)' }}>
+                            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-b1 font-display text-[12px] font-bold" style={{ background: 'var(--cognition-soft)', color: 'var(--cognition)' }}>
                                 {initials(p.name)}
                             </span>
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate text-[12.5px] text-text">{p.name}</span>
-                                <span className="block truncate font-mono text-[10px] text-faint">
+                                <span className="block truncate font-mono text-[11px] text-faint">
                                     {[...(p.names || []).slice(1), ...platformsOf(p.identities).map(platformLabel)].join(' · ') || t('person.noAccount')} · {t('memoryPeople.facts', { count: p.facts.length })}
                                 </span>
                             </span>

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpen, NotebookPen, Search } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { dayAndTime } from '../../lib/format';
 import { byDay, SCOPES, scopeLabel, WRITABLE_SCOPES } from '../../lib/memory';
 import { useToast } from '../../state/ToastProvider';
@@ -24,7 +24,7 @@ export default function NotebookSection({ onChanged }) {
     const [source, setSource] = useState('');
     const [query, setQuery] = useState('');
     const [debounced, setDebounced] = useState('');
-    const [data, setData] = useState(null);
+    const [data, setData] = useState(() => last(() => api.entries({ limit: PAGE })) ?? null);
     const [more, setMore] = useState(false);
     const [writing, setWriting] = useState(false);
     const toast = useToast();
@@ -43,7 +43,7 @@ export default function NotebookSection({ onChanged }) {
             setData((prev) => (offset && prev ? { ...page, items: [...prev.items, ...page.items] } : page));
         } catch (e) {
             if (ticket !== latest.current) return;
-            setData({ total: 0, items: [], by_scope: {} });
+            setData((was) => was ?? { total: 0, items: [], by_scope: {} });
             toast.error(t('memoryNotebook.couldNotReadTheNotebook'), e.message);
         }
     }, [scope, source, debounced, toast]);
@@ -117,7 +117,7 @@ export default function NotebookSection({ onChanged }) {
                 <>
                     {byDay(data.items).map((group) => (
                         <section key={group.day} className="space-y-1">
-                            <h3 className="sticky top-0 z-10 px-1 py-1 font-mono text-[10px] uppercase tracking-wider text-faint backdrop-blur-sm">
+                            <h3 className="sticky top-0 z-10 px-1 py-1 eyebrow text-faint backdrop-blur-sm">
                                 {group.day}
                             </h3>
                             <Glass quiet className="space-y-0.5 rounded-b3 p-1.5">
@@ -128,7 +128,7 @@ export default function NotebookSection({ onChanged }) {
                         </section>
                     ))}
                     <div className="flex items-center justify-center gap-3 py-2">
-                        <span className="font-mono text-[10px] text-faint">{t('memoryNotebook.of', { count: data.items.length, total: data.total })}</span>
+                        <span className="font-mono text-[11px] text-faint">{t('memoryNotebook.of', { count: data.items.length, total: data.total })}</span>
                         {data.items.length < data.total && (
                             <Button size="sm" variant="outline" onClick={loadMore} loading={more}>{t('memoryNotebook.loadMore')}</Button>
                         )}
@@ -168,7 +168,7 @@ export function MemoryRow({ item, onSave, onDelete }) {
                 {open || !long ? item.text : `${item.text.slice(0, 360)}…`}
             </p>
             {long && (
-                <button type="button" onClick={() => setOpen(!open)} className="mt-1 text-[11px] font-medium text-dim hover:text-text">
+                <button type="button" onClick={() => setOpen(!open)} className="mt-1 text-[12px] font-medium text-dim hover:text-text">
                     {open ? t('memoryNotebook.showLess') : t('memoryNotebook.readAllOfIt')}
                 </button>
             )}

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, Eye, EyeOff, IdCard, Search, Trash2, Users } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { compact, relativeTime } from '../../lib/format';
 import { cn } from '../../lib/cn';
 import { filterRoster, platformLabel, sortRoster } from '../../lib/memory';
@@ -22,7 +22,7 @@ const COLUMNS = [
 ];
 
 export default function RosterSection({ onChanged }) {
-    const [roster, setRoster] = useState(null);
+    const [roster, setRoster] = useState(() => last(() => api.roster(500)) ?? null);
     const [query, setQuery] = useState('');
     const [platform, setPlatform] = useState('all');
     const [only, setOnly] = useState('all');
@@ -31,7 +31,7 @@ export default function RosterSection({ onChanged }) {
     const dialog = useDialog();
 
     const load = useCallback(() => api.roster(500).then(setRoster).catch((e) => {
-        setRoster([]);
+        setRoster((was) => was ?? []);
         toast.error(t('memoryRoster.couldNotReadTheRoster'), e.message);
     }), [toast]);
 
@@ -117,13 +117,13 @@ export default function RosterSection({ onChanged }) {
             <div className="overflow-x-auto">
                 <table className="w-full min-w-[42rem] text-left">
                     <thead>
-                        <tr className="border-b border-line font-mono text-[9px] uppercase tracking-wider text-faint">
+                        <tr className="border-b border-line eyebrow text-faint">
                             {COLUMNS.map((c) => (
                                 <th key={c.key} className={cn('px-3 py-2 font-semibold', c.right && 'text-right')}>
                                     <button
                                         type="button"
                                         onClick={() => sortBy(c.key)}
-                                        className={cn('inline-flex items-center gap-1 uppercase hover:text-text', sort.key === c.key && 'text-text')}
+                                        className={cn('inline-flex items-center gap-1 hover:text-text', sort.key === c.key && 'text-text')}
                                     >
                                         {c.label}
                                         {sort.key === c.key && (sort.direction === 'asc' ? <ArrowUp size={10} /> : <ArrowDown size={10} />)}
@@ -142,12 +142,12 @@ export default function RosterSection({ onChanged }) {
                                         {entry.person_id && <Badge color="var(--cognition)">{t('memoryRoster.card')}</Badge>}
                                         {entry.marked && <Badge color="var(--vital)">{t('memoryRoster.noticed2')}</Badge>}
                                     </span>
-                                    <span className="block truncate font-mono text-[10px] text-faint">{entry.identity}</span>
+                                    <span className="block truncate font-mono text-[11px] text-faint">{entry.identity}</span>
                                 </td>
-                                <td className="px-3 py-2 text-[11.5px] text-dim">{platformLabel(entry.platform)}</td>
-                                <td className="tnum px-3 py-2 text-right font-mono text-[11px] text-dim">{compact(entry.message_count)}</td>
-                                <td className="tnum px-3 py-2 text-right font-mono text-[11px] text-dim">{entry.session_count}</td>
-                                <td className="px-3 py-2 text-right font-mono text-[11px] text-faint">{relativeTime(entry.last_seen)}</td>
+                                <td className="px-3 py-2 text-[12px] text-dim">{platformLabel(entry.platform)}</td>
+                                <td className="tnum px-3 py-2 text-right font-mono text-[12px] text-dim">{compact(entry.message_count)}</td>
+                                <td className="tnum px-3 py-2 text-right font-mono text-[12px] text-dim">{entry.session_count}</td>
+                                <td className="px-3 py-2 text-right font-mono text-[12px] text-faint">{relativeTime(entry.last_seen)}</td>
                                 <td className="px-2 py-1.5">
                                     <span className="flex justify-end gap-0.5">
                                         {entry.person_id && (

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Lock, MessageCircleQuestion } from 'lucide-react';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { dayAndTime } from '../../lib/format';
 import { fromNow } from '../../lib/memory';
 import { useToast } from '../../state/ToastProvider';
@@ -12,7 +12,7 @@ import { t } from '../../i18n/index.js';
 
 /** What is still open between her and people. She opens and settles these herself; here they can be closed. */
 export default function OpenMatters() {
-    const [matters, setMatters] = useState(null);
+    const [matters, setMatters] = useState(() => last(() => api.matters()) ?? null);
     const [closing, setClosing] = useState(null);
     const toast = useToast();
 

@@ -19,6 +19,7 @@
     "start": "node scripts/fetch-uv.mjs && electron .",
     "test": "node --test test/*.test.js",
     "dist": "node scripts/fetch-uv.mjs && electron-builder --publish never",
+    "pictures": "node scripts/pictures.mjs",
     "e2e": "node test/e2e.mjs"
   },
   "devDependencies": {

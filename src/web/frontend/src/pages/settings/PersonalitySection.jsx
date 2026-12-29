@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence } from 'framer-motion';
 import { RotateCcw, Save, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { api } from '../../api';
+import { api, last } from '../../api';
 import { Glass, MotionGlass } from '../../components/glass/Glass';
 import { Button } from '../../components/ui/controls';
 import { Field, TextArea, TextInput } from '../../components/ui/fields';
@@ -17,6 +17,14 @@ import { Rich } from '../../i18n/Rich';
 
 const PRONOUN_PRESETS = ['she/her', 'he/him', 'they/them/their', 'lei/lei'];
 
+const draftOf = (persona) => ({
+    name: persona.name,
+    pronouns: persona.pronouns,
+    owner: persona.owner,
+    soul: persona.soul,
+    trigger_words: (persona.derived_triggers ? [] : persona.trigger_words).join(', '),
+});
+
 /**
  * Who she is.
  *
@@ -26,8 +34,10 @@ const PRONOUN_PRESETS = ['she/her', 'he/him', 'they/them/their', 'lei/lei'];
  * diff and edit outside this box. Saving either one reaches her immediately.
  */
 export function PersonalitySection() {
-    const [loaded, setLoaded] = useState(null);
-    const [draft, setDraft] = useState(null);
+    const [loaded, setLoaded] = useState(() => last(() => api.persona()) ?? null);
+    const [draft, setDraft] = useState(() => (loaded ? draftOf(loaded) : null));
+    // edited since the last save: the form is drawn before the fresh answer lands on it
+    const touched = useRef({});
     const [saving, setSaving] = useState(false);
     const toast = useToast();
     const { refreshPersona } = useBrain();
@@ -39,13 +49,7 @@ export function PersonalitySection() {
             const data = await api.persona();
             if (!alive.current) return;
             setLoaded(data);
-            setDraft({
-                name: data.name,
-                pronouns: data.pronouns,
-                owner: data.owner,
-                soul: data.soul,
-                trigger_words: (data.derived_triggers ? [] : data.trigger_words).join(', '),
-            });
+            setDraft({ ...draftOf(data), ...touched.current });
         } catch (e) {
             toast.error(t('settingsPersonality.couldNotReadHerPersona'), e.message);
         }
@@ -66,7 +70,10 @@ export function PersonalitySection() {
             || draft.trigger_words !== (loaded.derived_triggers ? '' : loaded.trigger_words.join(', '));
     }, [loaded, draft]);
 
-    const set = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }));
+    const set = (key, value) => {
+        touched.current[key] = value;
+        setDraft((prev) => ({ ...prev, [key]: value }));
+    };
 
     const save = async () => {
         setSaving(true);
@@ -79,6 +86,7 @@ export function PersonalitySection() {
                 trigger_words: draft.trigger_words
                     .split(',').map((w) => w.trim()).filter(Boolean),
             });
+            touched.current = {};
             await load();
             await refreshPersona();
             toast.success(t('common.saved'), t('settingsPersonality.sheIsAlreadyBeingHerself'));
@@ -112,7 +120,7 @@ export function PersonalitySection() {
                         <h2 className="font-display text-[13px] font-semibold text-text">
                             {t('settingsPersonality.sheIsStillTheCharacter')}
                         </h2>
-                        <p className="mt-1 text-[11px] leading-snug text-faint">
+                        <p className="mt-1 text-[12px] leading-snug text-faint">
                             {t('settingsPersonality.answerAFewOpenQuestions')}
                         </p>
                     </div>
@@ -180,7 +188,7 @@ export function PersonalitySection() {
                     />
                 </Field>
 
-                <p className="text-[11px] leading-snug text-faint">
+                <p className="text-[12px] leading-snug text-faint">
                     {t('settingsPersonality.rightNowSheComesRunning')}{' '}
                     {listening.map((word, i) => (
                         <React.Fragment key={word}>
@@ -210,7 +218,7 @@ export function PersonalitySection() {
                         <Sparkles size={13} /> {t('settingsPersonality.startANewCharacter')}
                     </Button>
                 )}
-                <p className="tnum text-[11px] text-faint">
+                <p className="tnum text-[12px] text-faint">
                     <Rich id="settingsPersonality.charactersThePreviousVersion" values={{ count: draft.soul.length }} tags={{ span: (text) => <span className="font-mono">{text}</span> }} />
                 </p>
             </Group>

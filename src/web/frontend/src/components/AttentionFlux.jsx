@@ -48,8 +48,8 @@ export function AttentionFlux({ count = 56, size = 'md', className }) {
                 style={{ height: barHeight + 20 }}
             >
                 {ticks.length === 0 && (
-                    <span className="absolute inset-0 grid place-items-center font-mono text-[10px] uppercase tracking-widest text-faint">
-                        {t('attentionFlux.nothingHasReachedHerYet')}
+                    <span className="absolute inset-0 grid place-items-center text-faint">
+                        <span className="eyebrow inline-block">{t('attentionFlux.nothingHasReachedHerYet')}</span>
                     </span>
                 )}
                 <AnimatePresence initial={false}>
@@ -80,14 +80,14 @@ export function AttentionFlux({ count = 56, size = 'md', className }) {
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 {Object.entries(VERDICT).map(([key, verdict]) => (
-                    <span key={key} className="flex items-center gap-1.5 text-[11px] text-dim">
+                    <span key={key} className="flex items-center gap-1.5 text-[12px] text-dim">
                         <span className="h-2 w-2 rounded-full" style={{ background: verdict.color }} />
                         {verdict.label}
                         <span className="tnum font-mono text-faint">{tally[key]}</span>
                     </span>
                 ))}
                 {total > 0 && (
-                    <span className="ml-auto tnum font-mono text-[11px] text-faint">
+                    <span className="ml-auto tnum font-mono text-[12px] text-faint">
                         {t('attentionFlux.wokeHer2', { value: Math.round((tally.react / total) * 100) })}
                     </span>
                 )}

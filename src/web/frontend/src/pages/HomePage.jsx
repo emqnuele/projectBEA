@@ -5,7 +5,7 @@ import {
     ArrowUpRight, Blocks, Brain, Coins, Cpu, Gauge, ListChecks, Radio, Sparkles, Square, Users,
     Volume2, WifiOff,
 } from 'lucide-react';
-import { API_BASE, api } from '../api';
+import { API_BASE, api, last } from '../api';
 import { cn, fluxOf } from '../lib/cn';
 import { clockTime, compact, duration, relativeTime, titleCase } from '../lib/format';
 import { eventLine } from '../lib/modelError';
@@ -30,7 +30,7 @@ import { locale, t } from '../i18n/index.js';
 import { said } from '../i18n/engine.js';
 
 export default function HomePage() {
-    const { overview, events, isSpeaking, isSleeping, status, connection, interrupt, toggleSleep, refreshOverview } = useBrain();
+    const { overview, events, isSpeaking, isSleeping, connection, interrupt, toggleSleep, refreshOverview } = useBrain();
     const toast = useToast();
     const presence = usePresence();
 
@@ -91,7 +91,7 @@ export default function HomePage() {
                                 <AnimatedIcon icon={presence.icon} state={presence.motion} size={19} />
                             </span>
                             <div className="min-w-0 flex-1">
-                                <p className="font-mono text-[10px] uppercase tracking-widest text-faint">{t('common.rightNow')}</p>
+                                <p className="eyebrow text-faint">{t('common.rightNow')}</p>
                                 <h2 className="font-display text-2xl font-bold leading-tight text-text">
                                     {presence.label}
                                 </h2>
@@ -107,7 +107,7 @@ export default function HomePage() {
                                         : t('home.sheHasNotSaidAnything')}
                                 </p>
                                 {lastSpoken && (
-                                    <p className="mt-1 font-mono text-[10px] text-faint">
+                                    <p className="mt-1 font-mono text-[11px] text-faint">
                                         {t('home.said', { timestamp: relativeTime(lastSpoken.timestamp) })}
                                     </p>
                                 )}
@@ -115,7 +115,7 @@ export default function HomePage() {
                         )}
 
                         <div className="mt-auto grid grid-cols-3 gap-2 pt-5">
-                            <MiniStat label={t('home.runningFor')} value={duration(status?.uptime)} />
+                            <MiniStat label={t('home.runningFor')} value={duration(overview?.status?.uptime)} />
                             <MiniStat label={t('home.thisChat')} value={t('home.messages', { count: session.message_count })} />
                             <MiniStat label={t('home.abilities')} value={`${enabledSkills.length}/${skills.length}`} />
                         </div>
@@ -164,7 +164,7 @@ export default function HomePage() {
                 >
                     <div className="flex items-start gap-3.5">
                         <ProgressRing value={progress} size={46}>
-                            <span className="tnum font-mono text-[10px] text-dim">
+                            <span className="tnum font-mono text-[11px] text-dim">
                                 {Math.round(progress * 100)}%
                             </span>
                         </ProgressRing>
@@ -172,7 +172,7 @@ export default function HomePage() {
                             <p className={cn('text-[13px] font-medium leading-snug', plan.directive ? 'text-text' : 'text-faint')}>
                                 {plan.directive || t('home.noOrdersForTodayShe')}
                             </p>
-                            <p className="mt-1 font-mono text-[10px] text-faint">
+                            <p className="mt-1 font-mono text-[11px] text-faint">
                                 {t('home.ofClosed', { closed: plan.closed, total: plan.total })}
                             </p>
                         </div>
@@ -221,11 +221,11 @@ export default function HomePage() {
                                 const flux = fluxOf(event);
                                 return (
                                     <li key={event.id} className="rise flex items-start gap-3 py-2">
-                                        <span className="tnum shrink-0 pt-px font-mono text-[10px] text-faint">
+                                        <span className="tnum shrink-0 pt-px font-mono text-[11px] text-faint">
                                             {clockTime(event.timestamp)}
                                         </span>
                                         <span
-                                            className="shrink-0 rounded px-1.5 py-0.5 font-mono text-[9px] font-bold"
+                                            className="shrink-0 rounded px-1.5 py-0.5 font-mono text-[11px] font-bold"
                                             style={{
                                                 color: flux.color,
                                                 background: `color-mix(in srgb, ${flux.color} 13%, transparent)`,
@@ -254,12 +254,12 @@ export default function HomePage() {
                         <MiniStat label={t('home.seen')} value={<CountUp value={memory.roster} />} />
                         <MiniStat label={t('home.memories')} value={<CountUp value={memory.memories} format={compact} />} />
                     </div>
-                    <p className="mt-3 text-[11px] leading-snug text-dim">
+                    <p className="mt-3 text-[12px] leading-snug text-dim">
                         {memory.rag_ready
                             ? t('home.thingsSheHasWorkedOut', { self_facts: memory.self_facts, hot_facts: memory.hot_facts })
                             : t('home.recallIsOffEnableThe')}
                     </p>
-                    <p className="mt-1 font-mono text-[10px] text-faint">
+                    <p className="mt-1 font-mono text-[11px] text-faint">
                         {dream?.last_night ? t('home.lastDreamed', { last_night: dream.last_night }) : t('home.sheHasNotDreamtYet')}
                     </p>
                 </Tile>
@@ -283,7 +283,7 @@ export default function HomePage() {
                     {context?.enabled ? (
                         <ContextTile context={context} pct={ctxPct} />
                     ) : (
-                        <p className="text-[11px] leading-snug text-faint">{t('home.theMindIsNotRunning')}</p>
+                        <p className="text-[12px] leading-snug text-faint">{t('home.theMindIsNotRunning')}</p>
                     )}
                 </Tile>
 
@@ -311,7 +311,7 @@ export default function HomePage() {
                             <span
                                 key={skill.name}
                                 className={cn(
-                                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium',
+                                    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[12px] font-medium',
                                     skill.enabled ? 'text-text' : 'text-faint',
                                 )}
                                 style={{
@@ -338,15 +338,20 @@ export default function HomePage() {
     );
 }
 
+const spentToday = (data) => totalOf(within(data.rows, rangeOf('day'), data.now));
+
 /** The last day, restarts included: the run's own counter starts again from zero. */
 function Spend({ lastCost }) {
-    const [total, setTotal] = useState(null);
+    const [total, setTotal] = useState(() => {
+        const data = last(() => api.usage(rangeOf('day').hours));
+        return data ? spentToday(data) : null;
+    });
 
     useEffect(() => {
         const gone = new AbortController();
         const range = rangeOf('day');
         const read = () => api.usage(range.hours, gone.signal)
-            .then((data) => setTotal(totalOf(within(data.rows, range, data.now))))
+            .then((data) => setTotal(spentToday(data)))
             .catch(() => { /* the usage page says why */ });
         read();
         const stop = pollWhileVisible(read, 60_000);
@@ -361,9 +366,9 @@ function Spend({ lastCost }) {
                 <span className="ml-1.5 font-sans text-xs font-medium text-faint">{t('home.tokens')}</span>
             </p>
             {total.priced > 0 && (
-                <p className="tnum mt-1.5 font-mono text-[11px] text-dim">{t('home.onOpenrouter', { cost: money(total.cost) })}</p>
+                <p className="tnum mt-1.5 font-mono text-[12px] text-dim">{t('home.onOpenrouter', { cost: money(total.cost) })}</p>
             )}
-            <p className="mt-2 text-[11px] leading-snug text-dim">
+            <p className="mt-2 text-[12px] leading-snug text-dim">
                 {total.calls
                     ? t('home.callsToTheModel', { count: total.calls, calls: total.calls.toLocaleString(locale()) })
                     : t('home.noCallToAModel')}
@@ -439,7 +444,7 @@ function Tile({ title, hint, to, icon: Icon, children, className, bodyClassName 
             {Icon && <Icon size={14} className="shrink-0 text-faint" />}
             <div className="min-w-0 flex-1">
                 <h3 className="truncate font-display text-[13px] font-semibold text-text">{title}</h3>
-                {hint && <p className="truncate text-[11px] text-faint">{hint}</p>}
+                {hint && <p className="truncate text-[12px] text-faint">{hint}</p>}
             </div>
             {to && <ArrowUpRight size={14} className="shrink-0 text-faint transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />}
         </div>
@@ -476,7 +481,7 @@ function Tile({ title, hint, to, icon: Icon, children, className, bodyClassName 
 function MiniStat({ label, value }) {
     return (
         <div className="rounded-b2 border border-line bg-fill px-2.5 py-2">
-            <p className="truncate font-mono text-[9px] uppercase tracking-wider text-faint">{label}</p>
+            <p className="truncate eyebrow text-faint">{label}</p>
             <p className="tnum mt-0.5 truncate font-display text-sm font-semibold text-text">{value}</p>
         </div>
     );
@@ -501,22 +506,22 @@ function ContextTile({ context, pct }) {
     return (
         <div>
             <ProgressRing value={pct} marker={triggerPct} size={46}>
-                <span className="tnum font-mono text-[10px] text-dim">
+                <span className="tnum font-mono text-[11px] text-dim">
                     {Math.round(pct * 100)}%
                 </span>
             </ProgressRing>
-            <p className="mt-2 font-mono text-[10px] text-faint">
+            <p className="mt-2 font-mono text-[11px] text-faint">
                 {t('home.ofTokens', { total_tokens: compact(context.total_tokens), max_tokens: compact(context.max_tokens) })}
                 {context.trigger_tokens ? ` · ${t('home.triggerAt', { trigger_tokens: compact(context.trigger_tokens) })}` : ''}
             </p>
-            <p className="mt-1 text-[11px] leading-snug text-dim">{state}</p>
+            <p className="mt-1 text-[12px] leading-snug text-dim">{state}</p>
             {context.valve_evicted_tokens > 0 && (
-                <p className="mt-1 font-mono text-[10px] text-faint">
+                <p className="mt-1 font-mono text-[11px] text-faint">
                     {t('home.tokensTrimmedAtTheCeiling', { valve_evicted_tokens: compact(context.valve_evicted_tokens) })}
                 </p>
             )}
             {bridge && (
-                <p className="mt-1 truncate text-[11px] italic leading-snug text-faint" title={context.last_prose}>
+                <p className="mt-1 truncate text-[12px] italic leading-snug text-faint" title={context.last_prose}>
                     “{bridge}”
                 </p>
             )}
@@ -535,7 +540,7 @@ const STAGE_TONE = {
 function CallSpeed({ speed }) {
     if (!speed?.turns) {
         return (
-            <p className="text-[11px] leading-snug text-faint">
+            <p className="text-[12px] leading-snug text-faint">
                 {t('home.nothingMeasuredYetAfterShe')}
             </p>
         );
@@ -546,7 +551,7 @@ function CallSpeed({ speed }) {
         <div>
             <p className="tnum font-display text-2xl font-semibold text-text">
                 {(speed.first_sound_ms / 1000).toFixed(1)} s
-                <span className="ml-2 text-[11px] font-normal text-faint">{t('home.typicalWaitForHerFirst')}</span>
+                <span className="ml-2 text-[12px] font-normal text-faint">{t('home.typicalWaitForHerFirst')}</span>
             </p>
             <div
                 className="mt-3 flex h-2.5 w-full gap-0.5 overflow-hidden rounded-full"
@@ -569,8 +574,8 @@ function CallSpeed({ speed }) {
             <dl className="mt-2 grid grid-cols-3 gap-x-3 gap-y-1">
                 {speed.stages.filter((s) => STAGE_TONE[s.stage]).map((s) => (
                     <div key={s.stage} className="flex items-baseline justify-between gap-2">
-                        <dt className="truncate text-[11px] text-faint">{said(s.label)}</dt>
-                        <dd className="tnum font-mono text-[11px]" style={{ color: s.slow ? 'var(--flux-err)' : 'var(--text-dim)' }}>
+                        <dt className="truncate text-[12px] text-faint">{said(s.label)}</dt>
+                        <dd className="tnum font-mono text-[12px]" style={{ color: s.slow ? 'var(--flux-err)' : 'var(--text-dim)' }}>
                             {t('common.ms2', { ms: s.ms })}
                         </dd>
                     </div>
@@ -579,13 +584,13 @@ function CallSpeed({ speed }) {
             {slow.length > 0 ? (
                 <ul className="mt-3 space-y-1.5">
                     {slow.map((s) => (
-                        <li key={s.stage} className="text-[11px] leading-snug text-dim">
+                        <li key={s.stage} className="text-[12px] leading-snug text-dim">
                             <span className="font-medium" style={{ color: 'var(--flux-err)' }}>{t('home.slow', { label: said(s.label) })}</span> {s.advice}
                         </li>
                     ))}
                 </ul>
             ) : (
-                <p className="mt-3 text-[11px] leading-snug text-faint">{t('home.noPartOfHerAnswer')}</p>
+                <p className="mt-3 text-[12px] leading-snug text-faint">{t('home.noPartOfHerAnswer')}</p>
             )}
         </div>
     );
@@ -594,12 +599,12 @@ function CallSpeed({ speed }) {
 function EngineRow({ label, value, sub, tone }) {
     return (
         <div className="flex items-baseline gap-3">
-            <dt className="shrink-0 text-[11px] text-faint">{label}</dt>
+            <dt className="shrink-0 text-[12px] text-faint">{label}</dt>
             <dd className="ml-auto min-w-0 truncate text-right">
-                <span className="block truncate font-mono text-[11px]" style={{ color: tone || 'var(--text)' }}>
+                <span className="block truncate font-mono text-[12px]" style={{ color: tone || 'var(--text)' }}>
                     {value}
                 </span>
-                {sub && <span className="block truncate text-[10px] text-faint">{sub}</span>}
+                {sub && <span className="block truncate text-[11px] text-faint">{sub}</span>}
             </dd>
         </div>
     );
@@ -627,7 +632,7 @@ function LoadingBento() {
  * closes for good, and never blocks the dashboard behind it.
  */
 function MeetHerBanner() {
-    const [needed, setNeeded] = useState(false);
+    const [needed, setNeeded] = useState(() => Boolean(last(() => api.onboarding())?.needed));
     const navigate = useNavigate();
 
     useEffect(() => {
@@ -651,7 +656,7 @@ function MeetHerBanner() {
                 <h2 className="font-display text-[13px] font-semibold text-text">
                     {t('home.makeHerYours')}
                 </h2>
-                <p className="mt-1 text-[11px] leading-snug text-faint">
+                <p className="mt-1 text-[12px] leading-snug text-faint">
                     {t('home.sheHasTheCharacterShe')}
                 </p>
             </div>

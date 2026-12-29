@@ -20,17 +20,15 @@ import { useLanguage } from '../i18n/useLanguage';
 
 /** Sleeping · Speaking · Thinking · Awake — derived once, shown everywhere. */
 export function usePresence() {
-    const { events, isSpeaking, isSleeping, now } = useBrain();
+    const { events, isSpeaking, isSleeping, thinking } = useBrain();
     useLanguage();
 
     return (() => {
         if (isSleeping) return { key: 'sleeping', label: t('topBar.sleeping'), detail: events.find((e) => e.source === 'dream')?.message || t('topBar.goingBackOverTheDay'), color: 'var(--flux-think)', icon: Moon, motion: 'breathe' };
         if (isSpeaking) return { key: 'speaking', label: t('topBar.speaking'), detail: t('topBar.audioIsGoingOut'), color: 'var(--vital)', icon: Radio, motion: 'pulse' };
 
-        const latest = events.find((e) => e.source !== 'attention');
-        const fresh = latest && now - latest.timestamp < 6;
-        if (fresh && (latest.category === 'thought' || latest.category === 'input')) {
-            return { key: 'thinking', label: t('common.thinking'), detail: latest.message?.slice(0, 60) || '', color: 'var(--flux-think)', icon: Zap, motion: 'pulse' };
+        if (thinking) {
+            return { key: 'thinking', label: t('common.thinking'), detail: thinking.message?.slice(0, 60) || '', color: 'var(--flux-think)', icon: Zap, motion: 'pulse' };
         }
         return { key: 'listening', label: t('topBar.awake'), detail: t('topBar.saySomethingOrLetHer'), color: 'var(--flux-in)', icon: Radio, motion: 'breathe' };
     })();
@@ -68,7 +66,7 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
 
             <Whereabouts />
 
-            <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
                 <UpdatePill />
 
                 <span
@@ -83,7 +81,7 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                     </span>
                     <span className="hidden min-w-0 sm:block">
                         <span className="block font-display text-[12px] font-semibold leading-none text-text">{presence.label}</span>
-                        <span className="mt-0.5 hidden truncate text-[10px] leading-[1.25] text-faint xl:block">{presence.detail}</span>
+                        <span className="mt-0.5 hidden truncate text-[11px] leading-[1.25] text-faint xl:block">{presence.detail}</span>
                     </span>
                 </span>
 
@@ -105,7 +103,7 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                 {sessionTokens > 0 && (
                     <span
                         title={t('topBar.tokensUsedByHerModel')}
-                        className="hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1 font-mono text-[10px] text-dim 2xl:inline-flex"
+                        className="hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1 font-mono text-[11px] text-dim 2xl:inline-flex"
                     >
                         <CountUp value={sessionTokens} format={compact} />
                         <span className="text-faint">{t('topBar.tokensThisRun')}</span>
@@ -114,7 +112,7 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
 
                 <span
                     className={cn(
-                        'hidden items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider',
+                        'hidden items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium',
                         // while all is well it is only for whoever has the room for it
                         connection === 'online' && streaming ? '2xl:inline-flex' : 'sm:inline-flex',
                     )}
@@ -123,7 +121,9 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                         : { color: 'var(--flux-err)', borderColor: 'color-mix(in srgb, var(--flux-err) 34%, transparent)' }}
                 >
                     <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                    {connection === 'online' ? (streaming ? t('topBar.live') : t('topBar.polling')) : t('topBar.offline')}
+                    <span className="inline-block first-letter:uppercase">
+                        {connection === 'online' ? (streaming ? t('topBar.live') : t('topBar.polling')) : t('topBar.offline')}
+                    </span>
                 </span>
 
                 <AnimatePresence>
@@ -148,7 +148,7 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                     title={isSleeping ? t('common.wakeHerUp') : t('topBar.putHerToSleepShe')}
                     aria-label={isSleeping ? t('common.wakeHerUp') : t('topBar.putHerToSleepAnd')}
                     className={cn(
-                        'inline-flex h-9 items-center gap-1.5 rounded-b2 px-2.5 text-[12px] font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text',
+                        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-b2 px-2.5 text-[12px] font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text',
                         isSleeping && 'text-[color:var(--flux-think)]',
                     )}
                 >
@@ -163,12 +163,12 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                     onClick={onOpenPalette}
                     aria-label={t('topBar.searchAndCommands')}
                     title={t('topBar.searchPagesSettingsAndActions')}
-                    className="inline-flex h-9 items-center gap-2 rounded-b2 px-2.5 text-dim transition-colors hover:bg-fill-2 hover:text-text
+                    className="inline-flex h-9 shrink-0 items-center gap-2 rounded-b2 px-2.5 text-dim transition-colors hover:bg-fill-2 hover:text-text
                                lg:w-56 lg:border lg:border-line lg:bg-fill lg:hover:border-line-strong"
                 >
                     <Search size={16} className="shrink-0" />
                     <span className="hidden flex-1 truncate whitespace-nowrap text-left text-[12px] text-faint lg:inline">{t('topBar.searchOrJumpTo')}</span>
-                    <kbd className="hidden shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[10px] text-faint lg:inline">
+                    <kbd className="hidden shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[11px] text-faint lg:inline">
                         {isMac ? '⌘K' : 'Ctrl K'}
                     </kbd>
                 </button>
@@ -242,14 +242,14 @@ function Whereabouts() {
                     })}
                 </nav>
                 {here.here.hint && (
-                    <span className="mt-1 hidden truncate text-[11px] leading-none text-faint md:block">{here.here.hint}</span>
+                    <span className="mt-1 hidden truncate text-[12px] leading-none text-faint md:block">{here.here.hint}</span>
                 )}
             </span>
         </div>
     );
 }
 
-/** The page of the docs about this screen, not the docs home. */
+/** The page of the docs about this screen, not the docs home. A phone finds it in the search. */
 function PageDocs() {
     const location = useLocation();
     const { docs, here } = whereAmI(location.pathname);
@@ -260,7 +260,7 @@ function PageDocs() {
             rel="noreferrer"
             title={t('topBar.howWorksInTheDocs', { label: here.label })}
             aria-label={t('topBar.docsFor', { label: here.label })}
-            className="inline-flex h-9 items-center gap-1.5 rounded-b2 px-2.5 text-[12px] font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-b2 px-2.5 max-sm:hidden text-[12px] font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
         >
             <BookOpen size={16} className="shrink-0" />
             <span className="hidden xl:inline">{t('topBar.docs')}</span>
