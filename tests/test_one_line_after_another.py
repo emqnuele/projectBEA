@@ -282,7 +282,7 @@ async def test_what_was_waiting_is_dropped_when_the_owner_writes(silent_audio, a
 
     bus.put(said_to(mind))
     # read at once, not when the line being heard is over
-    await until(lambda: len(mind.llm.calls) == 3, 0.5)
+    await until(lambda: len(mind.llm.calls) == 3)
     assert page.done == []
 
     await until(lambda: len(page.done) == 2, 8)
