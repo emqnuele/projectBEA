@@ -7,8 +7,6 @@ name: Desktop app
 on:
   workflow_dispatch:
   workflow_call:
-  push:
-    branches: [claude/happy-ramanujan-p587lv]
 
 permissions:
   contents: read
