@@ -26,20 +26,22 @@ def line(text="ciao", *, channel="99", message_id="m1", who="marco", pics=None):
                       author=Author(platform="telegram", native_id=who, display_name=who))
 
 
-# --- one answer, then wait --------------------------------------------------------
+# --- an answer, one more thought, then wait ---------------------------------------
 
 
-async def test_a_second_message_with_nothing_new_is_held_once():
+async def test_a_third_message_with_nothing_new_is_held_once():
     m = mind(Slow(beat=0.0))
     m._batch = [line()]
     first = await m._send_text("telegram", "99", "ciao!")
-    second = await m._send_text("telegram", "99", "comunque domani vado a caccia")
+    second = await m._send_text("telegram", "99", "come stai?")
     third = await m._send_text("telegram", "99", "comunque domani vado a caccia")
+    again = await m._send_text("telegram", "99", "comunque domani vado a caccia")
     await m._drain_deliveries()
 
     assert first.startswith("Sending")
-    assert second.startswith("FAILED"), "an answer is followed by waiting, not by more"
-    assert third.startswith("Sending"), "asked again on purpose, it goes"
+    assert second.startswith("Sending"), "a second thought is not a monologue"
+    assert third.startswith("FAILED"), "two in a row are followed by waiting, not by more"
+    assert again.startswith("Sending"), "asked again on purpose, it goes"
 
 
 async def test_a_new_line_from_them_opens_the_chat_again():

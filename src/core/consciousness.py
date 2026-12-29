@@ -121,6 +121,9 @@ def _tool_failed(call: Dict[str, Any]) -> bool:
     return str(call.get("result", "")).startswith(("ERROR", "FAILED"))
 
 
+# how many messages in a row she may send somebody who has not written back
+IN_A_ROW = 2
+
 # calls of hers sent back on purpose: the rule worked, nothing broke
 NOT_SENT = "FAILED: not sent"
 NOT_YET = "FAILED: not yet"
@@ -301,7 +304,7 @@ class Consciousness:
         self._held_back: Set[str] = set()
         self._room_checked: Set[str] = set()
         self._chatty: Set[str] = set()
-        self._heard_at: Dict[Tuple[str, str], int] = {}
+        self._heard_at: Dict[Tuple[str, str], Tuple[int, int]] = {}
         # the turn whose actions share one queue: what she asks for across the
         # steps of one turn is one plan, until something new reaches her
         self._plan_id = 0
@@ -1046,9 +1049,9 @@ class Consciousness:
         self._held_back = set()
         # the reply tools already sent back once for the wrong room, this turn
         self._room_checked: Set[str] = set()
-        # the chats a second message was already held back from once, this turn
+        # the chats one message too many was already held back from once, this turn
         self._chatty: Set[str] = set()
-        self._heard_at: Dict[Tuple[str, str], int] = {}
+        self._heard_at: Dict[Tuple[str, str], Tuple[int, int]] = {}
         self._plan_id += 1
 
     def _note(self, what: str, detail: Any) -> None:
@@ -2454,7 +2457,7 @@ class Consciousness:
         if again:
             return again
         sent = {"platform": platform, "channel": str(channel), "text": text}
-        self._heard_at[(key, quoted)] = sum(1 for p in self._batch if conversation_key(p) == key)
+        self._heard_at[(key, quoted)] = (self._heard_from(key), self._in_a_row(key, quoted) + 1)
         self._sent.append({**sent, "reply_to": quoted} if quoted else sent)
         self._note("sent", self._sent[-1])
         self._answered_in(key)
@@ -2475,24 +2478,32 @@ class Consciousness:
                     f"those yet. {SENT_GO_ON}")
         return f"Sending ({messages} message(s)). {SENT_GO_ON}"
 
+    def _heard_from(self, key: str) -> int:
+        """How many lines of this turn came from that chat."""
+        return sum(1 for p in self._batch if conversation_key(p) == key)
+
+    def _in_a_row(self, key: str, quoted: str) -> int:
+        """How many messages she sent this person since anybody there last wrote."""
+        heard, sent = self._heard_at.get((key, quoted), (0, 0))
+        return sent if heard == self._heard_from(key) else 0
+
     def _said_enough(self, key: str, quoted: str) -> Optional[str]:
-        """A second message into the same chat, with nothing new from there.
+        """A third message into the same chat, with nothing new from there.
 
         Measured on discord: two to five messages for every one received,
         each one answering the result of the one before it rather than
-        anybody in the chat. A person who has answered waits for the other
-        side. So the second message to the same person, when nobody there has
-        written since the first, is sent back once; called again, it goes.
-        Answering somebody else in the same chat is not held.
+        anybody in the chat. A person adds a second thought, then waits for
+        the other side. So the third message to the same person, when nobody
+        there has written since the first, is sent back once; called again, it
+        goes. Answering somebody else in the same chat is not held.
         """
-        heard = sum(1 for p in self._batch if conversation_key(p) == key)
-        before = self._heard_at.get((key, quoted))
+        heard = self._heard_from(key)
         # a message she starts on her own is hers to shape; this is about answers
-        if not heard or before is None or key in self._chatty or heard > before:
+        if not heard or key in self._chatty or self._in_a_row(key, quoted) < IN_A_ROW:
             return None
         self._chatty.add(key)
-        logger.info(f"A second message to {key} held once: nobody there wrote since her last.")
-        return (f"{NOT_SENT}. You already wrote here this turn and nobody has "
+        logger.info(f"One message too many to {key} held once: nobody there wrote since her last.")
+        return (f"{NOT_SENT}. You already wrote here {IN_A_ROW} times this turn and nobody has "
                 "written back since: they are reading you, not waiting for more. "
                 "Wait for their answer, and end the turn by calling nothing. Only if "
                 "this is something new that cannot wait, call send_message again.")

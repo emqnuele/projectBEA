@@ -122,7 +122,7 @@ async def test_an_empty_answer_is_refused_outright():
 # --- a message held on purpose is not an error ------------------------------
 
 
-async def test_a_second_message_held_back_is_logged_as_held_and_not_as_an_error():
+async def test_a_third_message_in_a_row_is_held_once_and_not_logged_as_an_error():
     platform = Slow(beat=0.01)
     m = mind(platform)
     m._batch = [Perception(PerceptionKind.CHAT, "chat:telegram", "[ema] scusa",
@@ -134,17 +134,34 @@ async def test_a_second_message_held_back_is_logged_as_held_and_not_as_an_error(
             "platform": "telegram", "channel": "99", "text": text}))
 
     await write("di cosa scusa")
+    assert (await write("dai, vieni qui")).startswith("Sending")
     held = await write("non hai fatto niente di male")
 
     assert held.startswith("FAILED: not sent. You already wrote here")
     assert not [e for e in m.events.events if e[0] is EventCategory.ERROR]
-    first, second = [e for e in m.events.events if e[0] is EventCategory.TOOL]
-    assert "→" not in first[2] and "→ not sent." in second[2]
+    *went, last = [e for e in m.events.events if e[0] is EventCategory.TOOL]
+    assert len(went) == 2 and not any("→" in e[2] for e in went)
+    assert "→ not sent." in last[2]
 
     # asked again, it goes
     assert (await write("non hai fatto niente di male")).startswith("Sending")
     await asyncio.sleep(0.1)
-    assert platform.sent == ["di cosa scusa", "non hai fatto niente di male"]
+    assert platform.sent == ["di cosa scusa", "dai, vieni qui", "non hai fatto niente di male"]
+
+
+async def test_two_more_messages_are_hers_once_they_have_written_back():
+    m = mind(Slow(beat=0.01))
+    line = Perception(PerceptionKind.CHAT, "chat:telegram", "[ema] ciao",
+                      author=Author("telegram", "1", "ema"),
+                      meta={"platform": "telegram", "channel_id": "99"})
+    m._batch = [line]
+    for text in ("uno", "due"):
+        assert (await m._send_text("telegram", "99", text)).startswith("Sending")
+    m._batch.append(line)
+
+    for text in ("tre", "quattro"):
+        assert (await m._send_text("telegram", "99", text)).startswith("Sending")
+    assert (await m._send_text("telegram", "99", "cinque")).startswith("FAILED: not sent")
 
 
 # --- only somewhere she can actually write ---------------------------------

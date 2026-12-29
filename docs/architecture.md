@@ -302,9 +302,10 @@ answering on it.
     - **a reply aimed at the wrong room is held once.** A call that writes in the
       game or on the dashboard, when nothing in the turn came from there, fails
       with where the turn did come from; calling it again sends it.
-    - **a second message to somebody who has not answered is held once.** When
-      nobody in that chat wrote since her last one, `send_message` is sent back
-      (`_said_enough`); calling it again sends it. The first message went out.
+    - **a third message to somebody who has not answered is held once.** She may
+      send two in a row (`IN_A_ROW`). At the third, when nobody in that chat
+      wrote meanwhile, `send_message` is sent back (`_said_enough`); calling it
+      again sends it. The first two went out.
       Calls held on purpose are logged as `tool` with `held` in the metadata,
       not as errors.
 7. **Resolve** any dangling correlations, **write** the full context and decision to the Turn Log, and **mirror** the turn into the sliding
