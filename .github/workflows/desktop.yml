@@ -71,6 +71,11 @@ jobs:
           screencapture -x shots/0-dmg.png
           hdiutil detach /Volumes/Bea
 
+      - name: Use the setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: test/setup.ps1
+
       - name: What it looked like
         if: always()
         uses: actions/upload-artifact@v7
