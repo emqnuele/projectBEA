@@ -49,6 +49,10 @@ mac:
     - target: dmg
       arch: [arm64]
   minimumSystemVersion: "14.0"
+  # there is no certificate of apple's behind this one. Apple silicon runs
+  # nothing without a signature, so it carries its own, which vouches for nobody
+  identity: "-"
+  notarize: false
   hardenedRuntime: true
   entitlements: build/entitlements.mac.plist
   entitlementsInherit: build/entitlements.mac.plist

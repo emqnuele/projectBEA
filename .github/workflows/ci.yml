@@ -163,6 +163,23 @@ jobs:
         working-directory: src/web/frontend
         run: npm test
 
+  desktop:
+    # what the app decides, without electron and without building it: that
+    # happens once per version, on main (release.yml)
+    name: desktop app tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Tests
+        working-directory: desktop
+        run: npm test
+
   frontend-lint:
     name: browser source lint
     runs-on: ubuntu-latest

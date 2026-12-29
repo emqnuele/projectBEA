@@ -70,6 +70,9 @@ npm run lint     # eslint; run npm ci first, old packages miss errors CI finds
 npm run probe    # the 3D body on a real model, headless; needs npm ci and `make model`
 ```
 
+In `desktop`, `npm test` checks what the app decides, with nothing to install.
+[Building it](desktop.md#building-it) is only needed to change it.
+
 All of these have to pass before a pull request can merge. CI
 (`.github/workflows/ci.yml`) runs every one of them, plus the Python suite again
 with `BEA_PERF=off` and again on Python 3.11 and 3.13, the oldest and newest supported, the
@@ -169,8 +172,9 @@ assertion than a call-count matcher.
   (`tools/version_bumped.py`); tests, CI and docs alone need no bump.
 - Write "What this changes" for the people who will read the release: once a
   pull request that raised the version is merged, `tools/release_draft.py`
-  drafts the release `bea-vX.Y.Z` from it. A maintainer edits the draft and
-  publishes it as the latest release.
+  drafts the release `bea-vX.Y.Z` from it, with the [app](desktop.md) for every
+  system built and attached. A maintainer edits the draft and publishes it as the
+  latest release, which is the one the download links give.
 - A change made for speed or memory carries a before and an after, taken with the
   benchmarks in `tools/` on one machine ([how](performance.md)).
 - If it changes behaviour someone might be relying on, update the docs in the
