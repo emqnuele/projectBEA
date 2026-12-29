@@ -166,8 +166,13 @@ jobs:
   desktop:
     # what the app decides, without electron and without building it: that
     # happens once per version, on main (release.yml)
-    name: desktop app tests
-    runs-on: ubuntu-latest
+    # On all three, because paths and processes are most of it
+    name: desktop app tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
 
     steps:
       - uses: actions/checkout@v7
