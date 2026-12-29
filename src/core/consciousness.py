@@ -54,6 +54,11 @@ _STREAM_ID_CAP = 5000
 # it — the window replays her lines with the bare "Spoken." / "Sent."
 GO_ON = ("The turn is still yours: do now what you said you would, answer what "
          "is still waiting — or, if that was all, end the turn by calling nothing.")
+# not a failure: on the dashboard those are shown as something that broke
+UNSAID_NEWS = ("Not said: they wrote or spoke to you while you were still saying the line "
+               "before it. What they said is next: answer that, and say this only if it "
+               "still fits.")
+UNSAID_STOPPED = "Not said: you were stopped. Nobody heard this line."
 SPOKEN_GO_ON = f"Spoken — they heard it; do not say it again. {GO_ON}"
 # a written answer is read, not heard, and the other side writes back: what is
 # left of the turn is what she promised to do, never more to add to it
@@ -888,6 +893,8 @@ class Consciousness:
         steps = 0
         spent = Usage()
         self._clear_the_turn()
+        self._owes_a_line = any(self._talks_to_her(p) for p in batch)
+        self._stops_seen = getattr(self.expression, "stops", 0)
         self._note("shown", annotated)
         self._wait_for(annotated, 0)
         last: Optional[AssistantMessage] = None
@@ -899,6 +906,9 @@ class Consciousness:
             if steer:
                 self.correlations.extend_batch(steer)
                 self._remember(steer)
+                if any(self._talks_to_her(p) for p in steer):
+                    self._owes_a_line = True
+                    self._stops_seen = getattr(self.expression, "stops", 0)
                 if self._needs_mind(steer):
                     answered = self._answered()
                     still_coming = [p for p in steer if not self._is_answered(p, answered)]
@@ -1022,6 +1032,10 @@ class Consciousness:
         self._unheard_words = False
         self._rescued = False
         self._gave_way = False
+        # somebody who hears her said something she has not answered out loud yet
+        self._owes_a_line = False
+        # how many times she had been stopped when she last read what they said
+        self._stops_seen = getattr(self.expression, "stops", 0)
         # left set it was one push for the whole run: she stood still for an hour
         self._pushed = False
         self._held_back = set()
@@ -1254,7 +1268,8 @@ class Consciousness:
                     self._line_opened = True
                 line.say(words)
                 shown = talk.live_text(line.written)
-                if shown:
+                # behind a line still being heard, what she adds appears when she gets to it
+                if shown and (self._owes_a_line or self._voice_is_free(line)):
                     talk.publish_talk(self.events, "writing", line_id=line.line_id,
                                       text=shown, mood=line.mood)
             # the closing quote is the end of the line. Waiting for the response
@@ -1277,11 +1292,70 @@ class Consciousness:
             if route is None:
                 return None
             feeling = self.affect.current if self.affect else None
+            if route != "call":
+                self._make_way(None)
             return self.expression.open_line(
                 normalize_mood(mood), route=route, feeling=feeling)
         except Exception as e:
             logger.error(f"Could not start speaking early: {e}")
             return None
+
+    # --- one line after another, out loud ------------------------------------
+
+    def _talks_to_her(self, p: Perception) -> bool:
+        """Whether this is somebody who hears her, saying something to her here."""
+        return (p.kind in (PerceptionKind.CHAT, PerceptionKind.VOICE)
+                and p.is_memorable and not p.is_partial
+                and conversation_key(p) == STAGE and self._hears_her(p))
+
+    def _voice_is_free(self, line: Optional[LiveLine]) -> bool:
+        """Whether a line would be heard now. In a call the channel keeps the order."""
+        free = getattr(self.expression, "is_free", None)
+        if free is None or (line is not None and line.route == "call"):
+            return True
+        return free(line.line_id if line is not None else None)
+
+    def _make_way(self, line: Optional[LiveLine]) -> None:
+        """An answer does not wait for a whole speech: she ends at the sentence she is on."""
+        finish = getattr(self.expression, "finish_sentence", None)
+        if self._owes_a_line and finish is not None:
+            finish(line.line_id if line is not None else None)
+
+    async def _my_turn_to_talk(self, line: Optional[LiveLine]) -> Optional[str]:
+        """Holds a local line until the one being heard is about to end.
+
+        She writes in a second what takes ten to say. Answers why the line must
+        not be said after all, or None: she was stopped, or somebody said
+        something while it was waiting, and it was written before reading them.
+        An answer to them is never held back that way, only kept in order.
+        """
+        until_free = getattr(self.expression, "until_free", None)
+        route = line.route if line is not None else self.expression.voice_route
+        if until_free is None or route == "call":
+            return None
+        self._make_way(line)
+        if not self._voice_is_free(line):
+            line_id = line.line_id if line is not None else None
+            free = asyncio.ensure_future(until_free(line_id))
+            waits = {free}
+            if not self._owes_a_line:
+                if self.bus.has_queued(self._talks_to_her):
+                    free.cancel()
+                    return UNSAID_NEWS
+                waits.add(self.bus.arrival(self._talks_to_her))
+            try:
+                await asyncio.wait(waits, return_when=asyncio.FIRST_COMPLETED)
+                spoken_to = any(w.done() for w in waits if w is not free)
+            finally:
+                for wait in waits:
+                    wait.cancel()
+            if spoken_to:
+                return UNSAID_NEWS
+        # one that was already sounding was said, as far as it got
+        begun = line is not None and line.voiced
+        if not self._owes_a_line and not begun and self.expression.stops != self._stops_seen:
+            return UNSAID_STOPPED
+        return None
 
     async def _drop_unspoken(self) -> None:
         """Throws away a line she started and then decided against."""
@@ -2194,6 +2268,14 @@ class Consciousness:
         # is nothing to take back from her history when it is
         if not self._line_heard(line):
             try:
+                unsaid = await self._my_turn_to_talk(line)
+                if unsaid:
+                    logger.info(unsaid)
+                    if line is not None:
+                        await self._discard(line)
+                    # stopped is stopped: she does not go on with something else
+                    self._gave_way = self._gave_way or unsaid == UNSAID_STOPPED
+                    return unsaid
                 await self.expression.wait_for_floor()
                 await self._until_certain()
             except asyncio.CancelledError:
@@ -2231,6 +2313,7 @@ class Consciousness:
                 route=line.route if line is not None else
                 (self.expression.voice_route or "local"), ts=time.time())
             self.events.publish(EventCategory.OUTPUT, "consciousness", shown, metadata={"mood": mood})
+        self._owes_a_line = False
         self._said = {"mood": mood, "message": message}
         self._spoken.append(self._said)
         self._note("said", self._said)
