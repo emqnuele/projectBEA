@@ -186,7 +186,7 @@ class ChunkedTTS(OneShotTTS):
     async def generate_stream(self, text, prosody=None):
         self.rendered.append(text)
         for _ in range(3):
-            yield np.zeros(800, dtype=np.float32), 24000
+            yield np.full(800, 0.2, dtype=np.float32), 24000
 
 
 class Events:
@@ -324,7 +324,7 @@ async def test_the_room_hears_the_start_of_a_piece_before_the_engine_has_finishe
 
         async def generate_stream(self, text, prosody=None):
             self.rendered.append(text)
-            yield np.zeros(800, dtype=np.float32), 24000
+            yield np.full(800, 0.2, dtype=np.float32), 24000
             await self.go_on.wait()
             yield np.zeros(800, dtype=np.float32), 24000
 

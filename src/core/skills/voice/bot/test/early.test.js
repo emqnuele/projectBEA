@@ -16,7 +16,7 @@ const { OpusEncoder } = require('@discordjs/opus');
 
 const VoiceManager = require('../classes/VoiceManager');
 const { HANGOVER_MS } = require('../classes/VoiceActivity');
-const { createSpeechBuffer } = require('../classes/SpeechBuffer');
+const { createSpeechBuffer, CUT_MS, SHORT_MS, LONG_MS } = require('../classes/SpeechBuffer');
 const { BYTES_PER_MS } = require('../classes/Pcm');
 
 const RATE = 48000;
@@ -56,6 +56,17 @@ function quiet(ms, buf, clock) {
     return handed;
 }
 
+/** Words with the gaps between them: a sound that never dips is a hum, not somebody talking. */
+function words(ms) {
+    return Buffer.concat([voice(ms - 40), Buffer.alloc(Math.round(40 * BYTES_PER_MS))]);
+}
+
+function talk(ms, buf, clock) {
+    for (let said = 0; said < ms; said += 600) {
+        say(words(600), buf, clock);
+    }
+}
+
 test('with early transcription off, nothing leaves before the turn is over', () => {
     const clock = { at: 0 };
     const buf = createSpeechBuffer({ earlyMs: 0 });
@@ -77,14 +88,14 @@ test('a turn goes out once, a moment into the silence after it', () => {
     assert.ok(said.pieces && said.covered, 'nothing was said after it, so the piece is the turn');
 });
 
-test('a breath splits the turn into pieces that hold each stretch once', () => {
+test('a long pause splits a long turn into pieces that hold each stretch once', () => {
     const clock = { at: 0 };
     const buf = createSpeechBuffer({ earlyMs: 150 });
-    say(voice(600), buf, clock);
-    const first = quiet(250, buf, clock);
+    talk(SHORT_MS + 200, buf, clock);
+    const first = quiet(CUT_MS + 40, buf, clock);
     say(voice(400), buf, clock);
-    assert.ok(buf.resumed(), 'they went on after the piece');
-    assert.ok(!buf.resumed(), 'told once, not on every packet');
+    assert.strictEqual(buf.resumed(), 'more', 'they went on after the piece');
+    assert.strictEqual(buf.resumed(), null, 'told once, not on every packet');
     const second = quiet(HANGOVER_MS + 100, buf, clock);
 
     assert.strictEqual(first.length, 1);
@@ -94,6 +105,51 @@ test('a breath splits the turn into pieces that hold each stretch once', () => {
     assert.strictEqual(first[0].turn.pcm.length + second[0].turn.pcm.length, said.pcm.length,
         'every stretch went out exactly once');
     assert.ok(said.covered);
+});
+
+test('a pause between two words takes the piece back, and its audio goes out whole', () => {
+    const clock = { at: 0 };
+    const buf = createSpeechBuffer({ earlyMs: 60 });
+    talk(SHORT_MS + 200, buf, clock);
+    const first = quiet(160, buf, clock);
+    say(voice(400), buf, clock);
+    assert.strictEqual(buf.resumed(), 'again');
+    const second = quiet(HANGOVER_MS + 100, buf, clock);
+
+    assert.strictEqual(first.length, 1);
+    assert.ok(second[0].turn.first, 'nothing was cut: it is still the start of the turn');
+    assert.strictEqual(second[0].turn.pcm.length, buf.take().pcm.length, 'the whole turn again');
+});
+
+test('a few words are never cut off on their own, however long the pause', () => {
+    const clock = { at: 0 };
+    const buf = createSpeechBuffer({ earlyMs: 60 });
+    say(voice(600), buf, clock);
+    quiet(CUT_MS + 100, buf, clock);
+    say(voice(400), buf, clock);
+    assert.strictEqual(buf.resumed(), 'again');
+});
+
+test('a turn that has gone on for long is cut at the next pause, even a short one', () => {
+    const clock = { at: 0 };
+    const buf = createSpeechBuffer({ earlyMs: 60 });
+    talk(LONG_MS + 200, buf, clock);
+    quiet(160, buf, clock);
+    say(voice(400), buf, clock);
+    assert.strictEqual(buf.resumed(), 'more');
+});
+
+test('what is said over her is said to her once she has stopped for it', () => {
+    const clock = { at: 0 };
+    const buf = createSpeechBuffer({ earlyMs: 60 });
+    const audio = voice(600);
+    const step = Math.round(20 * BYTES_PER_MS);
+    for (let at = 0; at + step <= audio.length; at += step) {
+        clock.at += 20;
+        buf.push(audio.subarray(at, at + step), { now: clock.at, beaSpeaking: true });
+    }
+    buf.addressed();
+    assert.strictEqual(quiet(100, buf, clock)[0].turn.overheard, false);
 });
 
 test('what was said after the last piece goes with the end of the turn', () => {
@@ -163,6 +219,12 @@ async function silence(mgr, ms) {
     }
 }
 
+async function talkTo(say, ms) {
+    for (let said = 0; said < ms; said += 600) {
+        await say(words(600));
+    }
+}
+
 test('a turn sent early ends on its piece, not uploaded a second time', async () => {
     const { mgr, say, hearing, uploads, settled } = call(150);
     await say(voice(800));
@@ -175,10 +237,27 @@ test('a turn sent early ends on its piece, not uploaded a second time', async ()
     mgr.cleanup('g');
 });
 
+test('a short breath takes the piece back and sends the turn whole, following nothing', async () => {
+    const { mgr, say, uploads, settled } = call(60);
+    await say(voice(800));
+    await silence(mgr, 140);
+    await say(voice(500));
+    await silence(mgr, HANGOVER_MS + 300);
+
+    assert.strictEqual(uploads.length, 2);
+    assert.strictEqual(uploads[1].follows, null);
+    assert.ok(uploads[1].ms > uploads[0].ms + 400, 'the second one holds the first');
+    assert.deepStrictEqual(settled, [
+        { id: uploads[0].earlyId, verdict: 'again' },
+        { id: uploads[1].earlyId, verdict: 'end' },
+    ]);
+    mgr.cleanup('g');
+});
+
 test('a breath sends the next stretch as a piece that follows the first', async () => {
     const { mgr, say, hearing, uploads, settled } = call(150);
-    await say(voice(800));
-    await silence(mgr, 260);
+    await talkTo(say, SHORT_MS + 200);
+    await silence(mgr, CUT_MS + 80);
     await say(voice(500));
     await silence(mgr, HANGOVER_MS + 300);
 
@@ -216,8 +295,8 @@ test('somebody who leaves halfway through a turn sent in pieces has it dropped',
 
 test('a turn that ends with words after its last piece sends them as the rest of it', async () => {
     const { mgr, say, uploads, settled } = call(150);
-    await say(voice(800));
-    await silence(mgr, 260);
+    await talkTo(say, SHORT_MS + 200);
+    await silence(mgr, CUT_MS + 80);
     await say(voice(500));
     // ended before a silence could send it as a piece: cut for length, say
     await mgr.sendTurn('g', 'u');

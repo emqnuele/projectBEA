@@ -1,3 +1,4 @@
+import asyncio
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -37,6 +38,29 @@ class Author:
         return f"{self.platform}:{self.native_id}"
 
 
+class Guess:
+    """Something perceived before it is certain, and what became of it.
+
+    Somebody in the call goes quiet: they are probably done, and it takes half a
+    second to be sure. She starts thinking on the guess, and nothing of it is
+    said, done or written down until it is settled.
+    """
+
+    OPEN, RIGHT, WRONG = "open", "right", "wrong"
+
+    def __init__(self) -> None:
+        self.state = self.OPEN
+        self._settled = asyncio.Event()
+
+    def settle(self, right: bool) -> None:
+        if self.state == self.OPEN:
+            self.state = self.RIGHT if right else self.WRONG
+            self._settled.set()
+
+    async def settled(self) -> None:
+        await self._settled.wait()
+
+
 @dataclass
 class Perception:
     """A single sensory input feeding the one consciousness.
@@ -55,6 +79,18 @@ class Perception:
     author: Optional[Author] = None                # who produced it (None for system/idle/game)
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
     ts: float = field(default_factory=time.time)
+    # set on something perceived before it is certain; None is certain
+    guess: Optional[Guess] = None
+
+    @property
+    def is_guess(self) -> bool:
+        """nobody has said yet whether this happened as it reads."""
+        return self.guess is not None and self.guess.state == Guess.OPEN
+
+    @property
+    def is_withdrawn(self) -> bool:
+        """a guess that was wrong: it never happened."""
+        return self.guess is not None and self.guess.state == Guess.WRONG
 
     @property
     def is_noise(self) -> bool:

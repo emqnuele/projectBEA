@@ -8,14 +8,14 @@ from src.core.events import EventCategory
 from src.core.expression import outlets
 from src.core.floor import FloorController
 from src.core.floor.manners import Manners, manners_of, may_cut_in
-from src.core.perception.types import Author, Perception, PerceptionKind
+from src.core.perception.types import Author, Guess, Perception, PerceptionKind
 from src.core.skills.platform import PlatformSkill
 from src.core.skills.voice.channel import VoiceChannel
 from src.core.skills.voice.early import UNINTELLIGIBLE, TurnPieces
 from src.core.skills.voice.echo import is_echo
 from src.core.skills.voice.latency import TRANSPORT, VoiceLatency
 from src.core.skills.voice.phantom import is_phantom
-from src.core.skills.voice.transport import DiscordTransport
+from src.core.skills.voice.transport import DiscordTransport, transcribes_here
 from src.setup import node, toolchain
 from src.utils.logger import get_logger
 
@@ -75,6 +75,7 @@ class VoiceSurface(PlatformSkill):
         self.transport = DiscordTransport(self.config)
         # turns that arrive in pieces, one per silence, joined once they are over
         self.pieces = TurnPieces()
+        self.pieces.one_at_a_time = lambda: transcribes_here(self.config)
         self._monitor: Optional[asyncio.Task] = None
         self.voice_channel: Optional[str] = None
         self._alone_since: Optional[float] = None
@@ -129,13 +130,20 @@ class VoiceSurface(PlatformSkill):
         heard = [p for p in items if p.surface == self.name and p.kind is PerceptionKind.VOICE]
         if not heard:
             return self.channel.busy() and any(p.surface == self.name for p in items)
+        # still down as talking until the bot is sure they stopped, and the point
+        # of a guess is not waiting for that. Anybody else is waited for
+        guessed = {str(p.meta.get("user_id")) for p in heard if p.is_guess}
+        heard = [p for p in heard if str(p.meta.get("user_id")) not in guessed]
+        everybody = (set(self.channel.talking) | set(self.channel.awaiting)) - guessed
+        if guessed and not heard:
+            return not self.channel.crowded and self.channel.busy(everybody)
         whole = [p for p in heard if not p.is_partial]
         if not whole:
             # still talking is why it was sent; once they stop, the end is coming
             users = {str(p.meta.get("user_id")) for p in heard}
             return not (users & set(self.channel.talking)) and self.channel.transcribing(users)
         if not self.channel.crowded:
-            return self.channel.busy()
+            return self.channel.busy(everybody)
         users = {str(p.meta.get("user_id")) for p in whole}
         if self.channel.transcribing(users):
             return True
@@ -419,8 +427,12 @@ class VoiceSurface(PlatformSkill):
 
     def perceive(self, transcript: str, user: str, meta: Optional[Dict[str, Any]] = None,
                  user_id: Optional[str] = None, whitelisted: bool = True,
-                 listeners: Optional[int] = None) -> Optional[Perception]:
-        """One thing heard in the call. None when it was her own voice."""
+                 listeners: Optional[int] = None,
+                 guess: Optional[Guess] = None) -> Optional[Perception]:
+        """One thing heard in the call. None when it was her own voice.
+
+        With a `guess`, one they may not be done saying (see `foresee`).
+        """
         # anybody in the call on speakers sends her back to herself, and the
         # transcriber has no way to know it was her. Deposited as a perception
         # she answers it, and the answer comes back too. See voice/echo.py
@@ -444,7 +456,8 @@ class VoiceSurface(PlatformSkill):
             extra["listeners"] = listeners
             extra["alone_with_speaker"] = listeners <= 1
         how = ", going on" if str(user_id) in self._half_told else ""
-        self._half_told = self._half_told - {str(user_id)}
+        if guess is None:
+            self._half_told = self._half_told - {str(user_id)}
         p = Perception(
             kind=PerceptionKind.VOICE,
             surface=self.name,
@@ -455,10 +468,43 @@ class VoiceSurface(PlatformSkill):
             meta={**(meta or {}), "user": user, "user_id": user_id,
                   "whitelisted": whitelisted, "window": self.call_window, **extra},
             author=self._author(user, user_id),
+            guess=guess,
         )
         self.floor.heard()
         self.bus.put(p)
         return p
+
+    @property
+    def thinks_ahead(self) -> bool:
+        skills = getattr(self.config, "skills", None) or {}
+        return bool(skills.get("discord", {}).get("think_ahead", True))
+
+    async def foresee(self, piece: str, user: str, user_id: Optional[str],
+                      whitelisted: bool = True,
+                      listeners: Optional[int] = None) -> Optional[Perception]:
+        """Hands her a turn that is probably over, before the bot is sure it is.
+
+        The hangover is there because a breath sounds like the end, and it costs
+        half a second at every turn. Her thinking takes longer than that: started
+        now, it is well on its way when the turn is confirmed, and is thrown away
+        if they go on. None when there is nothing to guess.
+        """
+        if not self.thinks_ahead:
+            return None
+        text = await self.pieces.if_it_ends_here(piece)
+        if not text:
+            return None
+        return self.perceive(text, user, user_id=user_id, whitelisted=whitelisted,
+                             listeners=listeners, guess=Guess())
+
+    def foreseen(self, user_id: Optional[str], right: bool) -> None:
+        """What came of a guess she had something to do with.
+
+        Right, it was the rest of whatever she had already been told. Wrong but
+        already acted on, it is the first half of what comes next.
+        """
+        them = {str(user_id)}
+        self._half_told = self._half_told - them if right else self._half_told | them
 
     def finished(self, user: str, user_id: Optional[str], whitelisted: bool,
                  listeners: Optional[int]) -> bool:

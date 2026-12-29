@@ -241,6 +241,11 @@ DISCORD = Section(
                 "while the bot still waits to be sure they are done. 0 waits first; "
                 "-1 picks what measured best for your transcriber.",
                 -1, minimum=-1, maximum=500, restart=True),
+        Setting("think_ahead", "Think during pauses", "bool",
+                "She starts thinking as soon as someone goes quiet, and drops it if they go on. "
+                "She answers about half a second sooner; a pause in the middle of a sentence can "
+                "cost a model call she throws away.",
+                True),
         Setting("fill_silences", "Break silences", "bool",
                 "Whether she may speak into a quiet call without being asked. "
                 "She still decides there is something worth saying.",

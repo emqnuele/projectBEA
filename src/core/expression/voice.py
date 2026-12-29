@@ -15,7 +15,7 @@ from src.core.expression import outlets, tags
 from src.core.expression.browser import BrowserVoice
 from src.core.expression.chunking import spoken_prefix
 from src.core.expression.live import LiveLine, Rendered
-from src.core.expression.pcm import ENVELOPE_FPS, CallResampler, duration_ms, envelope
+from src.core.expression.pcm import ENVELOPE_FPS, CallResampler, Opening, duration_ms, envelope
 from src.core.expression.player import DEFAULT_BUFFER_MS, DEFAULT_IDLE_CLOSE_S, LocalPlayer, selector_of
 from src.core.expression.prosody import for_mood
 from src.core.expression.wire import RECENT_SECONDS
@@ -478,18 +478,27 @@ class Expression:
         `into` receives each part as the engine hands it over, so the call can
         start hearing a piece an engine streams before the end of it exists.
         """
+        state = line.state
+        # only the first piece: between two others the silence is a breath
+        opening = Opening() if state.setdefault("opening", True) else None
+        state["opening"] = False
         if line.route != "call":
             logger.info(f"Message: {text}")
-            return [await self.tts.generate_audio(text, prosody)]
+            audio, rate = await self.tts.generate_audio(text, prosody)
+            return [(audio if opening is None else opening.all_of(audio, rate), rate)]
 
-        state = line.state
         if self._call_moved_on(state["id"], state["seq"]):
             return None
 
         parts: List[Tuple[Any, int]] = into.parts if into is not None else []
         # the first piece of the line is where the mind's share of the wait ends
         self._clock(MIND)
+        rate = 0
         async for audio, rate in self.tts.generate_stream(text, prosody):
+            if opening is not None:
+                audio = opening.take(audio, rate)
+                if not getattr(audio, "size", 0):
+                    continue
             self._clock(TTS)
             # against what has actually been pushed, never against what is only
             # rendered: nothing is playing yet while the first piece is made
@@ -499,6 +508,15 @@ class Expression:
                 into.add((audio, rate))
             else:
                 parts.append((audio, rate))
+        if opening is not None and not opening.found:
+            # nothing in it ever got loud enough to be sure of: it is heard as it was made
+            audio = opening.rest()
+            if audio.size:
+                self._clock(TTS)
+                if into is not None:
+                    into.add((audio, rate))
+                else:
+                    parts.append((audio, rate))
         return parts
 
     def _clock(self, stage: str) -> None:

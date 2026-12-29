@@ -430,6 +430,8 @@ class BrainConfig:
             # while the hangover still decides whether it is over; 0 waits it out,
             # -1 picks by transcriber (see transport.early_stt_ms)
             "early_stt_ms": -1,
+            # she starts thinking as soon as they go quiet, and drops it if they go on
+            "think_ahead": True,
             # the reflex: when she may open her mouth without being asked
             "fill_silences": True,
             "silence_seconds": 6.0,          # quiet for this long and the door opens

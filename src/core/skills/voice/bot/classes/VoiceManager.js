@@ -442,7 +442,8 @@ class VoiceManager {
             // be answering the half of the sentence that came before it
             if (!opened && speaker.buffer.open) this.hearing(userId, 'start');
             // they went on after a piece went out: it was a breath, not the end
-            if (speaker.buffer.resumed()) this.morePieces(speaker);
+            const resumed = speaker.buffer.resumed();
+            if (resumed) this.morePieces(speaker, resumed);
             this.act(guildId, userId, report);
         });
 
@@ -549,18 +550,28 @@ class VoiceManager {
         const id = `${userId}-${now}-${pieceCount}`;
         const follows = speaker.pieces ? speaker.pieces.last : null;
         const route = speaker.pieces ? speaker.pieces.route : routeOf(piece);
-        speaker.pieces = { last: id, route, told: false };
+        speaker.pieces = { last: id, route, told: false, before: speaker.pieces };
         this.hearing(userId, 'sent');
         this.upload(guildId, userId, piece, { earlyId: id, follows }).catch((e) => {
             console.error('[VoiceManager] Could not send a piece of a turn:', e.message);
         });
     }
 
-    /** They went on: the last piece is not the end of the turn. */
-    morePieces(speaker) {
-        if (!speaker.pieces || speaker.pieces.told) return;
-        speaker.pieces.told = true;
-        this.settlePiece(speaker.pieces.last, 'more');
+    /**
+     * They went on: the last piece is not the end of the turn. After a pause too
+     * short to cut at (`again`) it is not a piece at all, and its audio is in the next.
+     */
+    morePieces(speaker, how) {
+        const { pieces } = speaker;
+        if (!pieces || pieces.told) return;
+        this.settlePiece(pieces.last, how);
+        if (how === 'again') {
+            speaker.pieces = pieces.before;
+            return;
+        }
+        pieces.told = true;
+        // only an `again` ever looks back, and this piece can no longer have one
+        pieces.before = null;
     }
 
     /** The turn going out in pieces will never be finished. */
@@ -818,6 +829,7 @@ class VoiceManager {
 
         const speech = data.speech;
         speech.gain.rampTo(0, rampMs);
+        for (const { buffer } of data.speakers.values()) if (buffer.open) buffer.addressed();
         // a new utterance can start inside the fade and must not be the one
         // this times out. It finishes only the utterance it faded, and only if
         // that utterance is still the one on the wire.

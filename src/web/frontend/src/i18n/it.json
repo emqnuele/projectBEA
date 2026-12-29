@@ -2447,6 +2447,10 @@
                         "label": "Inizia prima ad ascoltare",
                         "help": "A che punto di una pausa comincia a trascrivere quello che è stato detto, mentre il bot aspetta ancora di essere sicuro che la persona abbia finito. 0 aspetta prima; -1 sceglie il valore che ha dato i risultati migliori con il tuo trascrittore."
                     },
+                    "think_ahead": {
+                        "label": "Pensa durante le pause",
+                        "help": "Comincia a pensare appena qualcuno tace, e lascia perdere se la persona riprende. Risponde circa mezzo secondo prima; una pausa a metà frase può costare una chiamata al modello che poi butta via."
+                    },
                     "fill_silences": {
                         "label": "Rompe i silenzi",
                         "help": "Se può parlare in una chiamata silenziosa senza che glielo chiedano. Decide comunque lei se ha qualcosa che valga la pena dire."
