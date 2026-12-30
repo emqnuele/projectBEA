@@ -182,5 +182,5 @@ class TwitchSkill(StreamChatSkill):
 
     async def _tool_say(self, text: str) -> str:
         sent = await self.deliver(self.skill_config.get("channel", ""), text)
-        return f"Said it ({len(sent)} line(s))." if sent else "FAILED: nothing was sent."
+        return sent.report("Said it")
 

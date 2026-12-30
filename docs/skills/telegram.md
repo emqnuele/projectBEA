@@ -85,6 +85,9 @@ told in the same turn which lines never went out. Lines from the room talking
 among itself in a group do not stop her. When she writes while earlier lines
 are still being typed, `send_message` tells her how many are ahead.
 
+A message telegram does not take comes back to her as a failure, with the lines
+that were not read. A chat id that is not a number is refused on the spot.
+
 ---
 
 ## Tools

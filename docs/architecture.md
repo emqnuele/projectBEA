@@ -328,10 +328,16 @@ Details that matter:
   while she is still writing the line.
 - **`send_message` is handed over, not waited on:** every written line goes out
   with a typing pause in front of it, and the mind does not hold still for it.
-  A message that never lands is published as an error rather than lost, and
-  stopping the mind waits (up to ten seconds) for the lines still going out.
+  A message that never lands, or lands only in part, is published as an error
+  and comes back to her as an `ACTION` perception naming the lines nobody read.
+  A destination that cannot exist (`PlatformSkill.not_a_channel`) is refused in
+  the call itself, and after two losses in a row a chat is refused for a minute,
+  so a platform that is down does not have her retrying forever. Stopping the mind waits (up to ten seconds) for the lines still going out.
   Each channel has its own queue (`PlatformSkill.deliver`): a second answer for
   a channel starts typing when the first has finished.
+- **`speak` is not waited on either:** when a line ends without a sound (a voice
+  engine that failed), she is told once, and `speak` answers that her voice is
+  not working until a line is heard again.
 - **A reply says whom it is for:** every written line carries its message id in
   the `[via …]` tag, and `send_message(reply_to=…)` quotes it. When she leaves
   it out and exactly one person is waiting in a channel where several have been

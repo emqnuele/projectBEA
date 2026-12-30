@@ -13,6 +13,7 @@ import pytest
 
 from src.core.perception.bus import PerceptionBus
 from src.core.perception.types import Perception, PerceptionKind
+from src.core.skills.platform import Sent
 
 TYPING = 0.12   # what a test is willing to call "a pause between two lines"
 MODEL = 0.25    # a turn wide enough that a loaded runner still lands inside it
@@ -285,7 +286,10 @@ class Written:
 
     async def deliver(self, channel_id, text, reply_to=None):
         self.sent.append(text)
-        return [text]
+        return Sent([text])
+
+    def not_a_channel(self, channel_id):
+        return ""
 
     async def react(self, *args):
         return True
