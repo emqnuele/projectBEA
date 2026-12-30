@@ -163,7 +163,7 @@ class MinecraftSurface(Skill):
         self.client = MinecraftClient(url, loop, on_event=self._on_mod_event)
         self.places = await asyncio.to_thread(Places)
         self.goals = await asyncio.to_thread(Goals)
-        self.chat = GameChat(self._type_line)
+        self.chat = GameChat(self._type_line, on_lost=self._chat_lost)
         self._registry = build_minecraft_tools(
             self.client, build_scripts=bool(self.skill_config.get("build_scripts", True)),
             places=self.places, goals=self.goals, commands=self._commands_allowed,
@@ -594,6 +594,15 @@ class MinecraftSurface(Skill):
                 return "FAILED: not connected to the game; nothing was sent."
             return gone()
         return client.execute("chat", {"message": line}, timeout=DEFAULT_TIMEOUT)
+
+    def _chat_lost(self, lines: List[str], why: str) -> None:
+        """Lines `mc_chat` told her were on their way, and that never got there."""
+        self.bus.put(Perception(
+            PerceptionKind.ACTION, self.name,
+            f"[mc_chat] result: {why}\nThese lines of yours did not reach the game chat: "
+            f"\"{' / '.join(lines)}\". Do not talk as if they had read them.",
+            salience=0.7,
+        ))
 
     def _learn_names(self, state: dict) -> None:
         """Every player the state names, by uuid: the tab list, the people near, old jars' entities."""

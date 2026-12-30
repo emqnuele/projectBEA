@@ -63,6 +63,16 @@ async def test_an_answer_to_the_owner_lands_there_however_she_addresses_it(platf
     assert not [e for e in mind.events.events if "Nothing reached" in e[2]]
 
 
+async def test_with_a_voice_that_makes_no_sound_the_owner_still_gets_the_message():
+    """It is in their chat: told to write it to them, she would send it twice."""
+    mind = await turn(typed(), stays_silent("c1"))
+    mind._voice_lost = True
+
+    assert mind._reads_page_aloud()
+    assert (await mind._write_page("ti leggo")).startswith("Sent.")
+    assert on_the_page(mind) == ["ti leggo"]
+
+
 async def test_the_owner_is_shown_to_her_like_anybody_who_writes_from_a_chat():
     mind = await turn(typed(), stays_silent("c1"))
 

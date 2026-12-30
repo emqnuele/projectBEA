@@ -55,6 +55,9 @@ def purpose_of(p: Perception) -> str:
         return "call" if p.surface == "voice:discord" else "dashboard"
     if p.kind is PerceptionKind.ACTION and p.surface == "web":
         return "web"
+    undelivered = (p.meta or {}).get("undelivered")
+    if undelivered:
+        return platform_of(str(undelivered))
     if p.kind in (PerceptionKind.GAME, PerceptionKind.ACTION):
         return "minecraft"
     key = conversation_key(p)

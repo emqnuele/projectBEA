@@ -119,7 +119,7 @@ export default function CompanionPage() {
     );
 
     return (
-        <div className="flex h-full flex-col gap-2.5 lg:flex-row">
+        <div className="flex h-full flex-col gap-2.5 sideways:flex-row lg:flex-row">
             <Room
                 name={name}
                 presence={presence}
@@ -131,7 +131,11 @@ export default function CompanionPage() {
                 onBodyChanged={refreshStage}
                 className={cn(
                     'shrink-0 transition-[height] duration-300 lg:h-full lg:min-w-0 lg:flex-1',
-                    !conversationShown ? 'flex-1' : typing ? 'h-28' : 'h-[40dvh] max-lg:[@media(max-height:700px)]:h-[30dvh]',
+                    !conversationShown ? 'flex-1' : cn(
+                        typing ? 'h-28' : 'h-[40dvh] max-lg:[@media(max-height:700px)]:h-[30dvh]',
+                        // side by side: stacked, a phone on its side has no height for either
+                        'sideways:max-lg:h-full! sideways:max-lg:w-2/5',
+                    ),
                 )}
             />
 
@@ -139,7 +143,7 @@ export default function CompanionPage() {
                 quiet
                 className={cn(
                     'flex min-h-0 flex-col overflow-hidden rounded-b4',
-                    conversationShown ? 'flex-1 lg:w-[26rem] lg:flex-none xl:w-[30rem]' : 'shrink-0 lg:max-w-xs lg:self-start',
+                    conversationShown ? 'flex-1 lg:w-[26rem] lg:flex-none xl:w-[30rem]' : 'shrink-0 sideways:max-w-xs sideways:self-start lg:max-w-xs lg:self-start',
                 )}
             >
                 <header className="flex shrink-0 items-center gap-2 border-b border-line py-1.5 pl-4 pr-2">

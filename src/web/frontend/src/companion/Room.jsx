@@ -43,8 +43,8 @@ export default function Room({ name, presence, voice, voiceOff, onClaim, compact
                 )}
                 {body === 'none' && !compact && <BodyPicker name={name} config={config} onChanged={onBodyChanged} />}
 
-                <header className="pointer-events-none absolute inset-x-0 top-0 p-4 sm:p-6">
-                    <h1 className="font-display text-2xl font-extrabold leading-none text-text sm:text-4xl">{name}</h1>
+                <header className="pointer-events-none absolute inset-x-0 top-0 p-4 sm:p-6 sideways:max-lg:p-4!">
+                    <h1 className="font-display text-2xl font-extrabold leading-none text-text sm:text-4xl sideways:max-lg:text-2xl!">{name}</h1>
                     <p aria-live="polite" className="mt-1.5 text-[13px] text-dim">{presence.line}</p>
                 </header>
             </div>

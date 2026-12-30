@@ -27,13 +27,13 @@ export function EngineCards({ icon, title, note, engines, value, onChange, trait
     if (!engines.length) return null;
     const Icon = icon;
     return (
-        <section>
+        <section className="@container">
             <p className="mb-2 flex flex-wrap items-baseline gap-x-1.5 text-[12px] text-faint">
                 <Icon size={12} className="self-center" />
                 <span className="whitespace-nowrap font-semibold text-dim">{title}</span>
                 <span>{note}</span>
             </p>
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid gap-2 @md:grid-cols-2">
                 {engines.map((engine) => (
                     <OptionCard
                         key={engine.id}

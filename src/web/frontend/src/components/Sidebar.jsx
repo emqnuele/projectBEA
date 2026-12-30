@@ -71,6 +71,13 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         localStorage.setItem(COLLAPSE_KEY, collapsedPreference ? '1' : '0');
     }, [collapsedPreference]);
 
+    useEffect(() => {
+        if (!mobileOpen) return undefined;
+        const onKeyDown = (event) => { if (event.key === 'Escape') onCloseMobile?.(); };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [mobileOpen, onCloseMobile]);
+
     const loadDays = useCallback(async () => {
         try {
             setDays((await api.days({ limit: PAGE })).days);
@@ -160,9 +167,11 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
             <Glass
                 as="nav"
                 aria-label={t('sidebar.sections')}
+                // a closed drawer is off the screen, not gone: the keyboard must not walk through it
+                inert={!isDesktop && !mobileOpen}
                 className={cn(
-                    'glass-drawer fixed inset-y-0 left-0 z-50 flex w-[264px] flex-col overflow-hidden rounded-none border-y-0 border-l-0 p-3',
-                    'max-lg:pt-[max(0.75rem,env(safe-area-inset-top))] max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))]',
+                    'glass-drawer fixed inset-y-0 left-0 z-50 flex w-[min(18rem,85vw)] flex-col overflow-hidden rounded-none border-y-0 border-l-0 p-3',
+                    'max-lg:pt-[max(0.75rem,env(safe-area-inset-top))] max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:pl-[max(0.75rem,env(safe-area-inset-left))]',
                     'transition-transform duration-[420ms] ease-[cubic-bezier(0.32,0.72,0,1)] lg:static lg:z-auto lg:h-full lg:rounded-b4 lg:border',
                     'lg:translate-x-0 lg:transition-[width] lg:duration-300',
                     rail ? 'lg:w-[76px]' : 'lg:w-[248px]',
@@ -175,7 +184,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                         rail ? 'justify-center' : 'gap-2 px-1',
                     )}
                 >
-                    <BrandMark rail={rail} />
+                    <BrandMark rail={rail} name={name} />
                     {!rail && (
                         <IconButton
                             label={t('sidebar.collapseTheSidebar')}
@@ -191,6 +200,10 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                     </IconButton>
                 </header>
 
+                {/* The way to every screen comes first: with little height the menu scrolls,
+                    and on a phone on its side what is under it scrolls along. */}
+                <div className="flex min-h-0 flex-1 flex-col short:overflow-y-auto">
+                <div className="flex min-h-0 flex-1 flex-col overflow-y-auto short:flex-none short:overflow-visible">
                 <ul className="shrink-0 space-y-0.5">
                     {NAV.filter((item) => rail || behindOpen || !item.behind || item.to === FIRST_BEHIND).map((item) => (
                         <li key={item.to}>
@@ -218,7 +231,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                 onFocus={() => comingTo(item.to)}
                                 title={rail ? `${item.label}: ${item.hint}` : item.hint}
                                 className={({ isActive }) => cn(
-                                    'group relative flex items-center rounded-b2 py-2 text-[13px] font-medium transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.985] active:duration-75',
+                                    'group relative flex items-center rounded-b2 py-2 pointer-coarse:py-2.5 text-[13px] font-medium transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.985] active:duration-75',
                                     rail ? 'justify-center px-0' : 'gap-3 px-2.5',
                                     isActive ? 'text-text' : 'text-dim hover:bg-fill-2 hover:text-text',
                                 )}
@@ -242,7 +255,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                     ))}
                 </ul>
 
-                <div className="mt-4 flex min-h-0 flex-1 flex-col">
+                <div className={cn('mt-4 flex min-h-0 shrink-0 flex-col', !rail && 'grow basis-36')}>
                     <div className={cn('mb-2 flex shrink-0 items-center', rail ? 'justify-center' : 'gap-2 px-2.5')}>
                         {!rail && (
                             <span className="eyebrow text-faint" title={t('sidebar.fromOneDreamToThe')}>
@@ -347,6 +360,8 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                     )}
                 </div>
 
+                </div>
+
                 <div className="mt-2 shrink-0 border-t border-line pt-2">
                     {rail && (
                         <div className="mb-1 flex justify-center">
@@ -363,7 +378,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                         onClick={onCloseMobile}
                         title={unsaved ? t('sidebar.settingsChangesNotSavedYet') : (rail ? t('common.settings') : undefined)}
                         className={({ isActive }) => cn(
-                            'flex items-center rounded-b2 py-2 text-[13px] font-medium transition-colors',
+                            'flex items-center rounded-b2 py-2 pointer-coarse:py-2.5 text-[13px] font-medium transition-colors',
                             rail ? 'justify-center px-0' : 'gap-3 px-2.5',
                             isActive ? 'bg-fill-3 text-text' : 'text-dim hover:bg-fill-2 hover:text-text',
                         )}
@@ -382,7 +397,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                         rel="noreferrer"
                         title={rail ? t('sidebar.docsAndGuides') : t('sidebar.setupGuidesAndHowEverything')}
                         className={cn(
-                            'flex items-center rounded-b2 py-2 text-[13px] font-medium text-dim transition-colors hover:bg-fill-2 hover:text-text',
+                            'flex items-center rounded-b2 py-2 pointer-coarse:py-2.5 text-[13px] font-medium text-dim transition-colors hover:bg-fill-2 hover:text-text',
                             rail ? 'justify-center px-0' : 'gap-3 px-2.5',
                         )}
                     >
@@ -396,7 +411,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                             title={rail ? t('sidebar.turnHerOff') : undefined}
                             aria-label={t('sidebar.turnHerOff')}
                             className={cn(
-                                'flex w-full items-center rounded-b2 py-2 text-[13px] font-medium text-dim transition-colors hover:bg-fill-2 hover:text-text',
+                                'flex w-full items-center rounded-b2 py-2 pointer-coarse:py-2.5 text-[13px] font-medium text-dim transition-colors hover:bg-fill-2 hover:text-text',
                                 rail ? 'justify-center px-0' : 'gap-3 px-2.5',
                             )}
                         >
@@ -412,7 +427,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                             title={rail ? t('sidebar.signOut') : undefined}
                             aria-label={t('sidebar.signOut')}
                             className={cn(
-                                'flex w-full items-center rounded-b2 py-2 text-[13px] font-medium text-dim transition-colors hover:bg-fill-2 hover:text-text',
+                                'flex w-full items-center rounded-b2 py-2 pointer-coarse:py-2.5 text-[13px] font-medium text-dim transition-colors hover:bg-fill-2 hover:text-text',
                                 rail ? 'justify-center px-0' : 'gap-3 px-2.5',
                             )}
                         >
@@ -428,6 +443,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                             <ProjectLinks />
                         </>
                     )}
+                </div>
                 </div>
             </Glass>
         </>
@@ -465,7 +481,7 @@ function ProjectLinks() {
     );
 }
 
-function BrandMark({ rail }) {
+function BrandMark({ rail, name }) {
     return (
         <div className={cn('flex min-w-0 items-center', rail ? 'justify-center' : 'gap-2.5')}>
             <img

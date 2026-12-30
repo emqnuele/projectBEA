@@ -1,5 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDownToLine, RotateCw, X } from 'lucide-react';
 import { useUpdate } from '../../state/UpdateProvider';
@@ -19,9 +19,11 @@ import { t } from '../../i18n/index.js';
 export function UpdatePill() {
     const { available, running, restartRequired, status, dismiss } = useUpdate();
     const navigate = useNavigate();
+    const { pathname } = useLocation();
 
     const mode = restartRequired ? 'restart' : running ? 'running' : available ? 'available' : null;
-    if (!mode) return null;
+    // it only leads to the maintenance screen, which says all of this in full
+    if (!mode || pathname.startsWith('/dashboard/maintenance')) return null;
 
     const copy = {
         available: { icon: ArrowDownToLine, label: updateLabel(status), colour: 'var(--vital)' },
@@ -41,7 +43,8 @@ export function UpdatePill() {
             >
                 <button
                     onClick={() => navigate('/dashboard/maintenance')}
-                    title={t('updatePill.openMaintenance')}
+                    title={`${copy.label}: ${t('updatePill.openMaintenance')}`}
+                    aria-label={`${copy.label}: ${t('updatePill.openMaintenance')}`}
                     className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-[12px] font-semibold transition-all hover:brightness-110"
                     style={{
                         color: copy.colour,
@@ -56,7 +59,7 @@ export function UpdatePill() {
                     >
                         <Icon size={12} strokeWidth={2.6} />
                     </motion.span>
-                    <span className="hidden sm:inline">{copy.label}</span>
+                    <span className="hidden @min-[44rem]/bar:inline">{copy.label}</span>
                 </button>
 
                 {mode === 'available' && (
@@ -64,7 +67,7 @@ export function UpdatePill() {
                         onClick={() => dismiss(updateId(status))}
                         aria-label={t('common.notNow')}
                         title={t('common.notNow')}
-                        className="-ml-1 grid h-8 w-6 place-items-center rounded-full text-faint transition-colors hover:text-text"
+                        className="grid h-8 w-6 place-items-center @max-md/bar:hidden pointer-coarse:w-8 rounded-full text-faint transition-colors hover:text-text"
                     >
                         <X size={11} />
                     </button>

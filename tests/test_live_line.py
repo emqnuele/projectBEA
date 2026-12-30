@@ -405,3 +405,16 @@ async def test_a_piece_that_fails_to_play_costs_that_piece_not_the_line():
     assert script.of("play") == ["Non ci posso credere davvero.",
                                  "Comunque va bene così, tanto lo sapevo."]
     assert line.spoken == "Non ci posso credere davvero. Comunque va bene così, tanto lo sapevo."
+
+
+# --- a line that made no sound --------------------------------------------------
+
+
+async def test_whoever_asks_is_told_whether_the_line_was_heard():
+    over = []
+    for fails_on in ("", "Ciao"):
+        e = expression(Script(), fails_on=fails_on)
+        e.on_line_over = lambda *line: over.append(line)
+        await e.speak("neutral", "Ciao a tutti.")
+        await e.speak("neutral", "...")
+    assert over == [("Ciao a tutti.", "local", True), ("Ciao a tutti.", "local", False)]
