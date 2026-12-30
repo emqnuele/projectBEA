@@ -519,6 +519,16 @@ class Rag:
         """Everything attributed to one identity — someone asking to be forgotten."""
         return self._forget("who_identity = ?", (who_identity,))
 
+    def written_at(self, scope: str, scope_key: str) -> Optional[float]:
+        """When the newest memory under this key dates from, or None without one."""
+        at = self.db.scalar("SELECT MAX(created_at) FROM memories WHERE scope = ? "
+                            "AND scope_key = ?", (scope, scope_key), default=None)
+        return None if at is None else float(at)
+
+    def forget_others(self, scope: str, scope_key: str, keep: int) -> int:
+        """Everything under this key except one: what a newer version replaces."""
+        return self._forget("scope = ? AND scope_key = ? AND id != ?", (scope, scope_key, keep))
+
     def forget_ids(self, ids: List[int]) -> int:
         """Exactly these memories, by row: what the dashboard takes back."""
         ids = [int(i) for i in ids]

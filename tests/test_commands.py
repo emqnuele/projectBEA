@@ -176,6 +176,7 @@ class Brain:
 
         self.config = BrainConfig()
         self.memory = MemoryStore(str(tmp_path / "bea.db"))
+        self.memory.sessions.set_title("s1", "Tonight")
         self.plan = self.memory.plan
         self.skills = {"telegram": Skill("telegram"), "minecraft": Skill("minecraft")}
         self.skill_registry = SimpleNamespace(
@@ -273,7 +274,7 @@ def test_status_and_memory_as_json(engine, capsys):
     capsys.readouterr()
     assert bea("--json", "status", url=engine.url) == 0
     status = json.loads(capsys.readouterr().out)
-    assert status["running"] is True and status["session"]["title"] == "Tonight"
+    assert status["running"] is True and status["day"]["title"] == "Tonight"
 
     assert bea("--json", "memory", "people", url=engine.url) == 0
     assert json.loads(capsys.readouterr().out) == []

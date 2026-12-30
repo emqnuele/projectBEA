@@ -24,7 +24,7 @@ export function CommandPalette({ open, onClose }) {
 
     const navigate = useNavigate();
     const toast = useToast();
-    const { isSleeping, isSpeaking, interrupt, toggleSleep, refreshOverview } = useBrain();
+    const { isSleeping, isSpeaking, interrupt, toggleSleep } = useBrain();
     const { toggleTheme, settings } = useAppearance();
     const gameConsole = useMinecraftConsole();
     const location = useLocation();
@@ -116,18 +116,6 @@ export function CommandPalette({ open, onClose }) {
 
         items.push(
             {
-                id: 'new-chat',
-                label: t('commandPalette.startANewConversation'),
-                hint: t('commandPalette.closesTheCurrentOneAnd'),
-                group: t('commandPalette.do'),
-                run: async () => {
-                    await api.createSession();
-                    await refreshOverview();
-                    navigate('/dashboard/companion');
-                    toast.success(t('commandPalette.newConversationStarted'));
-                },
-            },
-            {
                 id: 'sleep',
                 label: isSleeping ? t('common.wakeHerUp') : t('commandPalette.putHerToSleep'),
                 hint: isSleeping ? t('commandPalette.backToTheLiveLoop') : t('commandPalette.runsADreamPassOver'),
@@ -144,7 +132,7 @@ export function CommandPalette({ open, onClose }) {
             },
             {
                 id: 'save-memory',
-                label: t('commandPalette.saveThisConversationToMemory'),
+                label: t('commandPalette.writeTodaysPageNow'),
                 hint: t('commandPalette.doesNotWaitForThe'),
                 group: t('commandPalette.do'),
                 run: async () => {
@@ -167,7 +155,7 @@ export function CommandPalette({ open, onClose }) {
         }
 
         return items;
-    }, [navigate, location.pathname, gameConsole, isSleeping, isSpeaking, interrupt, toggleSleep, toggleTheme, settings.theme, toast, refreshOverview, language]);
+    }, [navigate, location.pathname, gameConsole, isSleeping, isSpeaking, interrupt, toggleSleep, toggleTheme, settings.theme, toast, language]);
 
     const results = useMemo(() => {
         const needle = query.trim().toLowerCase();

@@ -16,14 +16,7 @@ export function dayLabel(value, now = new Date()) {
     });
 }
 
-/** Neighbours of the same day under one heading, the order left as it came. */
-export function groupByDay(items, when, now = new Date()) {
-    const groups = [];
-    for (const item of items) {
-        const label = dayLabel(when(item), now) || t('days.earlier');
-        const last = groups[groups.length - 1];
-        if (last?.label === label) last.items.push(item);
-        else groups.push({ label, items: [item] });
-    }
-    return groups;
+/** The name one of her days goes by: the one she gave it, or when it was. */
+export function titleOfDay(day) {
+    return day.title?.trim() || (day.active ? t('days.theDaySoFar') : dayLabel(day.started_at));
 }

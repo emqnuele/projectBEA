@@ -16,7 +16,7 @@ main.py → src/cli.py:run()           # the terminal UI, or plain log lines
       └─ AIVtuberBrain(config, registry, tts, stt, obs)
            ├─ __init__               # stage channel, avatar and caption ports,
            │                         # the output sink, memory
-           ├─ initialize()           # soul + manual, OBS, session, the skills and the mind
+           ├─ initialize()           # soul + manual, OBS, the day she is in, the skills and the mind
            ├─ start_skills()         # the mind (which starts every enabled skill),
            │                         # warmup, the initiative clock
            └─ run_loop() or run_server(brain, host, port)
@@ -44,7 +44,7 @@ reactive chat path: the consciousness is the only mind.
 | `ModelRegistry` | `src/core/agent/registry.py` | one client or pool per model role |
 | `MemoryStore` | `src/core/memory/` | everything she remembers, in one SQLite file |
 | `EventManager` | `src/core/events.py` | 200-event ring buffer for the dashboard |
-| `HistoryManager` | `src/utils/history_manager.py` | one session = one JSON in `data/conversations/` |
+| `HistoryManager` | `src/utils/history_manager.py` | one day = one JSON in `data/conversations/` |
 | `language` | `src/core/language.py` | what a language code means, for the prompt, the transcriber and the voices |
 
 The skills the brain wires up are listed in `SKILL_CLASSES` (`brain.py`), in
@@ -69,7 +69,7 @@ ProjectBEA/
 ├── assets/                 # the images the README renders
 ├── data/                   # everything local; only prompts/ is shipped
 │   ├── bea.db              # everything she remembers
-│   ├── conversations/      # session transcripts, one JSON per session
+│   ├── conversations/      # transcripts, one JSON per day
 │   ├── models/             # .vrm models
 │   ├── clips/              # .vrma and Mixamo .fbx clips
 │   ├── pngs/               # avatar pictures per mood
@@ -192,15 +192,37 @@ once or lets it pass.
 
 What is the **stage**: her voice, a Discord call, the game, the console, the
 Twitch and YouTube chats. She is present, live, and answers out loud. What is a **written
-conversation**: asynchronous text — a Discord channel, a Telegram group. It is
+conversation**: asynchronous text — a Discord channel, a Telegram group, the owner's
+chat in the dashboard. It is
 read in the same frame and answered with `send_message(platform, channel,
-text)` — never out loud — because the destination rides in the tool arguments,
+text)` — never out loud, but for the owner's chat, which can also be read aloud — because the destination rides in the tool arguments,
 not in a rule a model can ignore.
 
 Cross-awareness is **deterministic grounding**: a `[WHERE YOU ARE]` block
 (platform, conversation, who — injected from code) plus a per-line `[via …]`
 provenance tag. That is how she never concludes she has no telegram while
 answering on it.
+
+### The owner's chat
+
+What is typed or said to her from the dashboard comes in as `dashboard:owner`, with the
+name set for the owner, and is one conversation among the others. She answers it with
+`send_message(platform="dashboard", channel="owner", …)`, and only that puts a line on
+the page. Her monologue, what she says to a call and what the game did are not written
+there, live or after a reload.
+
+`skills.speak.dashboard` decides whether what she writes there is also read out loud.
+With her voice off, or while she is in a call, it is only written. While it is read out
+loud, a plain `speak` in a turn that is about the owner's chat and nobody else counts as
+the answer there, and is put on the page too.
+
+### Her days
+
+A day is what happened from one dream to the next, in every conversation, and is what
+the sidebar lists. It is a row of `sessions`, and its id is on each line of `messages`.
+Starting her again goes on with the day she was in (`src/core/days.py`); a finished
+dream closes it. With the dream skill off nothing would, so the first quiet moment
+after midnight does it instead, once something was said.
 
 ---
 
@@ -263,7 +285,7 @@ answering on it.
     - tools run, and each one publishes its own outcome — `EventCategory.TOOL`
       when it worked, `EventCategory.ERROR` when it did not;
     - talking does **not** end the turn: after `speak` or `send_message` she
-      gets another step (the same goes for `dashboard_reply` and `mc_chat`), so "ok, I'll do it" is followed by the call that does
+      gets another step (the same goes for `mc_chat`), so "ok, I'll do it" is followed by the call that does
       it. The turn ends on a step with no tool call; on a step that only
       chose silence (`stay_silent`, `say_nothing`); or on a step that only
       answered and set things going in the background once she has already
@@ -513,7 +535,7 @@ not been given invents the call.
 | `DonationSkill` | `donation` | `donations` | `POST /webhook/donation`; always reacts (or from `react_from` up), promotes the donor immediately, tracks a goal |
 | `IdleSurface` | `idle` | `monologue` | produces no input: supplies the monologue rules and something to start from on a pure-idle frame, and decides how long and how often a silence is worth breaking |
 | `MinecraftSurface` | `game:mc` | `minecraft` | WebSocket client to the mod; every game tool is hers, actions that take time run in the background and answer as `ACTION` perceptions |
-| `MemorySkill` | `memory` | `memory` | RAG over `bea.db`, injected via `context_for` in labelled blocks; `search_memory`, `keep_note`, `drop_note` |
+| `MemorySkill` | `memory` | `memory` | RAG over `bea.db`, injected via `context_for` in labelled blocks; `search_memory`, `read_back`, `keep_note`, `drop_note` |
 | `SocialMemory` | `social` | `social_memory` | roster tally + person cards; injects `[WHO YOU'RE TALKING TO]` and `[STILL OPEN BETWEEN YOU]`; `open_matter`, `close_matter` |
 | `DreamSkill` | `dream` | `dream` | self-lore + hot facts always in context; morning pass; `go_to_sleep`; offline dreamer, which also merges what has piled up |
 | `StreamPlanSkill` | `plan` | — (core) | the owner's plan for the stream in `live_state`; `objective_started/progress/done/dropped`, and `objective_add` for when the owner asks out loud. Only the last one while the plan is empty |
@@ -673,7 +695,7 @@ single transaction, and "who have I seen most" is a query rather than a scan.
 
 | Register | Table | Always in context | Written by |
 |---|---|---|---|
-| Episodic diary | `memories` (scope `diary`) | no, top-3 per batch | `DiaryGenerator` at session end |
+| Episodic diary | `memories` (scope `diary`) | no, top-3 per batch | `DiaryGenerator` when the day is over |
 | Roster (tally) | `roster` + `identities` | never | `SocialMemory.context_for`, per perception |
 | Person cards | `people` + `facts` | only those present, max 5 | auto-promotion + `remember_person` + dreamer + profiler |
 | The stream | `messages` | append-only log for dream/recall/dashboard, never built into live context | the consciousness |
@@ -682,7 +704,7 @@ single transaction, and "who have I seen most" is a query rather than a scan.
 | Open matters | `matters` | with the card of whoever is there, max 5 open | the dream + `open_matter`, `close_matter` |
 | Standing mood | `settings` (`affect.state`) | only past a threshold | every line she speaks |
 | Standing with a person | `people.warmth` + `warmth_why` | with their card | a strong reaction |
-| Sessions | `sessions` | never | the brain + the dreamer |
+| Days | `sessions` | never | the brain + the dreamer |
 | Dreams | `dreams` + `dream_steps` | never, the dashboard only | the dream skill |
 | Token counts | `token_usage`, `token_jobs` | never | every call to a model |
 
@@ -696,7 +718,7 @@ injection is explicitly capped so the prompt cannot bloat.
   append-only: dream, recall and the dashboard read them, the loop never does.
 
 - **The stream is append-only; the cap is on the read.** Nothing deletes from
-  `messages`: a year of daily four-hour sessions is ~74 MB and every read of
+  `messages` but the owner striking off a day: a year of daily four-hour sessions is ~74 MB and every read of
   it is indexed. One consolidation reads at most `STREAM_LIMIT` (2000) rows of
   a sitting, the most recent ones, and logs a warning for a session longer
   than that — the start of it is outside the pass, and `stream_overflow` says

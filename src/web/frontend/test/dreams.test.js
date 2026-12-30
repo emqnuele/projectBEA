@@ -11,7 +11,7 @@ const step = (kind, data) => ({ id: 1, at: 0, kind, line: '', data });
 test('a dream says what it read and what it kept', () => {
     assert.equal(
         summaryOf(dream({ sittings: 2, facts: 3, self_facts: 1, pages: 2 })),
-        'She went back over 2 conversations and kept 3 things about people, 1 thing about herself and 2 diary pages.',
+        'She went back over 2 days and kept 3 things about people, 1 thing about herself and 2 diary pages.',
     );
 });
 
@@ -101,7 +101,7 @@ test('what she already knew is kept apart from what is new', () => {
 });
 
 test('places read as places, and a reason only where she gave one', () => {
-    assert.equal(placeName('stage'), 'The live room');
+    assert.equal(placeName('stage'), 'Out loud');
     assert.equal(placeName('somewhere:1', ['a', 'b']), 'somewhere:1 with a and b');
     assert.equal(whyOf({ trigger: 'herself', reason: 'bored' }), 'She went to sleep on her own: bored');
     assert.equal(whyOf({ trigger: 'night', reason: 'x' }), 'It was her usual hour');

@@ -22,6 +22,7 @@ from src.core.memory.store import MemoryStore
 from src.core.perception.bus import PerceptionBus
 from src.core.perception.types import Author, Perception, PerceptionKind
 from src.core.skills.base import Skill, SkillRegistry
+from src.core.skills.chat import ChatSurface
 from src.core.skills.speak.surface import SpeakSkill
 from tests.fakes import FakeExpression, FakeHistory, FakeLLMClient, RecordingEvents
 
@@ -166,6 +167,9 @@ class World:
         registry = SkillRegistry()
         registry.register(voice)
         registry.register(self.game)
+        page = ChatSurface(self.config, bus=None, expression=self.expression)
+        page.active = True
+        registry.register(page)
         self.llm = FakeLLMClient(script=list(script))
         self.bus = PerceptionBus(window=0.0)
         self.history = FakeHistory()
@@ -185,6 +189,11 @@ class World:
         task.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await task
+
+    @property
+    def on_the_page(self):
+        return [r["content"] for r in self.mind.memory.conversations.dashboard_history()
+                if r["role"] == "assistant"]
 
     @property
     def spoken(self):
@@ -211,11 +220,12 @@ def silence():
 
 
 async def test_without_a_voice_the_dashboard_is_answered_in_writing():
-    w = World(OFF, call("dashboard_reply", message="eccomi"))
+    w = World(OFF, call("send_message", platform="dashboard", channel="owner", text="eccomi"))
     await w.hears(typed_on_the_dashboard())
 
     assert "speak" not in w.llm.tools_seen[0]
-    assert "dashboard_reply" in w.llm.tools_seen[0]
+    assert "send_message" in w.llm.tools_seen[0]
+    assert w.on_the_page == ["eccomi"]
     assert "The turn is still yours" in str(w.llm.calls[-1]), "writing is no more the end than talking"
     assert w.spoken == []
 
@@ -224,15 +234,15 @@ async def test_with_a_voice_the_dashboard_is_answered_out_loud_as_ever():
     w = World(EVERYWHERE, call("speak", mood="neutral", message="eccomi"))
     await w.hears(typed_on_the_dashboard())
 
-    assert "dashboard_reply" not in w.llm.tools_seen[0]
-    assert w.spoken == ["eccomi"]
+    assert w.spoken == ["eccomi"] and w.on_the_page == ["eccomi"]
 
 
 async def test_a_dashboard_set_to_writing_is_written_to_even_with_a_voice():
-    w = World({**EVERYWHERE, "dashboard": "written"}, call("dashboard_reply", message="eccomi"))
+    w = World({**EVERYWHERE, "dashboard": "written"}, call("send_message", platform="dashboard", channel="owner", text="eccomi"))
     await w.hears(typed_on_the_dashboard())
 
-    assert "dashboard_reply" in w.llm.tools_seen[0]
+    assert "send_message" in w.llm.tools_seen[0]
+    assert w.on_the_page == ["eccomi"]
     assert w.spoken == []
 
 
@@ -254,9 +264,9 @@ async def test_whoever_is_kept_waiting_is_named_with_a_way_she_really_has():
     assert "voice/stage: speak" not in str(w.llm.calls[1])
     assert w.game.said == ["arrivo"]
 
-    w = World(OFF, quiet, call("dashboard_reply", message="eccomi"))
+    w = World(OFF, quiet, call("send_message", platform="dashboard", channel="owner", text="eccomi"))
     await w.hears(typed_on_the_dashboard())
-    assert "marco (here: dashboard_reply)" in str(w.llm.calls[1])
+    assert "marco (send_message to dashboard:owner)" in str(w.llm.calls[1])
 
 
 def test_writing_in_a_channel_leaves_whoever_is_in_the_call_still_waiting():
@@ -295,7 +305,7 @@ async def test_the_prompt_says_there_is_no_voice_and_how_to_answer_instead():
     prompt = w.llm.last_system_prompt
 
     assert "YOU HAVE NO VOICE RIGHT NOW" in prompt
-    assert "`mc_chat`" in prompt and "`dashboard_reply`" in prompt
+    assert "`mc_chat`" in prompt and "`send_message(" in prompt
     assert "## YOUR VOICE" not in prompt and "`speak`" not in prompt
 
 

@@ -2,17 +2,20 @@ import asyncio
 import datetime
 import re
 import time
-from typing import Collection, Dict, List, Optional, Set
+from typing import Collection, Dict, List, Optional, Set, Tuple
 
 from src.core.agent.tools import Tool
+from src.core.expression import tags
 from src.core.memory.matters import OUTCOME_SCOPE, PRIVATE_KEY, outcome_key
 from src.core.memory.rag import MIN_REMEMBER_LEN, SOURCE_BEA
-from src.core.memory.store import DASHBOARD_SURFACE
+from src.core.memory.store import DASHBOARD_ROOM, DASHBOARD_SURFACE, GAME_ROOM
 from src.core.memory.transcript import MIN_SPOKEN_LINES, render_stream, spoken_count
+from src.core.mind.routing import platform_of
 from src.core.persona import owner_identities, persona_of
 from src.core.skills.base import Skill
 from src.core.skills.memory.generator import DiaryGenerator
 from src.core.social.rooms import alone_with, vouched_for
+from src.core.timeline import resolve_timezone
 from src.utils.logger import get_logger
 from src.utils.text_match import contains_any_word_fuzzy, plain
 
@@ -34,6 +37,17 @@ SHORT_QUERY_WORDS = 8
 LINES_BEFORE = 4
 
 FOUND_CHARS = 220
+
+# reading a conversation again: how much of it at once
+LINES_AROUND = 8
+LINES_READ = 40
+LINE_CHARS = 400
+PEOPLE_SHOWN = 6
+
+# what she may call herself when she looks for something she said
+HERSELF = {"me", "myself", "you"}
+PLACES = {"out loud": "stage", "voice": "stage", "call": "stage", "stream": "stage",
+          "game": GAME_ROOM, "in the game": GAME_ROOM, "the dashboard": DASHBOARD_ROOM}
 
 # every scope the consolidation writes: the diary of a sitting, the recap of a
 # conversation, and what she knows about one person
@@ -153,23 +167,58 @@ class MemorySkill(Skill):
             "search_memory",
             "Look through everything that was ever said to you and by you, and your own "
             "notes, for something specific: when somebody asks if you remember, or you "
-            "need a detail you no longer have. What is relevant already comes to you by "
-            "itself, so only when it did not. Give the words, who said it, how far back, or "
-            "any of them together.",
+            "need a detail you no longer have. What comes to you by itself is a summary; "
+            "this is what was really said, word for word. Give the words, who said it, "
+            "where, when, or any of them together. Every line has a number: read_back "
+            "shows what was said around it.",
             {"type": "object", "properties": {
                 "query": {"type": "string",
-                          "description": "the words that would be in it: names, things, places"},
+                          "description": "the words that would be in it: names, things, places. "
+                                         "Lines with the most of them come first"},
+                "exact": {"type": "string",
+                          "description": "optional: only lines with exactly this in them"},
                 "said_by": {"type": "string",
-                            "description": "optional: only what this person wrote"},
+                            "description": "optional: only what this person said; `me` for you"},
+                "where": {"type": "string",
+                          "description": "optional: one place only: dashboard, telegram, "
+                                         "discord, minecraft, stage for what was out loud"},
+                "since": {"type": "string", "description": "optional: from this day, YYYY-MM-DD"},
+                "until": {"type": "string",
+                          "description": "optional: up to this day included, YYYY-MM-DD"},
                 "days": {"type": "integer",
-                         "description": "optional: only the last this many days"}},
+                         "description": "optional: only the last this many days"},
+                "page": {"type": "integer",
+                         "description": "optional: 2 for what comes after the first results"}},
              "required": []},
             self._tool_search,
+        ), Tool(
+            "read_back",
+            "Read a past conversation again as it went: the lines around one that "
+            "search_memory found, or what was said on a day. A day alone tells you where "
+            "you talked and with whom; a day and a place give you the lines.",
+            {"type": "object", "properties": {
+                "line": {"type": "integer",
+                         "description": "the number of a line, to read what is around it"},
+                "day": {"type": "string", "description": "a day instead, YYYY-MM-DD"},
+                "where": {"type": "string",
+                          "description": "with a day: which conversation, as the day lists them"},
+                "after": {"type": "integer",
+                          "description": "with a day and a place: go on from this line"}},
+             "required": []},
+            self._tool_read_back,
         )]
 
-    async def _tool_search(self, query: str = "", said_by: str = "", days: int = 0) -> str:
-        return await asyncio.to_thread(self.search, query, readers=self._readers(),
-                                       said_by=said_by, days=days, alone=self._alone())
+    async def _tool_search(self, query: str = "", said_by: str = "", days: int = 0,
+                           exact: str = "", where: str = "", since: str = "", until: str = "",
+                           page: int = 1) -> str:
+        return await asyncio.to_thread(
+            self.search, query, readers=self._readers(), said_by=said_by, days=days,
+            alone=self._alone(), exact=exact, where=where, since=since, until=until, page=page)
+
+    async def _tool_read_back(self, line: int = 0, day: str = "", where: str = "",
+                              after: int = 0) -> str:
+        return await asyncio.to_thread(self.read_back, line=line, day=day, where=where,
+                                       after=after, readers=self._readers())
 
     def _alone(self, batch=None) -> str:
         """The one person who can read this turn, or "". The dashboard is nobody's."""
@@ -229,33 +278,114 @@ class MemorySkill(Skill):
 
     def search(self, query: str, limit: int = 8,
                readers: Optional[Collection[str]] = None, *,
-               said_by: str = "", days: int = 0, alone: str = "") -> str:
+               said_by: str = "", days: int = 0, alone: str = "", exact: str = "",
+               where: str = "", since: str = "", until: str = "", page: int = 1) -> str:
         words = [w for w in re.findall(r"\w+", query or "") if len(w) >= 3]
-        try:
-            days = max(0, int(days or 0))
-        except (TypeError, ValueError):
-            days = 0
-        if not words and not said_by and not days:
+        exact, said_by, room = (exact or "").strip(), (said_by or "").strip(), _room(where)
+        days, page = _whole(days), max(1, _whole(page))
+        start, end = self._span(since), self._span(until)
+        for asked, span in ((since, start), (until, end)):
+            if asked and span is None:
+                return f"FAILED: '{asked}' is not a day. Write it as YYYY-MM-DD."
+        narrow = bool(exact or said_by or room or days or start or end)
+        if not words and not narrow:
             return "Nothing to look for: give me a few words."
-        by = self._accounts_of(said_by) if said_by else None
-        if said_by and not by:
+        hers = said_by.casefold() in {*HERSELF, persona_of(self.config).name.casefold()}
+        by = self._accounts_of(said_by) if said_by and not hers else None
+        if said_by and not hers and not by:
             return f"You don't know anyone called '{said_by}'."
         out = []
         stream = self._stream
         if stream is not None:
-            since = time.time() - days * 86400 if days else None
-            for r in stream.search(words, limit, readers, since=since, by=by):
-                who = "you" if r["role"] == "bea" else r["display_name"] or "someone"
-                where = f" on {r['platform']}" if r["platform"] else ""
-                out.append(f"- [{_when(r['ts'])}] {who}{where}: "
-                           f"{_cut(_clean_for_query(r['content']), FOUND_CHARS)}")
-        # what was written down has no author and no "last week": it only answers words
-        if self.rag is not None and words and not said_by and not days:
+            earliest = time.time() - days * 86400 if days else None
+            if start is not None:
+                earliest = max(start[0], earliest or 0.0)
+            # one more than are shown, to know whether there is another page
+            found = stream.search(words, limit + 1, readers, phrases=[exact] if exact else [],
+                                  since=earliest, until=end[1] if end else None, by=by,
+                                  hers=hers, room=room, skip=(page - 1) * limit)
+            for r in found[:limit]:
+                out.append(f"- #{r['id']} [{self._at(r['ts'])}] {_who(r)}{_on(r)}: "
+                           f"{_glimpse(_said(r), [exact] if exact else words)}")
+            if len(found) > limit:
+                out.append(f"(there is more: page {page + 1})")
+        # what was written down has no author, no place and no "last week": it only
+        # answers words
+        if self.rag is not None and words and not narrow and page == 1:
             noted = self.retrieve_context(query, limit=self.recall_limit, readers=readers,
                                           alone=alone)
             if noted:
                 out.append(noted)
         return "\n".join(out) or "Nothing about that anywhere. Say so rather than guess."
+
+    def read_back(self, *, line: int = 0, day: str = "", where: str = "", after: int = 0,
+                  readers: Optional[Collection[str]] = None) -> str:
+        """A past conversation as it went: around a line, or on a day."""
+        stream = self._stream
+        line, after, room = _whole(line), _whole(after), _room(where)
+        if stream is None:
+            return "FAILED: you can't reach what was said right now."
+        if line:
+            rows = stream.around(line, before=LINES_AROUND, after=LINES_AROUND, readers=readers)
+            if not rows:
+                return f"FAILED: there is no line #{line} you can bring up here."
+            return self._as_it_went(rows, marked=line)
+        span = self._span(day)
+        if span is None:
+            return ("FAILED: give me the number of a line, or a day as YYYY-MM-DD."
+                    if not day else f"FAILED: '{day}' is not a day. Write it as YYYY-MM-DD.")
+        if not room:
+            rooms = stream.rooms_between(*span, readers=readers)
+            spoken = [r for r in rooms if r["messages"]]
+            if not spoken:
+                return f"Nothing was said on {day}, or nothing you can bring up here."
+            return f"On {day} you talked here:\n" + "\n".join(
+                f"- {r['room']}: {r['messages']} lines"
+                + (f", with {', '.join(r['people'][:PEOPLE_SHOWN])}" if r["people"] else "")
+                for r in spoken)
+        rows = stream.between(*span, room, after=after, limit=LINES_READ + 1, readers=readers)
+        if not rows:
+            return f"Nothing {'more ' if after else ''}was said there on {day}."
+        text = self._as_it_went(rows[:LINES_READ])
+        if len(rows) > LINES_READ:
+            text += f"\n(it goes on: after={rows[LINES_READ - 1]['id']})"
+        return text
+
+    def _as_it_went(self, rows: List[Dict], marked: int = 0) -> str:
+        """Lines of one conversation, with the date said once and not on every line."""
+        out, date = [], ""
+        for r in rows:
+            when = self._at(r["ts"])
+            if when[:10] != date:
+                date = when[:10]
+                out.append(f"[{date}, {r['room']}]")
+            who = "" if r["role"] == "world" else f"{_who(r)}: "
+            out.append(f"{'>' if r['id'] == marked else '-'} #{r['id']} {when[11:]} "
+                       f"{who}{_cut(_said(r), LINE_CHARS)}")
+        return "\n".join(out)
+
+    @property
+    def _timezone(self) -> str:
+        return str(getattr(self.config, "timezone", "") or "")
+
+    def _at(self, ts: float) -> str:
+        """The moment something was said, by her own clock."""
+        try:
+            return datetime.datetime.fromtimestamp(
+                float(ts), resolve_timezone(self._timezone)).strftime("%Y-%m-%d %H:%M")
+        except (TypeError, ValueError, OverflowError, OSError):
+            return "unknown"
+
+    def _span(self, day: str) -> Optional[Tuple[float, float]]:
+        """When a day began and ended where she lives, or None when it is not one."""
+        try:
+            date = datetime.date.fromisoformat((day or "").strip())
+            zone = resolve_timezone(self._timezone)
+            first, last = (datetime.datetime.combine(d, datetime.time(), zone).timestamp()
+                           for d in (date, date + datetime.timedelta(days=1)))
+        except (TypeError, ValueError, OverflowError, OSError):
+            return None
+        return first, last
 
     def _accounts_of(self, name: str) -> List[str]:
         """Every account of the person she means, card or no card."""
@@ -428,7 +558,7 @@ class MemorySkill(Skill):
     def process_previous_session(self, session_id: str) -> None:
         if not self.enabled or self.rag is None:
             return
-        if self.rag.exists("diary", session_id):
+        if self._page_is_whole(session_id):
             logger.info(f"MemorySkill: diary for {session_id} already exists, skipping.")
             return
         # rendered once and handed over: reading the sitting again inside the
@@ -449,8 +579,10 @@ class MemorySkill(Skill):
         if not self.generator or self.rag is None:
             logger.error("MemorySkill: generator not initialized.")
             return False
-        if self.rag.exists("diary", session_id):
+        if self._page_is_whole(session_id):
             return False
+        # before the page is written: a line said meanwhile is not in it
+        until = self._last_line_at(session_id)
         if transcript is None:
             transcript = self._transcript(session_id)
         if not transcript:
@@ -459,7 +591,7 @@ class MemorySkill(Skill):
             diary = await self.generator.generate_diary(transcript)
             if diary:
                 # embedding blocks for tens of ms: not on the loop
-                return await asyncio.to_thread(self._save_diary, session_id, diary)
+                return await asyncio.to_thread(self._save_diary, session_id, diary, until)
         except Exception as e:
             logger.error(f"MemorySkill: error processing session: {e}")
         return False
@@ -482,20 +614,40 @@ class MemorySkill(Skill):
             logger.info(f"MemorySkill: the dream wrote {written} diary page(s).")
         return written
 
-    def _save_diary(self, session_id: str, diary: Dict) -> bool:
+    def _last_line_at(self, session_id: str) -> Optional[float]:
+        stream = self._stream
+        return stream.last_said_at(session_id) if stream is not None else None
+
+    def _page_is_whole(self, session_id: str) -> bool:
+        """Whether the day has its page, and nothing was said since it was written.
+
+        A day can have a page before it is over: the dashboard asks for one, and
+        a run from before the days went on across restarts wrote one at every stop.
+        """
+        written = self.rag.written_at("diary", session_id) if self.rag is not None else None
+        if written is None:
+            return False
+        last = self._last_line_at(session_id)
+        return last is None or written >= last
+
+    def _save_diary(self, session_id: str, diary: Dict, until: Optional[float] = None) -> bool:
         content = diary.get("diary_content", "")
         if not content or self.rag is None:
             return False
-        tags = diary.get("tags", []) or []
+        about = diary.get("tags", []) or []
         # written by her, about her day: no speaker. Filing it under a name
         # ("owner", or whoever the model guessed) is what made recall read it
         # back as "owner: Caro diario...", a page someone else had said to her
-        self.rag.remember(
+        # dated when the day ended, which may be long before anybody got to write it
+        kept = self.rag.remember(
             scope="diary", scope_key=session_id, text=content,
             source=SOURCE_BEA,
-            tags=",".join(str(t) for t in tags), created_at=time.time(),
+            tags=",".join(str(t) for t in about), created_at=until or time.time(),
         )
-        logger.info(f"MemorySkill: saved diary for {session_id}. Tags: {tags}")
+        if kept:
+            # one page a day: this one has the rest of it too
+            self.rag.forget_others("diary", session_id, kept)
+        logger.info(f"MemorySkill: saved diary for {session_id}. Tags: {about}")
         return True
 
     # --- session lifecycle --------------------------------------------------
@@ -512,20 +664,56 @@ class MemorySkill(Skill):
         return True
 
     async def save_all_pending(self) -> None:
-        """Saves the current session on shutdown. Must be awaited."""
-        if not self.enabled or self.rag is None:
-            return
-        # a page for an earlier session may still be being written
+        """Waits for the pages still being written. Must be awaited.
+
+        The day she is in gets none here: it goes on when she is started again,
+        and its page is written once it is over.
+        """
         if self._writing:
             await asyncio.gather(*list(self._writing), return_exceptions=True)
-        hm = getattr(self.context, "history_manager", None)
-        if not hm or not hm.session_id:
-            return
-        if self.rag.exists("diary", hm.session_id):
-            logger.info(f"MemorySkill: session {hm.session_id} already saved.")
-            return
-        logger.info(f"MemorySkill: saving final session {hm.session_id}…")
-        await self._process_session_async(hm.session_id)
+
+
+def _whole(number) -> int:
+    """A number a model wrote, which may not be one."""
+    try:
+        return max(0, int(number or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _room(where: str) -> str:
+    """The place she means, by the name the store knows it by."""
+    where = (where or "").strip().casefold()
+    return PLACES.get(where, where)
+
+
+def _said(row: Dict) -> str:
+    """The words alone: who and where are said next to them."""
+    if row["role"] == "bea":
+        return tags.strip(row["content"])
+    return _clean_for_query(row["content"]) if row["role"] == "user" else row["content"]
+
+
+def _who(row: Dict) -> str:
+    return "you" if row["role"] == "bea" else row["display_name"] or "someone"
+
+
+def _on(row: Dict) -> str:
+    named = {DASHBOARD_ROOM: " on the dashboard", GAME_ROOM: " in the game", "stage": " out loud"}
+    return named.get(row["room"]) or f" on {platform_of(row['room'])}"
+
+
+def _glimpse(text: str, words: List[str]) -> str:
+    """The part of a line that was looked for, when all of it is too long to show."""
+    text = " ".join(text.split())
+    if len(text) <= FOUND_CHARS:
+        return text
+    low = text.casefold()
+    at = min((i for i in (low.find(w.casefold()) for w in words) if i >= 0), default=0)
+    start = max(0, min(at - FOUND_CHARS // 3, len(text) - FOUND_CHARS))
+    end = start + FOUND_CHARS
+    return (("…" if start else "") + text[start:end].strip()
+            + ("…" if end < len(text) else ""))
 
 
 def _may_read(key: str, readers: Optional[Collection[str]]) -> bool:

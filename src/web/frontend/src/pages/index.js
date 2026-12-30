@@ -5,7 +5,7 @@ import { page } from '../lib/page';
 export const WelcomePage = page(() => import('./WelcomePage'));
 export const HomePage = page(() => import('./HomePage'), PageLoading);
 export const CompanionPage = page(() => import('./CompanionPage'), PageLoading);
-export const ConversationPage = page(() => import('./ConversationPage'), PageLoading);
+export const DayPage = page(() => import('./DayPage'), PageLoading);
 export const PlanPage = page(() => import('./PlanPage'), PageLoading);
 export const ActivityPage = page(() => import('./ActivityPage'), PageLoading);
 export const UsagePage = page(() => import('./UsagePage'), PageLoading);
@@ -30,7 +30,7 @@ const PAGES = [
     ['/dashboard/usage', UsagePage, [() => api.usage(24)]],
     ['/dashboard/maintenance', MaintenancePage, [() => api.system(), () => api.doctor()]],
     ['/dashboard/memory/people', PersonPage, []],
-    ['/dashboard/conversations', ConversationPage, []],
+    ['/dashboard/days', DayPage, []],
     ['/dashboard/skills/discord', DiscordPage, []],
     ['/dashboard/onboarding', OnboardingPage, []],
     ['/dashboard', HomePage, [() => api.usage(24), () => api.dreams({ limit: 1 }), () => api.onboarding()]],

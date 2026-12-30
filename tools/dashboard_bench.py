@@ -45,7 +45,7 @@ WORDS = ("ciao dragon stream night coffee music build creeper laugh story quiet 
          "forest signal river window tomorrow friend castle orbit lantern").split()
 
 # the answers a screen waits for, asked straight to the engine
-ANSWERS = ("/status", "/overview", "/config", "/settings", "/sessions", "/memory/people",
+ANSWERS = ("/status", "/overview", "/config", "/settings", "/days", "/memory/people",
            "/memory/roster?limit=500", "/usage?hours=720", "/voices")
 
 
@@ -84,7 +84,7 @@ def furnish(home: Path) -> None:
                        (who, rng.randrange(1, 900), int(i < PEOPLE)))
             db.executemany("INSERT INTO roster_sessions VALUES (?, ?)", [(who, f"s{n}") for n in range(4)])
         db.executemany("INSERT INTO messages (conversation_key, surface, session_id, role, content, ts) "
-                       "VALUES ('stage', 'chat:ui', 's', ?, ?, ?)",
+                       "VALUES ('dashboard:owner', 'chat:ui', 's', ?, ?, ?)",
                        [("user" if n % 2 else "bea", _said(rng, 18) if n < 59 else "Last word", now - 60 + n)
                         for n in range(60)])
         for i in range(8):

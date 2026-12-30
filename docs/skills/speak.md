@@ -30,13 +30,17 @@ She answers where she was written to, with what the switches leave her.
 
 | Written to from | With a voice | Without |
 |---|---|---|
-| the dashboard | `speak`, or `dashboard_reply` if set to written | `dashboard_reply` |
+| the dashboard | `send_message`, also read out loud unless set to written | `send_message` |
 | Discord or Telegram text | `send_message` | `send_message` |
 | Twitch chat | `speak`, `twitch_say` with a token | `twitch_say` with a token |
 | YouTube chat | `speak`, `send_message` with an account | `send_message` with an account |
 | Minecraft chat | `mc_chat`, and `speak` | `mc_chat` |
 | a Discord call | `speak` | she does not join |
 | nobody (idle thoughts, commentary) | `speak` | the turn never starts |
+
+The dashboard is a chat of its own, like one on Telegram: what she says out loud to
+a call, to the game or to nobody is not written there. See
+[the owner's chat](../architecture.md#the-owners-chat).
 
 ---
 

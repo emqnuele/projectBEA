@@ -13,7 +13,7 @@ returns and gives back text.
 
 from typing import Any, Dict, Iterable, List
 
-from src.core.mind.routing import STAGE
+from src.core.mind.routing import DASHBOARD, STAGE
 
 # how her own lines are labelled, so the pass never reads them as someone else's
 SELF = "you"
@@ -57,7 +57,8 @@ def _header(key: str, rows: List[Dict[str, Any]]) -> str:
         surface = str(row.get("surface") or "")
         if surface and surface not in surfaces:
             surfaces.append(surface)
-    where = key if key != STAGE else "stage (the live room)"
+    where = {STAGE: "stage (the live room)",
+             DASHBOARD: "dashboard (your owner's own chat with you)"}.get(key, key)
     parts = [where]
     if surfaces:
         parts.append("via " + ", ".join(surfaces))

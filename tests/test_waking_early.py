@@ -61,8 +61,8 @@ class Pages:
     def __init__(self):
         self.keys = []
 
-    def exists(self, scope, key):
-        return key in self.keys
+    def written_at(self, scope, key):
+        return float("inf") if key in self.keys else None
 
     def remember(self, *, scope_key, **_):
         self.keys.append(scope_key)

@@ -2,15 +2,14 @@ import React, { useCallback, useEffect, useState, useSyncExternalStore } from 'r
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-    BookOpen, Check, ChevronDown, ChevronLeft, LogOut, MessageSquarePlus, PanelLeft, Pencil, Power, Search, Settings, Trash2, X,
+    BookOpen, Check, ChevronDown, ChevronLeft, LogOut, PanelLeft, Pencil, Power, Search, Settings, Trash2, X,
 } from 'lucide-react';
 import { api, last, warm } from '../api';
 import { comingTo } from '../pages';
 import { cn } from '../lib/cn';
 import { NAV } from '../lib/nav';
 import { AUTHOR, LINKS, pretty } from '../lib/links';
-import { relativeTime } from '../lib/format';
-import { groupByDay } from '../lib/days';
+import { dayLabel, titleOfDay } from '../lib/days';
 import { draft } from '../lib/draft';
 import { DESKTOP, useMediaQuery } from '../hooks/useMediaQuery';
 import { useToast } from '../state/ToastProvider';
@@ -19,26 +18,28 @@ import { useAuth } from '../state/AuthProvider';
 import { useBrain } from '../state/BrainProvider';
 import { usePower } from '../state/power';
 import { Glass } from './glass/Glass';
-import { IconButton } from './ui/controls';
+import { Button, IconButton } from './ui/controls';
 import { Spinner } from './ui/feedback';
 import { SNAP } from '../lib/springs';
 import { t } from '../i18n/index.js';
-import { said } from '../i18n/engine.js';
 
 const COLLAPSE_KEY = 'bea.sidebar.collapsed';
 const BEHIND_KEY = 'bea.sidebar.behind';
 const FIRST_BEHIND = NAV.find((item) => item.behind)?.to;
-// on a small laptop the whole menu leaves no room for the conversations
+// on a small laptop the whole menu leaves no room for her days
 const ROOMY = '(min-height: 760px)';
 // below this the whole list is in view and a search box is only in the way
 const SEARCH_FROM = 7;
+const PAGE = 30;
 
 export function Sidebar({ mobileOpen, onCloseMobile }) {
     const [collapsedPreference, setCollapsedPreference] = useState(
         () => localStorage.getItem(COLLAPSE_KEY) === '1',
     );
     const [behindPreference, setBehindPreference] = useState(() => localStorage.getItem(BEHIND_KEY));
-    const [sessions, setSessions] = useState(() => last(() => api.sessions()) ?? null);
+    const [days, setDays] = useState(() => last(() => api.days({ limit: PAGE }))?.days ?? null);
+    const [older, setOlder] = useState([]);
+    const [more, setMore] = useState(true);
     const [renaming, setRenaming] = useState(null);
     const [draftTitle, setDraftTitle] = useState('');
     const [search, setSearch] = useState('');
@@ -59,8 +60,8 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         localStorage.setItem(BEHIND_KEY, open ? 'open' : 'folded');
         setBehindPreference(open ? 'open' : 'folded');
     };
-    const { status, overview, refreshOverview, name } = useBrain();
-    const activeSession = status?.session_id;
+    const { status, overview, name } = useBrain();
+    const today = status?.session_id;
 
     // the rail only narrows on desktop: on a phone this is a drawer that slides
     // over the page, and a 74px drawer would be a worse version of the menu
@@ -70,47 +71,37 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         localStorage.setItem(COLLAPSE_KEY, collapsedPreference ? '1' : '0');
     }, [collapsedPreference]);
 
-    const loadSessions = useCallback(async () => {
+    const loadDays = useCallback(async () => {
         try {
-            setSessions(await api.sessions());
+            setDays((await api.days({ limit: PAGE })).days);
         } catch {
-            setSessions((was) => was ?? []);
+            setDays((was) => was ?? []);
         }
     }, []);
 
     // the list carries each count and title, so it is read again as the open one grows
-    const said = overview?.session?.message_count;
-    const title = overview?.session?.title;
-    useEffect(() => { loadSessions(); }, [loadSessions, activeSession, said, title]);
+    const count = overview?.day?.messages;
+    const title = overview?.day?.title;
+    useEffect(() => { loadDays(); }, [loadDays, today, count, title]);
 
-    const startNewChat = async () => {
-        const ok = await dialog.confirm({
-            title: t('sidebar.startANewConversation'),
-            message: t('sidebar.theCurrentOneIsSaved'),
-            confirmLabel: t('sidebar.startNew'),
-        });
-        if (!ok) return;
+    const newest = new Set((days || []).map((day) => day.id));
+    const all = [...(days || []), ...older.filter((day) => !newest.has(day.id))];
+    const needle = search.trim().toLowerCase();
+    const found = all.filter((day) => !needle
+        || `${titleOfDay(day)} ${dayLabel(day.started_at)}`.toLowerCase().includes(needle));
+
+    const loadOlder = async () => {
         try {
-            await api.createSession();
-            await loadSessions();
-            await refreshOverview();
-            navigate('/dashboard/companion');
-            toast.success(t('sidebar.newConversationStarted'));
+            const page = (await api.days({ limit: PAGE, before: all.at(-1).started_at })).days;
+            setOlder((was) => [...was, ...page]);
+            setMore(page.length === PAGE);
         } catch (e) {
-            toast.error(t('sidebar.couldNotStartAConversation'), e.message);
+            toast.error(t('sidebar.couldNotReadTheOlder'), e.message);
         }
     };
 
-    // the open one is talked in on the companion screen, the others are only read
-    const needle = search.trim().toLowerCase();
-    // every start opens one, and one nobody spoke in is not a conversation
-    const spoken = (sessions || []).filter((session) => session.message_count > 0 || session.id === activeSession);
-    const found = spoken.filter((session) => !needle
-        || `${sessionLabel(session)} ${session.preview || ''}`.toLowerCase().includes(needle));
-    const days = groupByDay(found, (session) => session.timestamp);
-
-    const openSession = (id) => {
-        navigate(id === activeSession ? '/dashboard/companion' : `/dashboard/conversations/${id}`);
+    const openDay = (id) => {
+        navigate(`/dashboard/days/${id}`);
         onCloseMobile?.();
     };
 
@@ -119,8 +110,9 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         setRenaming(null);
         if (!title) return;
         try {
-            await api.renameSession(id, title);
-            await loadSessions();
+            await api.renameDay(id, title);
+            setOlder((was) => was.map((day) => (day.id === id ? { ...day, title } : day)));
+            await loadDays();
         } catch (e) {
             toast.error(t('sidebar.couldNotRenameIt'), e.message);
         }
@@ -134,18 +126,20 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
         }
     };
 
-    const removeSession = async (session) => {
+    const removeDay = async (day) => {
         const ok = await dialog.confirm({
-            title: t('sidebar.delete', { session: sessionLabel(session) }),
-            message: t('sidebar.theTranscriptIsRemovedFrom'),
+            title: t('sidebar.delete', { session: titleOfDay(day) }),
+            message: t('sidebar.everythingThatWasSaid'),
             confirmLabel: t('sidebar.delete2'),
             danger: true,
         });
         if (!ok) return;
         try {
-            await api.deleteSession(session.id);
-            await loadSessions();
-            toast.success(t('sidebar.conversationDeleted'));
+            await api.deleteDay(day.id);
+            setOlder((was) => was.filter((d) => d.id !== day.id));
+            await loadDays();
+            if (pathname === `/dashboard/days/${day.id}`) navigate('/dashboard/companion');
+            toast.success(t('sidebar.dayDeleted'));
         } catch (e) {
             toast.error(t('sidebar.couldNotDeleteIt'), e.message);
         }
@@ -251,31 +245,23 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                 <div className="mt-4 flex min-h-0 flex-1 flex-col">
                     <div className={cn('mb-2 flex shrink-0 items-center', rail ? 'justify-center' : 'gap-2 px-2.5')}>
                         {!rail && (
-                            <span className="eyebrow text-faint" title={t('sidebar.savedTranscriptsTheCompanion')}>
-                                {t('sidebar.conversations')}
+                            <span className="eyebrow text-faint" title={t('sidebar.fromOneDreamToThe')}>
+                                {t('sidebar.herDays')}
                             </span>
                         )}
-                        <IconButton
-                            label={t('common.newConversation')}
-                            size="sm"
-                            onClick={startNewChat}
-                            className={cn(!rail && 'ml-auto')}
-                        >
-                            <MessageSquarePlus size={15} />
-                        </IconButton>
                     </div>
 
                     {!rail && (
                         <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto pb-2 pr-0.5">
-                            {sessions === null && (
+                            {days === null && (
                                 <div className="flex justify-center py-4"><Spinner /></div>
                             )}
-                            {sessions?.length === 0 && (
+                            {days?.length === 0 && (
                                 <p className="px-2.5 py-2 text-[12px] leading-snug text-faint">
                                     {t('sidebar.nothingYetSaySomethingTo')}
                                 </p>
                             )}
-                            {sessions?.length >= SEARCH_FROM && (
+                            {all.length >= SEARCH_FROM && (
                                 <label className="relative mb-1 block">
                                     <Search size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
                                     <input
@@ -283,35 +269,32 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                         value={search}
                                         onChange={(e) => setSearch(e.target.value)}
                                         onKeyDown={(e) => e.key === 'Escape' && setSearch('')}
-                                        placeholder={t('sidebar.findAConversation')}
-                                        aria-label={t('sidebar.findAConversation')}
+                                        placeholder={t('sidebar.findADay')}
+                                        aria-label={t('sidebar.findADay')}
                                         className="w-full rounded-b1 border border-line bg-fill py-1 pl-7 pr-2 text-[12px] text-text outline-none placeholder:text-faint"
                                     />
                                 </label>
                             )}
                             {needle && found.length === 0 && (
-                                <p className="px-2.5 py-2 text-[12px] text-faint">{t('sidebar.noConversationByThatName')}</p>
+                                <p className="px-2.5 py-2 text-[12px] text-faint">{t('sidebar.noDayByThatName')}</p>
                             )}
-                            {days.map((day) => (
-                                <React.Fragment key={`${day.label}:${day.items[0].id}`}>
-                                <p className="px-2.5 pb-0.5 pt-2 eyebrow text-faint">{day.label}</p>
-                                {day.items.map((session) => {
-                                const isActive = session.id === activeSession;
-                                if (renaming === session.id) {
+                            {found.map((day) => {
+                                const isActive = pathname === `/dashboard/days/${day.id}`;
+                                if (renaming === day.id) {
                                     return (
-                                        <div key={session.id} className="flex items-center gap-1 px-1 py-1">
+                                        <div key={day.id} className="flex items-center gap-1 px-1 py-1">
                                             <input
                                                 autoFocus
                                                 value={draftTitle}
                                                 onChange={(e) => setDraftTitle(e.target.value)}
                                                 onKeyDown={(e) => {
-                                                    if (e.key === 'Enter') saveTitle(session.id);
+                                                    if (e.key === 'Enter') saveTitle(day.id);
                                                     if (e.key === 'Escape') setRenaming(null);
                                                 }}
-                                                aria-label={t('sidebar.conversationName')}
+                                                aria-label={t('sidebar.dayName')}
                                                 className="min-w-0 flex-1 rounded-b1 border border-line-strong bg-fill-2 px-2 py-1 text-xs text-text outline-none"
                                             />
-                                            <IconButton label={t('sidebar.saveTheName')} size="sm" onClick={() => saveTitle(session.id)}>
+                                            <IconButton label={t('sidebar.saveTheName')} size="sm" onClick={() => saveTitle(day.id)}>
                                                 <Check size={13} />
                                             </IconButton>
                                         </div>
@@ -319,7 +302,7 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                 }
                                 return (
                                     <div
-                                        key={session.id}
+                                        key={day.id}
                                         className={cn(
                                             'group flex items-center gap-1 rounded-b2 px-1 transition-colors',
                                             isActive
@@ -328,28 +311,28 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                         )}
                                     >
                                         <button
-                                            onClick={() => openSession(session.id)}
-                                            onPointerEnter={() => { if (!isActive) warm(() => api.sessionMessages(session.id)); }}
-                                            title={t('sidebar.open', { session: sessionLabel(session) })}
+                                            onClick={() => openDay(day.id)}
+                                            onPointerEnter={() => { if (!isActive) warm(() => api.day(day.id)); }}
+                                            title={t('sidebar.open', { session: titleOfDay(day) })}
                                             className="min-w-0 flex-1 px-1.5 py-1.5 text-left"
                                         >
                                             <span className={cn('block truncate text-xs font-medium', isActive ? 'text-text' : 'text-dim')}>
-                                                {sessionLabel(session)}
+                                                {titleOfDay(day)}
                                             </span>
                                             <span className="block truncate text-[11px] text-faint">
-                                                {relativeTime(session.timestamp)} · {t('sidebar.messages', { count: session.message_count })}
+                                                {day.title ? `${dayLabel(day.started_at)} · ` : ''}{t('sidebar.messages', { count: day.messages })}
                                             </span>
                                         </button>
                                         <span className="flex shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100">
                                             <IconButton
                                                 label={t('sidebar.rename')}
                                                 size="sm"
-                                                onClick={() => { setRenaming(session.id); setDraftTitle(sessionLabel(session)); }}
+                                                onClick={() => { setRenaming(day.id); setDraftTitle(day.title || ''); }}
                                             >
                                                 <Pencil size={12} />
                                             </IconButton>
-                                            {!isActive && (
-                                                <IconButton label={t('sidebar.delete2')} size="sm" onClick={() => removeSession(session)}>
+                                            {day.id !== today && (
+                                                <IconButton label={t('sidebar.delete2')} size="sm" onClick={() => removeDay(day)}>
                                                     <Trash2 size={12} />
                                                 </IconButton>
                                             )}
@@ -357,8 +340,9 @@ export function Sidebar({ mobileOpen, onCloseMobile }) {
                                     </div>
                                 );
                             })}
-                                </React.Fragment>
-                            ))}
+                            {days?.length === PAGE && more && !needle && (
+                                <Button variant="ghost" size="sm" className="w-full" onClick={loadOlder}>{t('sidebar.olderDays')}</Button>
+                            )}
                         </div>
                     )}
                 </div>
@@ -479,10 +463,6 @@ function ProjectLinks() {
             ))}
         </p>
     );
-}
-
-function sessionLabel(session) {
-    return session.title?.trim() || said(session.preview?.replace(/\.\.\.$/, '')) || t('sidebar.untitled');
 }
 
 function BrandMark({ rail }) {

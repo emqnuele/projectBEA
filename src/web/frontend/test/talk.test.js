@@ -182,6 +182,45 @@ describe('the conversation on screen', () => {
     it('strips the speaker the engine writes into a row', () => {
         assert.equal(spokenText('[user] ciao'), 'ciao');
         assert.equal(spokenText('[user] (spoken): ciao'), 'ciao');
+        assert.equal(spokenText('[Luca] (telegram DM, channel_id=7): hai visto?'), 'hai visto?');
+        assert.equal(spokenText('[user] (boh) ciao'), '(boh) ciao');
         assert.equal(spokenText('ciao [not this]'), 'ciao [not this]');
+    });
+});
+
+describe('one chat among the others', () => {
+    it('what she says out loud elsewhere leaves nothing here', () => {
+        const state = run(
+            said('ei', 1),
+            live({ phase: 'cut', line_id: 'monologue', heard: 'che silenzio' }),
+            live({ phase: 'voiced', line_id: 'monologue', voiced: false }),
+            live({ phase: 'dropped', line_id: 'monologue' }),
+        );
+
+        assert.deepEqual(shown(state), [['her', 'ei', 'said']]);
+    });
+
+    const rows = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => row(from + i, 'user', `[user] ${from + i}`));
+    const ids = (state) => state.items.map((i) => i.rowId);
+
+    it('older lines go above, once', () => {
+        const state = run({ type: 'history', rows: rows(4, 6) }, { type: 'earlier', rows: rows(2, 4) });
+
+        assert.deepEqual(ids(state), [2, 3, 4, 5, 6]);
+    });
+
+    it('what was scrolled back to survives the next reading of history', () => {
+        const state = run(
+            { type: 'history', rows: rows(4, 6) }, { type: 'earlier', rows: rows(1, 3) },
+            { type: 'history', rows: rows(5, 7) },
+        );
+
+        assert.deepEqual(ids(state), [1, 2, 3, 4, 5, 6, 7]);
+    });
+
+    it('lines with a hole after them are let go of', () => {
+        const state = run({ type: 'history', rows: rows(1, 3) }, { type: 'history', rows: rows(9, 11) });
+
+        assert.deepEqual(ids(state), [9, 10, 11]);
     });
 });

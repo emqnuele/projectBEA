@@ -124,7 +124,7 @@ def test_she_can_look_for_something_that_was_said(memory):
     ])
     found = skill(memory).search("gatto oreo").splitlines()
     assert "marco on discord: il gatto si chiama Oreo" in found[0]
-    assert "you: che nome banale" in found[1]
+    assert "you out loud: che nome banale" in found[1]
     assert "Nothing about that" in skill(memory).search("astronave")
     assert "few words" in skill(memory).search("%_")
 

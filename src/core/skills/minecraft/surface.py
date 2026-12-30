@@ -74,7 +74,7 @@ _WHISPER = (
 _GAME_SURFACES = ("game:mc", "chat:mc")
 
 # ways of only talking: the turn that exists to make her move does not open with one
-_TALKING = {"speak", "mc_chat", "dashboard_reply", "send_message"}
+_TALKING = {"speak", "mc_chat", "send_message"}
 
 # measured live: three game turns in a row were one `speak` each ("let me just
 # start punching some birch logs"), and a spoken turn is over, so nothing moved

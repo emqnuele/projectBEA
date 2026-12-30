@@ -105,7 +105,7 @@ else is armed by whichever skill is active:
 
 | Owner | Tools |
 |---|---|
-| the mind | `stay_silent`, `send_message`, `react`, `say_nothing`; `speak` only while she has a voice, `dashboard_reply` only while the dashboard is answered in writing |
+| the mind | `stay_silent`, `send_message`, `react`, `say_nothing`; `speak` only while she has a voice |
 | `plan` | `objective_add`; `objective_started`, `objective_progress`, `objective_done`, `objective_dropped` while there is a plan |
 | `social:presence` | `remember_to`; `reminder_move` and `reminder_drop` while something is open; `where_can_i_reach` and `message_person` while `rhythm.cross_platform` is on |
 | `clock` | none; it contributes to every turn's state |
@@ -118,7 +118,7 @@ else is armed by whichever skill is active:
 | `dream` | `go_to_sleep` |
 | `web` | `web_search`, `web_fetch` |
 | `director` | `switch_scene`, `make_clip`, `start_poll` or `end_poll`, `start_prediction` or `settle_prediction` and `cancel_prediction` |
-| `memory` | `keep_note`, `drop_note`, `search_memory`; what is relevant is injected every turn via `context_for` |
+| `memory` | `keep_note`, `drop_note`, `search_memory`, `read_back`; what is relevant is injected every turn via `context_for` |
 
 Some of those are armed by the skill's own state rather than by its toggle:
 `discord_join_voice` and `discord_summon` only while she may talk in calls,

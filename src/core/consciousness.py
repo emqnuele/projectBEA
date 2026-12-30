@@ -23,7 +23,16 @@ from src.core.mind.habits import RECENT, repeated
 from src.core.mind.handoff import HandoffWorker
 from src.core.mind.moods import DEFAULT_MOOD, normalize_mood
 from src.core.mind.operating import unarmed
-from src.core.mind.routing import STAGE, channel_of, conversation_key, platform_of, purpose_of
+from src.core.mind.routing import (
+    DASHBOARD,
+    DASHBOARD_CHANNEL,
+    DASHBOARD_PLATFORM,
+    STAGE,
+    channel_of,
+    conversation_key,
+    platform_of,
+    purpose_of,
+)
 from src.core.mind.single_context import SingleContext
 from src.core.mind.token_budget import budget_from_config
 from src.core.mind.tools import MindTools
@@ -188,8 +197,7 @@ class Consciousness:
     the same window — answering one never forgets the other.
     """
 
-    # the mind's own ways of answering that the manuals have to name; the
-    # dashboard's written reply explains itself in the schema
+    # the mind's own ways of answering that the manuals have to name
     _ANSWER_TOOLS = {"speak", "stay_silent", "say_nothing"}
 
     # the only calls that end a turn on their own: choosing to say nothing.
@@ -316,8 +324,10 @@ class Consciousness:
         # every line she said this turn, in order: a turn is a loop now, and
         # she may talk, act and talk again within it
         self._spoken: List[Dict[str, Any]] = []
+        # a message in the owner's chat that was read out loud as well
+        self._read_out: Optional[Dict[str, Any]] = None
         self._sent: List[Dict[str, Any]] = []
-        # what she wrote on the dashboard or typed into a game, this turn
+        # what she typed into a game, this turn
         self._typed: List[Dict[str, str]] = []
         # the turn as it went, in order: what she was shown, said and did. The
         # window is written from it, so it reads the way it happened
@@ -328,6 +338,9 @@ class Consciousness:
         self._unheard_words = False
         self._rescued = False
         self._pushed = False
+        # she wrote in the owner's chat herself this turn, and the line on its way out is for it
+        self._wrote_page = False
+        self._live_to_page = False
         # shown to her mid-turn, these never come back as a turn of their own
         self._owed: set = set()
         # who spoke to her directly this turn and has had no answer yet, by
@@ -358,9 +371,12 @@ class Consciousness:
         self.tools = MindTools(surfaces, speak=self._speak, stay_silent=self._stay_silent,
                                send_text=self._send_text, react_to=self._react_to,
                                say_nothing=self._say_nothing,
-                               write_dashboard=self._write_dashboard,
                                voice=lambda: self.expression.voice_route,
-                               dashboard_written=lambda: outlets.dashboard_written(self.config))
+                               # by the switches and never by the turn: a schema that
+                               # moved with every line would cost the prompt cache
+                               reads_page_aloud=lambda: (
+                                   self.expression.voice_route == "local"
+                                   and not outlets.dashboard_written(self.config)))
         # the skill sections the promise check last looked at: it only has
         # something to say when they change, and they change rarely
         self._promised: str = ""
@@ -568,7 +584,8 @@ class Consciousness:
                 logger.error(f"Consciousness loop error: {type(e).__name__}: {e}",
                              exc_info=True)
                 self.events.publish(EventCategory.ERROR, "consciousness",
-                                    f"A turn failed: {type(e).__name__}: {e}")
+                                    f"A turn failed: {type(e).__name__}: {e}",
+                                    metadata={"page": self._answering_page()})
                 await asyncio.sleep(1)
             finally:
                 # a turn that raised must not leave its caller hanging for the
@@ -1034,6 +1051,8 @@ class Consciousness:
         self._thought, self._acted, self._said, self._sent = [], [], None, []
         self._typed = []
         self._spoken = []
+        self._read_out = None
+        self._wrote_page = False
         self._journal = []
         self._owed = set()
         self._waiting, self._reminded = {}, set()
@@ -1197,8 +1216,7 @@ class Consciousness:
             return f"send_message to {room}"
         if self.expression.voice_route is not None:
             return "voice/stage: speak"
-        armed = [t for t in ("dashboard_reply", "twitch_say") if registry.get(t)]
-        return f"here: {' or '.join(armed)}" if armed else "here"
+        return "here: twitch_say" if registry.get("twitch_say") else "here"
 
     def _waiting_note(self, waiting: Dict[str, Tuple[str, int]], ending: bool = False) -> str:
         where = "; ".join(
@@ -1253,12 +1271,15 @@ class Consciousness:
         readers: Dict[int, Optional[SpokenCall]] = {}
         line: Optional[LiveLine] = None
         spoken: Optional[int] = None
+        page = DASHBOARD_PLATFORM if self._reads_page_aloud() and (
+            not self._off_the_page() or DASHBOARD in self._room_checked) else ""
 
         def on_delta(index: int, name: str, delta: str) -> None:
             nonlocal line, spoken
             if index not in readers:
                 # a history full of `speak` can have it called without being offered
-                readers[index] = None if name in self._held_back else spoken_call(name)
+                readers[index] = (None if name in self._held_back
+                                  else spoken_call(name, page=page))
             reader = readers[index]
             # only one line can be on its way out at a time: a second `speak` in
             # the same turn is said the ordinary way, once this one has finished
@@ -1274,10 +1295,12 @@ class Consciousness:
                         return
                     spoken = index
                     self._line_opened = True
+                    self._live_to_page = name == "send_message" or self._speaks_to_page()
                 line.say(words)
                 shown = talk.live_text(line.written)
                 # behind a line still being heard, what she adds appears when she gets to it
-                if shown and (self._owes_a_line or self._voice_is_free(line)):
+                if shown and self._live_to_page and (
+                        self._owes_a_line or self._voice_is_free(line)):
                     talk.publish_talk(self.events, "writing", line_id=line.line_id,
                                       text=shown, mood=line.mood)
             # the closing quote is the end of the line. Waiting for the response
@@ -1317,7 +1340,8 @@ class Consciousness:
         """Whether this is somebody who hears her, saying something to her here."""
         return (p.kind in (PerceptionKind.CHAT, PerceptionKind.VOICE)
                 and p.is_memorable and not p.is_partial
-                and conversation_key(p) == STAGE and self._hears_her(p))
+                and ((conversation_key(p) == STAGE and self._hears_her(p))
+                     or (p.surface == DASHBOARD_SURFACE and self._reads_page_aloud())))
 
     def _voice_is_free(self, line: Optional[LiveLine]) -> bool:
         """Whether a line would be heard now. In a call the channel keeps the order."""
@@ -1433,7 +1457,7 @@ class Consciousness:
         if not any(c.id in self._backgrounded for c in calls):
             return False
         answered = self._said is not None or bool(self._sent) or bool(self._typed)
-        answers = {"send_message", "react", "dashboard_reply", *self._ANSWER_TOOLS,
+        answers = {"send_message", "react", *self._ANSWER_TOOLS,
                    *(t["tool"] for t in self._typed)}
         return answered and all(
             c.name in answers or c.id in self._backgrounded for c in calls)
@@ -1656,7 +1680,8 @@ class Consciousness:
         the log claiming it did is how she ends up referred to a second half
         nobody heard. `_interruption_note` reads the same record next turn.
         """
-        heard = dict(self._said) if self._said else None
+        said = self._said or self._read_out
+        heard = dict(said) if said else None
         if not heard or "message" not in heard:
             return heard
         utterance = getattr(self.expression, "interrupted", None)
@@ -1747,8 +1772,6 @@ class Consciousness:
         route = self.expression.voice_route
         if route is not None:
             doors.append("`speak` for voice/stage")
-        if outlets.dashboard_written(self.config):
-            doors.append("`dashboard_reply` for the dashboard")
         if route is None and "mc_chat" in self.tools.names():
             doors.append("`mc_chat` for the people in the game")
         if self.tools.platforms():
@@ -1757,7 +1780,7 @@ class Consciousness:
 
     def _no_tool_nudge(self) -> str:
         armed = set(self.tools.names())
-        doors = [t for t in ("speak", "dashboard_reply", "send_message", "mc_chat", "react")
+        doors = [t for t in ("speak", "send_message", "mc_chat", "react")
                  if t in armed]
         return self._NO_TOOL_NUDGE.format(doors="/".join(doors))
 
@@ -1902,8 +1925,6 @@ class Consciousness:
         if key == STAGE:
             if p.kind is PerceptionKind.VOICE:
                 return "via voice call"
-            if p.surface == "chat:ui":
-                return "via dashboard"
             if p.kind is PerceptionKind.GAME or p.surface == "game:mc":
                 return "via minecraft"
             if meta.get("room"):
@@ -1923,7 +1944,7 @@ class Consciousness:
         channel = channel_of(key) or "?"
         who = f" da {name}" if name else ""
         message = f", message={meta['message_id']}" if meta.get("message_id") else ""
-        if meta.get("is_dm"):
+        if meta.get("is_dm") or key == DASHBOARD:
             return f"via {platform} DM{who} (channel={channel}{message})"
         return f"via {platform} {channel}{who} (channel={channel}{message})"
 
@@ -1946,7 +1967,7 @@ class Consciousness:
             if key in seen:
                 continue
             name = p.author.display_name if p.author else "someone"
-            dm = " (DM)" if (p.meta or {}).get("is_dm") else ""
+            dm = " (DM)" if (p.meta or {}).get("is_dm") or key == DASHBOARD else ""
             writing = (f"send_message(platform={platform_of(key)!r}, "
                        f"channel={channel_of(key) or '?'!r})")
             if self._out_of_reach(key):
@@ -1957,6 +1978,8 @@ class Consciousness:
                        f"speak{f', or in the chat with {writing}' if can_write else ''}")
             else:
                 how = f"Answer here with {writing}"
+                if key == DASHBOARD and self._reads_page_aloud():
+                    how += ": it is written to them and read out loud at once"
             seen[key] = (f"You are on {platform_of(key)} in conversation "
                          f"{channel_of(key) or '?'} with {name}{dm}. {how} — never claim otherwise.")
         if not seen:
@@ -2080,8 +2103,7 @@ class Consciousness:
         return f"{result} {GO_ON}" if said and not _went_wrong(result) else result
 
     # the mind's own tools settle who is waiting themselves, with the destination
-    _MIND_TOOLS = {"speak", "dashboard_reply", "stay_silent", "send_message", "react",
-                   "say_nothing"}
+    _MIND_TOOLS = {"speak", "stay_silent", "send_message", "react", "say_nothing"}
 
     def _answered_by_skill(self, tool: Any, arguments: Dict[str, Any]) -> None:
         """A skill's own way of answering: the game chat, a channel it names."""
@@ -2100,8 +2122,8 @@ class Consciousness:
                 self._answered_in(key)
 
     def _answering_page(self) -> bool:
-        """Whether this turn is about something the owner said on the dashboard."""
-        return any(p.surface == "chat:ui" for p in self._batch)
+        """Whether this turn has something of the owner's chat on the dashboard in it."""
+        return any(conversation_key(p) == DASHBOARD for p in self._batch)
 
     async def _run_tool(self, call: ToolCall, registry=None) -> str:
         registry = registry if registry is not None else self.tools.registry()
@@ -2129,25 +2151,17 @@ class Consciousness:
         """A reply aimed at a room that nothing in this turn came from.
 
         Measured on a real evening: she answered a joke made on discord by
-        typing in the game, where nobody had read it, and answered a game
-        event on the dashboard. Both rooms are where she happened to be, not
-        where she was spoken to. The first such call is sent back with where
-        the turn did come from; asked again, it goes, because "tell tommy in
-        the game" is a real thing to be asked on discord.
+        typing in the game, where nobody had read it. The room was where she
+        happened to be, not where she was spoken to. The first such call is
+        sent back with where the turn did come from; asked again, it goes,
+        because "tell tommy in the game" is a real thing to be asked on
+        discord. `_write_page` holds the owner's chat to the same rule.
         """
         batch = [p for p in self._batch if p.kind not in (PerceptionKind.IDLE, PerceptionKind.SYSTEM)]
         if not batch or name in self._room_checked:
             return None
-        if getattr(tool, "room", ""):
-            misplaced = all(self._written_elsewhere(p) for p in batch)
-            room = "the game chat"
-        elif name == "dashboard_reply":
-            misplaced = all(self._written_elsewhere(p) or p.kind is PerceptionKind.GAME
-                            or (p.meta or {}).get("room") for p in batch)
-            room = "the dashboard"
-        else:
-            return None
-        if not misplaced:
+        room = "the game chat"
+        if not getattr(tool, "room", "") or not all(self._written_elsewhere(p) for p in batch):
             return None
         self._room_checked.add(name)
         came = "; ".join(dict.fromkeys(self._provenance(p) for p in batch))
@@ -2248,6 +2262,11 @@ class Consciousness:
     # --- speaking (non-blocking) -------------------------------------------
 
     async def _speak(self, mood: str, message: str) -> str:
+        to_page = self._live_to_page if self._live is not None else self._speaks_to_page()
+        return await self._say(mood, message, page=to_page)
+
+    async def _say(self, mood: str, message: str, *, page: bool) -> str:
+        """One line out loud. With `page`, it is a message in the owner's chat as well."""
         # whatever of this line is already on its way out. Taken here rather than
         # in the loop so the two can never both own it.
         line, self._live = self._live, None
@@ -2322,22 +2341,22 @@ class Consciousness:
         # what is read or remembered carries no direction; the window keeps it, so she goes on writing it
         shown = tags.strip(message)
         line_id = line.line_id if line is not None else uuid.uuid4().hex
-        row: Optional[int] = None
-        if shown:
+        if page and shown:
+            self._on_the_page(shown, line_id, route="local", mood=mood, written=message)
+        elif shown:
             self.history.add_message("assistant", shown, mood=mood, source="consciousness")
-            row = self._remember_spoken(shown)
-            talk.publish_talk(
-                self.events, "said", line_id=line_id, id=row, text=shown, mood=mood,
-                route=line.route if line is not None else
-                (self.expression.voice_route or "local"), ts=time.time())
+            self._remember_spoken(shown)
             self.events.publish(EventCategory.OUTPUT, "consciousness", shown, metadata={"mood": mood})
         self._owes_a_line = False
-        self._said = {"mood": mood, "message": message}
-        self._spoken.append(self._said)
-        self._note("said", self._said)
-        for room in {STAGE} | {self._room(p) for p in self._batch
-                               if self._hears_her(p)}:
-            self._answered_in(room)
+        if page:
+            self._read_out = {"mood": mood, "message": message}
+        else:
+            self._said = {"mood": mood, "message": message}
+            self._spoken.append(self._said)
+            self._note("said", self._said)
+            for room in {STAGE} | {self._room(p) for p in self._batch
+                                   if self._hears_her(p)}:
+                self._answered_in(room)
 
         # how she felt when she decided on this line, before it moves her
         feeling = self.affect.current if self.affect else None
@@ -2359,10 +2378,6 @@ class Consciousness:
             # fire-and-forget so reasoning keeps going
             self._in_background(self._speak_local_safe(mood, message, feeling, line_id))
 
-        # whoever is blocked on a written answer gets one either way
-        self.correlations.resolve(lambda r: True, {"mood": mood, "message": shown,
-                                                "line": {"line_id": line_id, "id": row}})
-
         # after the voice, not before: this line is already coloured by its own
         # mood, and counting it twice would make the first sharp remark shout
         if self.affect:
@@ -2370,26 +2385,114 @@ class Consciousness:
 
         return SPOKEN_GO_ON
 
-    async def _write_dashboard(self, message: str) -> str:
-        """Answers the owner in writing: the same line, without the voice."""
-        text = tags.strip(clean_model_output(message)).strip()
-        if not text:
-            return "FAILED: there was nothing to write."
+    # --- the owner's chat on the dashboard ----------------------------------
+
+    def _about_the_page(self) -> bool:
+        """Whether this turn is about the owner's chat, and about nobody else.
+
+        Something she did for them, or meant to do there, is about it as well:
+        it carries the conversation it belongs to.
+        """
+        theirs = [p for p in self._batch if conversation_key(p) == DASHBOARD]
+        others = [p for p in self._batch if p.author is not None and p.is_memorable
+                  and conversation_key(p) != DASHBOARD]
+        return bool(theirs) and not others
+
+    def _reads_page_aloud(self) -> bool:
+        """Whether what she writes on the dashboard is said out loud as well.
+
+        In the room and nowhere else: her voice may be in a call, and what the
+        owner writes to her is not for the people in it. Said into the page's
+        microphone, it is answered out loud whatever was chosen for typed lines.
+        """
+        if self.expression.voice_route != "local" or not outlets.aloud(self.config):
+            return False
+        return not outlets.dashboard_written(self.config) or any(
+            p.kind is PerceptionKind.VOICE and p.surface == DASHBOARD_SURFACE for p in self._batch)
+
+    def _speaks_to_page(self) -> bool:
+        """Whether a plain `speak` is her answer to the owner on the dashboard.
+
+        With nobody else in the turn there is nobody else it can be for, so it
+        belongs in their chat. Once she has written there herself, what she
+        says after it is meant for the room.
+        """
+        return (not self._wrote_page and self._reads_page_aloud() and self._about_the_page())
+
+    def _off_the_page(self) -> bool:
+        """Whether nothing in this turn gives her a reason to write on the dashboard.
+
+        A thought of her own, a line from telegram, something in the game: none
+        of it happened in the owner's chat.
+        """
+        # what the engine tells her may be a reason (something she meant to do); a poke is not
+        batch = [p for p in self._batch if p.kind is not PerceptionKind.SYSTEM or p.is_poke]
+        return bool(batch) and all(
+            conversation_key(p) != DASHBOARD
+            and (p.kind in (PerceptionKind.IDLE, PerceptionKind.GAME, PerceptionKind.VOICE)
+                 or p.is_poke or self._written_elsewhere(p) or bool((p.meta or {}).get("room")))
+            for p in batch)
+
+    async def _drop_page_line(self) -> None:
+        """Calls off what was already being said of a message that will not be sent."""
+        if self._live is not None and self._live_to_page:
+            await self._drop_unspoken()
+
+    async def _write_page(self, text: str, mood: str = "") -> str:
+        """One message in the owner's chat: there at once, and nowhere else."""
+        if self._off_the_page() and DASHBOARD not in self._room_checked:
+            self._room_checked.add(DASHBOARD)
+            await self._drop_page_line()
+            came = "; ".join(dict.fromkeys(self._provenance(p) for p in self._batch))
+            logger.info(f"A message to the dashboard held once: this turn came {came}.")
+            return (f"{NOT_SENT}, your owner did not write to you on the dashboard this turn: what "
+                    f"you have in front of you came {came}. Their chat is not where you think out "
+                    "loud. Only if you have something to tell them yourself, call send_message again.")
+        again = self._said_enough(DASHBOARD, "")
+        if again:
+            await self._drop_page_line()
+            return again
+        if self._reads_page_aloud():
+            result = await self._say(mood, text, page=True)
+            if result != SPOKEN_GO_ON:
+                return result
+        else:
+            shown = tags.strip(clean_model_output(text)).strip()
+            if not shown:
+                return "FAILED: there was nothing to send."
+            self._on_the_page(shown, uuid.uuid4().hex, route="written")
+        self._wrote_page = True
+        return f"Sent. {SENT_GO_ON}"
+
+    def show_on_page(self, text: str) -> None:
+        """A line for the owner's chat that no turn of hers wrote: a reminder of hers coming due."""
+        self._on_the_page(text, uuid.uuid4().hex, route="written")
+
+    def _on_the_page(self, shown: str, line_id: str, *, route: str,
+                     mood: str = DEFAULT_MOOD, written: str = "") -> None:
+        """A line of hers in the owner's chat: remembered, shown, and handed to whoever waits.
+
+        `written` is the same line with its direction still in it, for the window.
+        """
+        key, quoted = DASHBOARD, ""
+        self._heard_at[(key, quoted)] = (self._heard_from(key), self._in_a_row(key, quoted) + 1)
+        self.history.add_message("assistant", shown, mood=mood, source="consciousness")
+        row = self._log_outgoing(key, DASHBOARD_PLATFORM, DASHBOARD_CHANNEL, shown,
+                                 surface=DASHBOARD_SURFACE,
+                                 kind="chat" if route == "written" else "voice")
+        talk.publish_talk(self.events, "said", line_id=line_id, id=row, text=shown, mood=mood,
+                          route=route, ts=time.time())
+        self.events.publish(EventCategory.OUTPUT, "consciousness", shown, metadata={
+            "mood": mood, "platform": DASHBOARD_PLATFORM, "written": route == "written"})
+        self._sent.append({"platform": DASHBOARD_PLATFORM, "channel": DASHBOARD_CHANNEL,
+                           "text": written or shown,
+                           **({} if route == "written" else {"mood": mood})})
+        self._note("sent", self._sent[-1])
         if self.attention:
-            self.attention.mark_spoke()
-        self.history.add_message("assistant", text, source="consciousness")
-        row = self._remember_spoken(text, kind="chat", surface=DASHBOARD_SURFACE)
-        line_id = uuid.uuid4().hex
-        talk.publish_talk(self.events, "said", line_id=line_id, id=row, text=text,
-                          mood=DEFAULT_MOOD, route="written", ts=time.time())
-        self.events.publish(EventCategory.OUTPUT, "consciousness", text,
-                            metadata={"written": True})
-        self._typed.append({"tool": "dashboard_reply", "text": text, "room": STAGE})
-        self._note("typed", self._typed[-1])
-        self._answered_in(STAGE)
-        self.correlations.resolve(lambda r: True, {"mood": DEFAULT_MOOD, "message": text,
+            self.attention.mark_spoke(key)
+        self._answered_in(key)
+        self.correlations.resolve(lambda r: True, {"mood": mood, "message": shown,
                                                 "line": {"line_id": line_id, "id": row}})
-        return f"Sent. {GO_ON}"
 
     def _typed_in_game(self, tool: Any, text: str, to: str = "") -> None:
         """What she typed into the game is something she said, not just a thing she did."""
@@ -2440,7 +2543,7 @@ class Consciousness:
         return self.tools.writer(platform)
 
     async def _send_text(self, platform: str, channel: str, text: str,
-                         reply_to: str = "") -> str:
+                         reply_to: str = "", mood: str = "") -> str:
         """Writes where it arrived. The destination rides in the arguments.
 
         Handed to the platform and not waited on. Every line is sent with a
@@ -2452,6 +2555,12 @@ class Consciousness:
         way since it existed; this is the written half catching up.
         """
         skill = self._skill_for_platform(platform)
+        # there is one chat on the dashboard, so any channel of it is that one; and a
+        # "dashboard" on another platform is a destination that exists nowhere else
+        if DASHBOARD_PLATFORM in (platform, str(channel)):
+            skill = self._skill_for_platform(DASHBOARD_PLATFORM)
+            if skill is not None:
+                return await self._write_page(text, mood)
         if skill is None:
             return (f"FAILED: no active skill for platform '{platform}'. "
                     f"Answer with {self._doors()}.")
@@ -2533,7 +2642,7 @@ class Consciousness:
         self.events.publish(
             EventCategory.ERROR, "consciousness",
             f"Nothing reached {platform}:{channel} — the message was lost.",
-            metadata={"platform": platform, "channel": channel, "text": text},
+            metadata={"platform": platform, "channel": channel, "text": text, "page": False},
         )
 
     async def _react_to(self, platform: str, channel: str, message_id: str,
@@ -2585,7 +2694,7 @@ class Consciousness:
                     quoted = detail.get("reply_to", "")
                     self.sliding_window.append("assistant", detail["text"], ts=at, key=key,
                                                addressee=self._addressee_for(key, quoted),
-                                               reply_to=quoted)
+                                               reply_to=quoted, mood=detail.get("mood", ""))
                 elif what == "typed":
                     self.sliding_window.append("assistant", detail["text"], ts=at, key=STAGE,
                                                addressee=self._addressee_for(STAGE),
@@ -2704,17 +2813,20 @@ class Consciousness:
             return None
 
     def _log_outgoing(self, key: str, platform: str, channel: str, text: str,
-                      reply_to: str = "") -> None:
-        """Her written lines, next to what she was answering."""
+                      reply_to: str = "", *, surface: str = "",
+                      kind: str = "chat") -> Optional[int]:
+        """Her written lines, next to what she was answering. Returns the row."""
         try:
-            self.memory.conversations.add(
-                conversation_key=key, role="bea", kind="chat", surface=f"chat:{platform}",
+            return self.memory.conversations.add(
+                conversation_key=key, role="bea", kind=kind,
+                surface=surface or f"chat:{platform}",
                 content=text, platform=platform, channel_id=channel, display_name="bea",
                 addressee_identity=self._addressee_for(key, reply_to),
                 session_id=self._session_id,
             )
         except Exception as e:
             logger.warning(f"Could not log her reply to memory: {e}")
+            return None
 
     def _profile_background(self, batch: List[Perception]) -> None:
         """Keeps person cards fresh after answering, never in the way of it."""

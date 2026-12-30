@@ -2,7 +2,8 @@ import { modelError } from './modelError.js';
 import { listed, t } from '../i18n/index.js';
 
 const PLACES = {
-    discord: 'Discord', telegram: 'Telegram', twitch: 'Twitch', youtube: 'YouTube', minecraft: 'Minecraft', get donation() { return t('common.donations'); },
+    discord: 'Discord', telegram: 'Telegram', twitch: 'Twitch', youtube: 'YouTube', minecraft: 'Minecraft',
+    get dashboard() { return t('dreams.yourChatWithHer'); }, get donation() { return t('common.donations'); },
 };
 
 /** How many things a dream left her with. */

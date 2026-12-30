@@ -119,8 +119,9 @@ to that account's card (`card_for_identity`): the card the live prompt reads.
 A name nobody spoke under — someone talked about — goes through the name path
 (`record_person`), which only mints a card at the usual thresholds.
 
-**Waking up** from a finished dream starts a new session and empties the
-conversation window. What she keeps of the evening is what the pass said to
+**Waking up** from a finished dream closes the day, starts the next one and empties
+the conversation window. A day goes from one dream to the next, however many times
+she is started in between ([her days](../architecture.md#her-days)). What she keeps of the evening is what the pass said to
 carry over, placed at the top of the new window. This is the only place the
 window is emptied.
 

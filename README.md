@@ -321,7 +321,7 @@ Telegram message gets a Telegram reply.
 
 <img src="assets/dream.png" align="right" width="290" alt="Bea sleeping" />
 
-At a set hour a nightly pass reads the sessions it has not processed and writes
+At a set hour a nightly pass reads the days it has not processed and writes
 out titles, facts about each person, short-lived facts, and facts about her own
 life that stay in her prompt from then on.
 
@@ -369,7 +369,7 @@ https://github.com/user-attachments/assets/00991f61-5eed-48cc-aefb-f2f6460120d7
 <p align="center"><em>The control room: everything she is perceiving, thinking and doing, on one screen.</em></p>
 
 - **Overview.** Whether she is awake, her last line, today's progress, attention, spend, abilities and the live feed
-- **Companion.** A private conversation with her: streamed text, her voice in the browser, push-to-talk
+- **Companion.** A private chat with her, apart from everything else she does: streamed text, her voice in the browser, push-to-talk
 - **Today.** The instructions she reads every turn, and objectives you can reorder, edit and close
 - **Activity.** The attention gate live, a filterable event stream and a Turn Log of every decision
 - **Usage.** Tokens spent, and on what

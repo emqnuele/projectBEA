@@ -11,7 +11,7 @@
 export const emptyTalk = { items: [], counter: 0 };
 
 // history keeps who said it inside the text, which a bubble does not need
-const SPEAKER = /^\[[^\]]*\](?: \(spoken\))?:? ?/;
+const SPEAKER = /^\[[^\]]*\](?: \([^)]*\):)?:? ?/;
 
 export const spokenText = (content = '') => content.replace(SPEAKER, '');
 
@@ -23,7 +23,8 @@ function rowToItem(row) {
         text: mine ? spokenText(row.content) : row.content,
         ts: row.timestamp,
         rowId: row.id,
-        sessionId: row.session_id,
+        name: row.name,
+        room: row.room,
         phase: 'said',
     };
 }
@@ -43,8 +44,17 @@ function history(state, rows) {
         // what was only heard live (a cut, a mute line) is not in history and is kept
         return live ? { ...item, key: live.key, lineId: live.lineId, phase: live.phase, heard: live.heard, voiced: live.voiced, mood: live.mood } : item;
     });
-    const pending = state.items.filter((i) => i.local && !inHistory(i, items));
-    return { ...state, items: [...items, ...pending] };
+    // what somebody scrolled back to stays, as long as nothing is missing in between
+    const joined = rows.some((row) => known.has(row.id));
+    const before = joined ? state.items.filter((i) => i.rowId !== undefined && i.rowId < rows[0].id) : [];
+    const pending = state.items.filter((i) => i.local && !before.includes(i) && !inHistory(i, items));
+    return { ...state, items: [...before, ...items, ...pending] };
+}
+
+/** Older lines, put in front of what is already there. */
+function earlier(state, rows) {
+    const known = new Set(state.items.map((i) => i.rowId));
+    return { ...state, items: [...rows.filter((row) => !known.has(row.id)).map(rowToItem), ...state.items] };
 }
 
 function replace(state, index, patch) {
@@ -104,13 +114,8 @@ function said(state, event) {
 
 function cut(state, event) {
     const at = lineIndex(state, event.line_id);
-    if (at < 0) {
-        if (!event.heard) return state;
-        return append(state, {
-            key: `line:${event.line_id}`, who: 'her', lineId: event.line_id, text: event.heard,
-            heard: event.heard, phase: 'cut', ts: new Date().toISOString(),
-        });
-    }
+    // a line this chat never had: something she said out loud to somebody else
+    if (at < 0) return state;
     return replace(state, at, { phase: 'cut', heard: event.heard });
 }
 
@@ -171,6 +176,7 @@ function withoutLastSilence(state) {
 export function talkReducer(state, action) {
     switch (action.type) {
         case 'history': return history(state, action.rows);
+        case 'earlier': return earlier(state, action.rows);
         case 'live': return live(state, action.event);
         case 'send':
             return append(state, {

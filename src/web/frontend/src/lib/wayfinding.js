@@ -38,9 +38,9 @@ export function whereAmI(pathname) {
         );
     }
 
-    if (area === 'conversations') {
-        const companion = NAV.find((n) => n.to === '/dashboard/companion');
-        return place([companion, { label: t('wayfinding.savedConversation'), to: path }], companion);
+    if (area === 'days') {
+        const dreams = NAV.find((n) => n.to === '/dashboard/dreams');
+        return place([HOME, { label: t('wayfinding.oneDay'), to: path }], dreams);
     }
 
     if (area === 'onboarding') {

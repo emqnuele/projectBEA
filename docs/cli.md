@@ -4,7 +4,7 @@
 
 ---
 
-Settings, skills, memory, sessions and chat are all reachable from a terminal. `bea help` lists the
+Settings, skills, memory, her days and chat are all reachable from a terminal. `bea help` lists the
 commands, `bea help <command>` explains one.
 
 ```bash
@@ -30,7 +30,7 @@ Every command that changes something works either way, and picks for itself:
   written to `config.json` (secrets to `.env`). It takes effect at the next start.
 
 `--live` and `--offline` force one or the other. Talking to her, the event log,
-the plan, sessions, dreams and recall need her running.
+the plan, her days, dreams and recall need her running.
 
 She is found on her own: the dashboard writes `data/run/engine.json` while it
 serves (`BEA_RUN_FILE` moves it), so `bea status` finds her on any `--port`. Another machine or address:
@@ -70,7 +70,7 @@ At a terminal, a command that needs sign-in asks for it on the spot.
 | `chat [MESSAGE]` | One message, or a conversation when no message is given. `/stop` interrupts her |
 | `interrupt` | Stop her mid-sentence |
 | `logs` | Her event log; `-f` to follow, `-c thought -c tool` to filter |
-| `sessions` | `list`, `new`, `open ID`, `show ID`, `rename ID TITLE`, `delete ID` |
+| `days` | Her days, from dream to dream: `list`, `show ID`, `rename ID TITLE`, `delete ID` |
 | `plan` | `show`, `directive TEXT`, `add TEXT [--detail]`, `done ID [--outcome]`, `drop ID [--outcome]`, `update ID [--text --detail --status --outcome]`, `remove ID`, `reset` |
 | `dream` | `run`, `wake`, `list`, `show ID` |
 | `usage` | Tokens and cost, `--hours N`, `--jobs` |

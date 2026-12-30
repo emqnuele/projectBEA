@@ -54,7 +54,7 @@ export default function HomePage() {
             : <LoadingBento />;
     }
 
-    const { plan, skills, memory, engine, session, context, dream, call_speed: callSpeed } = overview;
+    const { plan, skills, memory, engine, day, context, dream, call_speed: callSpeed } = overview;
     const ctxPct = context?.enabled && context.max_tokens
         ? Math.min(1, context.total_tokens / context.max_tokens)
         : 0;
@@ -116,7 +116,7 @@ export default function HomePage() {
 
                         <div className="mt-auto grid grid-cols-3 gap-2 pt-5">
                             <MiniStat label={t('home.runningFor')} value={duration(overview?.status?.uptime)} />
-                            <MiniStat label={t('home.thisChat')} value={t('home.messages', { count: session.message_count })} />
+                            <MiniStat label={t('days.theDaySoFar')} value={t('home.messages', { count: day.messages })} />
                             <MiniStat label={t('home.abilities')} value={`${enabledSkills.length}/${skills.length}`} />
                         </div>
 

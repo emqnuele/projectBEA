@@ -601,12 +601,12 @@ The bot's verdict on a piece of a turn it sent early. Body
 
 ---
 
-### Sessions & History
+### Her chat with the owner
 
 #### `GET /history`
-The dashboard's side of the live room: the last 50 lines typed or spoken on the
-dashboard and her stage replies, oldest first. It is not one saved session:
-switching sessions never changes what this returns.
+The owner's chat with her, oldest first and across days: what was typed or said to her
+from the dashboard, and what she wrote back there. `limit` (50, up to 500) lines, the
+last ones, or those before the line `before`.
 
 **Response:**
 ```json
@@ -616,67 +616,34 @@ switching sessions never changes what this returns.
 ]
 ```
 
-Her lines are returned without direction tags. The filter is by surface as well
-as by conversation key, because a voice call, a player talking in the game and a
-donation also route to `stage` — they belong to the stream, not to the owner's
-chat. World rows stay stored without taking a speaker seat, and other
-conversations never appear. If the database cannot be read, the open session file
-is returned instead, without `id` and `session_id`.
+Her lines are returned without direction tags. What she said out loud to a call, to the
+game or to nobody is not here: it is in the [day](#her-days).
 
 ---
 
-#### `GET /sessions`
-Lists all saved conversation sessions.
+### Her days
 
-**Response:**
-```json
-[
-  {
-    "id": "session_1700000000",
-    "timestamp": "2025-01-01T12:00:00",
-    "title": "",
-    "preview": "hi bea...",
-    "message_count": 42,
-    "active": true
-  }
-]
-```
+One day is everything that happened between one dream and the next, wherever it
+happened ([how a day ends](../architecture.md#her-days)). Its id is the `session_id`
+of its lines.
 
----
+| Method | Path | |
+|---|---|---|
+| `GET` | `/days?limit=30&before=` | The newest first, up to 200. `before` is the `started_at` of the last one already seen |
+| `GET` | `/days/{day_id}` | One day, with `page`, the diary entry she wrote about it, and `dream`, the id of the dream that went over it |
+| `GET` | `/days/{day_id}/messages?room=&limit=100&before=&after=` | What was said and what happened, oldest first: the end of the day, or what comes before or after a line. `room` keeps one conversation |
+| `PATCH` | `/days/{day_id}` | Renames it. Body `{ "title": "…" }` |
+| `DELETE` | `/days/{day_id}` | Deletes the day and every line of it. What she learned from it is untouched. `409` for the day she is in |
 
-#### `POST /sessions`
-Creates a new session (and triggers memory processing for the previous one).
-
-**Response:**
-```json
-{ "status": "success", "session_id": "session_1700000001" }
-```
-
----
-
-#### `PATCH /sessions/{session_id}`
-Renames a conversation. Body `{ "title": "…" }`. `404` if it does not exist.
-
-#### `DELETE /sessions/{session_id}`
-Deletes the transcript from disk. `409` if it is the conversation currently open —
-what she already remembers from it is untouched either way.
-
-#### `POST /sessions/{session_id}/activate`
-Loads a past session, restoring its history as the current context.
-
-#### `GET /sessions/{session_id}/messages`
-One conversation to read, without switching to it: the same rows as `/history`,
-at most the last 500. A session with no rows in the database is read from its
-file, and those rows have no `id`. `404` if there is no such session, `400` for
-an id that is not a plain file name.
+`404` if there is no such day, `400` for an id that is not a plain file name.
 
 ---
 
 ### Memory
 
 #### `POST /memory/save`
-Triggers diary generation for the current session. `400` when the memory skill
-does not exist; `{"status": "error", …}` when it is off or the session is empty.
+Writes a diary page for the day so far. `400` when the memory skill
+does not exist; `{"status": "error", …}` when it is off or nothing was said yet.
 
 ---
 
@@ -1019,7 +986,7 @@ out to six endpoints on load.
 {
   "status": { "is_speaking": false, "is_sleeping": false, "active_skills": [],
               "session_id": "session_1750000000", "uptime": 1832.4 },
-  "session": { "id": "session_1750000000", "title": "", "message_count": 12 },
+  "day": { "id": "session_1750000000", "title": "", "started_at": 1750000000.0, "messages": 12 },
   "plan": { "directive": "…", "total": 4, "closed": 1,
             "counts": { "todo": 2, "doing": 1, "done": 1, "dropped": 0 },
             "objectives": [ … ] },
@@ -1177,7 +1144,7 @@ it belongs to. `400` when the memory skill is off.
 
 #### `GET /memory/browse?scope=diary&limit=20`
 The latest entries of one scope, newest first, without a semantic query.
-`scope` is one of `diary` (one page per session), `conversation` (one recap
+`scope` is one of `diary` (one page per day), `conversation` (one recap
 per thread), `person` (one note per person met), `note` (what she wrote down
 on purpose) or `matter` (how something open with a person ended). Recall finds "what was
 said about x"; this is "what is written down at all" — what the diary screen

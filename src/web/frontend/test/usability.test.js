@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { savedItems, transcriptText } from '../src/companion/saved.js';
 import { countByFilter, filterEvents } from '../src/lib/activity.js';
-import { dayLabel, groupByDay } from '../src/lib/days.js';
+import { dayLabel, titleOfDay } from '../src/lib/days.js';
 import { applyChanges, changes, draft, onSaveKey } from '../src/lib/draft.js';
 import { mergeBatch } from '../src/lib/feed.js';
 import { pollWhileVisible } from '../src/lib/poll.js';
@@ -147,11 +147,11 @@ describe('days', () => {
         assert.equal(dayLabel('soon', now), '');
     });
 
-    it('groups neighbours of one day and keeps their order', () => {
-        const at = (day) => new Date(2026, 2, day, 12).toISOString();
-        const groups = groupByDay([at(30), at(30), at(29), ''], (value) => value, now);
-        assert.deepEqual(groups.map((group) => [group.label, group.items.length]),
-            [['Today', 2], ['Yesterday', 1], ['Earlier', 1]]);
+    it('goes by the name she gave it, or by when it was', () => {
+        const started = Date.now() / 1000;
+        assert.equal(titleOfDay({ title: ' The dragon ', active: true, started_at: started }), 'The dragon');
+        assert.equal(titleOfDay({ title: '', active: true, started_at: started }), 'Today so far');
+        assert.equal(titleOfDay({ title: '', active: false, started_at: started }), 'Today');
     });
 });
 
@@ -170,5 +170,13 @@ describe('copying a conversation', () => {
             { id: 2, role: 'assistant', content: 'hello', timestamp: 2 },
         ]);
         assert.equal(transcriptText(items, 'Bea'), 'You: hi\nBea: hello');
+    });
+
+    it('names everybody who wrote on a day, not only the owner', () => {
+        const items = savedItems([
+            { id: 1, role: 'user', name: 'Luca', content: '[Luca] hi', timestamp: 1 },
+            { id: 2, role: 'user', name: 'user', content: '[user] hey', timestamp: 2 },
+        ]);
+        assert.equal(transcriptText(items, 'Bea'), 'Luca: hi\nYou: hey');
     });
 });

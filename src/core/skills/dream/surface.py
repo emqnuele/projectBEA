@@ -7,6 +7,7 @@ from typing import List, Optional, Tuple
 from src.core.agent.tools import Tool
 from src.core.memory.dreams import DONE, FAILED, INTERRUPTED, WOKEN
 from src.core.mind.handoff import HANDOFF_HEADER
+from src.core.mind.routing import DASHBOARD_PLATFORM, STAGE, platform_of
 from src.core.persona import persona_of
 from src.core.skills.base import Skill
 from src.core.skills.dream.dreamer import DAY_SECONDS, Dreamer
@@ -401,7 +402,7 @@ class DreamSkill(Skill):
         else:
             self._start_over(carry_over)
         self.brain.memory.db.put_setting(CUT_SHORT_KEY, "")
-        journal.note("fresh", "Closed the day and started a new conversation.")
+        journal.note("fresh", "Closed the day and started a new one.")
         self.morning_pass()
         self._note_morning(journal)
         return summary, trouble
@@ -452,7 +453,7 @@ class DreamSkill(Skill):
             # a dreamed sitting is never read again: going on in it, whatever is
             # said from here would never be consolidated
             if self._woken and current in consolidated and self._rotate():
-                journal.note("fresh", "Woken early: went on in a new conversation, "
+                journal.note("fresh", "Woken early: went on in a new day, "
                              "with nothing forgotten.")
         except Exception as e:
             logger.error(f"DreamSkill: could not tidy up after a dream cut short: {e}")
@@ -502,7 +503,7 @@ class DreamSkill(Skill):
         return written
 
     def _start_over(self, carry_over: str = "") -> None:
-        """A new session and an empty window: waking up is the one reset.
+        """A new day and an empty window: waking up is the one reset.
 
         This is the only place the window is emptied. Everything in it has
         just been consolidated into cards, self-lore and the diary, so what
@@ -523,7 +524,7 @@ class DreamSkill(Skill):
         try:
             rotate()
         except Exception as e:
-            logger.error(f"DreamSkill: could not start a new session: {e}")
+            logger.error(f"DreamSkill: could not start a new day: {e}")
             return False
         return True
 
@@ -572,8 +573,10 @@ class DreamSkill(Skill):
 
 def _place(key: str) -> str:
     """A conversation key as somewhere a person would say they were."""
-    platform = key.split(":", 1)[0]
-    return "out loud" if platform == "stage" else f"on {platform}"
+    platform = platform_of(key)
+    if platform == DASHBOARD_PLATFORM:
+        return "with your owner on the dashboard"
+    return "out loud" if platform == STAGE else f"on {platform}"
 
 
 def _first_line(text: str, limit: int = 120) -> str:

@@ -22,7 +22,6 @@
     "common": {
         "settings": "设置",
         "listening": "正在听",
-        "newConversation": "新对话",
         "tryAgain": "重试",
         "talking": "正在说话",
         "thinking": "正在思考",
@@ -105,7 +104,8 @@
         "notSent": "未发送：{error}",
         "cutOffHereTheFaded": "到此被打断，变淡的部分没有说出口。",
         "noSoundCameOutCheck": "没有发出声音。<link>检查 {name} 的声音</link>",
-        "copyThisMessage": "复制这条消息"
+        "copyThisMessage": "复制这条消息",
+        "earlierMessages": "更早的消息"
     },
     "bodyOffer": {
         "theDownloadFailed": "下载失败"
@@ -182,15 +182,11 @@
         "openTheMinecraftConsole": "打开 Minecraft 控制台",
         "driveHerBodyInThe": "直接操控她在游戏中的角色",
         "do": "操作",
-        "startANewConversation": "开始新对话",
-        "closesTheCurrentOneAnd": "结束当前对话，并保留她学到的内容",
-        "newConversationStarted": "已开始新对话",
         "putHerToSleep": "让她睡觉",
         "backToTheLiveLoop": "让她立刻恢复活动",
         "runsADreamPassOver": "让她在梦中回顾记忆",
         "switchToTheLightTheme": "切换到浅色主题",
         "switchToTheDarkTheme": "切换到深色主题",
-        "saveThisConversationToMemory": "立即将此对话存入记忆",
         "doesNotWaitForThe": "无需等到下一次做梦",
         "savedToLongTermMemory": "已存入长期记忆",
         "stopHerTalking": "让她停止说话",
@@ -198,7 +194,8 @@
         "thatCommandFailed": "命令执行失败",
         "whereToOrWhatShould": "想去哪里，或者让她做什么？",
         "searchCommands": "搜索命令",
-        "nothingMatches": "没有找到与“{query}”匹配的内容。"
+        "nothingMatches": "没有找到与“{query}”匹配的内容。",
+        "writeTodaysPageNow": "现在就写今天的日记"
     },
     "howToStart": {
         "openHerFromHerIcon": "点击她的图标打开，或在终端运行 <code>bea --web</code>。此页面会自动恢复。"
@@ -210,28 +207,16 @@
         "changeIt": "修改"
     },
     "sidebar": {
-        "startANewConversation": "开始新对话？",
-        "theCurrentOneIsSaved": "当前对话会保存并关闭。她会记住从中学到的东西。",
-        "startNew": "开始",
-        "newConversationStarted": "已开始新对话",
-        "couldNotStartAConversation": "无法开始对话",
         "couldNotRenameIt": "无法重命名",
         "youAreStillSignedIn": "无法退出登录",
         "delete": "删除“{session}”？",
-        "theTranscriptIsRemovedFrom": "对话记录会从磁盘上删除，她已经记住的内容会保留。",
         "delete2": "删除",
-        "conversationDeleted": "对话已删除",
         "couldNotDeleteIt": "无法删除",
         "sections": "版块",
         "collapseTheSidebar": "收起侧边栏",
         "closeTheMenu": "关闭菜单",
         "behindTheScenes": "幕后",
-        "conversations": "对话",
-        "savedTranscriptsTheCompanion": "已保存的对话记录。陪伴页面始终显示当前的实时对话。",
         "nothingYetSaySomethingTo": "还没有内容。和她说句话，就会显示在这里。",
-        "findAConversation": "查找对话",
-        "noConversationByThatName": "没有这个名称的对话。",
-        "conversationName": "对话名称",
         "saveTheName": "保存名称",
         "open": "打开“{session}”",
         "messages": {
@@ -248,8 +233,16 @@
         "signOut": "退出登录",
         "controlRoom": "{name} 控制室",
         "by": "{author} 作",
-        "untitled": "无标题",
-        "controlRoom2": "控制室"
+        "controlRoom2": "控制室",
+        "herDays": "她的每一天",
+        "fromOneDreamToThe": "从一个梦到下一个梦：无论她在哪里，发生的一切。",
+        "everythingThatWasSaid": "那天说过的话和发生的事会在所有聊天中删除。她已经从中学到的会保留。",
+        "dayDeleted": "已删除这一天",
+        "findADay": "查找某一天",
+        "noDayByThatName": "没有叫这个名字的一天。",
+        "dayName": "这一天的名称",
+        "olderDays": "更早的日子",
+        "couldNotReadTheOlder": "无法读取更早的日子"
     },
     "starNudge": {
         "enjoyingHerStarTheRepo": "喜欢她吗？给项目点个星吧",
@@ -449,7 +442,8 @@
         "sheCouldNotMakeSense": "她没能理解：{why}。",
         "sheWillNotTryAgain": "她不会再试了。",
         "sheWillTryAgainIn": "她会在下一次做梦时再试。",
-        "readHerDiaryPage": "阅读她的日记"
+        "readHerDiaryPage": "阅读她的日记",
+        "readTheWholeDay": "阅读这一整天"
     },
     "dreamWatcher": {
         "sheWokeUp": "她醒了"
@@ -654,7 +648,7 @@
     },
     "days": {
         "yesterday": "昨天",
-        "earlier": "更早"
+        "theDaySoFar": "今天到目前为止"
     },
     "director": {
         "twitchHasNotSaidYet": "Twitch 尚未公布投入了多少点数。",
@@ -746,7 +740,7 @@
         "youPutHerToSleep": "是你让她睡的",
         "sheWentToSleepOn": "她自己睡着了",
         "sheMadeUpForA": "她补上了电脑关机那晚的梦",
-        "theLiveRoom": "实时对话",
+        "theLiveRoom": "说出声的话",
         "couldNotReadHerDreams": "无法读取她的梦境",
         "whenSheSleepsSheGoes": "她睡着时会回顾这一天，决定哪些值得记住，并写下来。每晚自动进行，她的结论会显示在这里。",
         "sheHasNotDreamtYet": "她还没有做过梦",
@@ -757,8 +751,8 @@
         "putHerToSleepNow": "让她现在睡觉",
         "couldNotReadThisDream": "无法读取这个梦",
         "wentBackOver": {
-            "one": "她回顾了 {count} 段对话",
-            "other": "她回顾了 {count} 段对话"
+            "one": "她回顾了 {count} 天",
+            "other": "她回顾了 {count} 天"
         },
         "whereChatsLeftOff": {
             "one": "{count} 段聊天的进展",
@@ -771,7 +765,8 @@
         "didNotFinish": "梦没有做完：{why}。",
         "noReasonGiven": "未提供原因",
         "settled": "已解决",
-        "placeWith": "{place}，与 {people}"
+        "placeWith": "{place}，与 {people}",
+        "yourChatWithHer": "你和她的聊天"
     },
     "format": {
         "justNow": "刚刚",
@@ -783,7 +778,7 @@
         "unknown": "未知",
         "diary": "日记",
         "diaryPage": "日记页",
-        "onePagePerSessionWritten": "每次会话一页，在她做梦时写下",
+        "onePagePerSessionWritten": "每天一页，在她做梦时写下",
         "recaps": "摘要",
         "oneRecapPerConversation": "每段对话一份摘要",
         "notesOnPeople": "关于他人的笔记",
@@ -815,10 +810,10 @@
         "herSelfLoreHerProfile": "她对自己的认识、个人资料，以及当下的事实",
         "whatSheMeansToDo": "她打算以后做的事",
         "herWorkingMemoryTheLive": "她的工作记忆：当前上下文",
-        "thisConversationWentIntoLong": "此对话已存入长期记忆",
+        "thisConversationWentIntoLong": "她正在写今天这一页",
         "everythingSheHasWrittenDown": "她写下的一切。点击任意一行即可更正，这里的内容都可以编辑。",
-        "saveThisChatNow": "立即保存此聊天",
-        "writeTheCurrentConversation": "立即将当前对话写入长期记忆，无需等她睡觉",
+        "saveThisChatNow": "现在写今天这一页",
+        "writeTheCurrentConversation": "不等她睡觉，现在就把今天写进日记。一天结束后，她会把整页完整重写",
         "memorySections": "记忆版块",
         "longTermMemoryIsOff": "长期记忆已关闭。在“能力”中开启记忆，她就能记笔记并从中搜索。",
         "recap": "摘要",
@@ -1061,10 +1056,10 @@
         "everyoneMet": "见过的所有人",
         "notebook": "笔记本",
         "herself": "她自己",
-        "savedConversation": "已保存的对话",
         "setHerUp": "定制你的她",
         "oneNight": "某个夜晚",
-        "onePerson": "某个人"
+        "onePerson": "某个人",
+        "oneDay": "某一天"
     },
     "welcome": {
         "free": "免费",
@@ -1124,12 +1119,7 @@
     },
     "companion": {
         "couldNotStop": "无法停止 {name}",
-        "startANewConversation": "开始新对话？",
-        "theCurrentOneIsSaved": "当前对话会保存并关闭。{name} 会记住从中学到的东西。",
-        "startNew": "开始",
-        "couldNotStartAConversation": "无法开始对话",
         "couldNotStartAudio": "无法启动音频",
-        "thisConversation": "此对话",
         "checkWhatNeeds": "查看 {name} 需要什么",
         "justHideTheConversation": "只看 {name}：隐藏对话",
         "showTheConversation": "显示对话",
@@ -1141,23 +1131,25 @@
         "isLearningToHearYou": "{name} 正在准备听觉功能，首次需要几分钟。在此期间可以打字聊天。",
         "cannotAnswerYetThereIs": "{name} 还不能回答：缺少思考所用模型的密钥。",
         "giveHerOne": "添加",
-        "enterSendsShiftAndEnter": "Enter 发送，Shift+Enter 换行，Esc 让 {name} 停止。<link>麦克风有问题？</link>"
+        "enterSendsShiftAndEnter": "Enter 发送，Shift+Enter 换行，Esc 让 {name} 停止。<link>麦克风有问题？</link>",
+        "youAnd": "你和{name}"
     },
-    "conversation": {
-        "couldNotOpenThatConversation": "无法打开该对话",
+    "day": {
         "noClipboard": "剪贴板不可用",
-        "conversationCopied": "对话已复制",
+        "copied": "已复制",
         "couldNotCopyIt": "无法复制",
-        "conversation": "对话",
         "backToTheCompanion": "返回陪伴页面",
-        "thisIsTheOpenConversation": "这是当前打开的对话。",
-        "readingOnlyIsNotIn": "仅供阅读。{name} 现在不在此对话中。",
-        "copyAll": "全部复制",
-        "continueThisConversation": "继续此对话",
-        "couldNotReadIt": "无法读取",
-        "showingTheLastLines": "显示最后 {MOST_LINES} 行。",
-        "neitherOfYouSaidAnything": "在那段对话中，你们都没有在此页面说过话。",
-        "nothingToRead": "没有可阅读的内容"
+        "nothingToRead": "没有可阅读的内容",
+        "couldNotReadIt": "无法读取这一天",
+        "sheIsStillInIt": "{name}还在这一天里，从 {since} 开始。",
+        "fromTo": "{from} 至 {to}",
+        "theDreamThatWentOver": "回顾这一天的梦",
+        "herDiaryPage": "她的日记",
+        "where": "在哪里",
+        "everywhere": "所有地方",
+        "earlierLines": "那天更早的时候",
+        "copyTheseLines": "复制这些内容",
+        "nothingWasSaidOrHappened": "那天这里没有人说话。"
     },
     "home": {
         "sheIsOff": "她已关闭",
@@ -1166,7 +1158,6 @@
         "sheHasNotSaidAnything": "本次运行中她还没有说过话。",
         "said": "{timestamp}说",
         "runningFor": "已运行",
-        "thisChat": "此聊天",
         "abilities": "能力",
         "stopHerTalking": "让她停止说话",
         "sleepAndConsolidate": "睡觉并整理记忆",
@@ -1542,7 +1533,7 @@
         "nothingMatches": "没有匹配项",
         "theNotebookIsEmpty": "笔记本是空的",
         "tryFewerWordsOrAnother": "试试更少的词或其他筛选条件。",
-        "pagesLandHereAsShe": "她做梦时会在这里写下内容：每次会话一页日记，每段对话一份摘要，每个人一条笔记。",
+        "pagesLandHereAsShe": "她做梦时会在这里写下内容：每天一页日记，每段对话一份摘要，每个人一条笔记。",
         "of": "{count}/{total}",
         "loadMore": "加载更多",
         "deleteThis": "删除这条{scope}？",
@@ -2278,7 +2269,7 @@
                     },
                     "dashboard": {
                         "label": "控制台回复方式",
-                        "help": "在控制台聊天中用语音回答，还是只用文字。声音关闭时始终用文字。"
+                        "help": "她在控制台聊天里写给你的内容是否也会念出来。声音关闭或她在通话中时，只有文字。"
                     }
                 }
             },
@@ -3366,9 +3357,9 @@
             "The password comes from BEA_OWNER_PASSWORD: change it there and restart.": "密码由 BEA_OWNER_PASSWORD 设置：请在那里更改并重启。",
             "She already has an owner.": "她已经有主人了。",
             "She is already somebody's: open her from her icon, or run `bea open`.": "她已经有主人了：请从图标打开，或运行 `bea open`。",
-            "Session not found": "找不到对话",
-            "Session not found, or it is the one currently open": "找不到对话，或它正是当前打开的对话",
-            "Invalid session id": "对话 ID 无效",
+            "No such day": "没有这一天",
+            "She is still in this day": "她还在这一天里",
+            "Invalid day id": "日期 ID 无效",
             "There is no director here": "这里没有导播功能",
             "Donations are not enabled": "打赏功能未启用",
             "No such dream": "没有这个梦",

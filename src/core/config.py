@@ -309,7 +309,7 @@ class BrainConfig:
             "enabled": True,
             "aloud": True,          # out of this machine: speakers, dashboard page, stream
             "calls": True,          # in discord voice calls
-            "dashboard": "voice",   # how the dashboard chat is answered: voice | written
+            "dashboard": "voice",   # the dashboard chat: voice (written and read out loud) | written
             "prompt_path": "data/prompts/speak.md"
         },
         # any skill also takes "instructions": the owner's own words, added to its rules

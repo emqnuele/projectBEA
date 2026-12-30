@@ -48,8 +48,8 @@ describe('where am I', () => {
         assert.ok(related.some((link) => link.href === LINKS.modLatest));
     });
 
-    it('a saved conversation goes back up to the companion', () => {
-        const here = whereAmI('/dashboard/conversations/abc');
+    it('a day of hers goes back up to the companion', () => {
+        const here = whereAmI('/dashboard/days/abc');
 
         assert.equal(here.up, '/dashboard/companion');
     });

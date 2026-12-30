@@ -21,6 +21,10 @@ describe('her work in the conversation', () => {
         assert.deepEqual([entry.label, entry.detail], ['Wrote on telegram', 'eccomi']);
     });
 
+    it('a message written in this chat is a bubble and not a piece of work', () => {
+        assert.deepEqual(workOf([used('send_message', { platform: 'dashboard', channel: 'owner', text: 'ei' })]), []);
+    });
+
     it('a message held back before it went is not shown as written', () => {
         const held = event('send_message', { metadata: {
             tool: 'send_message', arguments: { platform: 'telegram', text: 'eccomi' },

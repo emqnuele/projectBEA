@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ListChecks, MessageSquarePlus, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { ListChecks, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { api, last } from '../api';
 import { cn } from '../lib/cn';
 import { openers } from '../lib/welcome';
 import { useBrain } from '../state/BrainProvider';
-import { useDialog } from '../state/DialogProvider';
 import { useToast } from '../state/ToastProvider';
 import { useVoice } from '../state/VoiceProvider';
 import { Glass } from '../components/glass/Glass';
@@ -39,12 +38,11 @@ function useNoSpeakers() {
 
 export default function CompanionPage() {
     const {
-        name, status, connection, events, isSpeaking, isSleeping, isDozing, interrupt, toggleSleep, overview, refreshOverview,
+        name, status, connection, events, isSpeaking, isSleeping, isDozing, interrupt, toggleSleep, overview,
     } = useBrain();
     const voice = useVoice();
     const toast = useToast();
-    const dialog = useDialog();
-    const { items, loaded, waiting, send, sendTake } = useTalk();
+    const { items, loaded, earlier, waiting, send, sendTake } = useTalk();
     const noSpeakers = useNoSpeakers();
     const [stage, refreshStage] = useStageConfig();
     const [checklistShown, setChecklist] = useState(false);
@@ -112,21 +110,6 @@ export default function CompanionPage() {
         };
     }, [press, release, cancel, blocked, handsFree, speaking, stop, hearing]);
 
-    const newConversation = async () => {
-        const ok = await dialog.confirm({
-            title: t('companion.startANewConversation'),
-            message: t('companion.theCurrentOneIsSaved', { name }),
-            confirmLabel: t('companion.startNew'),
-        });
-        if (!ok) return;
-        try {
-            await api.createSession();
-            await refreshOverview();
-        } catch (e) {
-            toast.error(t('companion.couldNotStartAConversation'), e.message);
-        }
-    };
-
     // under an empty conversation it scrolls with the way in; over a running one it is pinned
     const checks = (
         <Checklist
@@ -161,7 +144,7 @@ export default function CompanionPage() {
             >
                 <header className="flex shrink-0 items-center gap-2 border-b border-line py-1.5 pl-4 pr-2">
                     <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold">
-                        {overview?.session?.title || t('companion.thisConversation')}
+                        {t('companion.youAnd', { name })}
                     </h2>
                     <IconButton
                         label={t('companion.checkWhatNeeds', { name })}
@@ -169,9 +152,6 @@ export default function CompanionPage() {
                         onClick={() => { setChecklist(!checklistShown); setConversationShown(true); }}
                     >
                         <ListChecks size={16} />
-                    </IconButton>
-                    <IconButton label={t('common.newConversation')} onClick={newConversation}>
-                        <MessageSquarePlus size={16} />
                     </IconButton>
                     <IconButton
                         label={conversationShown ? t('companion.justHideTheConversation', { name }) : t('companion.showTheConversation')}
@@ -207,6 +187,7 @@ export default function CompanionPage() {
                             loaded={loaded}
                             name={name}
                             thinking={waiting}
+                            onEarlier={earlier}
                             work={work}
                             onOpener={say}
                             openers={openers(language(), overview?.memory?.memories)}

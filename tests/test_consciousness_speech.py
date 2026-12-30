@@ -74,8 +74,9 @@ async def test_only_what_was_really_said_enters_the_history():
 async def test_direction_tags_never_reach_history_or_memory():
     c = mind()
     waiting, answer = c.correlations.register()
-    c.correlations.start_batch([Perception(PerceptionKind.CHAT, "chat:ui", "[user] ciao",
-                                           meta={"correlation_id": waiting})])
+    c._batch = [Perception(PerceptionKind.CHAT, "chat:ui", "[user] ciao",
+                           meta={"correlation_id": waiting})]
+    c.correlations.start_batch(c._batch)
     written = "<mood:smug> nice try. <do:shrug> well done."
 
     await speak(c, "neutral", written)
@@ -87,7 +88,7 @@ async def test_direction_tags_never_reach_history_or_memory():
     assert [e[2] for e in c.events.events if e[1] == "consciousness"] == [clean]
     # the voice and her own window still get the direction
     assert c.expression.spoken == [("neutral", written, "local")]
-    assert c._said["message"] == written
+    assert c._sent[-1]["text"] == written
 
 
 async def test_a_line_that_is_only_direction_is_not_written_down():

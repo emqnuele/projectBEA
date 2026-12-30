@@ -22,7 +22,6 @@
     "common": {
         "settings": "Settings",
         "listening": "Listening",
-        "newConversation": "New conversation",
         "tryAgain": "Try again",
         "talking": "Talking",
         "thinking": "Thinking",
@@ -105,7 +104,8 @@
         "notSent": "Not sent: {error}",
         "cutOffHereTheFaded": "Cut off here. The faded part was not heard.",
         "noSoundCameOutCheck": "No sound came out. <link>Check {name}'s voice</link>",
-        "copyThisMessage": "Copy this message"
+        "copyThisMessage": "Copy this message",
+        "earlierMessages": "Earlier messages"
     },
     "bodyOffer": {
         "theDownloadFailed": "The download failed"
@@ -182,15 +182,11 @@
         "openTheMinecraftConsole": "Open the Minecraft console",
         "driveHerBodyInThe": "Drive her body in the game directly",
         "do": "Do",
-        "startANewConversation": "Start a new conversation",
-        "closesTheCurrentOneAnd": "Closes the current one and keeps what she learned",
-        "newConversationStarted": "New conversation started",
         "putHerToSleep": "Put her to sleep",
         "backToTheLiveLoop": "Back to the live loop",
         "runsADreamPassOver": "Runs a dream pass over what she remembers",
         "switchToTheLightTheme": "Switch to the light theme",
         "switchToTheDarkTheme": "Switch to the dark theme",
-        "saveThisConversationToMemory": "Save this conversation to memory now",
         "doesNotWaitForThe": "Does not wait for the next dream pass",
         "savedToLongTermMemory": "Saved to long-term memory",
         "stopHerTalking": "Stop her talking",
@@ -198,7 +194,8 @@
         "thatCommandFailed": "That command failed",
         "whereToOrWhatShould": "Where to, or what should she do?",
         "searchCommands": "Search commands",
-        "nothingMatches": "Nothing matches “{query}”."
+        "nothingMatches": "Nothing matches “{query}”.",
+        "writeTodaysPageNow": "Write today's diary page now"
     },
     "howToStart": {
         "openHerFromHerIcon": "Open her from her icon, or run <code>bea --web</code> in a terminal. This page comes back by itself."
@@ -210,28 +207,16 @@
         "changeIt": "Change it"
     },
     "sidebar": {
-        "startANewConversation": "Start a new conversation?",
-        "theCurrentOneIsSaved": "The current one is saved and closed. She keeps what she learned from it.",
-        "startNew": "Start new",
-        "newConversationStarted": "New conversation started",
-        "couldNotStartAConversation": "Could not start a conversation",
         "couldNotRenameIt": "Could not rename it",
         "youAreStillSignedIn": "Could not sign you out",
         "delete": "Delete \"{session}\"?",
-        "theTranscriptIsRemovedFrom": "The transcript is removed from disk. What she already remembers from it stays.",
         "delete2": "Delete",
-        "conversationDeleted": "Conversation deleted",
         "couldNotDeleteIt": "Could not delete it",
         "sections": "Sections",
         "collapseTheSidebar": "Collapse the sidebar",
         "closeTheMenu": "Close the menu",
         "behindTheScenes": "Behind the scenes",
-        "conversations": "Conversations",
-        "savedTranscriptsTheCompanion": "Saved transcripts. The companion screen always shows the live room.",
         "nothingYetSaySomethingTo": "Nothing yet. Say something to her and it lands here.",
-        "findAConversation": "Find a conversation",
-        "noConversationByThatName": "No conversation by that name.",
-        "conversationName": "Conversation name",
         "saveTheName": "Save the name",
         "open": "Open “{session}”",
         "messages": {
@@ -248,8 +233,16 @@
         "signOut": "Sign out",
         "controlRoom": "{name} Control Room",
         "by": "by {author}",
-        "untitled": "Untitled",
-        "controlRoom2": "Control room"
+        "controlRoom2": "Control room",
+        "herDays": "Her days",
+        "fromOneDreamToThe": "From one dream to the next: everything that happened, wherever she was.",
+        "everythingThatWasSaid": "Everything that was said and happened that day is deleted, in every chat. What she already learned from it stays.",
+        "dayDeleted": "Day deleted",
+        "findADay": "Find a day",
+        "noDayByThatName": "No day by that name.",
+        "dayName": "Day name",
+        "olderDays": "Older days",
+        "couldNotReadTheOlder": "Could not read the older days"
     },
     "starNudge": {
         "enjoyingHerStarTheRepo": "Enjoying her? Star the repo",
@@ -449,7 +442,8 @@
         "sheCouldNotMakeSense": "She could not make sense of it: {why}.",
         "sheWillNotTryAgain": "She will not try again.",
         "sheWillTryAgainIn": "She will try again in her next dream.",
-        "readHerDiaryPage": "Read her diary page"
+        "readHerDiaryPage": "Read her diary page",
+        "readTheWholeDay": "Read the whole day"
     },
     "dreamWatcher": {
         "sheWokeUp": "She woke up"
@@ -654,7 +648,7 @@
     },
     "days": {
         "yesterday": "Yesterday",
-        "earlier": "Earlier"
+        "theDaySoFar": "Today so far"
     },
     "director": {
         "twitchHasNotSaidYet": "Twitch has not said yet how many points are at stake.",
@@ -746,7 +740,7 @@
         "youPutHerToSleep": "You put her to sleep",
         "sheWentToSleepOn": "She went to sleep on her own",
         "sheMadeUpForA": "She made up for a night this computer was off",
-        "theLiveRoom": "The live room",
+        "theLiveRoom": "Out loud",
         "couldNotReadHerDreams": "Could not read her dreams",
         "whenSheSleepsSheGoes": "When she sleeps she goes back over the day, decides what is worth keeping and writes it down. It happens by itself every night, and what she concluded shows up here.",
         "sheHasNotDreamtYet": "She has not dreamt yet",
@@ -757,8 +751,8 @@
         "putHerToSleepNow": "Put her to sleep now",
         "couldNotReadThisDream": "Could not read this dream",
         "wentBackOver": {
-            "one": "She went back over {count} conversation",
-            "other": "She went back over {count} conversations"
+            "one": "She went back over {count} day",
+            "other": "She went back over {count} days"
         },
         "whereChatsLeftOff": {
             "one": "where {count} chat left off",
@@ -771,7 +765,8 @@
         "didNotFinish": "The dream did not finish: {why}.",
         "noReasonGiven": "no reason was given",
         "settled": "settled",
-        "placeWith": "{place} with {people}"
+        "placeWith": "{place} with {people}",
+        "yourChatWithHer": "Your chat with her"
     },
     "format": {
         "justNow": "just now",
@@ -783,7 +778,7 @@
         "unknown": "Unknown",
         "diary": "Diary",
         "diaryPage": "diary page",
-        "onePagePerSessionWritten": "One page per session, written while she dreams",
+        "onePagePerSessionWritten": "One page per day, written while she dreams",
         "recaps": "Recaps",
         "oneRecapPerConversation": "One recap per conversation",
         "notesOnPeople": "Notes on people",
@@ -815,10 +810,10 @@
         "herSelfLoreHerProfile": "Her self-lore, her profile, what is true right now",
         "whatSheMeansToDo": "What she means to do later",
         "herWorkingMemoryTheLive": "Her working memory: the live context window",
-        "thisConversationWentIntoLong": "This conversation went into long-term memory",
+        "thisConversationWentIntoLong": "She is writing today's page",
         "everythingSheHasWrittenDown": "Everything she has written down. Click any line to correct it; nothing here is read-only.",
-        "saveThisChatNow": "Save this chat now",
-        "writeTheCurrentConversation": "Write the current conversation to long-term memory now, without waiting for her to sleep",
+        "saveThisChatNow": "Write today's page now",
+        "writeTheCurrentConversation": "Write today into her diary now, without waiting for her to sleep. When the day is over she writes the page again, with all of it",
         "memorySections": "Memory sections",
         "longTermMemoryIsOff": "Long-term memory is off. Turn on the memory ability in Skills to let her keep and search a notebook.",
         "recap": "recap",
@@ -1061,10 +1056,10 @@
         "everyoneMet": "Everyone met",
         "notebook": "Notebook",
         "herself": "Herself",
-        "savedConversation": "Saved conversation",
         "setHerUp": "Make her yours",
         "oneNight": "One night",
-        "onePerson": "One person"
+        "onePerson": "One person",
+        "oneDay": "One day"
     },
     "welcome": {
         "free": "Free",
@@ -1124,12 +1119,7 @@
     },
     "companion": {
         "couldNotStop": "Could not stop {name}",
-        "startANewConversation": "Start a new conversation?",
-        "theCurrentOneIsSaved": "The current one is saved and closed. {name} keeps what was learned from it.",
-        "startNew": "Start new",
-        "couldNotStartAConversation": "Could not start a conversation",
         "couldNotStartAudio": "Could not start audio",
-        "thisConversation": "This conversation",
         "checkWhatNeeds": "Check what {name} needs",
         "justHideTheConversation": "Just {name}: hide the conversation",
         "showTheConversation": "Show the conversation",
@@ -1141,23 +1131,25 @@
         "isLearningToHearYou": "{name} is learning to hear you. It takes a few minutes, once. You can write meanwhile.",
         "cannotAnswerYetThereIs": "{name} cannot answer yet: there is no key for a model to think with.",
         "giveHerOne": "Add one",
-        "enterSendsShiftAndEnter": "Enter sends, Shift and Enter starts a line, Escape stops {name}. <link>Microphone trouble?</link>"
+        "enterSendsShiftAndEnter": "Enter sends, Shift and Enter starts a line, Escape stops {name}. <link>Microphone trouble?</link>",
+        "youAnd": "You and {name}"
     },
-    "conversation": {
-        "couldNotOpenThatConversation": "Could not open that conversation",
+    "day": {
         "noClipboard": "no clipboard",
-        "conversationCopied": "Conversation copied",
+        "copied": "Copied",
         "couldNotCopyIt": "Could not copy it",
-        "conversation": "Conversation",
         "backToTheCompanion": "Back to the companion",
-        "thisIsTheOpenConversation": "This is the open conversation.",
-        "readingOnlyIsNotIn": "Reading only. {name} is not in this conversation now.",
-        "copyAll": "Copy all",
-        "continueThisConversation": "Continue this conversation",
-        "couldNotReadIt": "Could not read it",
-        "showingTheLastLines": "Showing the last {MOST_LINES} lines.",
-        "neitherOfYouSaidAnything": "Neither of you said anything on this screen in that conversation.",
-        "nothingToRead": "Nothing to read"
+        "nothingToRead": "Nothing to read",
+        "couldNotReadIt": "Could not read this day",
+        "sheIsStillInIt": "{name} is still in this day, since {since}.",
+        "fromTo": "{from} to {to}",
+        "theDreamThatWentOver": "The dream that went over it",
+        "herDiaryPage": "Her diary page",
+        "where": "Where",
+        "everywhere": "Everywhere",
+        "earlierLines": "Earlier that day",
+        "copyTheseLines": "Copy these lines",
+        "nothingWasSaidOrHappened": "Nothing was said here that day."
     },
     "home": {
         "sheIsOff": "She is off",
@@ -1166,7 +1158,6 @@
         "sheHasNotSaidAnything": "She has not said anything yet in this run.",
         "said": "said {timestamp}",
         "runningFor": "Running for",
-        "thisChat": "This chat",
         "abilities": "Abilities",
         "stopHerTalking": "Stop her talking",
         "sleepAndConsolidate": "Sleep and consolidate",
@@ -1542,7 +1533,7 @@
         "nothingMatches": "Nothing matches",
         "theNotebookIsEmpty": "The notebook is empty",
         "tryFewerWordsOrAnother": "Try fewer words or another filter.",
-        "pagesLandHereAsShe": "Pages land here as she dreams: one diary page per session, a recap per conversation, a note per person.",
+        "pagesLandHereAsShe": "Pages land here as she dreams: one diary page per day, a recap per conversation, a note per person.",
         "of": "{count} of {total}",
         "loadMore": "Load more",
         "deleteThis": "Delete this {scope}?",

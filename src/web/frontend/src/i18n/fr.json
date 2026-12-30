@@ -22,7 +22,6 @@
     "common": {
         "settings": "Réglages",
         "listening": "À l'écoute",
-        "newConversation": "Nouvelle conversation",
         "tryAgain": "Réessayer",
         "talking": "Parle",
         "thinking": "Réfléchit",
@@ -105,7 +104,8 @@
         "notSent": "Non envoyé : {error}",
         "cutOffHereTheFaded": "Coupé ici. La partie estompée n'a pas été entendue.",
         "noSoundCameOutCheck": "Aucun son n'est sorti. <link>Vérifie la voix de {name}</link>",
-        "copyThisMessage": "Copier ce message"
+        "copyThisMessage": "Copier ce message",
+        "earlierMessages": "Messages précédents"
     },
     "bodyOffer": {
         "theDownloadFailed": "Le téléchargement a échoué"
@@ -182,15 +182,11 @@
         "openTheMinecraftConsole": "Ouvrir la console Minecraft",
         "driveHerBodyInThe": "Contrôler directement son personnage dans le jeu",
         "do": "Actions",
-        "startANewConversation": "Commencer une nouvelle conversation",
-        "closesTheCurrentOneAnd": "Ferme l'actuelle et garde ce qu'elle a appris",
-        "newConversationStarted": "Nouvelle conversation commencée",
         "putHerToSleep": "La mettre au lit",
         "backToTheLiveLoop": "La rend de nouveau active",
         "runsADreamPassOver": "Elle repasse ses souvenirs en rêvant",
         "switchToTheLightTheme": "Passer au thème clair",
         "switchToTheDarkTheme": "Passer au thème sombre",
-        "saveThisConversationToMemory": "Mettre cette conversation en mémoire maintenant",
         "doesNotWaitForThe": "Sans attendre le prochain rêve",
         "savedToLongTermMemory": "Ajouté à la mémoire à long terme",
         "stopHerTalking": "La faire taire",
@@ -198,7 +194,8 @@
         "thatCommandFailed": "Cette commande a échoué",
         "whereToOrWhatShould": "Où aller, ou que doit-elle faire ?",
         "searchCommands": "Rechercher une commande",
-        "nothingMatches": "Aucun résultat pour « {query} »."
+        "nothingMatches": "Aucun résultat pour « {query} ».",
+        "writeTodaysPageNow": "Écrire la page d'aujourd'hui maintenant"
     },
     "howToStart": {
         "openHerFromHerIcon": "Ouvre-la depuis son icône, ou lance <code>bea --web</code> dans un terminal. Cette page reviendra toute seule."
@@ -210,28 +207,16 @@
         "changeIt": "Modifier"
     },
     "sidebar": {
-        "startANewConversation": "Commencer une nouvelle conversation ?",
-        "theCurrentOneIsSaved": "L'actuelle est enregistrée et fermée. Elle garde ce qu'elle en a appris.",
-        "startNew": "Commencer",
-        "newConversationStarted": "Nouvelle conversation commencée",
-        "couldNotStartAConversation": "Impossible de commencer une conversation",
         "couldNotRenameIt": "Impossible de la renommer",
         "youAreStillSignedIn": "Impossible de te déconnecter",
         "delete": "Supprimer « {session} » ?",
-        "theTranscriptIsRemovedFrom": "La transcription est effacée du disque. Ce dont elle se souvient déjà reste.",
         "delete2": "Supprimer",
-        "conversationDeleted": "Conversation supprimée",
         "couldNotDeleteIt": "Impossible de la supprimer",
         "sections": "Sections",
         "collapseTheSidebar": "Réduire la barre latérale",
         "closeTheMenu": "Fermer le menu",
         "behindTheScenes": "En coulisses",
-        "conversations": "Conversations",
-        "savedTranscriptsTheCompanion": "Transcriptions enregistrées. L'écran Compagnie montre toujours la conversation en cours.",
         "nothingYetSaySomethingTo": "Rien pour l'instant. Dis-lui quelque chose et ça apparaîtra ici.",
-        "findAConversation": "Chercher une conversation",
-        "noConversationByThatName": "Aucune conversation à ce nom.",
-        "conversationName": "Nom de la conversation",
         "saveTheName": "Enregistrer le nom",
         "open": "Ouvrir « {session} »",
         "messages": {
@@ -248,8 +233,16 @@
         "signOut": "Se déconnecter",
         "controlRoom": "Salle de contrôle de {name}",
         "by": "par {author}",
-        "untitled": "Sans titre",
-        "controlRoom2": "Salle de contrôle"
+        "controlRoom2": "Salle de contrôle",
+        "herDays": "Ses journées",
+        "fromOneDreamToThe": "D'un rêve à l'autre : tout ce qui s'est passé, où qu'elle soit.",
+        "everythingThatWasSaid": "Tout ce qui a été dit et s'est passé ce jour-là est supprimé, dans toutes les discussions. Ce qu'elle en a déjà appris reste.",
+        "dayDeleted": "Journée supprimée",
+        "findADay": "Chercher une journée",
+        "noDayByThatName": "Aucune journée de ce nom.",
+        "dayName": "Nom de la journée",
+        "olderDays": "Journées précédentes",
+        "couldNotReadTheOlder": "Impossible de lire les journées précédentes"
     },
     "starNudge": {
         "enjoyingHerStarTheRepo": "Elle te plaît ? Mets une étoile au projet",
@@ -449,7 +442,8 @@
         "sheCouldNotMakeSense": "Elle n'a pas réussi à le comprendre : {why}.",
         "sheWillNotTryAgain": "Elle ne réessaiera pas.",
         "sheWillTryAgainIn": "Elle réessaiera à son prochain rêve.",
-        "readHerDiaryPage": "Lire sa page de journal"
+        "readHerDiaryPage": "Lire sa page de journal",
+        "readTheWholeDay": "Lire toute la journée"
     },
     "dreamWatcher": {
         "sheWokeUp": "Elle s'est réveillée"
@@ -654,7 +648,7 @@
     },
     "days": {
         "yesterday": "Hier",
-        "earlier": "Plus tôt"
+        "theDaySoFar": "Aujourd'hui, jusqu'ici"
     },
     "director": {
         "twitchHasNotSaidYet": "Twitch n'a pas encore indiqué combien de points sont en jeu.",
@@ -746,7 +740,7 @@
         "youPutHerToSleep": "Tu l'as mise au lit",
         "sheWentToSleepOn": "Elle s'est endormie toute seule",
         "sheMadeUpForA": "Elle a rattrapé une nuit où cet ordinateur était éteint",
-        "theLiveRoom": "La conversation en cours",
+        "theLiveRoom": "À voix haute",
         "couldNotReadHerDreams": "Impossible de lire ses rêves",
         "whenSheSleepsSheGoes": "Quand elle dort, elle repasse la journée, décide ce qui mérite d'être gardé et l'écrit. Ça se fait tout seul chaque nuit, et ses conclusions apparaissent ici.",
         "sheHasNotDreamtYet": "Elle n'a pas encore rêvé",
@@ -757,8 +751,8 @@
         "putHerToSleepNow": "La mettre au lit maintenant",
         "couldNotReadThisDream": "Impossible de lire ce rêve",
         "wentBackOver": {
-            "one": "Elle a repassé {count} conversation",
-            "other": "Elle a repassé {count} conversations"
+            "one": "Elle a repassé {count} journée",
+            "other": "Elle a repassé {count} journées"
         },
         "whereChatsLeftOff": {
             "one": "où en était {count} chat",
@@ -771,7 +765,8 @@
         "didNotFinish": "Le rêve n'est pas allé au bout : {why}.",
         "noReasonGiven": "aucune raison indiquée",
         "settled": "réglé",
-        "placeWith": "{place} avec {people}"
+        "placeWith": "{place} avec {people}",
+        "yourChatWithHer": "Ta discussion avec elle"
     },
     "format": {
         "justNow": "à l'instant",
@@ -783,7 +778,7 @@
         "unknown": "Inconnu",
         "diary": "Journal intime",
         "diaryPage": "page de journal",
-        "onePagePerSessionWritten": "Une page par session, écrite pendant qu'elle rêve",
+        "onePagePerSessionWritten": "Une page par journée, écrite pendant qu'elle rêve",
         "recaps": "Résumés",
         "oneRecapPerConversation": "Un résumé par conversation",
         "notesOnPeople": "Notes sur les gens",
@@ -815,10 +810,10 @@
         "herSelfLoreHerProfile": "Ce qu'elle sait d'elle, son profil, et ce qui est vrai en ce moment",
         "whatSheMeansToDo": "Ce qu'elle compte faire plus tard",
         "herWorkingMemoryTheLive": "Sa mémoire de travail : le contexte en cours",
-        "thisConversationWentIntoLong": "Cette conversation est passée en mémoire à long terme",
+        "thisConversationWentIntoLong": "Elle écrit la page d'aujourd'hui",
         "everythingSheHasWrittenDown": "Tout ce qu'elle a noté. Clique sur une ligne pour la corriger : ici, tout est modifiable.",
-        "saveThisChatNow": "Garder cette discussion",
-        "writeTheCurrentConversation": "Enregistre tout de suite la conversation en cours dans la mémoire à long terme, sans attendre qu'elle dorme",
+        "saveThisChatNow": "Écrire la page du jour",
+        "writeTheCurrentConversation": "Écrire la journée dans son journal maintenant, sans attendre qu'elle dorme. La journée finie, elle réécrit la page en entier",
         "memorySections": "Sections de la mémoire",
         "longTermMemoryIsOff": "La mémoire à long terme est désactivée. Active la mémoire dans Capacités pour qu'elle tienne un carnet et puisse y chercher.",
         "recap": "résumé",
@@ -1061,10 +1056,10 @@
         "everyoneMet": "Toutes les rencontres",
         "notebook": "Carnet",
         "herself": "Elle-même",
-        "savedConversation": "Conversation enregistrée",
         "setHerUp": "Fais-en la tienne",
         "oneNight": "Une nuit",
-        "onePerson": "Une personne"
+        "onePerson": "Une personne",
+        "oneDay": "Une journée"
     },
     "welcome": {
         "free": "Gratuit",
@@ -1124,12 +1119,7 @@
     },
     "companion": {
         "couldNotStop": "Impossible d'arrêter {name}",
-        "startANewConversation": "Commencer une nouvelle conversation ?",
-        "theCurrentOneIsSaved": "L'actuelle est enregistrée et fermée. {name} garde ce qui en a été appris.",
-        "startNew": "Commencer",
-        "couldNotStartAConversation": "Impossible de commencer une conversation",
         "couldNotStartAudio": "Impossible de démarrer le son",
-        "thisConversation": "Cette conversation",
         "checkWhatNeeds": "Voir ce qu'il manque à {name}",
         "justHideTheConversation": "Seulement {name} : masquer la conversation",
         "showTheConversation": "Afficher la conversation",
@@ -1141,23 +1131,25 @@
         "isLearningToHearYou": "{name} apprend à t'entendre. Ça prend quelques minutes, une seule fois. Tu peux écrire en attendant.",
         "cannotAnswerYetThereIs": "{name} ne peut pas encore répondre : il manque la clé d'un modèle pour réfléchir.",
         "giveHerOne": "En ajouter une",
-        "enterSendsShiftAndEnter": "Entrée pour envoyer, Maj+Entrée pour aller à la ligne, Échap pour arrêter {name}. <link>Un souci de micro ?</link>"
+        "enterSendsShiftAndEnter": "Entrée pour envoyer, Maj+Entrée pour aller à la ligne, Échap pour arrêter {name}. <link>Un souci de micro ?</link>",
+        "youAnd": "Toi et {name}"
     },
-    "conversation": {
-        "couldNotOpenThatConversation": "Impossible d'ouvrir cette conversation",
+    "day": {
         "noClipboard": "pas de presse-papiers",
-        "conversationCopied": "Conversation copiée",
+        "copied": "Copié",
         "couldNotCopyIt": "Impossible de la copier",
-        "conversation": "Conversation",
         "backToTheCompanion": "Retour à Compagnie",
-        "thisIsTheOpenConversation": "C'est la conversation ouverte.",
-        "readingOnlyIsNotIn": "Lecture seule. {name} n'est pas dans cette conversation en ce moment.",
-        "copyAll": "Tout copier",
-        "continueThisConversation": "Continuer cette conversation",
-        "couldNotReadIt": "Impossible de la lire",
-        "showingTheLastLines": "Les {MOST_LINES} dernières lignes sont affichées.",
-        "neitherOfYouSaidAnything": "Aucun de vous deux n'a rien dit sur cet écran pendant cette conversation.",
-        "nothingToRead": "Rien à lire"
+        "nothingToRead": "Rien à lire",
+        "couldNotReadIt": "Impossible de lire cette journée",
+        "sheIsStillInIt": "{name} est encore dans cette journée, depuis {since}.",
+        "fromTo": "De {from} à {to}",
+        "theDreamThatWentOver": "Le rêve qui l'a repassée",
+        "herDiaryPage": "Sa page de journal",
+        "where": "Où",
+        "everywhere": "Partout",
+        "earlierLines": "Plus tôt ce jour-là",
+        "copyTheseLines": "Copier ces lignes",
+        "nothingWasSaidOrHappened": "Rien n'a été dit ici ce jour-là."
     },
     "home": {
         "sheIsOff": "Elle est éteinte",
@@ -1166,7 +1158,6 @@
         "sheHasNotSaidAnything": "Elle n'a encore rien dit depuis le démarrage.",
         "said": "dit {timestamp}",
         "runningFor": "En marche depuis",
-        "thisChat": "Cette discussion",
         "abilities": "Capacités",
         "stopHerTalking": "La faire taire",
         "sleepAndConsolidate": "Dormir et trier la mémoire",
@@ -1542,7 +1533,7 @@
         "nothingMatches": "Aucun résultat",
         "theNotebookIsEmpty": "Le carnet est vide",
         "tryFewerWordsOrAnother": "Essaie avec moins de mots ou un autre filtre.",
-        "pagesLandHereAsShe": "Des pages arrivent ici quand elle rêve : une page de journal par session, un résumé par conversation, une note par personne.",
+        "pagesLandHereAsShe": "Des pages arrivent ici quand elle rêve : une page de journal par journée, un résumé par conversation, une note par personne.",
         "of": "{count} sur {total}",
         "loadMore": "En charger plus",
         "deleteThis": "Supprimer cet élément ({scope}) ?",
@@ -2278,7 +2269,7 @@
                     },
                     "dashboard": {
                         "label": "Réponses du tableau de bord",
-                        "help": "Si elle répond à voix haute ou seulement par écrit dans le chat du tableau de bord. Voix désactivée, c'est toujours par écrit."
+                        "help": "Si ce qu'elle t'écrit dans le chat du tableau de bord est aussi lu à voix haute. Voix désactivée, ou pendant un appel, c'est seulement écrit."
                     }
                 }
             },
@@ -3366,9 +3357,9 @@
             "The password comes from BEA_OWNER_PASSWORD: change it there and restart.": "Le mot de passe vient de BEA_OWNER_PASSWORD : change-le là-bas et redémarre.",
             "She already has an owner.": "Elle a déjà un propriétaire.",
             "She is already somebody's: open her from her icon, or run `bea open`.": "Elle est déjà à quelqu'un : ouvre-la depuis son icône, ou lance `bea open`.",
-            "Session not found": "Conversation introuvable",
-            "Session not found, or it is the one currently open": "Conversation introuvable, ou c'est celle qui est ouverte",
-            "Invalid session id": "Id de conversation non valide",
+            "No such day": "Cette journée n'existe pas",
+            "She is still in this day": "Elle est encore dans cette journée",
+            "Invalid day id": "Identifiant de journée non valide",
             "There is no director here": "Il n'y a pas de régie ici",
             "Donations are not enabled": "Les dons ne sont pas activés",
             "No such dream": "Ce rêve n'existe pas",
