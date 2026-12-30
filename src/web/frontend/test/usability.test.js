@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { savedItems, transcriptText } from '../src/companion/saved.js';
@@ -170,5 +171,20 @@ describe('copying a conversation', () => {
             { id: 2, role: 'assistant', content: 'hello', timestamp: 2 },
         ]);
         assert.equal(transcriptText(items, 'Bea'), 'You: hi\nBea: hello');
+    });
+});
+
+describe('the top bar', () => {
+    const source = (file) => readFileSync(new URL(`../src/components/${file}`, import.meta.url), 'utf8');
+
+    it('fits its controls to its own width, never to the window', () => {
+        assert.match(source('TopBar.jsx'), /@container\/bar/);
+        for (const file of ['TopBar.jsx', 'maintenance/UpdatePill.jsx']) {
+            // beside the open sidebar the window is 280px wider than the bar: a window
+            // breakpoint that shows or hides something there runs it over the title
+            const byWindow = source(file).match(/(?<![\w/@-])(?:max-)?(?:sm|md|lg|xl|2xl):(?:hidden|block|inline|inline-flex|grid|flex|w-\d+)\b/g) || [];
+            // the menu button goes when the sidebar comes, and that one is the window's to say
+            assert.deepEqual(byWindow, file === 'TopBar.jsx' ? ['lg:hidden'] : []);
+        }
     });
 });

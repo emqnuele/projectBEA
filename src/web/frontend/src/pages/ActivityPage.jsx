@@ -58,11 +58,13 @@ export default function ActivityPage() {
             <div className="grid shrink-0 gap-2.5 lg:grid-cols-[1fr_auto]">
                 <Glass quiet className="rounded-b3 p-4">
                     <div className="mb-3 flex items-center gap-2.5">
-                        <Brain size={14} className="text-faint" />
-                        <h2 className="font-display text-[13px] font-semibold text-text">{t('activity.attentionGate')}</h2>
-                        <p className="truncate text-[12px] text-faint">
-                            {t('activity.everyPerceptionAndTheVerdict')}
-                        </p>
+                        <Brain size={14} className="shrink-0 text-faint" />
+                        <div className="flex flex-1 flex-wrap items-baseline gap-x-2.5">
+                            <h2 className="font-display text-[13px] font-semibold text-text">{t('activity.attentionGate')}</h2>
+                            <p className="text-[12px] leading-snug text-faint">
+                                {t('activity.everyPerceptionAndTheVerdict')}
+                            </p>
+                        </div>
                     </div>
                     <AttentionFlux count={96} size="lg" />
                 </Glass>

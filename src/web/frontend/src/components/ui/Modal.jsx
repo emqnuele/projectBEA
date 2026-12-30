@@ -100,7 +100,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
                     >
                         <span className="glass-sheen" aria-hidden="true" />
                         {title && (
-                            <header className="flex items-start gap-4 border-b border-line px-5 py-4">
+                            <header className="flex shrink-0 items-start gap-4 border-b border-line px-5 py-4">
                                 <div className="min-w-0 flex-1">
                                     {title && (
                                         <h2 id={headingId} className="font-display text-base font-semibold text-text">
@@ -122,7 +122,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
                         )}
                         {children && <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">{children}</div>}
                         {footer && (
-                            <footer className="flex items-center justify-end gap-2 border-t border-line px-5 py-3.5">
+                            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-3.5">
                                 {footer}
                             </footer>
                         )}

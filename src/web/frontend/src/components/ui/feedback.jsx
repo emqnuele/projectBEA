@@ -6,7 +6,7 @@ export function Badge({ children, color, className, dot }) {
     return (
         <span
             className={cn(
-                'inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5',
+                'inline-flex max-w-full shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5',
                 'whitespace-nowrap text-[11px] font-medium',
                 className,
             )}
@@ -17,7 +17,7 @@ export function Badge({ children, color, className, dot }) {
             } : { color: 'var(--text-dim)', borderColor: 'var(--line)' }}
         >
             {dot && <span className="h-1.5 w-1.5 rounded-full" style={{ background: color || 'currentColor' }} />}
-            <span className="inline-block first-letter:uppercase">{children}</span>
+            <span className="inline-block first-letter:uppercase [&_svg]:mr-0.5 [&_svg]:inline-block [&_svg]:align-[-0.1em]">{children}</span>
         </span>
     );
 }

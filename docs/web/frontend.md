@@ -333,6 +333,12 @@ what is just inside it.
   `Glass quiet` drops the lens for the many small tiles.
 - **The rim** is a masked gradient ring on `::after`, brightest at the top left
   and faintly again at the bottom right. It costs no filter.
+- **By the room there is.** Beside the open sidebar a pane is far narrower than the
+  window, so what the top bar shows (`@container/bar`) and how many columns the
+  settings cards take follow the width of the pane. The name of the page is the last
+  thing to give way. Two variants cover little height: `short` (560px or less) and
+  `sideways` (the same, and at least 600px wide: a phone on its side, not one held
+  upright with the keyboard open).
 - **Solid when asked.** With `prefers-reduced-transparency`, or no
   `backdrop-filter` at all, panes turn solid rather than see-through.
 

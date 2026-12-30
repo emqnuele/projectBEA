@@ -34,6 +34,11 @@ export function usePresence() {
     })();
 }
 
+/**
+ * What fits is decided by the width of the bar, not of the window (`@…/bar`): beside
+ * the open sidebar a 1280px window leaves it 1000px, and window breakpoints let the
+ * controls run over the title. The name of the page is the last thing to give way.
+ */
 export function TopBar({ onOpenMenu, onOpenPalette }) {
     const { events, isSpeaking, isSleeping, activeSkills, interrupt, toggleSleep, connection, streaming } = useBrain();
     const { settings, toggleTheme } = useAppearance();
@@ -58,7 +63,7 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
     return (
         <Glass
             as="header"
-            className="flex h-14 shrink-0 items-center gap-2 rounded-b3 px-2.5 sm:gap-3 sm:px-3.5"
+            className="@container/bar flex h-14 shrink-0 items-center gap-2 rounded-b3 px-2.5 sm:gap-3 sm:px-3.5"
         >
             <IconButton label={t('topBar.openMenu')} onClick={onOpenMenu} className="lg:hidden">
                 <Menu size={17} />
@@ -66,12 +71,12 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
 
             <Whereabouts />
 
-            <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
+            <div className="ml-auto flex shrink-0 items-center gap-1 @3xl/bar:gap-2">
                 <UpdatePill />
 
                 <span
                     title={`${presence.label}: ${presence.detail}${activeSkills.length ? ` · ${t('topBar.abilitiesRunning', { count: activeSkills.length })}` : ''}`}
-                    className="inline-flex max-w-[16rem] shrink-0 items-center gap-2 rounded-full border-line p-1 sm:border sm:pr-3"
+                    className="inline-flex max-w-[16rem] shrink-0 items-center gap-2 rounded-full border-line p-1 @lg/bar:border @lg/bar:pr-3"
                 >
                     <span
                         className="grid h-6 w-6 shrink-0 place-items-center rounded-full"
@@ -79,9 +84,9 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                     >
                         <AnimatedIcon icon={presence.icon} state={presence.motion} size={12} />
                     </span>
-                    <span className="hidden min-w-0 sm:block">
+                    <span className="hidden min-w-0 @lg/bar:block">
                         <span className="block font-display text-[12px] font-semibold leading-none text-text">{presence.label}</span>
-                        <span className="mt-0.5 hidden truncate text-[11px] leading-[1.25] text-faint xl:block">{presence.detail}</span>
+                        <span className="mt-0.5 hidden truncate text-[11px] leading-[1.25] text-faint @7xl/bar:block">{presence.detail}</span>
                     </span>
                 </span>
 
@@ -92,9 +97,11 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                         size="sm"
                         onClick={voice.release}
                         title={t('topBar.herVoicePlaysInThis')}
+                        aria-label={t('topBar.herVoicePlaysInThis')}
+                        className="@max-3xl/bar:px-2.5"
                     >
                         <Headphones size={13} />
-                        <span className="hidden md:inline">
+                        <span className="hidden @5xl/bar:inline">
                             {voice.status === 'here' ? t('topBar.heardHere') : t('topBar.reconnectingVoice')}
                         </span>
                     </Button>
@@ -103,7 +110,7 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                 {sessionTokens > 0 && (
                     <span
                         title={t('topBar.tokensUsedByHerModel')}
-                        className="hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1 font-mono text-[11px] text-dim 2xl:inline-flex"
+                        className="hidden items-center gap-1.5 rounded-full border border-line px-2.5 py-1 font-mono text-[11px] text-dim @min-[90rem]/bar:inline-flex"
                     >
                         <CountUp value={sessionTokens} format={compact} />
                         <span className="text-faint">{t('topBar.tokensThisRun')}</span>
@@ -114,7 +121,7 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                     className={cn(
                         'hidden items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium',
                         // while all is well it is only for whoever has the room for it
-                        connection === 'online' && streaming ? '2xl:inline-flex' : 'sm:inline-flex',
+                        connection === 'online' && streaming ? '@min-[90rem]/bar:inline-flex' : '@3xl/bar:inline-flex',
                     )}
                     style={connection === 'online'
                         ? { color: 'var(--flux-act)', borderColor: 'color-mix(in srgb, var(--flux-act) 30%, transparent)' }
@@ -133,9 +140,16 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                             animate={{ opacity: 1, scale: 1, width: 'auto' }}
                             exit={{ opacity: 0, scale: 0.9, width: 0 }}
                         >
-                            <Button variant="vital" size="sm" onClick={run(interrupt, t('common.couldNotInterruptHer'))}>
+                            <Button
+                                variant="vital"
+                                size="sm"
+                                aria-label={t('common.stop')}
+                                title={t('common.stop')}
+                                onClick={run(interrupt, t('common.couldNotInterruptHer'))}
+                                className="@max-3xl/bar:px-2.5"
+                            >
                                 <Square size={11} className="fill-current" />
-                                {t('common.stop')}
+                                <span className="hidden @3xl/bar:inline">{t('common.stop')}</span>
                             </Button>
                         </motion.div>
                     )}
@@ -149,11 +163,13 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                     aria-label={isSleeping ? t('common.wakeHerUp') : t('topBar.putHerToSleepAnd')}
                     className={cn(
                         'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-b2 px-2.5 text-[12px] font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text',
+                        // the narrowest phones: the search has it, and the page needs its name
+                        '@max-xs/bar:hidden',
                         isSleeping && 'text-[color:var(--flux-think)]',
                     )}
                 >
                     {isSleeping ? <Sun size={16} /> : <Moon size={16} />}
-                    <span className="hidden xl:inline">{isSleeping ? t('topBar.wake') : t('topBar.sleep')}</span>
+                    <span className="hidden @6xl/bar:inline">{isSleeping ? t('topBar.wake') : t('topBar.sleep')}</span>
                 </button>
 
                 <PageDocs />
@@ -164,11 +180,11 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                     aria-label={t('topBar.searchAndCommands')}
                     title={t('topBar.searchPagesSettingsAndActions')}
                     className="inline-flex h-9 shrink-0 items-center gap-2 rounded-b2 px-2.5 text-dim transition-colors hover:bg-fill-2 hover:text-text
-                               lg:w-56 lg:border lg:border-line lg:bg-fill lg:hover:border-line-strong"
+                               @4xl/bar:w-44 @4xl/bar:border @4xl/bar:border-line @4xl/bar:bg-fill @4xl/bar:hover:border-line-strong @6xl/bar:w-56"
                 >
                     <Search size={16} className="shrink-0" />
-                    <span className="hidden flex-1 truncate whitespace-nowrap text-left text-[12px] text-faint lg:inline">{t('topBar.searchOrJumpTo')}</span>
-                    <kbd className="hidden shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[11px] text-faint lg:inline">
+                    <span className="hidden flex-1 truncate whitespace-nowrap text-left text-[12px] text-faint @4xl/bar:inline">{t('topBar.searchOrJumpTo')}</span>
+                    <kbd className="hidden shrink-0 rounded border border-line px-1.5 py-0.5 font-mono text-[11px] text-faint @4xl/bar:inline">
                         {isMac ? '⌘K' : 'Ctrl K'}
                     </kbd>
                 </button>
@@ -177,7 +193,7 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                     label={settings.theme === 'dark' ? t('topBar.switchToTheLightTheme') : t('topBar.switchToTheDarkTheme')}
                     onClick={toggleTheme}
                     // the command palette has it, and a phone bar has no room to spare
-                    className="max-sm:hidden"
+                    className="@max-xl/bar:hidden"
                 >
                     <SunMoon size={16} />
                 </IconButton>
@@ -207,14 +223,14 @@ function Whereabouts() {
     };
 
     return (
-        <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
+        <div className="flex min-w-0 items-center gap-1.5 @xl/bar:gap-2.5">
             {here.up && (
                 <IconButton label={t('common.back')} onClick={back} variant="outline" size="md">
                     <ArrowLeft size={16} />
                 </IconButton>
             )}
             {Icon && (
-                <span className="hidden h-8 w-8 shrink-0 place-items-center rounded-b2 bg-fill-2 text-dim sm:grid">
+                <span className="hidden h-8 w-8 shrink-0 place-items-center rounded-b2 bg-fill-2 text-dim @xl/bar:grid">
                     <Icon size={16} />
                 </span>
             )}
@@ -224,15 +240,15 @@ function Whereabouts() {
                         const last = index === here.trail.length - 1;
                         return (
                             <React.Fragment key={crumb.to}>
-                                {index > 0 && <ChevronRight size={13} className="shrink-0 text-faint max-sm:hidden" />}
+                                {index > 0 && <ChevronRight size={13} className="shrink-0 text-faint @max-5xl/bar:hidden" />}
                                 {last ? (
-                                    <span aria-current="page" className="truncate font-display text-[14px] font-semibold leading-none text-text">
+                                    <span aria-current="page" className="truncate font-display text-[14px] font-semibold leading-tight text-text">
                                         {crumb.label}
                                     </span>
                                 ) : (
                                     <Link
                                         to={crumb.to}
-                                        className="shrink-0 font-display text-[14px] font-semibold leading-none text-faint transition-colors hover:text-text max-sm:hidden"
+                                        className="truncate font-display text-[14px] font-semibold leading-tight text-faint transition-colors hover:text-text @max-5xl/bar:hidden"
                                     >
                                         {crumb.label}
                                     </Link>
@@ -242,7 +258,7 @@ function Whereabouts() {
                     })}
                 </nav>
                 {here.here.hint && (
-                    <span className="mt-1 hidden truncate text-[12px] leading-none text-faint md:block">{here.here.hint}</span>
+                    <span className="mt-0.5 hidden truncate text-[12px] leading-tight text-faint @3xl/bar:block">{here.here.hint}</span>
                 )}
             </span>
         </div>
@@ -260,10 +276,10 @@ function PageDocs() {
             rel="noreferrer"
             title={t('topBar.howWorksInTheDocs', { label: here.label })}
             aria-label={t('topBar.docsFor', { label: here.label })}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-b2 px-2.5 max-sm:hidden text-[12px] font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-b2 px-2.5 @max-xl/bar:hidden text-[12px] font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text"
         >
             <BookOpen size={16} className="shrink-0" />
-            <span className="hidden xl:inline">{t('topBar.docs')}</span>
+            <span className="hidden @6xl/bar:inline">{t('topBar.docs')}</span>
         </a>
     );
 }

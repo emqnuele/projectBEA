@@ -52,7 +52,7 @@ export const IconButton = forwardRef(function IconButton(
     { label, variant = 'ghost', size = 'md', className, children, ...props },
     ref,
 ) {
-    const box = { sm: 'h-7 w-7 rounded-b1', md: 'h-9 w-9 rounded-b2', lg: 'h-11 w-11 rounded-b2' }[size];
+    const box = { sm: 'h-7 w-7 rounded-b1 pointer-coarse:h-9 pointer-coarse:w-9', md: 'h-9 w-9 rounded-b2', lg: 'h-11 w-11 rounded-b2' }[size];
     return (
         <button
             ref={ref}

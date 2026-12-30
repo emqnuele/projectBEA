@@ -83,7 +83,7 @@ export function UpdatePanel() {
                     </p>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     {(status?.supported || state === 'failed') && !running && (
                         <Button variant="ghost" size="sm" onClick={() => refresh(true)} loading={checking}>
                             <RefreshCw size={13} /> {t('updatePanel.checkAgain')}
