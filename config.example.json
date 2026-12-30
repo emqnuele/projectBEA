@@ -238,7 +238,7 @@
             "wait_seconds": 3.0
         }
     },
-    "stt_provider": "groq",
+    "stt_provider": "tinyasr",
     "stt_model": "whisper-large-v3-turbo",
     "stt_language": "auto",
     "hearing": {"vocabulary": [], "corrections": [], "backup": "off"},

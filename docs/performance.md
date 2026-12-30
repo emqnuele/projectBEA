@@ -345,7 +345,7 @@ early delay rather than the hangover. First sound, milliseconds:
 One at a time, a piece sent at a short pause can still be transcribing when the
 turn ends, and the last piece waits behind it, so 150 ms makes the slowest turns
 slower than 300 ms does. `-1` picks 300 for local whisper, 150 for anything remote,
-and 60 for Parakeet and SenseVoice, which read a turn in less than the hangover. At
+and 60 for TinyASR, Parakeet and SenseVoice, which read a turn in less than the hangover. At
 40 ms they were no quicker than at 60 and read a third more pieces.
 
 With the real transcriber (`--stt real`, local whisper `small`, 14 turns):

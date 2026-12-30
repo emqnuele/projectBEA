@@ -163,7 +163,8 @@ builder, a builder has no row, or a row names a config field that does not exist
 ## Transcribers
 
 All of them resolve `config.stt_language` through `whisper_code` before it reaches a
-provider, so the same config.json behaves identically on each. Two know fewer
+provider, so the same config.json behaves identically on each. TinyASR, the default,
+knows all nine. Two know fewer
 languages than the table: Parakeet has the six European ones, SenseVoice has
 English, Japanese, Chinese and Korean. Saving one of them with a language it does
 not know is answered with a warning. Parakeet takes no pin: it always works the

@@ -121,6 +121,7 @@ def test_a_key_pasted_under_the_wrong_service_goes_to_its_own(client, brain, kep
 
 def test_the_same_key_gives_her_ears_where_it_can(client, brain, kept, monkeypatch):
     answers(monkeypatch)
+    brain.config.stt_provider = ""
     client.post("/first-run/mind", json={"provider": "groq", "key": "gsk_x"})
     assert brain.config.stt_provider == "groq"
 
@@ -165,13 +166,21 @@ def test_a_name_left_out_is_not_erased(client, brain, kept):
 
 
 @pytest.mark.parametrize("spoken,engine", [
-    ("it", "parakeet"), ("auto", "parakeet"), ("ja", "sensevoice"), ("zh", "sensevoice")])
+    ("it", "tinyasr"), ("auto", "tinyasr"), ("ja", "tinyasr"), ("zh", "tinyasr")])
 def test_ears_without_a_key_are_the_local_ones_for_the_language(client, brain, kept, spoken, engine):
     brain.stt = None
     brain.config.stt_provider, brain.config.stt_language = "openrouter", spoken
     assert not client.get("/first-run/ears").json()["ready"]
     assert client.post("/first-run/ears").json()["provider"] == engine
     assert brain.config.stt_provider == engine and brain.config.saved
+
+
+@pytest.mark.parametrize("spoken,engine", [("it", "parakeet"), ("ja", "sensevoice")])
+def test_a_machine_tinyasr_was_not_built_for_gets_the_next_ones(client, brain, kept, monkeypatch, spoken, engine):
+    monkeypatch.setattr("src.modules.STT.tinyasr.supported", lambda: False)
+    brain.stt = None
+    brain.config.stt_provider, brain.config.stt_language = "openrouter", spoken
+    assert client.post("/first-run/ears").json()["provider"] == engine
 
 
 def test_ears_with_a_key_are_not_swapped_for_local_ones(client, brain, kept):

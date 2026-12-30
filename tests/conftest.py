@@ -107,3 +107,11 @@ def whisper_stays_on_the_cpu(monkeypatch):
     from src.modules.STT import mlx_engine
 
     monkeypatch.setattr(mlx_engine, "available", lambda: False)
+
+
+@pytest.fixture(autouse=True)
+def ears_download_nothing(monkeypatch):
+    """No test fetches the ears she comes with. One about loading them asks for it."""
+    from src.modules.STT import tinyasr
+
+    monkeypatch.setattr(tinyasr.TinyASR, "prepare", lambda self, language: None)

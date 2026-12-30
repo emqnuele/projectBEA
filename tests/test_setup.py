@@ -4,6 +4,8 @@ did not ask for."""
 
 from pathlib import Path
 
+import pytest
+
 from src.core.config import BrainConfig
 from src.modules.STT.faster_whisper_stt import fetch_weights, weights_here
 from src.setup import wizard as setup_wizard
@@ -409,6 +411,18 @@ def test_a_local_transcriber_that_is_not_downloaded_yet_is_a_job(tmp_path, monke
     assert jobs[0].megabytes == 480
 
 
+@pytest.mark.parametrize("language, pack", [("it", "en-es-it-pt"), ("auto", "en-es-it-pt"),
+                                            ("ja", "ja"), ("de", "fr-de")])
+def test_the_ears_she_comes_with_are_a_job_in_the_language_she_speaks(
+        tmp_path, monkeypatch, language, pack):
+    fetched = []
+    monkeypatch.setattr("src.utils.onnx_model.ModelFiles.fetch", lambda files: fetched.extend(files.files))
+    jobs = planned(tmp_path, monkeypatch, {"language": language})
+    assert jobs[0].label == "her ears (tinyasr)" and jobs[0].megabytes < 50
+    jobs[0].fetch(lambda done: None)
+    assert f"models/{pack}.tzf.gz" in fetched
+
+
 def test_a_hosted_transcriber_downloads_nothing_of_its_own(tmp_path, monkeypatch):
     jobs = planned(tmp_path, monkeypatch, {"stt_provider": "groq", "stt_model": "whisper-1"})
     assert [job.label for job in jobs] == ["her memory's embedder"]
@@ -423,13 +437,13 @@ def test_the_model_id_in_the_job_is_the_one_whisper_knows(tmp_path, monkeypatch)
 
 def test_the_embedder_is_planned_even_when_nothing_else_was_armed(tmp_path, monkeypatch):
     """Her memory needs it whether or not she was given ears."""
-    jobs = planned(tmp_path, monkeypatch, {})
+    jobs = planned(tmp_path, monkeypatch, {}, stt_provider="")
     assert [job.label for job in jobs] == ["her memory's embedder"]
 
 
 def test_memory_that_is_switched_off_downloads_no_embedder(tmp_path, monkeypatch):
     settings = config(tmp_path, monkeypatch)
-    settings.skills["memory"]["enabled"] = False
+    settings.skills["memory"]["enabled"], settings.stt_provider = False, ""
 
     from src.setup.prefetch import plan
 
@@ -438,6 +452,7 @@ def test_memory_that_is_switched_off_downloads_no_embedder(tmp_path, monkeypatch
 
 def test_an_embedder_already_on_disk_is_not_planned_again(tmp_path, monkeypatch):
     settings = config(tmp_path, monkeypatch)
+    settings.stt_provider = ""
     cache = Path(settings.skills["memory"]["embedding_cache_dir"])
     (cache / "models--x").mkdir(parents=True)
     (cache / "models--x" / "model.onnx").write_bytes(b"onnx")

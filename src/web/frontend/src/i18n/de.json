@@ -3189,11 +3189,14 @@
             }
         },
         "ears": {
+            "tinyasr": {
+                "blurb": "Läuft auf diesem Rechner, in allen ihren Sprachen, und ist die schnellste von allen. Leicht genug für jeden Computer."
+            },
             "parakeet": {
-                "blurb": "Läuft auf diesem Rechner und kostet nur, solange sie spricht. Die beste Wahl für europäische Sprachen."
+                "blurb": "Läuft auf diesem Rechner, schwerer und langsamer, macht aber weniger Fehler. Die beste Wahl für europäische Sprachen, wenn ein Wort mehr zählt als ein Moment."
             },
             "sensevoice": {
-                "blurb": "Läuft auf diesem Rechner, leicht und sehr schnell. Die beste Wahl für Japanisch, Chinesisch und Koreanisch."
+                "blurb": "Läuft auf diesem Rechner. Eine Alternative für Japanisch, Chinesisch und Koreanisch."
             },
             "faster_whisper": {
                 "label": "Lokales Whisper",

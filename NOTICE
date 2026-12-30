@@ -81,6 +81,14 @@ data/minecraft/blueprints/
     FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
     IN THE SOFTWARE.
 
+src/modules/STT/tinyasr_lib/
+    The TinyASR library (github.com/dkaraush/tinyasr), under the Apache License
+    2.0, built unmodified by tools/build_tinyasr.sh from the commit written there.
+    Its licence is in the LICENSE file of that folder.
+
+tests/data/heard_it.wav
+    A line said by Supertonic 3, made for the tests.
+
 Models downloaded on first use, not part of this repository:
 
     Supertonic 3 (Supertone Inc.), under the BigScience Open RAIL-M licence,
@@ -89,6 +97,9 @@ Models downloaded on first use, not part of this repository:
     Piper voices (rhasspy/piper-voices), each under the licence written next to
     it in src/modules/tts/piper_catalogue.py.
 
+    TinyASR (Telegram), its speech and language models, under the Apache License
+    2.0. Trained mostly on YODAS v3 (ESPnet), under the Creative Commons
+    Attribution 3.0 licence. Its voice filter is Silero VAD, under the MIT License.
     Parakeet TDT 0.6b v3 (NVIDIA), under the Creative Commons Attribution 4.0
     licence, in the ONNX conversion of the sherpa-onnx project.
     SenseVoice Small (FunAudioLLM), under the FunASR Model License, in the ONNX

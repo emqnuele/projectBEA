@@ -74,7 +74,7 @@ class Ears(STTInterface):
         """The transcriber's own account, and what is around it."""
         status = getattr(self.engine, "status", None)
         own = status() if status is not None else {"provider": self.name, "loaded": True}
-        return {**own, "loading": self._loading, "error": self._error,
+        return {**own, "loading": self._loading or own.get("loading", ""), "error": self._error,
                 "backup": self.backup_name,
                 "on_backup": self.backup is not None and self._clock() < self._benched_until}
 
@@ -113,6 +113,9 @@ class Ears(STTInterface):
             engine = self._build(self._config, wanted)
         except Exception as e:
             return None, str(e)
+        settle = getattr(engine, "settle", None)
+        if settle is not None:
+            settle()
         status = getattr(engine, "status", None)
         state = status() if status is not None else {}
         if not state.get("loaded", True):

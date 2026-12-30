@@ -221,8 +221,8 @@ game.
   <img src="docs/images/voice-studio.jpg" width="680" alt="The voice studio: a line to say, its waveform, a mood, and two takes from different engines to compare" />
 </p>
 
-Ten voice engines and ten transcribers, all set from the dashboard. Three of each
-run on your own processor, with no GPU and no key.
+Ten voice engines and eleven transcribers, all set from the dashboard. Three voices
+and four transcribers run on your own processor, with no GPU and no key.
 
 - **Hear it before you save it.** The studio plays her with the settings on the
   page. Takes stay in a list, so two voices can be compared and either one put
@@ -444,7 +444,7 @@ Each component sits behind an abstract interface, in
 |---|---|---|
 | **LLM** | `LLMClient` (tool-aware) | OpenRouter, OpenAI, Groq, Google AI Studio, Claude, any OpenAI- or Anthropic-compatible endpoint, local models (Ollama / LM Studio) |
 | **TTS** | `TTSInterface` | Local: Supertonic (one voice in 8 languages), Kokoro, Piper. Online: EdgeTTS (free), ElevenLabs, Cartesia, Deepgram, Gemini, Orpheus, any OpenAI-compatible server |
-| **STT** | `STTInterface` | Local: Parakeet, SenseVoice, Whisper (faster-whisper, MLX on Apple Silicon). Online: OpenRouter, Groq, OpenAI, Deepgram, ElevenLabs Scribe, Mistral Voxtral, any OpenAI-compatible server |
+| **STT** | `STTInterface` | Local: TinyASR (the default), Parakeet, SenseVoice, Whisper (faster-whisper, MLX on Apple Silicon). Online: OpenRouter, Groq, OpenAI, Deepgram, ElevenLabs Scribe, Mistral Voxtral, any OpenAI-compatible server |
 | **Avatar** | `AvatarInterface` | Images (OBS), 3D model (VRM), VTube Studio |
 | **Caption** | `CaptionInterface` | OBS text source, browser source, off |
 | **OBS** | `OBSInterface` | OBS WebSocket |
@@ -470,10 +470,10 @@ Pick **Local models** in the setup. `mind` and `background` are separate pools,
 so a capable model can do the talking and a small one the diary and the dreamer,
 or local and cloud models can be mixed.
 
-Memory embeddings are always local. The default voice (EdgeTTS) and the default
-transcriber (OpenRouter) are online services: to keep everything on your
-machine, also choose Supertonic, Kokoro or Piper for her voice, and Parakeet,
-SenseVoice or local Whisper for her ears.
+Memory embeddings are always local. So is hearing: she comes with TinyASR, which knows her
+nine languages in packs of about 38 MB and hears a turn in about a tenth of a second on
+four CPU cores. The default voice (EdgeTTS) is an online service: to keep everything
+on your machine, also choose Supertonic, Kokoro or Piper.
 
 With a local voice, local ears and her memory she holds about 260 MB of RAM after a
 few turns (Kokoro and Parakeet, on Linux). The models are laid out for your processor

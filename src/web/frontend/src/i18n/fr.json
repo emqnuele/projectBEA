@@ -3189,11 +3189,14 @@
             }
         },
         "ears": {
+            "tinyasr": {
+                "blurb": "Tourne sur cette machine, dans toutes ses langues, et c'est le plus rapide de tous. Assez léger pour n'importe quel ordinateur."
+            },
             "parakeet": {
-                "blurb": "Tourne sur cette machine et n'occupe le processeur que le temps de la réponse. Le meilleur choix pour les langues européennes."
+                "blurb": "Tourne sur cette machine, plus lourd et plus lent, mais se trompe moins. Le meilleur choix pour les langues européennes quand un mot compte plus qu'un instant."
             },
             "sensevoice": {
-                "blurb": "Tourne sur cette machine, léger et très rapide. Le meilleur choix pour le japonais, le chinois et le coréen."
+                "blurb": "Tourne sur cette machine. Une alternative pour le japonais, le chinois et le coréen."
             },
             "faster_whisper": {
                 "label": "Whisper local",

@@ -3189,11 +3189,14 @@
             }
         },
         "ears": {
+            "tinyasr": {
+                "blurb": "Roda nesta máquina, em todos os idiomas dela, e é o mais rápido de todos. Leve o bastante para qualquer computador."
+            },
             "parakeet": {
-                "blurb": "Roda nesta máquina e só pesa enquanto ela fala. A melhor escolha para idiomas europeus."
+                "blurb": "Roda nesta máquina, mais pesado e mais lento, mas erra menos. A melhor escolha para idiomas europeus quando uma palavra importa mais que um instante."
             },
             "sensevoice": {
-                "blurb": "Roda nesta máquina, leve e muito rápido. A melhor escolha para japonês, chinês e coreano."
+                "blurb": "Roda nesta máquina. Uma alternativa para japonês, chinês e coreano."
             },
             "faster_whisper": {
                 "label": "Whisper local",

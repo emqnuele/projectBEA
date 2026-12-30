@@ -1,6 +1,6 @@
 """The one place that knows how to build her ears.
 
-`None` is a valid answer and the default one: she is perfectly usable typed
+`None` is a valid answer: she is perfectly usable typed
 at, and a transcriber nobody configured should not be a startup error.
 """
 
@@ -50,6 +50,7 @@ def _hosted(name: str) -> Callable[..., STTInterface]:
 
 
 BUILDERS: Dict[str, Callable[..., STTInterface]] = {
+    "tinyasr": _local("tinyasr"),
     "parakeet": _local("parakeet"),
     "sensevoice": _local("sensevoice"),
     "openai": _hosted("openai"),

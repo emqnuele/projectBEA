@@ -58,8 +58,8 @@ To turn her off, press **Turn her off** at the bottom of the menu.
 
 ## What else she can do
 
-- **Hear you.** Press the microphone under her. The first time, the page asks to
-  download what she hears with.
+- **Hear you.** Press the microphone under her. What she hears with is already on your
+  computer.
 - **Come to your Discord.** Open **Abilities → Discord** and paste one token; the
   page shows where it is, and invites her to your server for you.
   [More about Discord →](skills/discord.md)

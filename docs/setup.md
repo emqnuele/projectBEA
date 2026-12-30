@@ -356,15 +356,17 @@ To use a different path, update `kokoro_model` and `kokoro_voices_file` in `conf
 
 ## 7b. Local Ears (optional)
 
-Three transcribers run on this machine, with no key and no account:
+Four transcribers run on this machine, with no key and no account. She comes with the
+first:
 
 | `stt_provider` | On disk | Pick it for |
 |---|---|---|
-| `parakeet` | 672 MB | English, Italian, Spanish, French, German, Portuguese |
+| `tinyasr` | 38 MB | All nine of her languages, the shortest wait, any computer |
+| `parakeet` | 672 MB | Fewer mistakes in English, Italian, Spanish, French, German, Portuguese |
 | `sensevoice` | 240 MB | Japanese, Chinese, Korean, English |
 | `faster_whisper` | 75 MB to 1.6 GB | Any language, or a machine with a GPU |
 
-The wizard offers the ones that know her language. The first two have nothing to
+The wizard offers the ones that know her language. The first three have nothing to
 set: they download into `data/models` and run on the CPU.
 [How they compare →](modules/stt.md#which-one)
 

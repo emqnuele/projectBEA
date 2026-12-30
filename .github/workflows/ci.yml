@@ -367,6 +367,13 @@ jobs:
           curl -sf http://127.0.0.1:8000/ | grep -q '<div id="root"'
           cd projectBEA && test -d .git && test -z "$(git status --porcelain)"
 
+      # the suite never downloads a model: this is where the library is heard on each system
+      - name: She hears
+        shell: bash
+        run: |
+          cd projectBEA && ls data/models/tinyasr/models
+          "$(command -v uv || echo "$HOME/.local/bin/uv")" run --no-sync python tools/hear_check.py
+
       - name: What she said
         if: always()
         shell: bash

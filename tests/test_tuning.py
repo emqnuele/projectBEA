@@ -65,11 +65,11 @@ def one(kind, name):
 
 
 def test_only_what_runs_here_and_knows_her_language_is_tried(config):
-    assert {c.id for c in candidates(config) if c.kind == EARS} == {"parakeet", "faster_whisper"}
+    assert {c.id for c in candidates(config) if c.kind == EARS} == {"tinyasr", "parakeet", "faster_whisper"}
     config.language = "ko"
     found = {(c.kind, c.id) for c in candidates(config)}
     assert (EARS, "sensevoice") in found and (EARS, "parakeet") not in found
-    assert (VOICE, "kokoro") not in found
+    assert (EARS, "tinyasr") in found and (VOICE, "kokoro") not in found
     assert not any(c.here for c in candidates(config))
 
 
