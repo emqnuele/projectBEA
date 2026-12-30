@@ -117,7 +117,8 @@ class BeaConsole(App):
         Binding("l", "show_tab('log')", "Log"),
         Binding("t", "toggle_thoughts", "Thoughts"),
         Binding("f", "cycle_level", "Log filter"),
-        Binding("w", "write", "Write to her"),
+        # priority: run before the next key is handed out, or letters typed fast after it are lost
+        Binding("w", "write", "Write to her", priority=True),
         Binding("escape", "leave_input", "Stop writing"),
         Binding("q", "quit_bea", "Quit"),
         Binding("ctrl+c", "quit_bea", "Quit", show=False, priority=True),
@@ -204,6 +205,9 @@ class BeaConsole(App):
         # `escape` is only worth a place in the footer while writing to her
         if action == "leave_input":
             return isinstance(self.focused, Input)
+        # while writing to her, `w` is a letter like the others
+        if action == "write":
+            return not isinstance(self.focused, Input)
         return True
 
     def on_resize(self) -> None:
