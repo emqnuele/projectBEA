@@ -12,7 +12,7 @@ import pytest
 from fastapi import HTTPException
 
 from src.core.events import EventManager
-from src.core.memory.store import MAX_FACTS_STORED, MemoryStore
+from src.core.memory.store import MemoryStore
 from src.core.skills.dream.dreamer import Dreamer
 from src.core.skills.dream.surface import DreamSkill
 from src.web.routers.dreams import get_dream, list_dreams
@@ -129,16 +129,20 @@ async def test_what_she_already_knew_is_not_counted_as_new(memory):
     assert dream["counts"]["self_facts"] == 0
 
 
-async def test_a_full_card_says_what_it_let_go_of(memory):
+async def test_a_card_says_what_is_not_true_any_more(memory):
     talk(memory)
     card = memory.people.create_from_entry(memory.roster.get("telegram:7"))
-    for n in range(MAX_FACTS_STORED):
+    old = memory.people.add_fact(card.person_id, "Lives in Rome")
+    for n in range(20):
         memory.people.add_fact(card.person_id, f"fact {n}")
+    reply = {**EVENING, "people": [
+        {"name": "marco", "facts": [{"fact": "Moved to Oslo", "instead_of": [old]}]}]}
 
-    await sleeper(memory, LLM()).run_dream()
+    await sleeper(memory, LLM(reply)).run_dream()
 
     marco, = steps(newest(memory), "person")
-    assert marco["forgot"] == ["fact 0"] and not marco["new_card"]
+    assert marco["forgot"] == ["Lives in Rome"] and not marco["new_card"]
+    assert len(memory.people.get(card.person_id).facts) == 21
 
 
 async def test_someone_without_a_card_is_still_mentioned(memory):

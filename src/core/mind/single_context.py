@@ -608,6 +608,11 @@ class SingleContext:
                 count += 1
         return count
 
+    def began_at(self) -> Optional[float]:
+        """When the oldest thing still in here was said."""
+        return next((e.ts for e in self._entries
+                     if isinstance(e.payload, dict) and e.payload.get("role") != "system"), None)
+
     def said_lately(self, role: str, limit: int, key: Optional[str] = None) -> List[str]:
         """The last lines of hers ("assistant") or of everybody else ("user"),
         everywhere or in one conversation."""

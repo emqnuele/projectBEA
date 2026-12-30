@@ -107,7 +107,7 @@ else is armed by whichever skill is active:
 |---|---|
 | the mind | `stay_silent`, `send_message`, `react`, `say_nothing`; `speak` only while she has a voice |
 | `plan` | `objective_add`; `objective_started`, `objective_progress`, `objective_done`, `objective_dropped` while there is a plan |
-| `social:presence` | `remember_to`; `reminder_move` and `reminder_drop` while something is open; `where_can_i_reach` and `message_person` while `rhythm.cross_platform` is on |
+| `social:presence` | `remember_to`, `event_note`; `event_change` and `event_over` while something is ahead or just over; `reminder_move` and `reminder_drop` while something is open; `where_can_i_reach` and `message_person` while `rhythm.cross_platform` is on |
 | `clock` | none; it contributes to every turn's state |
 | `voice:discord` | `discord_send_message`, `discord_reply`, `discord_react`, `discord_send_dm`, `discord_list_voice_channels`, `discord_join_voice`, `discord_leave_voice`, `discord_summon` |
 | `chat:telegram` | `telegram_send_message` |
@@ -161,6 +161,9 @@ skills, which have no switch, take none: use her soul or the operating manual.
 ---
 
 ## Reminders
+
+This is for what she has to do. What is going to happen has a place of its own:
+[what is coming up](social.md#what-is-coming-up).
 
 `remember_to` is how she keeps a promise. It takes `in_minutes`, or `at` (`21:30`
 for the next one there is, `2026-12-24 21:30` for a day, in her configured

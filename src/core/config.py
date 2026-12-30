@@ -319,7 +319,7 @@ class BrainConfig:
             "interval_seconds": 0,  # 0 = follow consciousness.idle_after
             "in_a_row": 0,          # thoughts to an empty room before she waits; 0 = no limit
             "topics": [],
-            "sparks": True          # may start from her self-lore and her open notes
+            "sparks": True          # may start from what she knows and remembers
         },
         # everything Bea remembers now lives in one sqlite file; the embedding
         # model is multilingual because her people write in italian
@@ -331,7 +331,8 @@ class BrainConfig:
             "min_similarity": 0.35,
             "recall_limit": 3,      # of each kind, on every turn
             "notes_shown": 3,
-            "diary_pages": 2
+            "diary_pages": 2,
+            "during_day": True      # goes over the day while it goes on, not only at night
         },
         "social_memory": {
             "enabled": True

@@ -33,7 +33,7 @@ class SlowEmbedder:
 
 
 class FakeGenerator:
-    async def generate_diary(self, transcript):
+    async def generate_diary(self, transcript, **about):
         return {"diary_content": "marco adora minecraft e la pizza",
                 "tags": ["marco"], "user_id": "u1"}
 

@@ -145,7 +145,8 @@
             "min_similarity": 0.35,
             "recall_limit": 3,
             "notes_shown": 3,
-            "diary_pages": 2
+            "diary_pages": 2,
+            "during_day": true
         },
         "social_memory": {
             "enabled": true

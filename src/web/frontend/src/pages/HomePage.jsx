@@ -30,7 +30,7 @@ import { locale, t } from '../i18n/index.js';
 import { said } from '../i18n/engine.js';
 
 export default function HomePage() {
-    const { overview, events, isSpeaking, isSleeping, connection, interrupt, toggleSleep, refreshOverview } = useBrain();
+    const { overview, events, isSpeaking, isSleeping, isMovingMemory, connection, interrupt, toggleSleep, refreshOverview } = useBrain();
     const toast = useToast();
     const presence = usePresence();
 
@@ -96,7 +96,7 @@ export default function HomePage() {
                                     {presence.label}
                                 </h2>
                             </div>
-                            <Badge color={presence.color} dot>{isSleeping ? t('home.asleep') : t('home.awake')}</Badge>
+                            <Badge color={presence.color} dot>{isMovingMemory ? t('memoryBanner.standingStill') : isSleeping ? t('home.asleep') : t('home.awake')}</Badge>
                         </div>
 
                         {isSleeping ? <DreamNow /> : (
@@ -129,6 +129,7 @@ export default function HomePage() {
                             <Button
                                 variant="outline"
                                 size="sm"
+                                disabled={isMovingMemory}
                                 onClick={guard(toggleSleep, isSleeping ? t('common.couldNotWakeHer') : t('common.theDreamPassFailed'))}
                             >
                                 {isSleeping ? t('common.wakeHerUp') : t('home.sleepAndConsolidate')}

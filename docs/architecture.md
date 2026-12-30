@@ -546,7 +546,7 @@ not been given invents the call.
 | `SocialMemory` | `social` | `social_memory` | roster tally + person cards; injects `[WHO YOU'RE TALKING TO]` and `[STILL OPEN BETWEEN YOU]`; `open_matter`, `close_matter` |
 | `DreamSkill` | `dream` | `dream` | self-lore + hot facts always in context; morning pass; `go_to_sleep`; offline dreamer, which also merges what has piled up |
 | `StreamPlanSkill` | `plan` | — (core) | the owner's plan for the stream in `live_state`; `objective_started/progress/done/dropped`, and `objective_add` for when the owner asks out loud. Only the last one while the plan is empty |
-| `PresenceSkill` | `social:presence` | — (core) | `remember_to`, `reminder_move`, `reminder_drop`, and with `rhythm.cross_platform` also `where_can_i_reach` and `message_person` |
+| `PresenceSkill` | `social:presence` | — (core) | `remember_to`, `reminder_move`, `reminder_drop`, `event_note`, `event_change`, `event_over`, and with `rhythm.cross_platform` also `where_can_i_reach` and `message_person` |
 | `ScreenSkill` | `screen` | `screen` | the newest look at the owner's screen as a `picture`, and a poke when it has changed. See [screen](skills/screen.md) |
 | `DirectorSkill` | `director` | `director` | OBS scenes, Twitch polls, predictions and clips. Looks at everything that lands on the bus (`onlookers`) for a moment to clip. See [director](skills/director.md) |
 | `ClockSkill` | `clock` | — (core) | the date, time and configured timezone in `live_state` |
@@ -557,12 +557,14 @@ not been given invents the call.
 ## Initiative
 
 Every `rhythm.tick_seconds` (900 by default), unless she is asleep or `rhythm`
-is off, `RhythmTick` makes three passes. The second also runs on its own every 20
+is off, `RhythmTick` makes four passes. The one for intentions also runs on its own every 20
 seconds (`AGENDA_SECONDS`), so a reminder is on time:
 
 - **What is still open** (`src/core/social/nudge.py`). At most once a day, outside
   quiet hours, one [open matter](skills/social.md#what-is-still-open) is put on the
   agenda, for a private chat with that person.
+- **How it went.** When something [with a day](skills/social.md#what-is-coming-up) is over
+  and the people in it have not been heard since, she asks one of them, once.
 - **Intentions.** What she noted with `remember_to` and is now due arrives as a
   `SYSTEM` perception addressed to the conversation it belongs to, or to a
   channel where that person can be reached; about nobody, it goes to the stage. One
@@ -703,6 +705,8 @@ single transaction, and "who have I seen most" is a query rather than a scan.
 | Register | Table | Always in context | Written by |
 |---|---|---|---|
 | Episodic diary | `memories` (scope `diary`) | no, top-3 per batch | `DiaryGenerator` when the day is over |
+| Moments of the day | `memories` (scope `moment`) | no, by relevance | `DayKeeper`, while the day goes on |
+| Events | `events` + `event_people` | the next two weeks, and what is just over | `event_note` + the day's pass + the dream + the owner |
 | Roster (tally) | `roster` + `identities` | never | `SocialMemory.context_for`, per perception |
 | Person cards | `people` + `facts` | only those present, max 5 | auto-promotion + `remember_person` + dreamer + profiler |
 | The stream | `messages` | append-only log for dream/recall/dashboard, never built into live context | the consciousness |
@@ -715,7 +719,8 @@ single transaction, and "who have I seen most" is a query rather than a scan.
 | Dreams | `dreams` + `dream_steps` | never, the dashboard only | the dream skill |
 | Token counts | `token_usage`, `token_jobs` | never | every call to a model |
 
-Re-ranking is `similarity*0.7 + recency*0.3` with `1/(1+days*0.1)` decay. Every
+A memory is found by meaning and by its words together, and ranked by that, by how
+recent it is and by [how much it mattered](skills/memory.md#how-a-result-is-ranked). Every
 injection is explicitly capped so the prompt cannot bloat.
 
 **Three things worth knowing:**

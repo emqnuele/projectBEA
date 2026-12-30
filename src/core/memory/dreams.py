@@ -88,6 +88,7 @@ def tally(steps: List[Dict[str, Any]]) -> Dict[str, Any]:
             "facts": sum(len(p.get("learned", [])) for p in people),
             "self_facts": sum(1 for d in of("self_fact") if d.get("new")),
             "hot_facts": len(of("hot_fact")),
+            "events": len(of("event")),
             "recaps": sum(1 for d in of("recap") if d.get("kept")),
             "pages": len(of("page")),
             "matters": sum(1 for d in of("matter")

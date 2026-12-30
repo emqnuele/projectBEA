@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { BookOpen, NotebookPen, Search } from 'lucide-react';
+import { BookOpen, NotebookPen, Search, Star } from 'lucide-react';
 import { api, last } from '../../api';
+import { cn } from '../../lib/cn';
 import { dayAndTime } from '../../lib/format';
-import { byDay, SCOPES, scopeLabel, WRITABLE_SCOPES } from '../../lib/memory';
+import { byDay, isStarred, SCOPES, scopeLabel, WRITABLE_SCOPES } from '../../lib/memory';
 import { useToast } from '../../state/ToastProvider';
 import { Glass } from '../../components/glass/Glass';
 import { Button } from '../../components/ui/controls';
@@ -70,6 +71,11 @@ export default function NotebookSection({ onChanged }) {
         toast.success(t('common.rewritten'), t('memoryNotebook.sheWillRecallTheCorrected'));
     };
 
+    const star = async (item, starred) => {
+        await api.starEntry(item.id, starred);
+        setData((d) => ({ ...d, items: d.items.map((m) => (m.id === item.id ? { ...m, importance: starred ? 1 : 0.5 } : m)) }));
+    };
+
     if (data === null) return <SectionSkeleton />;
 
     const counts = data.by_scope || {};
@@ -122,7 +128,7 @@ export default function NotebookSection({ onChanged }) {
                             </h3>
                             <Glass quiet className="space-y-0.5 rounded-b3 p-1.5">
                                 {group.items.map((item) => (
-                                    <MemoryRow key={item.id} item={item} onSave={(t) => edit(item, t)} onDelete={() => remove(item)} />
+                                    <MemoryRow key={item.id} item={item} onSave={(t) => edit(item, t)} onDelete={() => remove(item)} onStar={(on) => star(item, on)} />
                                 ))}
                             </Glass>
                         </section>
@@ -140,7 +146,7 @@ export default function NotebookSection({ onChanged }) {
 }
 
 /** One memory as a row, long ones folded. Shared with the person page. */
-export function MemoryRow({ item, onSave, onDelete }) {
+export function MemoryRow({ item, onSave, onDelete, onStar }) {
     const [open, setOpen] = useState(false);
     const long = item.text.length > 360;
     return (
@@ -155,6 +161,7 @@ export function MemoryRow({ item, onSave, onDelete }) {
             }}
             meta={(
                 <>
+                    {onStar && item.importance !== undefined && <StarButton on={isStarred(item)} onChange={onStar} />}
                     <Badge color="var(--cognition)">{scopeLabel(item.scope)}</Badge>
                     {item.source === 'bea' && <Badge color="var(--vital)">{t('memoryNotebook.herOwnWords2')}</Badge>}
                     {item.who && <span>{item.who}</span>}
@@ -173,6 +180,31 @@ export function MemoryRow({ item, onSave, onDelete }) {
                 </button>
             )}
         </EditableRow>
+    );
+}
+
+/** This one matters: it comes back first and does not fade. */
+function StarButton({ on, onChange }) {
+    const [busy, setBusy] = useState(false);
+    const toast = useToast();
+    const toggle = async () => {
+        setBusy(true);
+        try {
+            await onChange(!on);
+        } catch (e) {
+            toast.error(t('memoryParts.couldNotSaveTheChange'), e.message);
+        } finally {
+            setBusy(false);
+        }
+    };
+    const label = on ? t('memoryNotebook.oneLikeTheOthers') : t('memoryNotebook.thisOneMatters');
+    return (
+        <button
+            type="button" onClick={toggle} disabled={busy} aria-pressed={on} aria-label={label} title={label}
+            className={cn('-m-1 rounded-full p-1 transition-colors', on ? 'text-vital' : 'text-faint hover:text-text')}
+        >
+            <Star size={13} fill={on ? 'currentColor' : 'none'} />
+        </button>
     );
 }
 

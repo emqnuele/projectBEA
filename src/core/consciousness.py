@@ -434,6 +434,11 @@ class Consciousness:
         self._loop_task = asyncio.create_task(self.run())
         logger.info("Consciousness started.")
 
+    @property
+    def thinking(self) -> bool:
+        """Whether a turn is going on."""
+        return self._turn_task is not None
+
     def sleep(self, reason: str = "") -> None:
         """Bea goes to sleep: stop reacting and show the sleeping avatar."""
         if self.sleeping:

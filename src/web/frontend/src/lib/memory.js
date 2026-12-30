@@ -43,11 +43,17 @@ export const SCOPES = {
     conversation: { get label() { return t('memory.recaps'); }, get one() { return t('memory.recap'); }, get hint() { return t('memory.oneRecapPerConversation'); } },
     person: { get label() { return t('memory.notesOnPeople'); }, get one() { return t('memory.note'); }, get hint() { return t('memory.whatSheLearnedAboutSomeone'); } },
     note: { get label() { return t('memory.herOwnNotes'); }, get one() { return t('memory.noteOfHers'); }, get hint() { return t('memory.whatSheWroteDownOn'); } },
+    moment: { get label() { return t('memory.duringTheDay'); }, get one() { return t('memory.moment'); }, get hint() { return t('memory.whatSheWentOver'); } },
+    event: { get label() { return t('memory.howItWent'); }, get one() { return t('memory.eventEnding'); }, get hint() { return t('memory.whatHadADay'); } },
     matter: { get label() { return t('memory.howItEnded'); }, get one() { return t('memory.ending'); }, get hint() { return t('memory.whatWasOpenWithSomebody'); } },
 };
 
-/** The kinds you can write by hand: an ending is only ever hers. */
-export const WRITABLE_SCOPES = Object.fromEntries(Object.entries(SCOPES).filter(([value]) => value !== 'matter'));
+/** The kinds you can write by hand: a stretch of the day and an ending are only ever hers. */
+const HERS_ALONE = ['moment', 'event', 'matter'];
+export const WRITABLE_SCOPES = Object.fromEntries(Object.entries(SCOPES).filter(([value]) => !HERS_ALONE.includes(value)));
+
+/** Starred by hand, or by her for a day like few others. */
+export const isStarred = (item) => item.importance >= 0.95;
 
 /** How often something she means to do comes round again, in the engine's own words. */
 export const REPEATS = [

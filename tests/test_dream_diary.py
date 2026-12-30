@@ -49,7 +49,7 @@ class Writer:
     def __init__(self):
         self.calls = 0
 
-    async def generate_diary(self, transcript):
+    async def generate_diary(self, transcript, **about):
         self.calls += 1
         return {"diary_content": transcript, "tags": []}
 

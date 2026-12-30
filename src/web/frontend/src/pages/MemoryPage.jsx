@@ -31,7 +31,7 @@ const LATE = [RosterSection, NotebookSection, RecallSection, HerselfSection, Age
  *
  * Seven sections, each a real URL (`/dashboard/memory/:section`): the people
  * she has cards for, everyone she has met, the notebook of everything written
- * down, recall, what she knows about herself, what she means to do, and what is
+ * down, recall, what she knows about herself, what is ahead, and what is
  * in her head right now. Every line she wrote can be edited or taken back.
  */
 const SECTIONS = [
@@ -40,9 +40,11 @@ const SECTIONS = [
     { id: 'notebook', get label() { return t('memory.notebook'); }, icon: BookOpen, count: (o) => o.memories, get hint() { return t('memory.diaryPagesRecapsAndNotes'); } },
     { id: 'recall', get label() { return t('common.recall'); }, icon: Search, get hint() { return t('memory.searchHerMemoryTheWay'); } },
     { id: 'herself', get label() { return t('memory.herself'); }, icon: Sparkles, count: (o) => o.self_facts + o.hot_facts, get hint() { return t('memory.herSelfLoreHerProfile'); } },
-    { id: 'agenda', get label() { return t('common.intentions'); }, icon: CalendarClock, count: (o) => o.agenda, get hint() { return t('memory.whatSheMeansToDo'); } },
+    { id: 'agenda', get label() { return t('memory.comingUp'); }, icon: CalendarClock, count: (o) => o.agenda, get hint() { return t('memory.whatIsComingAndWhat'); } },
     { id: 'mind', get label() { return t('common.rightNow'); }, icon: Brain, get hint() { return t('memory.herWorkingMemoryTheLive'); } },
 ];
+
+const planned = (agenda, events) => (agenda?.pending.length || 0) + (events?.ahead.length || 0);
 
 export default function MemoryPage() {
     const { section: wanted } = useParams();
@@ -51,16 +53,17 @@ export default function MemoryPage() {
     const [overview, setOverview] = useState(() => {
         const counts = last(() => api.memoryOverview());
         const agenda = last(() => api.agenda());
-        return counts && agenda ? { ...counts, agenda: agenda.pending.length } : null;
+        const events = last(() => api.memoryEvents());
+        return counts && agenda && events ? { ...counts, agenda: planned(agenda, events) } : null;
     });
     const [saving, setSaving] = useState(false);
     const toast = useToast();
 
     const refresh = useCallback(async () => {
-        const [o, a] = await Promise.allSettled([api.memoryOverview(), api.agenda()]);
+        const [o, a, e] = await Promise.allSettled([api.memoryOverview(), api.agenda(), api.memoryEvents()]);
         setOverview({
             ...(o.status === 'fulfilled' ? o.value : { people: 0, roster: 0, memories: 0, self_facts: 0, hot_facts: 0, rag_ready: false }),
-            agenda: a.status === 'fulfilled' ? a.value.pending.length : 0,
+            agenda: planned(a.value, e.value),
         });
     }, []);
 

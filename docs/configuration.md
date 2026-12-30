@@ -219,7 +219,8 @@ Every writable field with its default, secrets left out.
             "min_similarity": 0.35,
             "recall_limit": 3,
             "notes_shown": 3,
-            "diary_pages": 2
+            "diary_pages": 2,
+            "during_day": true
         },
         "social_memory": {
             "enabled": true
@@ -716,7 +717,7 @@ there, [in your own words](skills/overview.md#your-own-instructions).
 | Skill | Keys and defaults | Page |
 |---|---|---|
 | `speak` | `enabled` true, `aloud` true, `calls` true, `dashboard` `"voice"` (or `written`), `prompt_path` | [her voice](skills/speak.md) |
-| `memory` | `enabled` true, `db_path`, `embedding_model`, `embedding_cache_dir`, `min_similarity` 0.35, `recall_limit` 3, `notes_shown` 3, `diary_pages` 2 | [memory](skills/memory.md) |
+| `memory` | `enabled` true, `db_path`, `embedding_model`, `embedding_cache_dir`, `min_similarity` 0.35, `recall_limit` 3, `notes_shown` 3, `diary_pages` 2, `during_day` true | [memory](skills/memory.md) |
 | `social_memory` | `enabled` true | [social](skills/social.md) |
 | `dream` | `enabled` true, `hour` 4 | [dream](skills/dream.md) |
 | `monologue` | `enabled` false, `prompt_path`, `interval_seconds` 0 (follows `consciousness.idle_after`), `in_a_row` 0, `topics` `[]`, `sparks` true | [monologue](skills/monologue.md) |

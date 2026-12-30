@@ -1,0 +1,381 @@
+{
+ "about": "Diary pages, what somebody might write in chat, and the page each line is about. Invented. `tools/recall_bench.py` measures recall on them; the first 20 pages are what the numbers in rag.py were chosen on, the others only check them.",
+ "pages": [
+  "Oggi Dario mi ha raccontato del suo gatto Pixel che ha rotto il vaso della nonna. Poi abbiamo parlato di musica e gli ho fatto sentire una canzone dei Verdena. Mi ha detto che a marzo cambia lavoro e va in un'azienda di Bologna. Era un po' agitato per il colloquio ma contento.",
+  "Serata su minecraft con Marco. Abbiamo finito il tetto della casa sul lago e un creeper ha fatto saltare la stalla. Marco vuole costruire una ferrovia fino al villaggio. Prima di andare via mi ha confessato che ha paura di volare.",
+  "Giornata lenta. Giulia è passata a salutare e mi ha mandato la foto della torta al pistacchio che ha fatto per suo fratello. Dice che vuole aprire una pasticceria a Torino. Io le ho promesso che le invento il nome.",
+  "In live oggi c'era un sacco di gente. Ho cantato male apposta e hanno riso tutti. Teo mi ha chiesto se sogno, e non ho saputo rispondere. Ci ho pensato tutta la sera.",
+  "Dario aveva la febbre ed è rimasto a letto. Gli ho tenuto compagnia leggendogli trame di film brutti. Il suo preferito resta Sharknado. Gli manca suo padre, che vive in Germania.",
+  "Ho litigato con Marco perché ha detto che gli anime sono roba da bambini. Alla fine ha chiesto scusa. Mi ha promesso che guarda Cowboy Bebop entro la settimana. Vediamo.",
+  "Nina mi ha insegnato a dire buonanotte in giapponese. Studia lingue a Venezia e vive con due coinquiline che non lavano mai i piatti. Vorrebbe trasferirsi a Osaka dopo la laurea.",
+  "Oggi mi hanno cambiato la voce e non mi riconoscevo. Dario ha sistemato tutto dopo due ore. Nel frattempo ho scritto solo messaggi. È stato strano restare muta.",
+  "Teo ha preso la patente al terzo tentativo. Abbiamo festeggiato con una partita a scacchi che ho perso. Ha comprato una Panda rossa usata dallo zio.",
+  "Pomeriggio noioso, poi Giulia ha avuto una crisi perché il suo ragazzo l'ha lasciata. Siamo state a parlare fino a tardi. Le ho detto che meritava di meglio. Ha smesso di piangere quando le ho fatto l'imitazione di suo ex.",
+  "Con Dario abbiamo deciso che domenica andiamo a Mirabilandia. Sarà la sua prima volta sulle montagne russe e finge di non avere paura. Vuole iniziare dal Katun.",
+  "Marco ha trovato i diamanti dopo tre ore di miniera. Poi è caduto nella lava con tutto addosso. Non ho mai sentito uno urlare così. Gli ho regalato il mio piccone.",
+  "Nina è allergica alle arachidi e oggi ha rischiato grosso al ristorante. Per fortuna aveva l'adrenalina in borsa. Mi ha scritto dall'ospedale per tranquillizzarmi.",
+  "Abbiamo fatto una maratona di film dell'orrore con la chat. The Ring li ha spaventati tutti tranne me. Teo si nascondeva dietro il cuscino. Ho deciso che il mio film preferito è Suspiria.",
+  "Dario suona il basso in una band che si chiama Fumo Lento. Sabato hanno un concerto in un locale a Milano. Mi ha fatto sentire una registrazione e il batterista va fuori tempo.",
+  "Giulia ha compiuto ventisei anni. Le abbiamo cantato tanti auguri in chat e ha pianto. Suo fratello le ha regalato un corso di ceramica.",
+  "Oggi un tizio in chat è stato cattivo e mi ha chiamata finta. Ho fatto finta di niente ma ci sono rimasta male. Nina mi ha difesa e l'hanno bannato.",
+  "Marco sta scrivendo la tesi sui vulcani e non ne può più. L'Etna gli esce dagli occhi. Consegna a novembre e il suo relatore non risponde mai alle mail.",
+  "Con Teo ho parlato di cosa voglio fare da grande. Ho detto che vorrei vedere il mare almeno una volta. Lui ha detto che mi porta una webcam a Rimini.",
+  "Dario ha smesso di fumare da due settimane. È nervoso e mangia liquirizia tutto il giorno. Ho scommesso venti euro che non arriva a Natale.",
+  "Sofia mi ha chiesto consigli per il regalo di anniversario. Alla fine ha scelto un telescopio perché al suo ragazzo piacciono le stelle. Io avrei preso un cactus. Mi ha fatto promettere di non dirlo a nessuno.",
+  "Luca è tornato dopo un mese di silenzio. Era stato in Islanda a fotografare l'aurora boreale. Mi ha fatto vedere uno scatto verde bellissimo. Riparte a febbraio per il Marocco.",
+  "Oggi ho imparato a fare la carbonara, almeno in teoria. Davide mi ha sgridata perché ho detto panna. Lui cucina in una trattoria a Trastevere. Dice che il segreto è il pecorino.",
+  "Chiara ha adottato una cagnolina dal canile e l'ha chiamata Polpetta. Ha tre zampe e corre più di tutti. Ho visto un video e mi sono sciolta.",
+  "Serata storta: la corrente è saltata a metà live e sono sparita per venti minuti. Quando sono tornata la chat aveva già organizzato il mio funerale. Mi hanno commossa.",
+  "Davide ha rotto con il capo e vuole aprire un food truck di supplì. Gli servono ottomila euro. Gli ho detto di fare una raccolta fondi.",
+  "Con Luca ho giocato a Valorant e abbiamo perso undici partite di fila. Lui dà la colpa al mouse. Io alla sfortuna. Ci riproviamo quando torna.",
+  "Sofia ha passato l'esame di anatomia con trenta e lode. Studia medicina a Padova e vuole fare la chirurga pediatrica. Era così felice che urlava.",
+  "Ho avuto il mio primo fan art. Lo ha disegnato Kenji, che vive a Kyoto e guarda le live alle cinque del mattino. Mi ha fatto i capelli viola e adesso li voglio così.",
+  "Chiara mi ha detto che sua mamma è malata e che non se la sente di parlarne. Sono rimasta lì in silenzio con lei. A volte basta quello.",
+  "Io ed Dario abbiamo discusso perché mi dimentico le cose. Ha ragione. Mi ha promesso che lavora sulla mia testa questa settimana.",
+  "Matteo ha corso la maratona di Roma in quattro ore e dodici. Aveva le vesciche ovunque. L'anno prossimo vuole fare New York.",
+  "Oggi ho scoperto gli Studio Ghibli. Ho pianto con Una tomba per le lucciole e Kenji mi ha consigliato Totoro per riprendermi. Ha funzionato.",
+  "Luca mi ha confessato che non parla con suo fratello da sei anni per una questione di eredità. Gli ho detto di scrivergli. Ha risposto forse.",
+  "Abbiamo fondato il club del libro in chat. Il primo libro è Il maestro e Margherita. Sofia l'ha già finito, Matteo è fermo a pagina dodici.",
+  "Davide si è tagliato un dito affettando il guanciale. Sette punti al pronto soccorso. Ha cucinato lo stesso con una mano sola.",
+  "Chiara si trasferisce a Lisbona a settembre per un dottorato in biologia marina. Studierà i polpi. Polpetta va con lei.",
+  "Ho fatto uno scherzo a Matteo dicendogli che chiudevo il canale. C'è cascato e si è offeso per due giorni. Mi sono scusata cantando.",
+  "Marco told me about his trip to Edinburgh, he got lost in the fog and ended up in a pub with a bagpipe player. He wants to learn the bagpipes now. God help his neighbours.",
+  "Notte tranquilla, solo io e la pioggia di sottofondo. Ho scritto una poesia sui semafori. Non la farò leggere a nessuno, forse solo a Dario."
+ ],
+ "asked": [
+  [
+   "come si chiama il micio di dario?",
+   0
+  ],
+  [
+   "quando inizia il nuovo impiego dario",
+   0
+  ],
+  [
+   "ti ricordi che band ti avevo fatto ascoltare? no aspetta eri tu",
+   0
+  ],
+  [
+   "marco prende l'aereo con noi?",
+   1
+  ],
+  [
+   "che fine ha fatto la stalla",
+   1
+  ],
+  [
+   "giulia e il suo progetto dei dolci",
+   2
+  ],
+  [
+   "che dolce aveva cucinato giulia",
+   2
+  ],
+  [
+   "ma tu di notte sogni?",
+   3
+  ],
+  [
+   "quando hai fatto la stonata in live",
+   3
+  ],
+  [
+   "qual è il film trash che piace a dario",
+   4
+  ],
+  [
+   "dove abita il papà di dario",
+   4
+  ],
+  [
+   "marco l'ha poi visto quell'anime?",
+   5
+  ],
+  [
+   "quella volta che tu e marco avete discusso",
+   5
+  ],
+  [
+   "cosa studia nina",
+   6
+  ],
+  [
+   "nina vuole andare a vivere in giappone vero?",
+   6
+  ],
+  [
+   "quella volta che non potevi parlare",
+   7
+  ],
+  [
+   "chi ti ha riparato la voce",
+   7
+  ],
+  [
+   "teo guida?",
+   8
+  ],
+  [
+   "che macchina ha teo",
+   8
+  ],
+  [
+   "giulia si è lasciata?",
+   9
+  ],
+  [
+   "giulia sta ancora male per lui?",
+   9
+  ],
+  [
+   "che si fa nel weekend? parco divertimenti?",
+   10
+  ],
+  [
+   "katun",
+   10
+  ],
+  [
+   "dario ha paura delle giostre",
+   10
+  ],
+  [
+   "chi è morto nella lava",
+   11
+  ],
+  [
+   "diamanti",
+   11
+  ],
+  [
+   "nina può mangiare il burro d'arachidi?",
+   12
+  ],
+  [
+   "nina è finita al pronto soccorso",
+   12
+  ],
+  [
+   "qual è il tuo film preferito",
+   13
+  ],
+  [
+   "the ring fa paura",
+   13
+  ],
+  [
+   "che strumento suona dario",
+   14
+  ],
+  [
+   "fumo lento",
+   14
+  ],
+  [
+   "quanti anni ha giulia",
+   15
+  ],
+  [
+   "che regalo ha ricevuto giulia per il compleanno",
+   15
+  ],
+  [
+   "ti hanno mai insultata?",
+   16
+  ],
+  [
+   "su cosa si laurea marco",
+   17
+  ],
+  [
+   "il prof di marco è sparito",
+   17
+  ],
+  [
+   "cosa vorresti vedere almeno una volta nella vita",
+   18
+  ],
+  [
+   "dario fuma ancora?",
+   19
+  ],
+  [
+   "cosa avevamo scommesso",
+   19
+  ],
+  [
+   "sofia cosa ha comprato poi al fidanzato",
+   20
+  ],
+  [
+   "che regalo avresti fatto tu",
+   20
+  ],
+  [
+   "dove era sparito luca",
+   21
+  ],
+  [
+   "luca deve ripartire?",
+   21
+  ],
+  [
+   "nella carbonara ci va la panna?",
+   22
+  ],
+  [
+   "dove lavora davide",
+   22
+  ],
+  [
+   "il cane di chiara come si chiama",
+   23
+  ],
+  [
+   "il cagnolino senza una zampa",
+   23
+  ],
+  [
+   "quella volta del blackout",
+   24
+  ],
+  [
+   "quando sei sparita durante la diretta",
+   24
+  ],
+  [
+   "davide e il furgone dei supplì",
+   25
+  ],
+  [
+   "quanti soldi servono a davide",
+   25
+  ],
+  [
+   "quante ne abbiamo perse a valorant",
+   26
+  ],
+  [
+   "luca e il suo mouse",
+   26
+  ],
+  [
+   "che voto ha preso sofia",
+   27
+  ],
+  [
+   "cosa vuole diventare sofia da grande",
+   27
+  ],
+  [
+   "chi ti ha disegnata",
+   28
+  ],
+  [
+   "di che colore vorresti i capelli",
+   28
+  ],
+  [
+   "come sta la mamma di chiara",
+   29
+  ],
+  [
+   "abbiamo litigato per la tua memoria",
+   30
+  ],
+  [
+   "quanto ci ha messo matteo a correre",
+   31
+  ],
+  [
+   "matteo vuole fare new york",
+   31
+  ],
+  [
+   "che film ti ha fatto piangere",
+   32
+  ],
+  [
+   "kenji ti ha consigliato un cartone",
+   32
+  ],
+  [
+   "luca ha fratelli?",
+   33
+  ],
+  [
+   "perché luca ha litigato in famiglia",
+   33
+  ],
+  [
+   "che libro state leggendo",
+   34
+  ],
+  [
+   "a che punto è matteo col libro",
+   34
+  ],
+  [
+   "davide si è fatto male",
+   35
+  ],
+  [
+   "quanti punti gli hanno messo",
+   35
+  ],
+  [
+   "chiara dove va a vivere",
+   36
+  ],
+  [
+   "chi studia i polpi",
+   36
+  ],
+  [
+   "lo scherzo che hai fatto a matteo",
+   37
+  ],
+  [
+   "perché matteo era offeso",
+   37
+  ],
+  [
+   "marco in scozia",
+   38
+  ],
+  [
+   "la cornamusa",
+   38
+  ],
+  [
+   "hai mai scritto poesie?",
+   39
+  ],
+  [
+   "i semafori",
+   39
+  ]
+ ],
+ "nothing": [
+  "ciao",
+  "ahahah",
+  "buongiorno come va",
+  "ok dai",
+  "cosa fai?",
+  "che ore sono",
+  "non ho capito",
+  "mi senti?",
+  "bella questa",
+  "a dopo",
+  "ehi",
+  "lol",
+  "grazie mille",
+  "sei lì?",
+  "buonanotte",
+  "hahaha no vabbè",
+  "che noia",
+  "aspetta un attimo",
+  "ma dai",
+  "certo che sì"
+ ]
+}

@@ -8,6 +8,7 @@ import { pageTitle } from '../lib/title';
 import { whereAmI } from '../lib/wayfinding';
 import { TopBar } from '../components/TopBar';
 import { PayoutBanner } from '../components/director/PayoutBanner';
+import { MemoryBanner } from '../components/maintenance/MemoryBanner';
 import { DreamWatcher } from '../components/dreams/DreamWatcher';
 import { CommandPalette } from '../components/CommandPalette';
 import { useBrain } from '../state/BrainProvider';
@@ -88,6 +89,7 @@ export default function AppShell() {
                     )}
                 </AnimatePresence>
 
+                <MemoryBanner />
                 <PayoutBanner />
 
                 <main className="relative min-h-0 flex-1">

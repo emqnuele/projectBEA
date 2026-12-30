@@ -9,7 +9,7 @@ nothing has to be deferred.
 from pathlib import Path
 from typing import Optional
 
-from fastapi import HTTPException
+from fastapi import Depends, HTTPException
 
 from src.core.brain import AIVtuberBrain
 
@@ -37,3 +37,11 @@ def get_brain() -> AIVtuberBrain:
     if not brain_instance:
         raise HTTPException(status_code=503, detail="Brain not initialized")
     return brain_instance
+
+
+def awake_brain(brain: AIVtuberBrain = Depends(get_brain)) -> AIVtuberBrain:
+    """The brain, or a 409 while her memory is moved: what is asked of her then has no answer."""
+    if getattr(brain, "moving_memory", False) is True:
+        raise HTTPException(status_code=409, detail="Her memory is being moved to another model. "
+                                                    "She comes back by herself as soon as it is done.")
+    return brain

@@ -20,11 +20,16 @@ from src.core.affect.rules import (
 from src.core.expression import tags
 from src.core.memory.db import Database
 from src.core.memory.dreams import DreamLog
+from src.core.memory.events import Events
+from src.core.memory.facts import FACTS_SHOWN, Fact, FactBook, same
 from src.core.memory.matters import Matters
 from src.core.memory.plan import StreamPlan
 from src.core.memory.usage import UsageStore
+from src.core.memory.weight import ORDINARY
+from src.core.memory.words import fold, stem
 from src.core.mind.routing import DASHBOARD
 from src.core.social.agenda import Agenda
+from src.core.timeline import day_name
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.memory.store")
@@ -32,9 +37,6 @@ logger = get_logger("bea.memory.store")
 # how many distinct sessions before a regular earns a card
 REGULAR_SESSION_THRESHOLD = 3
 
-# keep cards lean so they never bloat the prompt
-MAX_FACTS_STORED = 12
-MAX_FACTS_SHOWN = 6
 # other names a card shows in the prompt, after its own
 MAX_ALIASES_SHOWN = 3
 
@@ -68,7 +70,9 @@ class PersonCard:
     person_id: str
     identities: List[str] = field(default_factory=list)
     display_names: List[str] = field(default_factory=list)
+    # what is true of them now, oldest first, and what used to be
     facts: List[str] = field(default_factory=list)
+    past: List[str] = field(default_factory=list)
     bea_attitude: str = ""
     promoted_reason: str = ""
     # how she stands with them right now, already decayed
@@ -83,8 +87,24 @@ class PersonCard:
     def primary_name(self) -> str:
         return self.display_names[0] if self.display_names else self.person_id
 
-    def render(self, alone: bool = False) -> str:
-        """Their card in a prompt. `alone` when nobody but them can read what comes of it."""
+    def render(self, alone: bool = False, facts: Optional[Sequence[Fact]] = None) -> str:
+        """Their card in a prompt. `alone` when nobody but them can read what comes of it.
+
+        `facts` are the ones that belong to the moment (`FactBook.for_card`); without
+        them, the last few she learned.
+        """
+        line = self._opening(alone)
+        shown = (self.facts[-FACTS_SHOWN:] if facts is None else
+                 [f.text if f.current else f"{f.text} (not any more)" for f in facts])
+        if shown:
+            line += ": " + "; ".join(shown)
+        more = len(self.facts) + len(self.past) - len(shown)
+        if more > 0:
+            line += f" ({more} more with recall_person)"
+        return line
+
+    def _opening(self, alone: bool) -> str:
+        """Who they are and how she stands with them."""
         line = f"- **{self.primary_name}**"
         # the other names they go by, so a name she reads in chat lands on them
         others = self.display_names[1:MAX_ALIASES_SHOWN + 1]
@@ -98,9 +118,20 @@ class PersonCard:
         feelings = [f for f in (self.bea_attitude, lately) if f]
         if feelings:
             line += " (you: " + "; ".join(feelings) + ")"
-        if self.facts:
-            line += ": " + "; ".join(self.facts[-MAX_FACTS_SHOWN:])
         return line
+
+    def render_whole(self, facts: Sequence[Fact], timezone: str = "",
+                     alone: bool = False) -> str:
+        """Everything there is on somebody, for when she stops to think about them."""
+        out = [self._opening(alone)]
+        now = [f for f in facts if f.current]
+        if now:
+            out.append("What you know:\n" + "\n".join(f"- {f.text}" for f in now))
+        past = [f for f in facts if not f.current]
+        if past:
+            out.append("What used to be true:\n" + "\n".join(
+                f"- {f.text} (until {day_name(f.ended_at, timezone)})" for f in past))
+        return "\n".join(out)
 
 
 @dataclass
@@ -324,6 +355,13 @@ class PeopleStore:
             "WHERE LOWER(p.primary_name) = ? OR LOWER(i.display_name) = ? "
             "ORDER BY p.created_at", (low, low))]
 
+    def names(self) -> List[Tuple[str, str]]:
+        """(person_id, name) for every name anybody with a card goes by."""
+        return [(r["person_id"], r["name"]) for r in self.db.query(
+            "SELECT person_id, primary_name AS name FROM people WHERE primary_name != '' "
+            "UNION SELECT person_id, display_name FROM identities "
+            "WHERE person_id IS NOT NULL AND display_name != ''")]
+
     def add_alias(self, person_id: str, name: str) -> None:
         """Another name the person goes by, with no account behind it.
 
@@ -371,25 +409,46 @@ class PeopleStore:
         assert card is not None
         return card
 
-    def add_fact(self, person_id: str, fact: str, source: str = "dreamer") -> None:
-        fact = (fact or "").strip()
+    def add_fact(self, person_id: str, fact: str, source: str = "dreamer",
+                 replaces: Collection[int] = ()) -> int:
+        """Writes down something about somebody. The id of the fact, or 0 for none.
+
+        `replaces` are the facts it makes no longer true: they become the past. One
+        that was the past and is true again comes back as it was. Nothing is ever
+        pushed off a card to make room: `FactBook` chooses what is shown.
+        """
+        fact = " ".join((fact or "").split())
         if not fact or not self.db.query_one(
             "SELECT 1 FROM people WHERE person_id = ?", (person_id,)
         ):
-            return
+            return 0
         now = time.time()
         with self.db.cursor() as cur:
-            cur.execute(
-                "INSERT OR IGNORE INTO facts (person_id, text, source, created_at) "
-                "VALUES (?, ?, ?, ?)", (person_id, fact, source, now),
-            )
-            # a card that grows forever eats the prompt: keep the recent facts
-            cur.execute(
-                "DELETE FROM facts WHERE person_id = ? AND id NOT IN ("
-                "  SELECT id FROM facts WHERE person_id = ? ORDER BY id DESC LIMIT ?)",
-                (person_id, person_id, MAX_FACTS_STORED),
-            )
+            cur.execute("SELECT id, text, ended_at FROM facts WHERE person_id = ?", (person_id,))
+            known = next((r for r in cur.fetchall() if same(r["text"], fact)), None)
+            if known is None:
+                cur.execute("INSERT INTO facts (person_id, text, source, created_at) "
+                            "VALUES (?, ?, ?, ?)", (person_id, fact, source, now))
+                fact_id = int(cur.lastrowid or 0)
+            else:
+                fact_id = int(known["id"])
+                if known["ended_at"]:
+                    cur.execute("UPDATE facts SET ended_at = 0, replaced_by = 0, created_at = ? "
+                                "WHERE id = ?", (now, fact_id))
+            for old in replaces:
+                cur.execute("UPDATE facts SET ended_at = ?, replaced_by = ? WHERE id = ? "
+                            "AND person_id = ? AND id != ? AND ended_at = 0",
+                            (now, fact_id, int(old), person_id, fact_id))
             cur.execute("UPDATE people SET updated_at = ? WHERE person_id = ?", (now, person_id))
+        return fact_id
+
+    def end_fact(self, person_id: str, fact_id: int, ended: bool = True) -> bool:
+        """It is not true any more, or it is after all. Whether there was such a fact."""
+        with self.db.cursor() as cur:
+            cur.execute("UPDATE facts SET ended_at = ?, replaced_by = 0 "
+                        "WHERE id = ? AND person_id = ?",
+                        (time.time() if ended else 0, int(fact_id), person_id))
+            return bool(cur.rowcount)
 
     def nudge_warmth(self, person_id: str, delta: float, *,
                      half_life: float = PERSON_HALF_LIFE_SECONDS,
@@ -436,7 +495,8 @@ class PeopleStore:
                                "WHERE person_id IS NOT NULL ORDER BY last_seen DESC"):
             identities.setdefault(r["person_id"], []).append(r)
         facts: Dict[str, list] = {}
-        for r in self.db.query("SELECT person_id, text FROM facts ORDER BY id"):
+        for r in self.db.query("SELECT person_id, text, ended_at FROM facts "
+                               "ORDER BY created_at, id"):
             facts.setdefault(r["person_id"], []).append(r)
         return [self._card(r, identities.get(r["person_id"], []), facts.get(r["person_id"], []))
                 for r in rows]
@@ -468,7 +528,7 @@ class PeopleStore:
             "ORDER BY last_seen DESC", (pid,),
         )
         facts = self.db.query(
-            "SELECT text FROM facts WHERE person_id = ? ORDER BY id", (pid,)
+            "SELECT text, ended_at FROM facts WHERE person_id = ? ORDER BY created_at, id", (pid,)
         )
         return self._card(row, idents, facts)
 
@@ -483,7 +543,8 @@ class PeopleStore:
             person_id=row["person_id"],
             identities=[r["identity"] for r in idents],
             display_names=names,
-            facts=[f["text"] for f in facts],
+            facts=[f["text"] for f in facts if not f["ended_at"]],
+            past=[f["text"] for f in facts if f["ended_at"]],
             bea_attitude=row["attitude"] or "",
             promoted_reason=row["promoted_reason"] or "",
             warmth=self._warmth(row),
@@ -507,6 +568,10 @@ class PeopleStore:
 
 
 # --- hot facts --------------------------------------------------------------
+
+
+MORNING = "morning_pass"
+MORNING_SHOWN = 4
 
 
 class HotFacts:
@@ -539,7 +604,10 @@ class HotFacts:
         self.db.execute("DELETE FROM hot_facts WHERE source = ?", (source,))
 
     def render(self, max_items: int = 6) -> str:
-        facts = self.active()[:max_items]
+        # what the morning works out by itself never takes the place of a plan
+        active = self.active()
+        facts = ([f for f in active if f.source != MORNING][:max_items]
+                 + [f for f in active if f.source == MORNING][:MORNING_SHOWN])
         if not facts:
             return ""
         lines = "\n".join(f"- {f.text}" for f in facts)
@@ -569,9 +637,15 @@ class SelfLore:
         )
         return self.db.scalar("SELECT COUNT(*) FROM self_facts") > before
 
+    def shown(self, max_facts: int = 15) -> List[str]:
+        """The ones always in front of her: what the owner wrote, then the newest."""
+        rows = self.db.query("SELECT id, text FROM self_facts "
+                             "ORDER BY source = 'owner' DESC, id DESC LIMIT ?", (max_facts,))
+        return [r["text"] for r in sorted(rows, key=lambda r: r["id"])]
+
     def render_for_prompt(self, max_facts: int = 15) -> str:
         """Capped view: a growing self-lore must never take over the context."""
-        facts = self.facts()[-max_facts:]
+        facts = self.shown(max_facts)
         return "\n".join(f"- {f}" for f in facts) if facts else ""
 
     def render(self) -> str:
@@ -638,7 +712,8 @@ def in_room(room: str) -> str:
 
 
 def _like(words: str) -> str:
-    """Words as a LIKE that means them, whatever is in them."""
+    """Words as a LIKE that means them, whatever is in them, against a `bea_fold`ed line."""
+    words = fold(words)
     for mark in ("\\", "%", "_"):
         words = words.replace(mark, "\\" + mark)
     return f"%{words}%"
@@ -756,6 +831,17 @@ class Conversations:
             )
         return [dict(r) for r in reversed(rows)]
 
+    def stretch(self, session_id: str, *, after: int = 0, until: int = 0,
+                limit: int = 400) -> List[Dict[str, Any]]:
+        """A piece of a day, oldest first: from after one line on, or the last up to it."""
+        where, order = ("id > ?", "ASC") if not until else ("id <= ?", "DESC")
+        rows = self.db.query(
+            "SELECT id, conversation_key, platform, role, kind, surface, display_name, "
+            "       author_identity, addressee_identity, content, ts FROM messages "
+            f"WHERE session_id = ? AND {where} ORDER BY id {order} LIMIT ?",
+            (session_id, until or after, limit))
+        return [dict(r) for r in (reversed(rows) if until else rows)]
+
     def stream_overflow(self, session_id: str, limit: int = STREAM_LIMIT) -> int:
         """How many rows of this sitting `stream` would leave behind."""
         total = int(self.db.scalar(
@@ -834,16 +920,16 @@ class Conversations:
         herself and `room` to one place; with any of them the words may be missing. `skip` leaves out the
         first ones, for whoever has already read them.
         """
-        likes = [_like(w) for w in words[:8] if w.strip("%_ ")]
+        likes = [_like(stem(w)) for w in words[:8] if w.strip("%_ ")]
         exact = [p for p in phrases if p.strip()]
         narrow = since is not None or until is not None or by is not None or hers or bool(room)
         if not likes and not exact and not narrow:
             return []
-        score = " + ".join(["(content LIKE ? ESCAPE '\\')"] * len(likes)) or "1"
+        score = " + ".join(["(bea_fold(content) LIKE ? ESCAPE '\\')"] * len(likes)) or "1"
         only = ""
         args: List[Any] = []
         for phrase in exact:
-            only += "AND content LIKE ? ESCAPE '\\' "
+            only += "AND bea_fold(content) LIKE ? ESCAPE '\\' "
             args.append(_like(phrase))
         if since is not None:
             only += "AND ts >= ? "
@@ -895,6 +981,17 @@ class Conversations:
             f"SELECT {_LINE} FROM messages WHERE {in_room(room)} AND ts >= ? AND ts < ? "
             f"AND id > ? {allowed} ORDER BY id LIMIT ?",
             (room, float(since), float(until), after, *who, limit))]
+
+    def last_before(self, conversation_key: str, ts: float, *, not_in: str = "",
+                    limit: int = 8) -> List[Dict[str, Any]]:
+        """The last things said in a conversation before a moment, oldest first."""
+        rows = self.db.query(
+            "SELECT conversation_key, platform, role, kind, surface, display_name, "
+            "       author_identity, addressee_identity, content, ts FROM messages "
+            "WHERE conversation_key = ? AND ts < ? AND session_id != ? "
+            "AND role IN ('user', 'bea') ORDER BY id DESC LIMIT ?",
+            (conversation_key, float(ts), not_in, limit))
+        return [dict(r) for r in reversed(rows)]
 
     def rooms_between(self, since: float, until: float,
                       readers: Optional[Collection[str]] = None) -> List[Dict[str, Any]]:
@@ -1134,6 +1231,15 @@ class Sessions:
             (session_id, title, time.time()),
         )
 
+    def set_weight(self, session_id: str, weight: float) -> None:
+        self.db.execute("UPDATE sessions SET weight = ? WHERE session_id = ?",
+                        (weight, session_id))
+
+    def weight(self, session_id: str) -> float:
+        """How much a day mattered, or an ordinary one's when nobody said."""
+        return float(self.db.scalar("SELECT weight FROM sessions WHERE session_id = ?",
+                                    (session_id,)) or 0) or ORDINARY
+
     def mark_dreamed(self, session_id: str) -> None:
         self.db.execute(
             "INSERT INTO sessions (session_id, started_at, dreamed) VALUES (?, ?, 1) "
@@ -1182,6 +1288,7 @@ class MemoryStore:
         self.plan = StreamPlan(self.db)
         self.agenda = Agenda(self.db)
         self.matters = Matters(self.db)
+        self.events = Events(self.db)
         self.usage = UsageStore(self.db)
         self.dreams = DreamLog(self.db)
 
@@ -1189,6 +1296,7 @@ class MemoryStore:
         # model in the process, and matching a word she wrote to a mood or a
         # behaviour has no business loading a second copy of it
         self.embedder = embedder
+        self.facts = FactBook(self.db, embedder)
 
         self.rag = None
         if embedder is not None:

@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterable, List, Mapping, Optional, Sequence, Union
 
+from src.core.memory import words
 from src.utils.logger import get_logger
 
 logger = get_logger("bea.memory.db")
@@ -67,6 +68,11 @@ _MIGRATIONS: List[tuple] = [
     ("context_window", "tool", "TEXT NOT NULL DEFAULT ''"),
     # a consolidation that came back unusable is tried again, a bounded number of times
     ("sessions", "dream_attempts", "INTEGER NOT NULL DEFAULT 0"),
+    # not every day and not every memory of it counts the same
+    ("sessions", "weight", "REAL NOT NULL DEFAULT 0"),
+    ("memories", "importance", "REAL NOT NULL DEFAULT 0.5"),
+    ("memories", "recalled", "INTEGER NOT NULL DEFAULT 0"),
+    ("memories", "recalled_at", "REAL NOT NULL DEFAULT 0"),
     # calls counted before they were priced keep a cost nobody knows
     ("token_usage", "cost", "REAL NOT NULL DEFAULT 0"),
     ("token_usage", "priced_calls", "INTEGER NOT NULL DEFAULT 0"),
@@ -75,6 +81,12 @@ _MIGRATIONS: List[tuple] = [
     # some things she means to do come round again
     ("agenda", "repeat", "TEXT NOT NULL DEFAULT ''"),
     ("agenda", "matter_id", "INTEGER NOT NULL DEFAULT 0"),
+    # a fact that stops being true becomes the past instead of disappearing, and is
+    # looked for by meaning like any memory
+    ("facts", "ended_at", "REAL NOT NULL DEFAULT 0"),
+    ("facts", "replaced_by", "INTEGER NOT NULL DEFAULT 0"),
+    ("facts", "embedding", "BLOB"),
+    ("self_facts", "embedding", "BLOB"),
 ]
 
 # rows written wrong by an older version, put right on open. Each one is an
@@ -100,10 +112,30 @@ _REPAIRS: List[tuple] = [
 ]
 
 
+# keeps the word index in step with the memories. Temporary, so they belong to this
+# connection: `bea_words` is a python function, and a trigger left in the file would
+# stop anything else from writing to it
+_WORD_TRIGGERS = """
+CREATE TEMP TRIGGER IF NOT EXISTS memories_words_new AFTER INSERT ON main.memories BEGIN
+    INSERT INTO memories_words (rowid, body) VALUES (new.id, bea_words(new.text, new.who_name));
+END;
+CREATE TEMP TRIGGER IF NOT EXISTS memories_words_gone AFTER DELETE ON main.memories BEGIN
+    DELETE FROM memories_words WHERE rowid = old.id;
+END;
+CREATE TEMP TRIGGER IF NOT EXISTS memories_words_changed
+AFTER UPDATE OF text, who_name ON main.memories BEGIN
+    DELETE FROM memories_words WHERE rowid = old.id;
+    INSERT INTO memories_words (rowid, body) VALUES (new.id, bea_words(new.text, new.who_name));
+END;
+"""
+
+
 class Database:
     def __init__(self, path: str = "data/bea.db") -> None:
         self.path = str(path)
         self.vec_enabled = False
+        # whether memories can be looked for by their words, not only by meaning
+        self.words_enabled = False
         self._conn: Optional[sqlite3.Connection] = None
         self._lock = threading.RLock()
 
@@ -123,6 +155,8 @@ class Database:
         conn.execute(f"PRAGMA cache_size={CACHE_SIZE_KIB}")
         conn.execute("PRAGMA temp_store=MEMORY")
         conn.execute(f"PRAGMA mmap_size={MMAP_BYTES}")
+        conn.create_function("bea_fold", 1, words.fold, deterministic=True)
+        conn.create_function("bea_words", 2, words.indexed, deterministic=True)
         self._try_load_vec(conn)
         self._conn = conn
         return conn
@@ -154,6 +188,7 @@ class Database:
             conn.commit()
         self._drop_retired()
         self._repair_rows()
+        self._init_words()
         logger.info(f"Memory schema ready ({self.path}).")
         return self
 
@@ -183,6 +218,39 @@ class Database:
                     continue
                 if fixed:
                     logger.info(f"Migration: repaired {fixed} row(s): {what}")
+
+    def _init_words(self) -> None:
+        """The word index, filled again when it is missing, old, or behind the memories.
+
+        Derived from `memories.text` like the vector index is from its embeddings, so
+        losing it loses nothing. Never fatal: without it recall goes by meaning alone.
+        """
+        with self._lock:
+            conn = self.connect()
+            try:
+                conn.execute("CREATE VIRTUAL TABLE IF NOT EXISTS memories_words "
+                             "USING fts5(body, tokenize = 'unicode61')")
+                conn.executescript(_WORD_TRIGGERS)
+                made = conn.execute(
+                    "SELECT value FROM memory_meta WHERE key = 'words_schema'").fetchone()
+                here, there = (conn.execute(f"SELECT COUNT(*), COALESCE(MAX({key}), 0) FROM {table}")
+                               .fetchone() for key, table in (("id", "memories"),
+                                                              ("rowid", "memories_words")))
+                if made is None or made[0] != words.WORDS_SCHEMA or tuple(here) != tuple(there):
+                    conn.execute("DELETE FROM memories_words")
+                    conn.execute("INSERT INTO memories_words (rowid, body) "
+                                 "SELECT id, bea_words(text, who_name) FROM memories")
+                    conn.execute("INSERT INTO memory_meta (key, value) VALUES ('words_schema', ?) "
+                                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                                 (words.WORDS_SCHEMA,))
+                    if here[0]:
+                        logger.info(f"Word index filled with {here[0]} memories.")
+                conn.commit()
+                self.words_enabled = True
+            except sqlite3.Error as e:
+                conn.rollback()
+                self.words_enabled = False
+                logger.warning(f"No word index ({e}); recall goes by meaning alone.")
 
     def _drop_retired(self) -> None:
         """Drops tables no code reads or writes anymore. Idempotent."""

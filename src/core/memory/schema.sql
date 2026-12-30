@@ -61,13 +61,17 @@ CREATE TABLE IF NOT EXISTS roster_sessions (
 );
 
 -- What Bea knows about a person. UNIQUE keeps the dreamer from re-adding the
--- same fact every night.
+-- same fact every night. One that stopped being true keeps its row, with when.
 CREATE TABLE IF NOT EXISTS facts (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     person_id  TEXT NOT NULL REFERENCES people(person_id) ON DELETE CASCADE,
     text       TEXT NOT NULL,
-    source     TEXT NOT NULL DEFAULT 'dreamer',  -- 'dreamer' | 'bea' | 'seed'
+    -- 'dreamer' | 'day' | 'profiler' | 'bea' | 'owner' | 'seed'
+    source     TEXT NOT NULL DEFAULT 'dreamer',
     created_at REAL NOT NULL,
+    ended_at   REAL NOT NULL DEFAULT 0,          -- 0 while it is still true
+    replaced_by INTEGER NOT NULL DEFAULT 0,      -- the fact that took its place, or 0
+    embedding  BLOB,
     UNIQUE (person_id, text)
 );
 CREATE INDEX IF NOT EXISTS idx_facts_person ON facts(person_id, id);
@@ -134,7 +138,8 @@ CREATE TABLE IF NOT EXISTS context_window (
 -- and her own output never comes back as fact.
 CREATE TABLE IF NOT EXISTS memories (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    scope        TEXT NOT NULL,                   -- 'diary' | 'conversation' | 'person' | 'matter'
+    scope        TEXT NOT NULL,                   -- 'diary' | 'conversation' | 'person' | 'matter' | 'event'
+                                                  -- | 'moment' | 'note'
     scope_key    TEXT NOT NULL DEFAULT '',
     who_identity TEXT,
     who_name     TEXT NOT NULL DEFAULT '',
@@ -142,7 +147,11 @@ CREATE TABLE IF NOT EXISTS memories (
     source       TEXT NOT NULL DEFAULT 'person' CHECK (source IN ('person', 'bea')),
     embedding    BLOB,
     tags         TEXT NOT NULL DEFAULT '',
-    created_at   REAL NOT NULL
+    created_at   REAL NOT NULL,
+    -- how much it mattered, 0 to 1, and how often it came back to her (once a day at most)
+    importance   REAL NOT NULL DEFAULT 0.5,
+    recalled     INTEGER NOT NULL DEFAULT 0,
+    recalled_at  REAL NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_memories_scope ON memories(scope, scope_key, id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_memories_dedup ON memories(scope, scope_key, text);
@@ -153,6 +162,9 @@ CREATE TABLE IF NOT EXISTS memory_meta (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+
+-- The words of every memory are in `memories_words`, a full text index made in
+-- `db.py` because not every sqlite can hold one.
 
 -- --- volatile / self --------------------------------------------------------
 
@@ -172,7 +184,8 @@ CREATE TABLE IF NOT EXISTS self_facts (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     text       TEXT NOT NULL UNIQUE,
     source     TEXT NOT NULL DEFAULT 'dreamer',  -- 'dreamer' | 'owner'
-    created_at REAL NOT NULL
+    created_at REAL NOT NULL,
+    embedding  BLOB
 );
 
 -- The few structured bits the morning pass needs (birthday, ...) without
@@ -190,7 +203,8 @@ CREATE TABLE IF NOT EXISTS sessions (
     started_at REAL NOT NULL,
     ended_at   REAL,
     dreamed    INTEGER NOT NULL DEFAULT 0,
-    dream_attempts INTEGER NOT NULL DEFAULT 0
+    dream_attempts INTEGER NOT NULL DEFAULT 0,
+    weight     REAL NOT NULL DEFAULT 0              -- how much the day mattered, 0 when nobody said
 );
 
 -- --- the stream plan --------------------------------------------------------
@@ -277,6 +291,36 @@ CREATE TABLE IF NOT EXISTS agenda (
     matter_id        INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_agenda_due ON agenda(done, due_ts);
+
+-- What is going to happen, and how it went. The row stays once it is over.
+CREATE TABLE IF NOT EXISTS events (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    what             TEXT NOT NULL,
+    starts_at        REAL NOT NULL DEFAULT 0,       -- 0 when nobody said when
+    ends_at          REAL NOT NULL DEFAULT 0,       -- when it is surely over
+    all_day          INTEGER NOT NULL DEFAULT 0,    -- a day with no hour
+    when_text        TEXT NOT NULL DEFAULT '',      -- "after the exam", with no day
+    place            TEXT NOT NULL DEFAULT '',
+    -- 'planned' | 'done' | 'called_off' | 'lapsed' (nobody ever said how it went)
+    status           TEXT NOT NULL DEFAULT 'planned',
+    outcome          TEXT NOT NULL DEFAULT '',
+    repeat           TEXT NOT NULL DEFAULT '',      -- '' (once) | 'yearly'
+    -- 'bea' | 'dreamer' | 'day' | 'owner'
+    source           TEXT NOT NULL DEFAULT 'bea',
+    conversation_key TEXT NOT NULL DEFAULT '',
+    created_at       REAL NOT NULL,
+    updated_at       REAL NOT NULL,
+    asked_at         REAL NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_events_when ON events(status, starts_at);
+
+-- Who is in it, by the name that was said and by card when they have one.
+CREATE TABLE IF NOT EXISTS event_people (
+    event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    name      TEXT NOT NULL,
+    person_id TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_event_people ON event_people(event_id);
 
 -- What is still open between her and one person: a promise, a debt, a question
 -- left hanging. One open per person, and the row stays once it is over.

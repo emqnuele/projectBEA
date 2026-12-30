@@ -430,7 +430,7 @@
         "notedButNotCloseEnough": "anotado, pero sin confianza suficiente para una ficha",
         "howSheSeesThem": "Cómo lo ve: <span>{attitude}</span>",
         "before": "(antes: {attitudeWas})",
-        "letGoOfToMake": "Olvidado para hacer sitio: {value}",
+        "letGoOfToMake": "Ya no es cierto: {value}",
         "readingItNow": "Leyéndolo ahora",
         "leftHalfRead": "Lectura a medias",
         "untitled": "Sin título",
@@ -443,7 +443,8 @@
         "sheWillNotTryAgain": "No volverá a intentarlo.",
         "sheWillTryAgainIn": "Volverá a intentarlo en su próximo sueño.",
         "readHerDiaryPage": "Leer su página de diario",
-        "readTheWholeDay": "Leer el día entero"
+        "readTheWholeDay": "Leer el día entero",
+        "whatHasADay": "Lo que tiene fecha"
     },
     "dreamWatcher": {
         "sheWokeUp": "Se ha despertado"
@@ -766,7 +767,15 @@
         "noReasonGiven": "no se ha indicado el motivo",
         "settled": "resuelto",
         "placeWith": "{place} con {people}",
-        "yourChatWithHer": "Tu chat con ella"
+        "yourChatWithHer": "Tu chat con ella",
+        "comingUp": "por venir",
+        "changedPlans": "cambió",
+        "itHappened": "ya pasó",
+        "calledOff": "cancelado",
+        "thingsWithADay": {
+            "one": "{count} cosa con fecha",
+            "other": "{count} cosas con fecha"
+        }
     },
     "format": {
         "justNow": "ahora mismo",
@@ -808,7 +817,6 @@
         "searchHerMemoryTheWay": "Busca en su memoria como lo hace ella",
         "herself": "Ella misma",
         "herSelfLoreHerProfile": "Lo que sabe de sí misma, su perfil y lo que es cierto ahora",
-        "whatSheMeansToDo": "Lo que piensa hacer más adelante",
         "herWorkingMemoryTheLive": "Su memoria de trabajo: el contexto en uso",
         "thisConversationWentIntoLong": "Está escribiendo la página de hoy",
         "everythingSheHasWrittenDown": "Todo lo que ha apuntado. Pulsa cualquier línea para corregirla: aquí todo se puede editar.",
@@ -819,7 +827,15 @@
         "recap": "resumen",
         "note": "nota",
         "ending": "desenlace",
-        "oneMemory": "recuerdo"
+        "oneMemory": "recuerdo",
+        "duringTheDay": "Durante el día",
+        "moment": "parte de un día",
+        "whatSheWentOver": "Lo que repasó mientras avanzaba el día",
+        "howItWent": "Cómo fue",
+        "eventEnding": "cómo fue",
+        "whatHadADay": "Lo que tenía fecha, y cómo fue",
+        "comingUp": "Planes",
+        "whatIsComingAndWhat": "Lo que va a pasar, lo que sigue pendiente y lo que piensa hacer"
     },
     "modelError": {
         "pasteANewKey": "Pegar una clave nueva",
@@ -1028,7 +1044,8 @@
             "other": "{calls} llamadas"
         },
         "spoke": "habló",
-        "reacted": "reaccionó"
+        "reacted": "reaccionó",
+        "goingOverTheDay": "Repasar el día"
     },
     "voice": {
         "anyLanguage": "cualquier idioma",
@@ -1265,7 +1282,7 @@
         "anotherCardIsTheSame": "Otra ficha es la misma persona: intégrala en esta",
         "onThisPage": "En esta página",
         "whatSheKnowsAboutThem": "Lo que sabe de esta persona",
-        "theCardSheReadsEvery": "La ficha que lee cada vez que le habla. Conserva los {FACTS_KEPT} datos más recientes.",
+        "theCardSheReadsEvery": "La ficha que lee cuando le habla: los datos más recientes y los que tienen que ver con la conversación.",
         "noFactsYet": "Todavía no hay datos.",
         "somethingTrueAbout": "Algo cierto sobre {name}",
         "notesAboutThem": "Notas sobre esta persona",
@@ -1323,7 +1340,15 @@
         "merge": "Fusionar {count}",
         "findACard": "Buscar una ficha",
         "noOtherCardMatches": "No hay más fichas que coincidan.",
-        "noAccount": "sin cuenta"
+        "noAccount": "sin cuenta",
+        "notTrueAnyMore": "ya no es cierto",
+        "stillTrue": "sigue siendo cierto",
+        "onceTrue": {
+            "one": "{count} cosa que fue cierta",
+            "other": "{count} cosas que fueron ciertas"
+        },
+        "untilWhen": "cierto hasta: {ended}",
+        "now": "ahora: {text}"
     },
     "plan": {
         "toDo": "Pendiente",
@@ -1451,6 +1476,15 @@
         "noIconInATerminal": "¿No hay icono? En una terminal, <code>bea open</code> hace lo mismo.",
         "lookAgain": "Comprobar otra vez"
     },
+    "memoryBanner": {
+        "movingHerMemory": "Moviendo su memoria",
+        "standingStill": "En pausa",
+        "standsStill": "{name} se queda en pausa hasta que termine.",
+        "goesOn": "{name} sigue como siempre.",
+        "youCanWriteSoon": "En un momento podrás escribirle",
+        "failed": "El cambio de modelo de memoria no funcionó. No ha perdido ningún recuerdo.",
+        "details": "Detalles"
+    },
     "memoryAgenda": {
         "couldNotReadHerIntentions": "No se han podido leer sus intenciones",
         "sheMeansTo": "Lo que piensa hacer",
@@ -1471,6 +1505,33 @@
         "howOften": "Con qué frecuencia",
         "withWhom": "Con quién",
         "withNobody": "con nadie"
+    },
+    "memoryEvents": {
+        "whatIsComingUp": "Lo que viene",
+        "sheWritesThemDown": "Exámenes, viajes, cumpleaños: los apunta cuando se los cuentan y luego pregunta cómo fue.",
+        "nothingComing": "Nada por venir.",
+        "howDidItGo": "Ya pasó, y no sabe cómo fue",
+        "ahead": "Por delante",
+        "alreadyBeen": {
+            "one": "{count} ya pasado",
+            "other": "{count} ya pasados"
+        },
+        "noDayYet": "aún sin fecha",
+        "everyYear": "cada año",
+        "calledOff": "Cancelado",
+        "itHasBeen": "Ya pasó",
+        "stillToCome": "Aún está por venir",
+        "howItWent": "Cómo fue, si lo sabes",
+        "deleteIt": "¿Borrar «{what}»?",
+        "sheWillNotKnow": "Ya no sabrá nada de esto. No se puede deshacer.",
+        "couldNotRead": "No se pudo leer lo que viene",
+        "couldNotSave": "No se pudo guardar",
+        "what": "Qué",
+        "day": "Día",
+        "time": "Hora (opcional)",
+        "until": "Último día (opcional)",
+        "who": "Quién, separado por comas",
+        "place": "Dónde"
     },
     "memoryHerself": {
         "n1Hour": "1 hora",
@@ -1550,7 +1611,9 @@
         "kindOfMemory": "Tipo de recuerdo",
         "aboutWhomOptional": "Sobre quién (opcional)",
         "whatSheShouldRememberIn": "Lo que debería recordar, con palabras sencillas",
-        "saveToMemory": "Guardar en la memoria"
+        "saveToMemory": "Guardar en la memoria",
+        "thisOneMatters": "Esto importa",
+        "oneLikeTheOthers": "Uno como los demás"
     },
     "memoryOpenMatters": {
         "couldNotReadWhatIs": "No se ha podido leer lo que sigue pendiente",
@@ -1767,6 +1830,33 @@
         "remove": "Quitar {word}",
         "addAName": "Añadir un nombre",
         "means": "pasa a ser"
+    },
+    "settingsMemoryModel": {
+        "title": "Qué tan bien recuerda",
+        "hint": "El modelo que encuentra el recuerdo adecuado cuando algo se lo trae a la mente. Funciona en este ordenador.",
+        "balanced": "Equilibrada",
+        "balancedNote": "Ligera y rápida, en cualquier idioma. La que trae de serie.",
+        "best": "Mejor memoria",
+        "bestNote": "EmbeddingGemma: encuentra el recuerdo adecuado aunque lo digas con otras palabras. Ocupa mucho más espacio.",
+        "yours": "El tuyo",
+        "found": "Recuerdo correcto {value} de cada 100 veces, en nuestras pruebas",
+        "willDownload": "Descarga {size} una sola vez, mientras ella sigue como siempre.",
+        "alreadyHere": "Ya está en este ordenador.",
+        "downloadAndUse": "Descargar y usar",
+        "downloading": "Descargando el nuevo modelo de memoria",
+        "reading": "Moviendo sus recuerdos: {read} de {total}",
+        "meanwhile": "Por ahora ella sigue como siempre. Puedes salir de esta página.",
+        "done": "Su memoria ha cambiado",
+        "doneNote": "Ya la está usando.",
+        "couldNotStart": "No se pudo cambiar",
+        "failed": "No funcionó. No ha perdido ningún recuerdo.",
+        "memoryIsOff": "Activa su memoria para cambiarlo.",
+        "gettingReady": "Preparando el modelo de memoria",
+        "waiting": "Esperando a que termine lo que está haciendo",
+        "standsStill": "Se queda quieta hasta que termine y luego vuelve sola. No la apagues.",
+        "willStandStill": "Luego se queda quieta mientras se mueven sus recuerdos ({memories}) y vuelve sola. Sin reiniciar.",
+        "stale": "Este modelo aún tiene que leer sus recuerdos. Hasta entonces solo los encuentra por palabras.",
+        "readAgain": "Leerlos ahora"
     },
     "settingsModelLibrary": {
         "mb": "{value} MB",
@@ -2785,7 +2875,7 @@
                     },
                     "sparks": {
                         "label": "Partir de lo que sabe",
-                        "help": "Le da algo sobre sí misma, o una nota que guardó, para empezar. Nunca su diario, una nota secreta ni lo que sabe de la gente."
+                        "help": "Le da algo con lo que empezar: sobre sí misma, una nota que guardó, un día de su diario, algo que se acerca. Nunca una nota secreta."
                     }
                 }
             },
@@ -2998,6 +3088,10 @@
                     "diary_pages": {
                         "label": "Páginas de diario por turno",
                         "help": "Cuántas páginas de su propio diario pueden volver con ellos."
+                    },
+                    "during_day": {
+                        "label": "Recordar durante el día",
+                        "help": "Repasa el día mientras transcurre, así lo que le contaron por la mañana sigue con ella por la noche. Desactivado, solo lo hace el sueño."
                     },
                     "embedding_model": {
                         "label": "Modelo de embeddings",

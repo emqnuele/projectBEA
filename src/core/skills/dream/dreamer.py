@@ -2,14 +2,21 @@ import time
 from typing import Any, Callable, Dict, List, Optional, Tuple, TypeGuard
 
 from src.core.language import write_in
+from src.core.memory.events import CALLED_OFF, DONE, keep_event, line
+from src.core.memory.known import about_people, ahead, cards_in, planned
+from src.core.memory.profiler import as_fact
 from src.core.memory.rag import SOURCE_PERSON
 from src.core.memory.store import PersonCard
 from src.core.memory.transcript import (
     MIN_SPOKEN_LINES,
+    day_of,
+    first_at,
     group_by_conversation,
+    last_at,
     render_stream,
     spoken_count,
 )
+from src.core.memory.weight import HOW_MUCH, weighed
 from src.core.persona import Persona
 from src.core.skills.dream.journal import silent
 from src.core.skills.social.people import (
@@ -18,7 +25,6 @@ from src.core.skills.social.people import (
     split_aliases,
     unite,
 )
-from src.core.timeline import today_in_timezone
 from src.core.usage import spending_on
 from src.utils.logger import get_logger
 from src.utils.prompts import load_text
@@ -48,6 +54,18 @@ MAX_DREAM_ATTEMPTS = 3
 MAX_KNOWN_SELF_FACTS = 100
 
 
+# said here and not only in the prompt, which an owner may have rewritten
+ALREADY_KNOWN = ('ALREADY KNOWN ABOUT THEM (when one of these is not true any more, write what is '
+                 'true now as {"fact": "...", "instead_of": [its number]}):')
+
+EVENTS_KNOWN = ('EVENTS (what is going to happen and what has just been, by number. Write every '
+                'thing with a day that this conversation is about in the "events" list of your '
+                'answer, as {"event": the number if it is one of these, "what": "...", "day": '
+                '"YYYY-MM-DD" or "YYYY-MM-DD HH:MM" or the words they used, "until": "", '
+                '"who": [names], "where": "", "status": "planned", "done" or "called_off", '
+                '"how_it_went": "", "every_year": false}, and not among the hot_facts):')
+
+
 class Dreamer:
     """The consolidation pass: turns the stream into durable memory.
 
@@ -63,7 +81,7 @@ class Dreamer:
 
     def __init__(self, *, llm, history_manager, roster, people, selflore, recent,
                  sessions, conversations, rag=None, persona=None, language: str = "",
-                 timezone: str = "",
+                 timezone: str = "", events=None, card_of: Optional[Callable[[str], Optional[PersonCard]]] = None,
                  prompt_path: str = DEFAULT_PROMPT_PATH):
         self.llm = llm
         self.history = history_manager
@@ -76,10 +94,13 @@ class Dreamer:
         # optional: without an embedder there is no retrieval, and the cards
         # and self-lore the pass writes are worth having either way
         self.rag = rag
+        self.events = events
         self.persona = persona or Persona()
         self.language = language
         self.timezone = timezone or ""
         self.prompt_path = prompt_path or DEFAULT_PROMPT_PATH
+        # whose card an account is: the owner has doors only the config knows
+        self.card_of = card_of or (lambda identity: self.people.get_by_identity(identity))
         # told of everything she does, as she does it
         self.note: Callable[..., None] = silent
         # the cards there were when this pass began: one not among them was
@@ -121,7 +142,7 @@ class Dreamer:
             return {"ok": False, "error": "no llm"}
 
         summary: Dict[str, Any] = {"sessions": 0, "people": 0, "self_facts": 0,
-                                   "hot_facts": 0, "failed": 0, "carry_over": "",
+                                   "hot_facts": 0, "events": 0, "failed": 0, "carry_over": "",
                                    "sittings": []}
 
         self._cards_before = self._card_ids()
@@ -177,16 +198,16 @@ class Dreamer:
         return False
 
     async def _dream_session(self, rows: List[Dict]) -> Optional[Dict]:
-        convo = render_stream(rows)
-        today = today_in_timezone(self.timezone)
+        convo = render_stream(rows, self.timezone)
         system = (self._prompt
-                  .replace("{date}", today)
+                  .replace("{date}", day_of(rows, self.timezone))
                   .replace("{language}", write_in(self.language)))
         self._trouble = "the model's answer was not a usable one"
         try:
             with spending_on("dream"):
                 res = await self.llm.complete_json(
-                    f"{self._known_self()}CONVERSATION:\n{convo}", system)
+                    f"{self._known_self()}{self._known_around(rows)}{HOW_MUCH} One for the whole "
+                    f"sitting, and one in each conversation.\n\nCONVERSATION:\n{convo}", system)
             return res if isinstance(res, dict) else None
         except Exception as e:
             # a timeout's message is empty: the type is then all there is
@@ -205,6 +226,25 @@ class Dreamer:
             return ""
         return "ALREADY KNOWN ABOUT YOU:\n" + "\n".join(f"- {f}" for f in facts) + "\n\n"
 
+    def _known_around(self, rows: List[Dict]) -> str:
+        """What she knows of the people in it and what is planned.
+
+        Blind to it, "see you sunday" became a new and vaguer fact next to the one
+        that already said where they were going.
+        """
+        try:
+            people = about_people(self.people.db, cards_in(rows, self.card_of), self.timezone,
+                                  numbered=True)
+            plans = ahead(self.recent, timezone=self.timezone)
+        except Exception as e:
+            logger.warning(f"Dreamer: reading the sitting without what she knew: {e}")
+            return ""
+        out = f"{ALREADY_KNOWN}\n{people}\n\n" if people else ""
+        if self.events is not None:
+            known = planned(self.events, self.timezone, first_at(rows))
+            out += f"{EVENTS_KNOWN}\n{known or '(none yet)'}\n\n"
+        return out + (f"ALREADY PLANNED:\n{plans}\n\n" if plans else "")
+
     def _apply(self, sid: str, result: Dict, summary: Dict,
                rows: Optional[List[Dict]] = None) -> None:
         # the last session consolidated is the freshest one: what it says to
@@ -220,6 +260,8 @@ class Dreamer:
             self.sessions.set_title(sid, title)
             self.note("title", f"Called it “{title}”.", session=sid, title=title)
 
+        self.sessions.set_weight(sid, weighed(result.get("weight")))
+
         # structured profile bits (e.g. birthday) the morning pass needs
         profile = result.get("profile") or {}
         known = self.selflore.profile()
@@ -229,7 +271,7 @@ class Dreamer:
                 self.note("profile", f"Her {key} is {value}.", session=sid, key=key, value=value)
 
         for fact in result.get("self_facts", []) or []:
-            text = _as_text(fact)
+            text = as_fact(fact)[0]
             new = self.selflore.append_fact(text)
             if new:
                 summary["self_facts"] += 1
@@ -239,16 +281,22 @@ class Dreamer:
                           session=sid, text=text, new=new)
 
         speakers = _speakers(rows or [])
+        # when it happened, not when it was dreamt: the two can be days apart
+        when = last_at(rows or []) or None
         for person in result.get("people", []) or []:
-            if self._apply_person(person, sid, speakers):
+            if self._apply_person(person, sid, speakers, when):
                 summary["people"] += 1
 
         for conversation in result.get("conversations", []) or []:
-            kept = self._remember_conversation(conversation)
+            kept = self._remember_conversation(conversation, when)
             recap = str(conversation.get("recap", "")).strip()
             if recap:
                 self.note("recap", f"How it was left: {recap}", session=sid,
                           key=str(conversation.get("key", "")).strip(), text=recap, kept=kept)
+
+        for told in result.get("events") or []:
+            if isinstance(told, dict) and self._keep_event(told, sid, when):
+                summary["events"] += 1
 
         for hot in result.get("hot_facts", []) or []:
             text = str(hot.get("text", "")).strip()
@@ -259,7 +307,29 @@ class Dreamer:
                 self.note("hot_fact", f"For the next few days: {text}", session=sid,
                           text=text, until=time.time() + ttl_days * DAY_SECONDS)
 
-    def _remember_conversation(self, conversation: Dict) -> bool:
+    def _keep_event(self, told: Dict, sid: str, at: Optional[float]) -> bool:
+        """One thing with a day in it: written down, moved, or closed with how it went."""
+        if self.events is None:
+            return False
+        try:
+            kept = keep_event(self.events, self.rag, told, source="dreamer",
+                              timezone=self.timezone, said_at=at, nobody=_GENERIC_NAMES)
+        except Exception as e:
+            logger.warning(f"Dreamer: could not keep an event: {e}")
+            return False
+        if kept is None:
+            return False
+        event, change = kept
+        how = {"new": "Coming up", "changed": "Changed", DONE: "It happened",
+               CALLED_OFF: "Called off"}[change]
+        self.note("event", f"{how}: {line(event, self.timezone, at)}"
+                  + (f". {event.outcome}" if event.outcome else ""), session=sid,
+                  event=event.id, what=event.what, change=change, outcome=event.outcome,
+                  starts_at=event.starts_at, all_day=event.all_day, who=list(event.people))
+        return True
+
+    def _remember_conversation(self, conversation: Dict,
+                               when: Optional[float] = None) -> bool:
         """One recap per conversation, recallable on its own. Whether it was kept.
 
         Scoped by conversation key rather than by session: "what did marco and
@@ -274,14 +344,15 @@ class Dreamer:
             return False
         try:
             self.rag.remember(scope="conversation", scope_key=key, text=recap,
-                              source=SOURCE_PERSON)
+                              source=SOURCE_PERSON, created_at=when,
+                              importance=weighed(conversation.get("weight")))
         except Exception as e:
             logger.warning(f"Dreamer: could not keep the recap for {key}: {e}")
             return False
         return True
 
     def _remember_person(self, key: str, name: str, facts: List[str],
-                         attitude: str) -> None:
+                         attitude: str, when: Optional[float] = None) -> None:
         """What she learned about someone, as something she can be reminded of.
 
         Written whether or not they earned a card, which is the whole point:
@@ -296,16 +367,18 @@ class Dreamer:
             return
         try:
             self.rag.remember(scope="person", scope_key=key, text=f"{name}: {text}",
-                              who=name, source=SOURCE_PERSON)
+                              who=name, source=SOURCE_PERSON, created_at=when)
         except Exception as e:
             logger.warning(f"Dreamer: could not keep what it learned about them: {e}")
 
     def _apply_person(self, person: Dict, session_id: str,
-                      speakers: Optional[Dict[str, set]] = None) -> bool:
+                      speakers: Optional[Dict[str, set]] = None,
+                      when: Optional[float] = None) -> bool:
         name = str(person.get("name", "")).strip()
         if not name or name.lower() in _GENERIC_NAMES:
             return False
-        facts = [t for t in (_as_text(f) for f in (person.get("facts") or [])) if t]
+        learned = [(t, over) for t, over in map(as_fact, person.get("facts") or []) if t]
+        facts = [t for t, _ in learned]
         attitude = str(person.get("attitude", "")).strip()
 
         card, key = self._card_for(name, session_id, speakers or {})
@@ -313,15 +386,17 @@ class Dreamer:
         if card is not None and aka:
             # the sitting said who else they are: one card, whatever it was before
             card = unite(self.roster, self.people, card, split_aliases(name) + aka) or card
-        self._remember_person(card.person_id if card else key, name, facts, attitude)
+        self._remember_person(card.person_id if card else key, name, facts, attitude,
+                              when)
         if not card:
             if facts or attitude:
                 self.note("person", f"{name} has not earned a card yet.", session=session_id,
                           name=name, card=None, learned=facts, attitude=attitude)
             return False
 
-        for f in facts:
-            self.people.add_fact(card.person_id, f)
+        for text, over in learned:
+            # a number that is not on this card touches nothing: the store checks
+            self.people.add_fact(card.person_id, text, replaces=over)
         if attitude:
             self.people.set_attitude(card.person_id, attitude)
         self._note_person(card, facts, attitude, session_id)
@@ -342,14 +417,15 @@ class Dreamer:
         new_card = before.person_id not in self._cards_before
         learned = [f for f in after.facts if f in facts and f not in before.facts]
         changed = bool(attitude) and attitude != before.bea_attitude
-        # a card only holds so many facts, so the oldest make room
-        forgot = [f for f in before.facts if f not in after.facts]
-        if not (new_card or learned or changed or forgot):
+        over = [f for f in before.facts if f in after.past]
+        if not (new_card or learned or changed or over):
             return
         line = f"{before.primary_name}: " + ("; ".join(learned) or attitude or "nothing new") + "."
+        if over:
+            line += f" Not true any more: {'; '.join(over)}."
         self.note("person", f"Wrote down someone new. {line}" if new_card else line,
                   session=session_id, name=before.primary_name, card=before.person_id,
-                  new_card=new_card, learned=learned, forgot=forgot,
+                  new_card=new_card, learned=learned, forgot=over,
                   attitude=attitude if changed else "",
                   attitude_was=before.bea_attitude if changed else "")
 
@@ -384,18 +460,6 @@ def _aka(value: Any) -> List[str]:
             if name.lower() not in {o.lower() for o in out}:
                 out.append(name)
     return out
-
-
-def _as_text(item: Any) -> str:
-    """One list entry as text: the model sometimes wraps a fact in an object,
-    and `str()` of that stored the braces and the key as the fact."""
-    if isinstance(item, str):
-        return item.strip()
-    if isinstance(item, dict):
-        for key in ("fact", "text"):
-            if isinstance(item.get(key), str):
-                return item[key].strip()
-    return ""
 
 
 def _usable(result: Any) -> TypeGuard[Dict]:

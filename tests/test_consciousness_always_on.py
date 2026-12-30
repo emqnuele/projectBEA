@@ -8,6 +8,7 @@ it is migrated, and `start_skills` always starts the loop.
 
 import asyncio
 import json
+from types import SimpleNamespace
 
 from src.core.config import BrainConfig
 
@@ -38,6 +39,7 @@ def test_start_skills_always_starts_the_loop():
         def __init__(self, config):
             self.config = config
             self.consciousness = FakeConsciousness()
+            self.memory = SimpleNamespace(rag=None)
             self._warmup_task = None
             self._rhythm_task = None
 

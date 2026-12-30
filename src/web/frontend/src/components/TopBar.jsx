@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-    ArrowLeft, BookOpen, ChevronRight, Headphones, Menu, Moon, Radio, Search, Square, Sun, SunMoon, Zap,
+    ArrowLeft, BookOpen, BrainCircuit, ChevronRight, Headphones, Menu, Moon, Radio, Search, Square, Sun, SunMoon, Zap,
 } from 'lucide-react';
 import { cn } from '../lib/cn';
 import { compact } from '../lib/format';
@@ -15,15 +15,17 @@ import { Glass } from './glass/Glass';
 import { Button, IconButton } from './ui/controls';
 import { AnimatedIcon, CountUp } from './motion/effects';
 import { UpdatePill } from './maintenance/UpdatePill';
+import { changeText } from '../lib/memoryModel';
 import { t } from '../i18n/index.js';
 import { useLanguage } from '../i18n/useLanguage';
 
 /** Sleeping · Speaking · Thinking · Awake — derived once, shown everywhere. */
 export function usePresence() {
-    const { events, isSpeaking, isSleeping, thinking } = useBrain();
+    const { events, status, isSpeaking, isSleeping, isMovingMemory, thinking } = useBrain();
     useLanguage();
 
     return (() => {
+        if (isMovingMemory) return { key: 'moving', label: t('memoryBanner.movingHerMemory'), detail: changeText(status?.memory_change), color: 'var(--flux-think)', icon: BrainCircuit, motion: 'breathe' };
         if (isSleeping) return { key: 'sleeping', label: t('topBar.sleeping'), detail: events.find((e) => e.source === 'dream')?.message || t('topBar.goingBackOverTheDay'), color: 'var(--flux-think)', icon: Moon, motion: 'breathe' };
         if (isSpeaking) return { key: 'speaking', label: t('topBar.speaking'), detail: t('topBar.audioIsGoingOut'), color: 'var(--vital)', icon: Radio, motion: 'pulse' };
 
@@ -40,7 +42,7 @@ export function usePresence() {
  * controls run over the title. The name of the page is the last thing to give way.
  */
 export function TopBar({ onOpenMenu, onOpenPalette }) {
-    const { events, isSpeaking, isSleeping, activeSkills, interrupt, toggleSleep, connection, streaming } = useBrain();
+    const { events, isSpeaking, isSleeping, isMovingMemory, activeSkills, interrupt, toggleSleep, connection, streaming } = useBrain();
     const { settings, toggleTheme } = useAppearance();
     const toast = useToast();
     const presence = usePresence();
@@ -159,10 +161,11 @@ export function TopBar({ onOpenMenu, onOpenPalette }) {
                 <button
                     type="button"
                     onClick={run(toggleSleep, isSleeping ? t('common.couldNotWakeHer') : t('common.theDreamPassFailed'))}
+                    disabled={isMovingMemory}
                     title={isSleeping ? t('common.wakeHerUp') : t('topBar.putHerToSleepShe')}
                     aria-label={isSleeping ? t('common.wakeHerUp') : t('topBar.putHerToSleepAnd')}
                     className={cn(
-                        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-b2 px-2.5 text-[12px] font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text',
+                        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-b2 px-2.5 text-[12px] font-semibold text-dim transition-colors hover:bg-fill-2 hover:text-text disabled:pointer-events-none disabled:opacity-40',
                         // the narrowest phones: the search has it, and the page needs its name
                         '@max-xs/bar:hidden',
                         isSleeping && 'text-[color:var(--flux-think)]',

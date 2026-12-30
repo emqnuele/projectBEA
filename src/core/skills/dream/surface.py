@@ -6,6 +6,7 @@ from typing import List, Optional, Tuple
 
 from src.core.agent.tools import Tool
 from src.core.memory.dreams import DONE, FAILED, INTERRUPTED, WOKEN
+from src.core.memory.words import telling
 from src.core.mind.handoff import HANDOFF_HEADER
 from src.core.mind.routing import DASHBOARD_PLATFORM, STAGE, platform_of
 from src.core.persona import persona_of
@@ -15,6 +16,7 @@ from src.core.skills.dream.journal import Journal
 from src.core.skills.dream.matters import MattersPass
 from src.core.skills.dream.tidy import Tidier
 from src.core.skills.memory.memory import MemorySkill
+from src.core.social.rooms import card_of
 from src.core.timeline import now_in_timezone
 from src.utils.logger import get_logger
 
@@ -127,6 +129,8 @@ class DreamSkill(Skill):
         started = time.time()
         while self.active:
             await asyncio.sleep(300)
+            if self._memory_moving:
+                continue
             now = now_in_timezone(timezone)
             if now.hour != hour:
                 if settings.get("catch_up", True):
@@ -207,9 +211,11 @@ class DreamSkill(Skill):
             roster=social.roster, people=social.people,
             selflore=self.selflore, recent=self.recent, sessions=self.sessions,
             conversations=self.brain.memory.conversations,
+            events=self.brain.memory.events,
             rag=getattr(self.brain.memory, "rag", None),
             persona=persona_of(self.config), language=self.config.language,
             timezone=str(getattr(self.config, "timezone", "") or ""),
+            card_of=lambda identity: card_of(self.config, self.brain.memory, identity),
         )
 
     # --- always-in-context --------------------------------------------------
@@ -220,6 +226,20 @@ class DreamSkill(Skill):
             return None
         lore = self.selflore.render_for_prompt(max_facts=15)
         return f"## ABOUT YOU (your own evolving memory)\n{lore}" if lore else None
+
+    def context_for(self, batch) -> Optional[str]:
+        """What she knows about herself that is not always there and belongs here."""
+        if not self.active:
+            return None
+        about = " ".join(p.content for p in batch if p.is_memorable)
+        if not telling(about):
+            return None
+        memory = self.brain.memory
+        qvec = memory.rag.embed_query(about) if memory.rag is not None else None
+        found = memory.facts.about_her(about, qvec, but=self.selflore.shown())
+        if not found:
+            return None
+        return "[MORE ABOUT YOU, THAT THIS REMINDS YOU OF]\n" + "\n".join(f"- {f.text}" for f in found)
 
     def live_state(self) -> Optional[str]:
         if not self.active:
@@ -334,6 +354,8 @@ class DreamSkill(Skill):
         """Sleep -> consolidate -> refresh hot facts -> wake. Safe to call from UI."""
         if self._dreaming:
             return {"ok": False, "error": "already dreaming"}
+        if self._memory_moving:
+            return {"ok": False, "error": "her memory is being moved to another model"}
         before = self.sessions.dreamed()
         self._dreaming, self._woken, self.light = True, False, self._is_light(trigger)
         consc = getattr(self.context, "consciousness", None)
@@ -385,6 +407,7 @@ class DreamSkill(Skill):
             summary["matters"] = await self._go_over(matters)
             summary["tidied"] = await self._tidy(journal)
             summary["pages"] = await self._write_pages(summary.get("sittings") or [], journal)
+            await asyncio.to_thread(self.brain.memory.facts.fill)
             if summary.get("ok"):
                 self._mark_dreamed()
             else:
@@ -548,6 +571,11 @@ class DreamSkill(Skill):
         if memory is None:
             return
         memory.db.put_setting(LAST_NIGHT_KEY, today.isoformat())
+
+    @property
+    def _memory_moving(self) -> bool:
+        """Between two models there is nothing to dream with, and she stands still already."""
+        return getattr(self.brain, "moving_memory", False) is True
 
     def _mark_dreamed(self) -> None:
         """Every pass, not only the nightly one: a nap is a dream too."""

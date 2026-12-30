@@ -94,12 +94,12 @@ export default function DreamsPage() {
 }
 
 function SleepButton({ className }) {
-    const { isSleeping, toggleSleep } = useBrain();
+    const { isSleeping, isMovingMemory, toggleSleep } = useBrain();
     const toast = useToast();
     const run = () => toggleSleep()
         .catch((e) => toast.error(isSleeping ? t('dreams.couldNotWakeHer') : t('dreams.sheCouldNotDream'), e.message));
     return (
-        <Button variant="outline" size="sm" className={className} onClick={run}>
+        <Button variant="outline" size="sm" className={className} onClick={run} disabled={isMovingMemory}>
             {isSleeping ? t('common.wakeHerUp') : t('dreams.putHerToSleepNow')}
         </Button>
     );

@@ -6,15 +6,19 @@ from typing import Collection, Dict, List, Optional, Set, Tuple
 
 from src.core.agent.tools import Tool
 from src.core.expression import tags
+from src.core.memory.known import before_the_day
 from src.core.memory.matters import OUTCOME_SCOPE, PRIVATE_KEY, outcome_key
 from src.core.memory.rag import MIN_REMEMBER_LEN, SOURCE_BEA
 from src.core.memory.store import DASHBOARD_ROOM, DASHBOARD_SURFACE, GAME_ROOM
-from src.core.memory.transcript import MIN_SPOKEN_LINES, render_stream, spoken_count
+from src.core.memory.today import MOMENT_SCOPE
+from src.core.memory.transcript import MIN_SPOKEN_LINES, day_of, render_stream, spoken_count
+from src.core.memory.weight import KEPT, ORDINARY, STARRED
+from src.core.memory.words import fold, stem, telling
 from src.core.mind.routing import platform_of
 from src.core.persona import owner_identities, persona_of
 from src.core.skills.base import Skill
 from src.core.skills.memory.generator import DiaryGenerator
-from src.core.social.rooms import alone_with, vouched_for
+from src.core.social.rooms import alone_with, card_of, vouched_for
 from src.core.timeline import resolve_timezone
 from src.utils.logger import get_logger
 from src.utils.text_match import contains_any_word_fuzzy, plain
@@ -50,8 +54,9 @@ PLACES = {"out loud": "stage", "voice": "stage", "call": "stage", "stream": "sta
           "game": GAME_ROOM, "in the game": GAME_ROOM, "the dashboard": DASHBOARD_ROOM}
 
 # every scope the consolidation writes: the diary of a sitting, the recap of a
-# conversation, and what she knows about one person
-RECALL_SCOPES = ("diary", "conversation", "person")
+# conversation, what she knows about one person, how something went, and the moments
+# of a day
+RECALL_SCOPES = ("diary", "conversation", "person", "event", "moment")
 
 # what she wrote down on purpose, and how many of them reach the prompt at once
 NOTE_SCOPE = "note"
@@ -243,7 +248,8 @@ class MemorySkill(Skill):
             key = SECRET + ("owner" if readers is None else next(iter(readers)))
         # embedding blocks for tens of ms: not on the loop
         kept = await asyncio.to_thread(
-            self.rag.remember, scope=NOTE_SCOPE, scope_key=key, text=note, source=SOURCE_BEA)
+            self.rag.remember, scope=NOTE_SCOPE, scope_key=key, text=note, source=SOURCE_BEA,
+            importance=KEPT)
         return f"Written down as #{kept}." if kept else "You already had that written down."
 
     async def _tool_drop_note(self, note: int) -> str:
@@ -424,6 +430,9 @@ class MemorySkill(Skill):
             return None
         if len(query.split()) < SHORT_QUERY_WORDS:
             query = " ".join([*self._just_before(), query])
+        # "ciao", "ahahah": nothing in it to remember anything by
+        if not telling(query):
+            return None
         return self.retrieve_context(query, limit=self.recall_limit, carded=self._carded(batch),
                                      about=query, readers=self._readers(batch),
                                      alone=self._alone(batch)) or None
@@ -462,8 +471,10 @@ class MemorySkill(Skill):
         # the scoped lookups after it are cheap
         qvec = self.rag.embed_query(query)
         if qvec is None:
-            return ""
+            # said once here rather than once per scope below, which go by words alone
+            qvec = []
         facts, hers, pages = [], [], []
+        in_window = self._window_began()
         # one query per scope rather than one unscoped query: a scope is what
         # the vector index is partitioned by, and asking without one sends
         # every recall down the full scan
@@ -478,40 +489,65 @@ class MemorySkill(Skill):
                 # source: they get their own block and nobody's name
                 pages.extend(found + said)
                 continue
+            if scope == MOMENT_SCOPE:
+                # still in front of her as it was said: it comes back once that is gone
+                found = [r for r in found if r.created_at < in_window]
             if scope == "person" and about:
                 # close in meaning is not the same as being about them
                 found = [r for r in found if r.scope_key not in carded and _named(r.who, about)]
             facts.extend(found)
             hers.extend(said)
-        facts.sort(key=lambda r: r.similarity, reverse=True)
-        hers.sort(key=lambda r: r.similarity, reverse=True)
-        pages.sort(key=lambda r: r.similarity, reverse=True)
+        facts.sort(key=lambda r: r.score, reverse=True)
+        hers.sort(key=lambda r: r.score, reverse=True)
+        pages.sort(key=lambda r: r.score, reverse=True)
 
-        parts = []
+        parts, shown = [], []
         notes = self._notes(self.rag, query, qvec, readers)
         if notes:
-            lines = "\n".join(f"- #{r.id} [{_when(r.created_at)}] {r.text}" for r in notes)
+            lines = "\n".join(f"- #{r.id} [{self._when(r.created_at)}] {r.text}" for r in notes)
             parts.append(f"{NOTE_HEADER}\n{lines}")
+            shown += notes
         ended = self._ended(self.rag, query, qvec, about or query, set(carded), alone)
         if ended:
-            lines = "\n".join(f"- [{_when(r.created_at)}] {r.render()}" for r in ended)
+            lines = "\n".join(f"- [{self._when(r.created_at)}] {r.render()}" for r in ended)
             parts.append(f"{OUTCOME_HEADER}\n{lines}")
+            shown += ended
         pages = pages[:min(limit, self._number("diary_pages", PAGES_SHOWN))]
         if pages:
-            lines = "\n".join(f"- [{_when(r.created_at)}] {_cut(r.text, PAGE_CHARS)}"
+            lines = "\n".join(f"- [{self._when(r.created_at)}] {_cut(r.text, PAGE_CHARS)}"
                               for r in pages)
             parts.append(f"{DIARY_HEADER}\n{lines}")
         if facts:
-            lines = "\n".join(f"- [{_when(r.created_at)}] {r.render()}" for r in facts[:limit])
+            lines = "\n".join(f"- [{self._when(r.created_at)}] {r.render()}" for r in facts[:limit])
             parts.append(f"[LONG TERM MEMORY]\n{lines}")
         if hers:
-            lines = "\n".join(f"- [{_when(r.created_at)}] {r.text}" for r in hers[:limit])
+            lines = "\n".join(f"- [{self._when(r.created_at)}] {r.text}" for r in hers[:limit])
             parts.append(
                 "[THINGS YOU SAID BEFORE — your own past lines, not established facts. "
                 "You made some of them up; don't treat them as true just because you said them.]\n"
                 + lines
             )
+        self.rag.came_back([r.id for r in [*shown, *pages, *facts[:limit], *hers[:limit]] if r.id])
         return "\n\n".join(parts)
+
+    def _window_began(self) -> float:
+        """From when on everything said is still in front of her."""
+        window = getattr(getattr(self.context, "consciousness", None), "sliding_window", None)
+        began = getattr(window, "began_at", None)
+        return (began() if began else None) or float("inf")
+
+    def _when(self, ts: float) -> str:
+        """The day of a memory, and how long ago that is: a date alone makes nobody count."""
+        try:
+            zone = resolve_timezone(self._timezone)
+            day = datetime.datetime.fromtimestamp(float(ts), zone).date()
+            away = (datetime.datetime.now(zone).date() - day).days
+        except (TypeError, ValueError, OverflowError, OSError):
+            return "unknown"
+        ago = {0: "today", 1: "yesterday"}.get(away, f"{away} days ago")
+        if away > 60:
+            ago = f"{round(away / 30.4)} months ago" if away < 700 else f"{round(away / 365)} years ago"
+        return f"{day.isoformat()}, {ago}" if away >= 0 else day.isoformat()
 
     def _notes(self, rag, query: str, qvec, readers) -> list:
         try:
@@ -520,7 +556,7 @@ class MemorySkill(Skill):
             logger.error(f"MemorySkill: recall of her notes failed: {e}")
             return []
         found = [r for r in facts + hers if _may_read(r.scope_key, readers)]
-        found.sort(key=lambda r: r.similarity, reverse=True)
+        found.sort(key=lambda r: r.score, reverse=True)
         return found[:self._number("notes_shown", NOTES_SHOWN)]
 
     def _ended(self, rag, query: str, qvec, about: str, here: Set[str], alone: str) -> list:
@@ -535,7 +571,7 @@ class MemorySkill(Skill):
             return []
         public = [r for r in found if not r.scope_key.startswith(PRIVATE_KEY)
                   and (r.scope_key in here or _named(r.who, about))]
-        both = sorted(mine + public, key=lambda r: r.similarity, reverse=True)
+        both = sorted(mine + public, key=lambda r: r.score, reverse=True)
         return both[:OUTCOMES_SHOWN]
 
     # --- writing the diary --------------------------------------------------
@@ -545,15 +581,22 @@ class MemorySkill(Skill):
         memory = getattr(self.context, "memory", None)
         return getattr(memory, "conversations", None) if memory else None
 
-    def _transcript(self, session_id: str) -> str:
+    def _sitting(self, session_id: str) -> List[Dict]:
         """One sitting, both sides of it, every surface. Empty when it was quiet."""
         stream = self._stream
-        if stream is None:
+        rows = stream.stream(session_id) if stream is not None else []
+        return rows if spoken_count(rows) >= MIN_SPOKEN_LINES else []
+
+    def _known_before(self, session_id: str, rows: List[Dict]) -> str:
+        """What she already knew when the day began. Never the reason a page is not written."""
+        memory = getattr(self.context, "memory", None)
+        try:
+            return before_the_day(
+                memory, rows, session_id=session_id, timezone=self._timezone,
+                card_of=lambda identity: card_of(self.config, memory, identity))
+        except Exception as e:
+            logger.warning(f"MemorySkill: writing the page from the day alone ({e}).")
             return ""
-        rows = stream.stream(session_id)
-        if spoken_count(rows) < MIN_SPOKEN_LINES:
-            return ""
-        return render_stream(rows)
 
     def process_previous_session(self, session_id: str) -> None:
         if not self.enabled or self.rag is None:
@@ -561,20 +604,20 @@ class MemorySkill(Skill):
         if self._page_is_whole(session_id):
             logger.info(f"MemorySkill: diary for {session_id} already exists, skipping.")
             return
-        # rendered once and handed over: reading the sitting again inside the
-        # task is a second full query and a second render of the same rows,
-        # and this runs on the shutdown path where the clock is already short
-        transcript = self._transcript(session_id)
-        if not transcript:
+        # read once and handed over: reading the sitting again inside the task is
+        # a second full query of the same rows, and this runs on the shutdown
+        # path where the clock is already short
+        rows = self._sitting(session_id)
+        if not rows:
             logger.info(f"MemorySkill: session {session_id} too short, skipping.")
             return
         self._pending = asyncio.create_task(
-            self._process_session_async(session_id, transcript))
+            self._process_session_async(session_id, rows))
         self._writing.add(self._pending)
         self._pending.add_done_callback(self._writing.discard)
 
     async def _process_session_async(self, session_id: str,
-                                     transcript: Optional[str] = None) -> bool:
+                                     rows: Optional[List[Dict]] = None) -> bool:
         """Writes one sitting's page; True only when a new page was saved."""
         if not self.generator or self.rag is None:
             logger.error("MemorySkill: generator not initialized.")
@@ -583,14 +626,17 @@ class MemorySkill(Skill):
             return False
         # before the page is written: a line said meanwhile is not in it
         until = self._last_line_at(session_id)
-        if transcript is None:
-            transcript = self._transcript(session_id)
-        if not transcript:
+        if rows is None:
+            rows = self._sitting(session_id)
+        if not rows:
             return False
         try:
-            diary = await self.generator.generate_diary(transcript)
+            # embedding blocks for tens of ms, here and below: not on the loop
+            known = await asyncio.to_thread(self._known_before, session_id, rows)
+            diary = await self.generator.generate_diary(
+                render_stream(rows, self._timezone), day=day_of(rows, self._timezone),
+                known=known)
             if diary:
-                # embedding blocks for tens of ms: not on the loop
                 return await asyncio.to_thread(self._save_diary, session_id, diary, until)
         except Exception as e:
             logger.error(f"MemorySkill: error processing session: {e}")
@@ -639,9 +685,10 @@ class MemorySkill(Skill):
         # ("owner", or whoever the model guessed) is what made recall read it
         # back as "owner: Caro diario...", a page someone else had said to her
         # dated when the day ended, which may be long before anybody got to write it
+        weight = self._weight_of(session_id)
         kept = self.rag.remember(
             scope="diary", scope_key=session_id, text=content,
-            source=SOURCE_BEA,
+            source=SOURCE_BEA, importance=weight,
             tags=",".join(str(t) for t in about), created_at=until or time.time(),
         )
         if kept:
@@ -649,6 +696,14 @@ class MemorySkill(Skill):
             self.rag.forget_others("diary", session_id, kept)
         logger.info(f"MemorySkill: saved diary for {session_id}. Tags: {about}")
         return True
+
+    def _weight_of(self, session_id: str) -> float:
+        """What the day was worth, or what the owner made of the page it already had."""
+        sessions = getattr(getattr(self.context, "memory", None), "sessions", None)
+        before = sessions.db.scalar("SELECT MAX(importance) FROM memories WHERE scope = 'diary' "
+                                    "AND scope_key = ?", (session_id,)) if sessions else 0
+        day = sessions.weight(session_id) if sessions is not None else ORDINARY
+        return STARRED if before == STARRED else day
 
     # --- session lifecycle --------------------------------------------------
 
@@ -708,8 +763,8 @@ def _glimpse(text: str, words: List[str]) -> str:
     text = " ".join(text.split())
     if len(text) <= FOUND_CHARS:
         return text
-    low = text.casefold()
-    at = min((i for i in (low.find(w.casefold()) for w in words) if i >= 0), default=0)
+    low = fold(text)
+    at = min((i for i in (low.find(stem(fold(w))) for w in words) if i >= 0), default=0)
     start = max(0, min(at - FOUND_CHARS // 3, len(text) - FOUND_CHARS))
     end = start + FOUND_CHARS
     return (("…" if start else "") + text[start:end].strip()
@@ -735,10 +790,3 @@ def _cut(text: str, limit: int) -> str:
     head = text[:limit]
     stop = max(head.rfind(mark) for mark in (". ", "! ", "? "))
     return head[:stop + 1] if stop > limit // 3 else head[:limit - 1].rstrip() + "…"
-
-
-def _when(timestamp: float) -> str:
-    try:
-        return datetime.datetime.fromtimestamp(timestamp).strftime("%Y-%m-%d")
-    except (ValueError, OSError):
-        return "unknown"

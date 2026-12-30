@@ -404,6 +404,8 @@ class BeaConsole(App):
             return "Closing", "yellow"
         if not p.online:
             return "Starting", "yellow"
+        if self.snapshot.moving_memory:
+            return "Moving her memory", "#a78bfa"
         if self.snapshot.sleeping:
             return "Asleep", "#a78bfa"
         if self.snapshot.speaking:

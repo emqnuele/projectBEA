@@ -43,7 +43,7 @@ def cmd_status(ctx: Context) -> int:
 
     def draw(d):
         st, eng, mem, ses = d["status"], d["engine"], d["memory"], d["day"]
-        state = "sleeping" if st.get("is_sleeping") else ("speaking" if st.get("is_speaking") else "awake")
+        state = "moving her memory" if st.get("is_moving_memory") else "sleeping" if st.get("is_sleeping") else ("speaking" if st.get("is_speaking") else "awake")
         output.console.print(f"[bold green]●[/bold green] [bold]running[/bold] at {d['url']}  "
                              f"[dim]v{st.get('version')} · up {_uptime(st.get('uptime'))} · {state}[/dim]")
         output.pairs([

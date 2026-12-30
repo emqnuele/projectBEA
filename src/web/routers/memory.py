@@ -13,7 +13,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from src.core.brain import AIVtuberBrain
-from src.core.memory import curation
+from src.core.memory import curation, models
+from src.core.timeline import timezone_of
 from src.utils.logger import get_logger
 from src.web.deps import get_brain
 
@@ -161,7 +162,7 @@ def memory_search(q: str, k: int = 8, brain: AIVtuberBrain = Depends(get_brain))
     return {"facts": shape(facts), "hers": shape(hers)}
 
 
-BROWSABLE_SCOPES = ("diary", "conversation", "person", "note", "matter")
+BROWSABLE_SCOPES = ("diary", "conversation", "person", "note", "moment", "event", "matter")
 
 
 @router.get("/memory/browse")
@@ -238,6 +239,19 @@ def edit_person_fact(person_id: str, fact_id: int, body: TextBody,
         return curation.person_detail(brain.memory, person_id)
 
 
+class EndedBody(BaseModel):
+    ended: bool
+
+
+@router.put("/memory/people/{person_id}/facts/{fact_id}/ended")
+def end_person_fact(person_id: str, fact_id: int, body: EndedBody,
+                    brain: AIVtuberBrain = Depends(get_brain)):
+    """What stopped being true moves to the past, and back."""
+    with answered():
+        curation.end_person_fact(brain.memory, person_id, fact_id, body.ended)
+        return curation.person_detail(brain.memory, person_id)
+
+
 @router.delete("/memory/people/{person_id}/facts/{fact_id}")
 def delete_person_fact(person_id: str, fact_id: int, brain: AIVtuberBrain = Depends(get_brain)):
     with answered():
@@ -307,6 +321,17 @@ def edit_memory_entry(memory_id: int, body: TextBody, brain: AIVtuberBrain = Dep
     with answered():
         new_id = curation.edit_memory(brain.memory, memory_id, body.text)
     return {"status": "success", "id": new_id}
+
+
+class StarBody(BaseModel):
+    starred: bool
+
+
+@router.put("/memory/entries/{memory_id}/star")
+def star_memory_entry(memory_id: int, body: StarBody, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.star_memory(brain.memory, memory_id, body.starred)
+    return {"status": "success"}
 
 
 @router.delete("/memory/entries/{memory_id}")
@@ -379,6 +404,81 @@ def delete_hot_fact(fact_id: int, brain: AIVtuberBrain = Depends(get_brain)):
 
 
 # --- what she means to do -----------------------------------------------------------
+
+
+class EventBody(BaseModel):
+    what: str = Field(..., max_length=200)
+    # epoch seconds, 0 for one with no day; an all day one starts at midnight
+    starts_at: float = 0.0
+    ends_at: float = 0.0
+    all_day: bool = False
+    when_text: str = Field(default="", max_length=80)
+    place: str = Field(default="", max_length=120)
+    people: List[str] = Field(default_factory=list, max_length=12)
+    every_year: bool = False
+    status: str = Field(default="", max_length=16)
+    outcome: str = Field(default="", max_length=1000)
+
+
+def _events(brain: AIVtuberBrain):
+    return curation.list_events(brain.memory, timezone_of(brain.config))
+
+
+@router.get("/memory/events")
+def memory_events(brain: AIVtuberBrain = Depends(get_brain)):
+    return _events(brain)
+
+
+@router.post("/memory/events")
+def add_event(body: EventBody, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.save_event(brain.memory, body.model_dump(), timezone=timezone_of(brain.config))
+    return _events(brain)
+
+
+@router.put("/memory/events/{event_id}")
+def save_event(event_id: int, body: EventBody, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.save_event(brain.memory, body.model_dump(), event_id,
+                            timezone=timezone_of(brain.config))
+    return _events(brain)
+
+
+@router.delete("/memory/events/{event_id}")
+def delete_event(event_id: int, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.delete_event(brain.memory, event_id)
+    return _events(brain)
+
+
+# --- the model that reads it all ----------------------------------------------------
+
+
+class ModelBody(BaseModel):
+    model: str = Field(..., max_length=200)
+
+
+@router.get("/memory/model")
+def memory_model(brain: AIVtuberBrain = Depends(get_brain)):
+    """The models to choose between, which one she is on, and how a change is going."""
+    block = brain.config.skills.get("memory") or {}
+    return {"models": models.described(block.get("embedding_model") or "",
+                                       block.get("embedding_cache_dir")),
+            "job": brain.model_change.snapshot(),
+            # her memories were read by another model than the one she is on: words only, for now
+            "stale": brain.memory.rag is not None and brain.memory.rag.stale,
+            "memories": brain.memory.rag.count() if brain.memory.rag is not None else 0,
+            "available": brain.memory.rag is not None}
+
+
+@router.post("/memory/model", status_code=202)
+def change_memory_model(body: ModelBody, brain: AIVtuberBrain = Depends(get_brain)):
+    if models.choice(body.model) is None:
+        raise HTTPException(status_code=422, detail=f"Unknown model '{body.model}'")
+    with answered():
+        if not brain.change_memory_model(body.model):
+            raise HTTPException(status_code=409, detail="A change is already going on")
+    return memory_model(brain)
 
 
 class AgendaBody(BaseModel):

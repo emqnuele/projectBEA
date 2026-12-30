@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '../../lib/cn';
 import { dayAndTime, duration, relativeTime, timeOfDay } from '../../lib/format';
+import { dreamtWhen } from '../../lib/events';
 import { conclusions, summaryOf, titleOf, whyOf } from '../../lib/dreams';
 import { Glass } from '../glass/Glass';
 import { DreamSteps } from './DreamSteps';
@@ -15,7 +16,7 @@ export function DreamReport({ dream }) {
     const running = dream.status === 'running';
     const found = conclusions(dream.steps);
     const herself = found.herself.length + found.profile.length + found.knew.length > 0;
-    const aside = herself || found.matters.length > 0 || found.soon.length > 0 || found.morning.length > 0;
+    const aside = herself || found.matters.length > 0 || found.events.length > 0 || found.soon.length > 0 || found.morning.length > 0;
 
     return (
         <article className="grid gap-2.5 pb-2 xl:grid-cols-12">
@@ -68,6 +69,20 @@ export function DreamReport({ dream }) {
                                     <li key={`${matter.change}:${matter.what}`} className="text-[13px] leading-snug text-dim">
                                         {matter.what}
                                         <span className="block text-[12px] text-faint">{t('dreamReport.with', { name: matter.name, said: matter.said })}</span>
+                                    </li>
+                                ))}
+                            </ul>
+                        </Panel>
+                    )}
+                    {found.events.length > 0 && (
+                        <Panel title={t('dreamReport.whatHasADay')}>
+                            <ul className="space-y-2">
+                                {found.events.map((event) => (
+                                    <li key={event.event} className="text-[13px] leading-snug text-dim">
+                                        {event.what}{event.outcome && `: ${event.outcome}`}
+                                        <span className="block text-[12px] text-faint">
+                                            {[event.said, dreamtWhen(event), event.who.join(', ')].filter(Boolean).join(', ')}
+                                        </span>
                                     </li>
                                 ))}
                             </ul>

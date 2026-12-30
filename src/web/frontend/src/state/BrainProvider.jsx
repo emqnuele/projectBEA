@@ -213,7 +213,9 @@ export function BrainProvider({ children }) {
         subscribeTalk,
         streamOpened,
         isSpeaking: Boolean(status?.is_speaking),
-        isSleeping: Boolean(status?.is_sleeping),
+        // she stands still as in her sleep, but nobody can wake her and it is no dream
+        isSleeping: Boolean(status?.is_sleeping) && !status?.is_moving_memory,
+        isMovingMemory: Boolean(status?.is_moving_memory),
         isDozing: Boolean(status?.is_dozing),
         activeSkills: status?.active_skills || [],
         refreshStatus,

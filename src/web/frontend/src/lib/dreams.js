@@ -9,7 +9,7 @@ const PLACES = {
 /** How many things a dream left her with. */
 export function kept({ counts }) {
     return counts.facts + counts.self_facts + counts.hot_facts + counts.recaps + counts.pages
-        + (counts.matters || 0);
+        + (counts.matters || 0) + (counts.events || 0);
 }
 
 /** How full its moon is, from 0 to 1: the more she kept, the fuller. */
@@ -28,6 +28,9 @@ export function trouble(error = '') {
 
 /** What a dream did with something open between her and somebody. */
 const MATTER_WORDS = { get opened() { return t('dreams.leftOpen'); }, get moved() { return t('dreams.stillOpen'); }, get closed() { return t('dreams.settled'); }, get lapsed() { return t('dreams.letGo'); } };
+
+/** What a dream did with something that has a day. */
+const EVENT_WORDS = { get new() { return t('dreams.comingUp'); }, get changed() { return t('dreams.changedPlans'); }, get done() { return t('dreams.itHappened'); }, get called_off() { return t('dreams.calledOff'); } };
 
 /** The name a dream goes by in a list. */
 export function titleOf(dream) {
@@ -50,6 +53,7 @@ export function summaryOf(dream) {
         counts.facts && t('dreams.thingsAboutPeople', { count: counts.facts }),
         counts.self_facts && t('dreams.thingsAboutHerself', { count: counts.self_facts }),
         counts.hot_facts && t('dreams.thingsForTheNextFew', { count: counts.hot_facts }),
+        counts.events && t('dreams.thingsWithADay', { count: counts.events }),
         counts.matters && t('dreams.changesToWhatIsOpen', { count: counts.matters }),
         counts.recaps && t('dreams.whereChatsLeftOff', { count: counts.recaps }),
         counts.pages && t('dreams.diaryPages', { count: counts.pages }),
@@ -146,6 +150,8 @@ export function conclusions(steps) {
         soon: of('hot_fact'),
         matters: of('matter').filter((d) => MATTER_WORDS[d.change])
             .map((d) => ({ ...d, said: MATTER_WORDS[d.change] })),
+        events: of('event').filter((d) => EVENT_WORDS[d.change])
+            .map((d) => ({ ...d, said: EVENT_WORDS[d.change] })),
         morning: last('morning')?.facts || [],
         sittings,
     };

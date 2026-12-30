@@ -430,7 +430,7 @@
         "notedButNotCloseEnough": "noted, but not close enough for a card",
         "howSheSeesThem": "How she sees them: <span>{attitude}</span>",
         "before": "(before: {attitudeWas})",
-        "letGoOfToMake": "Let go of, to make room: {value}",
+        "letGoOfToMake": "Not true any more: {value}",
         "readingItNow": "Reading it now",
         "leftHalfRead": "Left half read",
         "untitled": "Untitled",
@@ -443,7 +443,8 @@
         "sheWillNotTryAgain": "She will not try again.",
         "sheWillTryAgainIn": "She will try again in her next dream.",
         "readHerDiaryPage": "Read her diary page",
-        "readTheWholeDay": "Read the whole day"
+        "readTheWholeDay": "Read the whole day",
+        "whatHasADay": "What has a day"
     },
     "dreamWatcher": {
         "sheWokeUp": "She woke up"
@@ -766,7 +767,15 @@
         "noReasonGiven": "no reason was given",
         "settled": "settled",
         "placeWith": "{place} with {people}",
-        "yourChatWithHer": "Your chat with her"
+        "yourChatWithHer": "Your chat with her",
+        "comingUp": "coming up",
+        "changedPlans": "changed",
+        "itHappened": "it happened",
+        "calledOff": "called off",
+        "thingsWithADay": {
+            "one": "{count} thing with a day",
+            "other": "{count} things with a day"
+        }
     },
     "format": {
         "justNow": "just now",
@@ -808,7 +817,6 @@
         "searchHerMemoryTheWay": "Search her memory the way she does",
         "herself": "Herself",
         "herSelfLoreHerProfile": "Her self-lore, her profile, what is true right now",
-        "whatSheMeansToDo": "What she means to do later",
         "herWorkingMemoryTheLive": "Her working memory: the live context window",
         "thisConversationWentIntoLong": "She is writing today's page",
         "everythingSheHasWrittenDown": "Everything she has written down. Click any line to correct it; nothing here is read-only.",
@@ -819,7 +827,15 @@
         "recap": "recap",
         "note": "note",
         "ending": "ending",
-        "oneMemory": "memory"
+        "oneMemory": "memory",
+        "duringTheDay": "During the day",
+        "moment": "part of a day",
+        "whatSheWentOver": "What she went over while the day went on",
+        "howItWent": "How it went",
+        "eventEnding": "how it went",
+        "whatHadADay": "What had a day, and how it went",
+        "comingUp": "Plans",
+        "whatIsComingAndWhat": "What is going to happen, what is still open, and what she means to do"
     },
     "modelError": {
         "pasteANewKey": "Paste a new key",
@@ -1028,7 +1044,8 @@
             "other": "{calls} calls"
         },
         "spoke": "spoke",
-        "reacted": "reacted"
+        "reacted": "reacted",
+        "goingOverTheDay": "Going over the day"
     },
     "voice": {
         "anyLanguage": "any language",
@@ -1265,7 +1282,7 @@
         "anotherCardIsTheSame": "Another card is the same person: fold it into this one",
         "onThisPage": "On this page",
         "whatSheKnowsAboutThem": "What she knows about them",
-        "theCardSheReadsEvery": "The card she reads every time they speak. She keeps the {FACTS_KEPT} most recent facts.",
+        "theCardSheReadsEvery": "The card she reads when they speak: the newest facts, and the ones that have to do with what is being said.",
         "noFactsYet": "No facts yet.",
         "somethingTrueAbout": "Something true about {name}",
         "notesAboutThem": "Notes about them",
@@ -1323,7 +1340,15 @@
         "merge": "Merge {count}",
         "findACard": "Find a card",
         "noOtherCardMatches": "No other card matches.",
-        "noAccount": "no account"
+        "noAccount": "no account",
+        "notTrueAnyMore": "not true any more",
+        "stillTrue": "still true",
+        "onceTrue": {
+            "one": "{count} thing that was true once",
+            "other": "{count} things that were true once"
+        },
+        "untilWhen": "true until {ended}",
+        "now": "now: {text}"
     },
     "plan": {
         "toDo": "To do",
@@ -1451,6 +1476,15 @@
         "noIconInATerminal": "No icon? In a terminal, <code>bea open</code> does the same.",
         "lookAgain": "Look again"
     },
+    "memoryBanner": {
+        "movingHerMemory": "Moving her memory",
+        "standingStill": "Standing still",
+        "standsStill": "{name} stands still until it is done.",
+        "goesOn": "{name} goes on as usual.",
+        "youCanWriteSoon": "You can write again in a moment",
+        "failed": "The change of memory model did not work. None of her memories were lost.",
+        "details": "Details"
+    },
     "memoryAgenda": {
         "couldNotReadHerIntentions": "Could not read her intentions",
         "sheMeansTo": "She means to",
@@ -1471,6 +1505,33 @@
         "howOften": "How often",
         "withWhom": "With whom",
         "withNobody": "with nobody"
+    },
+    "memoryEvents": {
+        "whatIsComingUp": "What is coming up",
+        "sheWritesThemDown": "Exams, trips, birthdays: she writes them down as people tell her, and asks how they went.",
+        "nothingComing": "Nothing coming up.",
+        "howDidItGo": "Over, and she does not know how it went",
+        "ahead": "Ahead",
+        "alreadyBeen": {
+            "one": "{count} already been",
+            "other": "{count} already been"
+        },
+        "noDayYet": "no day yet",
+        "everyYear": "every year",
+        "calledOff": "Called off",
+        "itHasBeen": "It happened",
+        "stillToCome": "Still to come",
+        "howItWent": "How it went, if you know",
+        "deleteIt": "Delete “{what}”?",
+        "sheWillNotKnow": "She will not know about it any more. This cannot be undone.",
+        "couldNotRead": "Could not read what is coming up",
+        "couldNotSave": "Could not save it",
+        "what": "What",
+        "day": "Day",
+        "time": "Time (optional)",
+        "until": "Last day (optional)",
+        "who": "Who, comma separated",
+        "place": "Where"
     },
     "memoryHerself": {
         "n1Hour": "1 hour",
@@ -1550,7 +1611,9 @@
         "kindOfMemory": "Kind of memory",
         "aboutWhomOptional": "About whom (optional)",
         "whatSheShouldRememberIn": "What she should remember, in plain words",
-        "saveToMemory": "Save to memory"
+        "saveToMemory": "Save to memory",
+        "thisOneMatters": "This one matters",
+        "oneLikeTheOthers": "One like the others"
     },
     "memoryOpenMatters": {
         "couldNotReadWhatIs": "Could not read what is still open",
@@ -1767,6 +1830,33 @@
         "remove": "Remove {word}",
         "addAName": "Add a name",
         "means": "becomes"
+    },
+    "settingsMemoryModel": {
+        "title": "How well she remembers",
+        "hint": "The model that finds the right memory when something reminds her of it. It runs on this computer.",
+        "balanced": "Balanced",
+        "balancedNote": "Light and quick, in any language. The one she comes with.",
+        "best": "Best memory",
+        "bestNote": "EmbeddingGemma: it finds the right memory even when you say it in other words. Takes far more space.",
+        "yours": "Your own",
+        "found": "Right memory {value} times out of 100, in our tests",
+        "willDownload": "Downloads {size} once, while she goes on as usual.",
+        "alreadyHere": "Already on this computer.",
+        "downloadAndUse": "Download and use",
+        "downloading": "Downloading the new memory model",
+        "reading": "Moving her memories: {read} of {total}",
+        "meanwhile": "She goes on as usual for now. You can leave this page.",
+        "done": "Her memory has changed",
+        "doneNote": "She is already using it.",
+        "couldNotStart": "Could not change it",
+        "failed": "It did not work. None of her memories were lost.",
+        "memoryIsOff": "Turn her memory on to change this.",
+        "gettingReady": "Getting the memory model ready",
+        "waiting": "Waiting for her to finish what she is doing",
+        "standsStill": "She stands still until it is done, then comes back by herself. Do not turn her off.",
+        "willStandStill": "Then she stands still while her memories ({memories}) are moved, and comes back by herself. No restart.",
+        "stale": "Her memories still have to be read by this model. Until then she finds them by their words only.",
+        "readAgain": "Read them now"
     },
     "settingsModelLibrary": {
         "mb": "{value} MB",

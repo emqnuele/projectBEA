@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-    ArrowLeft, AtSign, BookOpen, Combine, Heart, ListChecks, MessageSquareQuote, Quote, StickyNote, Tag, Trash2, Unlink, User, X,
+    ArrowLeft, AtSign, BookOpen, Combine, Heart, History, ListChecks, MessageSquareQuote, Quote, RotateCcw, StickyNote, Tag, Trash2, Unlink, User, X,
 } from 'lucide-react';
 import { api, last } from '../api';
 import { compact, dayAndTime, relativeTime } from '../lib/format';
@@ -17,9 +17,6 @@ import { MemoryRow } from './memory/NotebookSection';
 import AgendaSection from './memory/AgendaSection';
 import { locale, t } from '../i18n/index.js';
 
-// a card keeps its most recent facts and lets older ones go, so the prompt never fills up
-const FACTS_KEPT = 12;
-
 /**
  * Everything she knows about one person, on one page: the card she reads every
  * turn, every account it covers, every note and diary line that names them,
@@ -30,6 +27,7 @@ export default function PersonPage() {
     const [person, setPerson] = useState(() => last(() => api.person(personId)) ?? null);
     const [missing, setMissing] = useState(false);
     const [merging, setMerging] = useState(false);
+    const [showPast, setShowPast] = useState(false);
     const navigate = useNavigate();
     const dialog = useDialog();
     const toast = useToast();
@@ -54,6 +52,8 @@ export default function PersonPage() {
 
     // every write answers with the whole card, so the page is always what is stored
     const apply = (promise) => promise.then(setPerson);
+    const endFact = (fact, ended) => apply(api.endPersonFact(person.person_id, fact.id, ended))
+        .catch((e) => toast.error(t('memoryParts.couldNotSaveTheChange'), e.message));
 
     const deleteCard = async () => {
         const ok = await dialog.confirm({
@@ -97,8 +97,10 @@ export default function PersonPage() {
     }
 
     const aliases = (person.names || []).filter((n) => n && n !== person.name);
+    const facts = person.fact_rows.filter((f) => !f.ended_at);
+    const past = person.fact_rows.filter((f) => f.ended_at);
     const jumps = [
-        { id: 'facts', label: t('person.facts'), count: person.fact_rows.length },
+        { id: 'facts', label: t('person.facts'), count: facts.length },
         { id: 'notes', label: t('person.notes'), count: person.notes.length },
         { id: 'mentions', label: t('person.mentions'), count: person.mentions.length },
         { id: 'said', label: t('person.whatTheySaid'), count: person.messages.length },
@@ -163,13 +165,13 @@ export default function PersonPage() {
                             icon={ListChecks}
                             tone="var(--cognition)"
                             title={t('person.whatSheKnowsAboutThem')}
-                            hint={t('person.theCardSheReadsEvery', { FACTS_KEPT })}
-                            count={person.fact_rows.length}
+                            hint={t('person.theCardSheReadsEvery')}
+                            count={facts.length}
                             bodyClassName="space-y-0.5"
                         >
                             <span id="facts" className="block scroll-mt-4" />
-                            {person.fact_rows.length === 0 && <p className="py-3 text-center text-[12px] text-faint">{t('person.noFactsYet')}</p>}
-                            {person.fact_rows.map((fact) => (
+                            {facts.length === 0 && <p className="py-3 text-center text-[12px] text-faint">{t('person.noFactsYet')}</p>}
+                            {facts.map((fact) => (
                                 <EditableRow
                                     key={fact.id}
                                     text={fact.text}
@@ -179,11 +181,37 @@ export default function PersonPage() {
                                         <>
                                             <span>{sourceLabel(fact.source)}</span>
                                             <span>{relativeTime(fact.created_at)}</span>
+                                            <FactSwitch onClick={() => endFact(fact, true)}><History size={9} /> {t('person.notTrueAnyMore')}</FactSwitch>
                                         </>
                                     )}
                                 />
                             ))}
                             <AddRow className="pt-2" placeholder={t('person.somethingTrueAbout', { name: person.name })} onAdd={(text) => apply(api.addPersonFact(person.person_id, text))} />
+                            {past.length > 0 && (
+                                <div className="pt-2 text-center">
+                                    <Button size="sm" variant="ghost" onClick={() => setShowPast(!showPast)} aria-expanded={showPast}>
+                                        {showPast ? t('common.hide') : t('common.show')} {t('person.onceTrue', { count: past.length })}
+                                    </Button>
+                                </div>
+                            )}
+                            {showPast && past.map((fact) => {
+                                const now = person.fact_rows.find((other) => other.id === fact.replaced_by);
+                                return (
+                                    <EditableRow
+                                        key={fact.id}
+                                        text={fact.text}
+                                        className="opacity-70"
+                                        onDelete={() => apply(api.deletePersonFact(person.person_id, fact.id))}
+                                        meta={(
+                                            <>
+                                                <span>{t('person.untilWhen', { ended: relativeTime(fact.ended_at) })}</span>
+                                                {now && <span>{t('person.now', { text: now.text })}</span>}
+                                                <FactSwitch onClick={() => endFact(fact, false)}><RotateCcw size={9} /> {t('person.stillTrue')}</FactSwitch>
+                                            </>
+                                        )}
+                                    />
+                                );
+                            })}
                         </Panel>
 
                         <MemoryList
@@ -242,13 +270,21 @@ export default function PersonPage() {
                         <AliasPanel person={person} apply={apply} reload={() => load()} />
                         <AccountsPanel person={person} apply={apply} />
                         <div id="plans" className="scroll-mt-4">
-                            <AgendaSection personId={person.person_id} compact onChanged={() => load()} />
+                            <AgendaSection personId={person.person_id} personName={person.name} compact onChanged={() => load()} />
                         </div>
                     </div>
                 </div>
             </div>
             <MergeDialog open={merging} person={person} onClose={() => setMerging(false)} onMerged={() => { setMerging(false); load(); }} />
         </div>
+    );
+}
+
+function FactSwitch({ onClick, children }) {
+    return (
+        <button type="button" onClick={onClick} className="inline-flex items-center gap-1 rounded-full border border-line px-1.5 py-px hover:border-line-strong hover:text-text">
+            {children}
+        </button>
     );
 }
 
@@ -276,6 +312,7 @@ function MemoryList({ id, icon, title, hint, items, empty, reload }) {
                     item={item}
                     onSave={async (text) => { await api.editEntry(item.id, text); toast.success(t('common.rewritten')); reload(); }}
                     onDelete={async () => { await api.deleteEntry(item.id); reload(); }}
+                    onStar={async (on) => { await api.starEntry(item.id, on); reload(); }}
                 />
             ))}
         </Panel>
