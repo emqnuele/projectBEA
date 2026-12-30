@@ -117,3 +117,28 @@ def test_left_on_without_dreams_she_turns_the_day_by_herself(home, monkeypatch):
     home.memory.db.execute("UPDATE sessions SET started_at = started_at - 86400")
     brain._turn_the_day()
     assert brain.history_manager.session_id != before
+
+
+@pytest.mark.parametrize("key, surface, comes_back", [
+    ("stage", "chat:ui", "dashboard:owner"),    # as versions before 2.32.2 filed the owner's chat
+    ("stage", "voice:discord", "stage"),
+    ("stage", "chat:twitch", "stage"),
+    ("telegram:7", "chat:telegram", "stage"),
+])
+def test_a_reminder_promised_in_the_old_dashboard_comes_back_in_the_owners_chat(
+        tmp_path, key, surface, comes_back):
+    path = str(tmp_path / "bea.db")
+    old = MemoryStore(path)
+    for said, where in ((NOON - 60, "chat:ui"), (NOON - 5, surface)):
+        old.db.execute(
+            "INSERT INTO messages (conversation_key, platform, role, surface, session_id, content, ts) "
+            "VALUES (?, 'x', 'user', ?, 's1', 'ricordami la pizza', ?)",
+            (key if where == surface else "stage", where, said))
+    old.db.execute("INSERT INTO agenda (note, conversation_key, due_ts, created_at, repeat) "
+                   "VALUES ('la pizza', 'stage', ?, ?, 'daily')", (NOON + 3600, NOON))
+    old.db.close()
+
+    for _ in range(2):
+        new = MemoryStore(path)
+        assert new.db.scalar("SELECT conversation_key FROM agenda") == comes_back
+        new.db.close()
