@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, Check, ChevronDown, Copy } from 'lucide-react';
 import { cn } from '../lib/cn';
@@ -6,6 +6,8 @@ import { clockTime } from '../lib/format';
 import { dayLabel } from '../lib/days';
 import { EmptyState, Spinner } from '../components/ui/feedback';
 import { modelError } from '../lib/modelError';
+import { placeName } from '../lib/dreams';
+import { nameIn } from './saved';
 import { cutParts } from './talk';
 import { moodText } from '../i18n/engine.js';
 import { t } from '../i18n/index.js';
@@ -13,9 +15,31 @@ import { Rich } from '../i18n/Rich';
 
 const NEAR_BOTTOM = 120;
 
-export default function Transcript({ items, loaded, name, thinking, onOpener, openers = [], onRetry, empty, below, work, dated = false }) {
+export default function Transcript({ items, loaded, name, thinking, onOpener, openers = [], onRetry, empty, below, work, onEarlier, earlierLabel, placed = false }) {
     const scroller = useRef(null);
     const [pinned, setPinned] = useState(true);
+
+    // older lines go in above: what was being read stays where it was
+    const was = useRef({});
+    const first = items[0]?.key;
+    useLayoutEffect(() => {
+        const node = scroller.current;
+        if (was.current.first && was.current.first !== first && items.some((i) => i.key === was.current.first)) {
+            node.scrollTop += node.scrollHeight - was.current.height;
+        }
+        was.current = { first, height: node.scrollHeight };
+    }, [items, first]);
+
+    const [fetching, setFetching] = useState(false);
+    const showEarlier = async () => {
+        setPinned(false);
+        setFetching(true);
+        try {
+            await onEarlier();
+        } finally {
+            setFetching(false);
+        }
+    };
 
     useEffect(() => {
         // streamed words arrive many times a second, so no smooth scrolling here
@@ -59,12 +83,25 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, op
 
                 {loaded && items.length === 0 && below}
 
+                {loaded && onEarlier && items.length > 0 && (
+                    <div className="mb-3 flex justify-center">
+                        <button
+                            onClick={showEarlier}
+                            disabled={fetching}
+                            className="rounded-full border border-line px-3 py-1.5 text-xs text-dim transition-colors hover:border-line-strong hover:text-text disabled:opacity-60"
+                        >
+                            {earlierLabel || t('transcript.earlierMessages')}
+                        </button>
+                    </div>
+                )}
+
                 <ol className="flex flex-col gap-3" aria-live="polite" aria-relevant="additions">
                     {items.map((item, index) => {
                         const before = items[index - 1];
-                        const newSitting = item.sessionId && before?.sessionId && item.sessionId !== before.sessionId;
-                        const day = dated && item.ts ? dayLabel(item.ts) : '';
-                        const newDay = day && day !== (before?.ts ? dayLabel(before.ts) : '');
+                        const day = item.ts ? dayLabel(item.ts) : '';
+                        // a chat that is all of today needs no date over it
+                        const newDay = day && (before ? day !== dayLabel(before.ts) : placed || day !== t('common.today'));
+                        const from = placed ? whereAndWho(item, before) : '';
                         return (
                             <React.Fragment key={item.key}>
                                 {newDay && (
@@ -74,17 +111,11 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, op
                                         <span className="h-px flex-1 bg-line" />
                                     </li>
                                 )}
-                                {newSitting && (
-                                    <li className="flex items-center gap-3 py-1 text-[12px] text-faint">
-                                        <span className="h-px flex-1 bg-line" />
-                                        {t('common.newConversation')}
-                                        <span className="h-px flex-1 bg-line" />
-                                    </li>
-                                )}
                                 <li className={cn('flex flex-col', item.who === 'you' ? 'items-end' : item.who === 'her' ? 'items-start' : 'items-center')}>
+                                    {from && <p className="mb-1 px-1 text-[11px] text-faint">{from}</p>}
                                     {item.who === 'note'
                                         ? <Note item={item} name={name} />
-                                        : <Bubble item={item} name={name} onRetry={onRetry} stamped={dated} />}
+                                        : <Bubble item={item} name={name} onRetry={onRetry} stamped={placed} />}
                                 </li>
                                 {work?.get(item.key) && <li><Work entries={work.get(item.key)} /></li>}
                             </React.Fragment>
@@ -115,6 +146,13 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, op
             )}
         </div>
     );
+}
+
+/** Said once over a run of lines: where they were, and who of the people there wrote them. */
+function whereAndWho(item, before) {
+    if (before && before.room === item.room && before.who === item.who && before.name === item.name) return '';
+    const place = before?.room === item.room ? '' : placeName(item.room);
+    return [item.who === 'you' ? nameIn(item) : '', place].filter(Boolean).join(' · ');
 }
 
 function Work({ entries }) {

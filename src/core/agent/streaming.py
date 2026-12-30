@@ -212,6 +212,42 @@ class SpokenCall:
         return self._text.done
 
 
-def spoken_call(tool: str, speak_tool: str = "speak") -> Optional[SpokenCall]:
-    """A reader for `tool`, or None when that tool says nothing out loud."""
-    return SpokenCall() if tool == speak_tool else None
+class PageCall(SpokenCall):
+    """A `send_message` to the dashboard, which may be read out loud as it is written.
+
+    Nothing is known to be for the page until the destination has arrived whole,
+    so the words are held until then; the mood is optional, and one that has not
+    been written by the time the words start is simply not there.
+    """
+
+    def __init__(self, platform: str):
+        super().__init__("mood", "text")
+        self._to = platform
+        self._where = JsonFieldStream("platform")
+        self.platform = ""
+
+    def push(self, delta: str) -> str:
+        self.platform += self._where.push(delta)
+        self.mood += self._mood.push(delta)
+        said = self._text.push(delta)
+        if said:
+            self._held.append(said)
+        if not self.ready:
+            return ""
+        ready, self._held = "".join(self._held), []
+        return ready
+
+    @property
+    def ready(self) -> bool:
+        return self._where.done and self.platform == self._to
+
+
+def spoken_call(tool: str, speak_tool: str = "speak", *,
+                page: str = "", page_tool: str = "send_message") -> Optional[SpokenCall]:
+    """A reader for `tool`, or None when that tool says nothing out loud.
+
+    `page` is the platform whose written lines are read out loud, when there is one.
+    """
+    if tool == speak_tool:
+        return SpokenCall()
+    return PageCall(page) if page and tool == page_tool else None

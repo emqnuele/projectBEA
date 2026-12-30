@@ -22,6 +22,7 @@ def brain(last_night=""):
         people=SimpleNamespace(all=lambda: []),
         roster=SimpleNamespace(all=lambda: []),
         rag=None,
+        sessions=SimpleNamespace(day=lambda day_id: None),
         hot=SimpleNamespace(active=lambda: []),
         selflore=SimpleNamespace(facts=lambda: []),
     )

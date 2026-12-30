@@ -11,13 +11,13 @@ build; correctness is worth more than that.
 
 `speak` and `stay_silent` live here: they belong to the mind, not to a skill.
 `speak` is armed only while there is somewhere she may be heard — the voice
-skill is the switch — and `dashboard_reply` only while the dashboard is
-answered in writing.
+skill is the switch.
 
 One loop, one toolbox: written answers go out through `send_message` with an
 explicit destination (`platform`, `channel`) — no bound "here", because a
-single turn can answer in several places at once. `speak` stays the live
-voice; `say_nothing` is the written equivalent of `stay_silent`.
+single turn can answer in several places at once. The owner's chat on the
+dashboard is one of those places and no other: what she says with `speak` is
+not in it. `speak` stays the live voice; `say_nothing` is the written equivalent of `stay_silent`.
 """
 
 from typing import Callable, Collection, List, Optional
@@ -25,6 +25,7 @@ from typing import Callable, Collection, List, Optional
 from src.core.agent.tools import ToolRegistry
 from src.core.expression.tags import DIRECTIONS
 from src.core.mind.moods import enum_schema
+from src.core.mind.routing import DASHBOARD_PLATFORM
 
 MOOD, DO = DIRECTIONS
 
@@ -36,19 +37,18 @@ class MindTools:
                  send_text: Optional[Callable] = None,
                  react_to: Optional[Callable] = None,
                  say_nothing: Optional[Callable] = None,
-                 write_dashboard: Optional[Callable] = None,
                  voice: Callable[[], Optional[str]] = lambda: "local",
-                 dashboard_written: Callable[[], bool] = lambda: False):
+                 reads_page_aloud: Callable[[], bool] = lambda: False):
         self.surfaces = surfaces
         self._speak = speak
         self._stay_silent = stay_silent
         self._send_text = send_text
         self._react_to = react_to
         self._say_nothing = say_nothing
-        self._write_dashboard = write_dashboard
         # where she would be heard right now ("call", "local"), or None
         self.voice = voice
-        self.dashboard_written = dashboard_written
+        # whether what she writes on the dashboard is also said out loud right now
+        self.reads_page_aloud = reads_page_aloud
 
     def platforms(self) -> List[str]:
         """The platforms she can actually write on, right now.
@@ -70,18 +70,17 @@ class MindTools:
                 and getattr(s, "can_write", True))
 
     def _heard_where(self) -> str:
-        if self.voice() == "call" and self.dashboard_written():
-            return "It is heard in the voice call only"
-        where = "the voice call and the stream" if self.dashboard_written() else \
-            "the voice call, the stream, and the dashboard chat"
-        return f"Use this for {where}"
+        if self.voice() == "call":
+            return "Use this for the voice call"
+        return "Use this for the stream and whoever is in the room"
 
     def _add_speak(self, registry: ToolRegistry) -> None:
         registry.add(
             "speak",
             "Say something out loud (with a facial expression). Non-blocking: you keep "
             f"acting while it plays. {self._heard_where()} — never for "
-            "telegram/discord/minecraft text.",
+            "telegram/discord/minecraft text, nor for the dashboard chat: a line said "
+            "here does not appear there.",
             {"type": "object", "properties": {
                 # an enum, not a description: the model is told what exists
                 # rather than asked to remember it
@@ -105,16 +104,6 @@ class MindTools:
         registry = ToolRegistry()
         if self.voice() is not None:
             self._add_speak(registry)
-        if self._write_dashboard is not None and self.dashboard_written():
-            registry.add(
-                "dashboard_reply",
-                "Answer your owner in writing, on the dashboard. This is how a line "
-                "tagged [via dashboard] is answered.",
-                {"type": "object", "properties": {"message": {"type": "string"}},
-                 "required": ["message"]},
-                self._write_dashboard,
-                reaches=True,
-            )
         registry.add(
             "stay_silent",
             "Choose to say nothing right now.",
@@ -127,6 +116,16 @@ class MindTools:
             # the list is read off the live skills rather than written out:
             # naming a platform she cannot reach is a destination she will try
             where = ", ".join(written)
+            page, face = "", {}
+            if DASHBOARD_PLATFORM in written:
+                page = (f" `{DASHBOARD_PLATFORM}` is your owner's own chat with you: only what "
+                        "you send there is in it, never your thoughts or what you say elsewhere.")
+                if self.reads_page_aloud():
+                    page += " What you write there is also read out loud to them: never `speak` it too."
+                    # an enum before the text: the voice starts while the text is being written
+                    face = {"mood": {"type": "string", "enum": enum_schema(),
+                                     "description": f"{DASHBOARD_PLATFORM} only: the face you "
+                                                    "start the line with."}}
             registry.add(
                 "send_message",
                 f"Write a text message where it arrived: {where}. The destination "
@@ -134,11 +133,12 @@ class MindTools:
                 "line you answer. Where several people write, each one you answer "
                 "gets a call of their own with `reply_to`, so it shows as a reply "
                 "to them. Each LINE becomes its own message, with a "
-                "typing pause in between — write like you text.",
+                f"typing pause in between — write like you text.{page}",
                 {"type": "object", "properties": {
                     "platform": {"type": "string", "enum": written},
                     "channel": {"type": "string",
                                 "description": "the channel id from the [via ...] tag"},
+                    **face,
                     "text": {"type": "string"},
                     "reply_to": {"type": "string",
                                  "description": "the message id from the [via ...] tag of "

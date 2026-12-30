@@ -194,8 +194,8 @@ SPEAK = Section(
                 "Whether she may join a voice call and talk there. Off, she never joins one.",
                 True),
         Setting("dashboard", "Dashboard replies", "select",
-                "Whether the dashboard chat is answered out loud or only in writing. "
-                "With the voice off it is always in writing.",
+                "Whether what she writes to you in the dashboard chat is also read out loud. "
+                "With the voice off, or while she is in a call, it is only written.",
                 "voice", options=("voice", "written")),
         INSTRUCTIONS,
     ],

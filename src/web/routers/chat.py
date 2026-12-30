@@ -1,21 +1,14 @@
-"""Talking to her from the dashboard, and the sessions that hold it."""
+"""Talking to her from the dashboard: the owner's own chat."""
 
-from pathlib import Path
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, field_validator
 
 from src.core.brain import AIVtuberBrain
-from src.core.expression import tags
 from src.web.deps import get_brain
 
 router = APIRouter(tags=["chat"])
-
-# enough for a long sitting without shipping a whole stream to a phone
-SESSION_ROWS = 500
-
 
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4000)
@@ -31,86 +24,12 @@ class ChatRequest(BaseModel):
         return stripped
 
 
-class SessionRename(BaseModel):
-    title: str = Field(..., min_length=1, max_length=120)
-
-
-def _safe_session_id(session_id: str) -> str:
-    """Session ids address files on disk, so a path separator must never survive."""
-    clean = Path(session_id).name
-    if not clean or clean != session_id:
-        raise HTTPException(status_code=400, detail="Invalid session id")
-    return clean
-
-
 @router.get("/history")
-def get_history(brain: AIVtuberBrain = Depends(get_brain)):
-    try:
-        return brain.memory.conversations.dashboard_history(limit=50)
-    except Exception:
-        return brain.history_manager.get_recent_history(limit=50)
-
-
-@router.get("/sessions")
-def list_sessions(brain: AIVtuberBrain = Depends(get_brain)):
-    active = brain.history_manager.session_id
-    return JSONResponse([{**s, "active": s.get("id") == active} for s in brain.list_sessions()])
-
-
-@router.post("/sessions")
-async def create_session(brain: AIVtuberBrain = Depends(get_brain)):
-    session_id = brain.create_new_session()
-    return {"status": "success", "session_id": session_id}
-
-
-@router.get("/sessions/{session_id}/messages")
-def read_session(session_id: str, brain: AIVtuberBrain = Depends(get_brain)):
-    """One conversation to read. Opening it this way changes nothing she is doing."""
-    clean = _safe_session_id(session_id)
-    rows = brain.memory.conversations.dashboard_history(limit=SESSION_ROWS, session_id=clean)
-    if rows:
-        return rows
-    saved = brain.history_manager.read_session(clean)
-    if saved is None:
-        raise HTTPException(status_code=404, detail="Session not found")
-    return [_from_file(clean, message) for message in saved[-SESSION_ROWS:]]
-
-
-def _from_file(session_id: str, message: dict) -> dict:
-    """A line from a session file, in the shape of a history row."""
-    role = message.get("role", "")
-    content = message.get("content", "")
-    return {
-        "session_id": session_id,
-        "role": role,
-        "content": tags.strip(content) if role == "assistant" else content,
-        "timestamp": message.get("timestamp", ""),
-    }
-
-
-@router.post("/sessions/{session_id}/activate")
-async def activate_session(session_id: str, brain: AIVtuberBrain = Depends(get_brain)):
-    if brain.load_session(_safe_session_id(session_id)):
-        return {"status": "success", "message": f"Session {session_id} activated"}
-    raise HTTPException(status_code=404, detail="Session not found")
-
-
-@router.patch("/sessions/{session_id}")
-def rename_session(
-    session_id: str, request: SessionRename, brain: AIVtuberBrain = Depends(get_brain)
-):
-    if brain.history_manager.set_session_title(_safe_session_id(session_id), request.title.strip()):
-        return {"status": "success"}
-    raise HTTPException(status_code=404, detail="Session not found")
-
-
-@router.delete("/sessions/{session_id}")
-def delete_session(session_id: str, brain: AIVtuberBrain = Depends(get_brain)):
-    if brain.history_manager.delete_session(_safe_session_id(session_id)):
-        return {"status": "success"}
-    raise HTTPException(
-        status_code=409, detail="Session not found, or it is the one currently open"
-    )
+def get_history(limit: int = Query(default=50, ge=1, le=500),
+                before: Optional[int] = Query(default=None, ge=1),
+                brain: AIVtuberBrain = Depends(get_brain)):
+    """The owner's chat with her, oldest first, across days. `before` is a line already shown."""
+    return brain.memory.conversations.dashboard_history(limit=limit, before=before)
 
 
 @router.post("/chat")

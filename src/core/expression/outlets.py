@@ -37,5 +37,5 @@ def allowed(config: Any, route: str) -> bool:
 
 
 def dashboard_written(config: Any) -> bool:
-    """Whether the dashboard chat is answered in writing rather than out loud."""
+    """Whether the dashboard chat is only written, rather than read out loud as well."""
     return not aloud(config) or block(config).get("dashboard", VOICE) == WRITTEN

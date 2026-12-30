@@ -8,7 +8,7 @@ rather than a thing that only happens when you write first.
 """
 
 from dataclasses import dataclass
-from typing import List
+from typing import Callable, List
 
 from src.core.persona import Persona
 from src.utils.logger import get_logger
@@ -42,10 +42,13 @@ class Delivered:
 class Reach:
     """The address book, and the act of using it."""
 
-    def __init__(self, *, memory, surfaces=None, persona=None):
+    def __init__(self, *, memory, surfaces=None, persona=None,
+                 day: Callable[[], str] = lambda: ""):
         self.memory = memory
         self.surfaces = surfaces
         self.persona = persona or Persona()
+        # the day it is, so a conversation she opens is on the record of it
+        self.day = day
 
     # --- finding --------------------------------------------------------
 
@@ -163,7 +166,8 @@ class Reach:
         self.memory.conversations.add(
             conversation_key=key, role="bea", content=text,
             platform=channel.platform, channel_id=str(conversation_id),
-            display_name=self.persona.name,
+            display_name=self.persona.name, surface=f"chat:{channel.platform}",
+            session_id=self.day(),
         )
         logger.info(f"Bea reached {card.primary_name} on {channel.platform}.")
         return Delivered(True, "", channel.platform, key)

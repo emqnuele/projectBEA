@@ -10,9 +10,9 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Optional, Set
 
-from src.core.expression import tags
-from src.core.memory.store import DASHBOARD_SURFACE, WHISPER, PersonCard
-from src.core.mind.routing import STAGE, conversation_key, platform_of
+from src.core.expression import outlets, tags
+from src.core.memory.store import DASHBOARD_ROOM, DASHBOARD_SURFACE, WHISPER, PersonCard
+from src.core.mind.routing import DASHBOARD, STAGE, conversation_key, platform_of
 from src.core.persona import owner_identities, persona_of
 from src.core.skills.social.people import NAMED_PREFIX, promote_entry, should_promote
 
@@ -21,8 +21,9 @@ DASHBOARD_PLATFORM = "ui"
 # the chat of a stream: anybody may be reading, however few of them write
 AUDIENCES = frozenset({"twitch", "youtube"})
 
-# the live room holds three: the dashboard, a call with one person, everybody else
-DASHBOARD_ROOM, CALL_ROOM = "dashboard", "call"
+# the live room holds a call with one person, and everybody else. The owner's chat was
+# in it too, before it was a conversation of its own
+CALL_ROOM = "call"
 
 BEA = "bea"
 
@@ -50,16 +51,16 @@ def _vouched(surface: str, platform: str) -> bool:
 def alone_with(batch, config, memory) -> Optional[str]:
     """The person_id of the one person who can read what comes of this turn, or None.
 
-    Only a written conversation between the two of them counts. The dashboard
-    does not, whoever is at it: what she answers there is said out loud, and
-    the stream may be listening. Neither does a call.
+    Only a written conversation between the two of them counts, and the
+    owner's chat on the dashboard is one unless it is read out loud: the stream
+    may be listening. A call never is.
     """
     found: Set[tuple] = set()
     for p in batch or []:
         if p.is_noise:
             continue
         meta, key = p.meta or {}, conversation_key(p)
-        if key == STAGE:
+        if key == STAGE or (key == DASHBOARD and not outlets.dashboard_written(config)):
             return None
         if meta.get("with_person"):
             found.add((str(meta["with_person"]), key))
@@ -187,10 +188,11 @@ def rooms_of(rows: Iterable[Dict[str, Any]], memory) -> Dict[str, Room]:
     rooms: Dict[str, Room] = {}
     for row in rows:
         key = str(row.get("conversation_key") or STAGE)
-        label = _stage_room(row, caller) if key == STAGE else key
+        label = (_stage_room(row, caller) if key == STAGE
+                 else DASHBOARD_ROOM if key == DASHBOARD else key)
         room = rooms.get(label)
         if room is None:
-            private = (label in (DASHBOARD_ROOM, CALL_ROOM) if key == STAGE
+            private = (label in (DASHBOARD_ROOM, CALL_ROOM) if key in (STAGE, DASHBOARD)
                        else not _is_shared(key, memory))
             room = rooms[label] = Room(label, private, key)
         room.rows.append({**row, "conversation_key": label})

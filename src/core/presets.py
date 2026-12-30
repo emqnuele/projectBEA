@@ -194,7 +194,7 @@ def whereabouts(config: Any) -> List[Dict[str, str]]:
         {"key": outlets.KEY, "where": "Voice", "what": voice},
         {"key": "dashboard", "where": "Dashboard",
          "what": "Answers in writing" if outlets.dashboard_written(config)
-         else "Answers out loud"},
+         else "Answers out loud and in the chat"},
     ]
     if discord:
         out.append({"key": DISCORD, "where": "Discord",

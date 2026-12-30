@@ -5,6 +5,9 @@ import { useToast } from '../state/ToastProvider';
 import { emptyTalk, talkReducer } from './talk';
 import { t } from '../i18n/index.js';
 
+// how many lines the engine sends at a time
+const PAGE = 50;
+
 let sequence = 0;
 
 // crypto.randomUUID needs a secure page, and a dashboard opened over the lan is not one
@@ -20,6 +23,7 @@ export function useTalk() {
         return rows ? talkReducer(empty, { type: 'history', rows }) : empty;
     });
     const [loaded, setLoaded] = useState(() => Boolean(last(() => api.history())));
+    const [more, setMore] = useState(null);
     const [waiting, setWaiting] = useState(0);
     const { status, events, subscribeTalk, streamOpened } = useBrain();
     const toast = useToast();
@@ -30,21 +34,36 @@ export function useTalk() {
 
     useEffect(() => subscribeTalk((event) => dispatch({ type: 'live', event })), [subscribeTalk]);
 
-    const sessionId = status?.session_id;
     useEffect(() => {
         let current = true;
         api.history()
-            .then((rows) => { if (current) dispatch({ type: 'history', rows }); })
+            .then((rows) => {
+                if (!current) return;
+                dispatch({ type: 'history', rows });
+                setMore((was) => was ?? rows.length >= PAGE);
+            })
             .catch((e) => { if (current) toast.error(t('useTalk.couldNotLoadTheConversation'), e.message); })
             .finally(() => { if (current) setLoaded(true); });
         return () => { current = false; };
-    }, [sessionId, streamOpened, toast]);
+    }, [streamOpened, toast]);
+
+    const oldest = state.items.find((i) => i.rowId !== undefined)?.rowId;
+    const earlier = useCallback(async () => {
+        try {
+            const rows = await api.history(oldest);
+            dispatch({ type: 'earlier', rows });
+            setMore(rows.length >= PAGE);
+        } catch (e) {
+            toast.error(t('useTalk.couldNotLoadTheConversation'), e.message);
+        }
+    }, [oldest, toast]);
 
     // what went wrong in a turn is said where the turn was expected, in the engine's own words
     useEffect(() => {
         openedAt.current ??= Date.now() / 1000;
         events
-            .filter((e) => e.category === 'error' && e.source === 'consciousness' && e.timestamp > openedAt.current)
+            .filter((e) => e.category === 'error' && e.source === 'consciousness' && e.metadata?.page
+                && !e.metadata.tool && !e.metadata.tools && e.timestamp > openedAt.current)
             .reverse()
             .forEach((e) => dispatch({ type: 'trouble', id: e.id, message: e.message, ts: e.timestamp }));
     }, [events]);
@@ -77,5 +96,5 @@ export function useTalk() {
         return ask(clientId, () => api.audio(blob, `recording.${extension}`, clientId));
     }, [ask]);
 
-    return { items: state.items, loaded, waiting: waiting > 0, send, sendTake };
+    return { items: state.items, loaded, earlier: more ? earlier : null, waiting: waiting > 0, send, sendTake };
 }

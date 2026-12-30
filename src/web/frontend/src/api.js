@@ -212,7 +212,7 @@ export const api = {
     saveSettings: (key, values) =>
         request(`/settings/${encodeURIComponent(key)}`, { method: 'POST', body: values }),
 
-    history: () => request('/history'),
+    history: (before) => request(before ? `/history?before=${before}` : '/history'),
     events: (limit) => request(`/events?limit=${limit}`),
     chat: (message, clientId) => request('/chat', { method: 'POST', body: { message, client_id: clientId } }),
     audio: (blob, filename, clientId) => {
@@ -224,12 +224,13 @@ export const api = {
     interrupt: () => request('/interrupt', { method: 'POST' }),
     listening: (active) => request('/companion/listening', { method: 'POST', body: { active } }),
 
-    sessions: () => request('/sessions'),
-    createSession: () => request('/sessions', { method: 'POST' }),
-    sessionMessages: (id) => request(`/sessions/${encodeURIComponent(id)}/messages`),
-    activateSession: (id) => request(`/sessions/${encodeURIComponent(id)}/activate`, { method: 'POST' }),
-    renameSession: (id, title) => request(`/sessions/${encodeURIComponent(id)}`, { method: 'PATCH', body: { title } }),
-    deleteSession: (id) => request(`/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    days: ({ limit = 30, before } = {}) => request(`/days?limit=${limit}${before ? `&before=${before}` : ''}`),
+    day: (id) => request(`/days/${encodeURIComponent(id)}`),
+    dayMessages: (id, asked = {}) => request(`/days/${encodeURIComponent(id)}/messages?${new URLSearchParams(
+        Object.entries(asked).filter(([, value]) => value),
+    )}`),
+    renameDay: (id, title) => request(`/days/${encodeURIComponent(id)}`, { method: 'PATCH', body: { title } }),
+    deleteDay: (id) => request(`/days/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 
     skills: () => request('/skills'),
     toggleSkill: (name, enable) =>

@@ -14,6 +14,12 @@ from src.core.perception.types import Perception, PerceptionKind
 
 STAGE = "stage"
 
+# the owner's own chat with her, on the page: a conversation like a telegram DM,
+# and never the room she talks in
+DASHBOARD_PLATFORM = "dashboard"
+DASHBOARD_CHANNEL = "owner"
+DASHBOARD = f"{DASHBOARD_PLATFORM}:{DASHBOARD_CHANNEL}"
+
 
 def conversation_key(p: Perception) -> str:
     """The conversation a perception belongs to, or `STAGE`."""
@@ -21,11 +27,13 @@ def conversation_key(p: Perception) -> str:
     if explicit:
         return str(explicit)
 
+    # typed or into the page's microphone, it was said to her there
+    if p.surface == "chat:ui":
+        return DASHBOARD
+
     # her voice, her body and the console are the stage by nature
     if p.kind in (PerceptionKind.VOICE, PerceptionKind.GAME,
                   PerceptionKind.ACTION, PerceptionKind.IDLE):
-        return STAGE
-    if p.surface == "chat:ui":
         return STAGE
 
     # written text with a channel is a conversation with a key

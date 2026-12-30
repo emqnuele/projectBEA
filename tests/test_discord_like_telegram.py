@@ -86,18 +86,21 @@ def test_a_discord_line_is_not_answered_in_the_game_chat_by_mistake():
     assert m._wrong_room("mc_chat", Tool(room="minecraft:chat")) is None, "asked twice, it goes"
 
 
-def test_a_game_event_is_not_answered_on_the_dashboard_by_mistake():
+async def test_a_game_event_is_not_answered_on_the_dashboard_by_mistake():
     m = mind(Slow())
     m._batch = [Perception(kind=PerceptionKind.GAME, surface="game:mc", content="you died")]
-    assert m._wrong_room("dashboard_reply", Tool()).startswith("FAILED")
+    held = await m._write_page("sono morta")
+    assert "did not write to you on the dashboard" in held
+    assert m._sent == []
+    assert "Sent" in await m._write_page("sono morta"), "asked twice, it goes"
 
 
-def test_the_dashboard_answers_the_dashboard():
+async def test_the_dashboard_answers_the_dashboard():
     m = mind(Slow())
     m._batch = [Perception(kind=PerceptionKind.CHAT, surface="chat:ui", content="ciao",
                            author=Author(platform="ui", native_id="owner", display_name="ema",
                                          is_owner=True))]
-    assert m._wrong_room("dashboard_reply", Tool()) is None
+    assert (await m._write_page("ciao!")).startswith("Sent")
 
 
 def test_the_game_chat_answers_the_game():

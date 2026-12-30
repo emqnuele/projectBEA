@@ -8,7 +8,7 @@ import datetime
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Collection, Dict, List, Optional
+from typing import Any, Collection, Dict, List, Optional, Sequence, Tuple
 
 from src.core.affect.rules import (
     PERSON_HALF_LIFE_SECONDS,
@@ -23,6 +23,7 @@ from src.core.memory.dreams import DreamLog
 from src.core.memory.matters import Matters
 from src.core.memory.plan import StreamPlan
 from src.core.memory.usage import UsageStore
+from src.core.mind.routing import DASHBOARD
 from src.core.social.agenda import Agenda
 from src.utils.logger import get_logger
 
@@ -605,6 +606,84 @@ DASHBOARD_SURFACE = "chat:ui"
 # the `kind` of a line only one player in the game could read
 WHISPER = "whisper"
 
+# the rooms that are not simply a conversation key
+DASHBOARD_ROOM, GAME_ROOM = "dashboard", "minecraft"
+
+# the room a line was said in, as sql. The live room is one key and holds several:
+# what is in the game is told apart from it, and so is the owner's chat, which had no
+# conversation of its own before it was given one
+ROOM = (
+    f"CASE WHEN conversation_key = '{DASHBOARD}' THEN '{DASHBOARD_ROOM}' "
+    "WHEN conversation_key != 'stage' THEN conversation_key "
+    f"WHEN surface = '{DASHBOARD_SURFACE}' OR (role = 'bea' AND surface = 'stage' "
+    f"  AND addressee_identity LIKE 'ui:%') THEN '{DASHBOARD_ROOM}' "
+    f"WHEN surface IN ('game:mc', 'chat:minecraft') THEN '{GAME_ROOM}' "
+    "ELSE 'stage' END")
+
+_LINE = ("id, session_id, role, kind, surface, display_name, author_identity, content, ts, "
+         f"{ROOM} AS room")
+_DAY = "session_id AS id, title, started_at, dreamed"
+
+
+def in_room(room: str) -> str:
+    """The condition for one room, with one placeholder for its name.
+
+    A key of its own is looked up by the index; only the rooms inside the live
+    one need every line of it looked at. A platform alone is every room on it.
+    """
+    if ":" not in room and room not in (DASHBOARD_ROOM, GAME_ROOM, "stage"):
+        return "conversation_key LIKE ? || ':%'"
+    whole = room not in (DASHBOARD_ROOM, GAME_ROOM, "stage")
+    return "conversation_key = ?" if whole else f"{ROOM} = ?"
+
+
+def _like(words: str) -> str:
+    """Words as a LIKE that means them, whatever is in them."""
+    for mark in ("\\", "%", "_"):
+        words = words.replace(mark, "\\" + mark)
+    return f"%{words}%"
+
+
+def _rooms(db: Database, where: str, args: tuple) -> List[Dict[str, Any]]:
+    """The rooms of a stretch of the stream, the one most was said in first."""
+    out: Dict[str, Dict[str, Any]] = {}
+    # by hand rather than with one more GROUP BY: who was there is a list
+    for r in db.query(
+            f"SELECT {ROOM} AS room, role, CASE WHEN role = 'user' THEN display_name ELSE '' END "
+            "AS who, COUNT(*) AS n, MIN(id) AS first_id, MIN(ts) AS first_at, MAX(ts) AS last_at "
+            f"FROM messages WHERE {where} GROUP BY 1, 2, 3 ORDER BY n DESC", args):
+        room = out.setdefault(r["room"], {
+            "room": r["room"], "messages": 0, "events": 0, "people": [],
+            "first_id": r["first_id"], "first_at": r["first_at"], "last_at": r["last_at"]})
+        room["events" if r["role"] == "world" else "messages"] += r["n"]
+        if r["who"]:
+            room["people"].append(r["who"])
+        room["first_id"] = min(room["first_id"], r["first_id"])
+        room["first_at"] = min(room["first_at"], r["first_at"])
+        room["last_at"] = max(room["last_at"], r["last_at"])
+    return sorted(out.values(), key=lambda r: (r["messages"], r["events"]), reverse=True)
+
+
+def _chat_line(r: Any) -> Dict[str, Any]:
+    """One line of the stream, as a page draws it."""
+    try:
+        stamp = datetime.datetime.fromtimestamp(
+            float(r["ts"]), tz=datetime.timezone.utc).isoformat()
+    except (TypeError, ValueError, OverflowError, OSError):
+        stamp = ""
+    mine = r["role"] == "bea"
+    return {
+        "id": r["id"],
+        "session_id": r["session_id"],
+        "role": "assistant" if mine else r["role"],
+        # rows written before direction was stripped on the way in still carry it
+        "content": tags.strip(r["content"]) if mine else r["content"],
+        "timestamp": stamp,
+        "kind": r["kind"],
+        "room": r["room"],
+        "name": r["display_name"],
+    }
+
 
 class Conversations:
     """The whole stream: everything the dream consolidates and recall reads.
@@ -705,6 +784,12 @@ class Conversations:
         ts = self.db.scalar("SELECT ts FROM messages ORDER BY id DESC LIMIT 1", default=None)
         return None if ts is None else float(ts)
 
+    def last_said_at(self, session_id: str) -> Optional[float]:
+        """When anybody last spoke in a day, her included."""
+        ts = self.db.scalar("SELECT MAX(ts) FROM messages WHERE session_id = ? "
+                            "AND role IN ('user', 'bea')", (session_id,), default=None)
+        return None if ts is None else float(ts)
+
     def count(self, conversation_key: str) -> int:
         return int(self.db.scalar(
             "SELECT COUNT(*) FROM messages WHERE conversation_key = ?", (conversation_key,)
@@ -716,43 +801,106 @@ class Conversations:
             (identity,),
         ))
 
+    @staticmethod
+    def _readable(readers: Optional[Collection[str]]) -> Tuple[str, tuple]:
+        """The part of a WHERE that keeps what these accounts may be told.
+
+        A room only one person ever wrote in is left out unless it is theirs.
+        Whispers, and what she and the owner said to each other from the
+        dashboard, are left out for everybody. None reads everything.
+        """
+        if readers is None:
+            return "", ()
+        who = tuple(readers)
+        marks = ",".join("?" * len(who))
+        return (
+            "AND surface != ? AND platform != 'ui' AND addressee_identity NOT LIKE 'ui:%' "
+            "AND kind != ? AND (conversation_key = 'stage' OR conversation_key IN ("
+            "SELECT conversation_key FROM messages WHERE role = 'user' GROUP BY conversation_key "
+            f"HAVING COUNT(DISTINCT author_identity) > 1 OR MAX(author_identity IN ({marks})))) ",
+            (DASHBOARD_SURFACE, WHISPER, *who))
+
     def search(self, words: List[str], limit: int = 8,
                readers: Optional[Collection[str]] = None, *,
-               since: Optional[float] = None,
-               by: Optional[Collection[str]] = None) -> List[Dict[str, Any]]:
+               phrases: Sequence[str] = (),
+               since: Optional[float] = None, until: Optional[float] = None,
+               by: Optional[Collection[str]] = None, hers: bool = False, room: str = "",
+               skip: int = 0) -> List[Dict[str, Any]]:
         """Lines anybody said holding the most of these words, newest first among equals.
 
-        `readers` are the accounts the answer is for: a room only one person ever
-        wrote in is left out unless it is theirs. Whispers, and what she and the
-        owner said to each other from the dashboard, are left out for everybody.
-        None reads everything. `since` leaves out what is older, and `by` keeps only
-        what those accounts wrote; with one of the two the words may be missing.
+        `readers` are the accounts the answer is for (see `_readable`). `phrases`
+        must be in the line exactly as they are. `since` and `until` keep to a
+        stretch of time, `by` to what those accounts wrote, `hers` to what she said
+        herself and `room` to one place; with any of them the words may be missing. `skip` leaves out the
+        first ones, for whoever has already read them.
         """
-        likes = [f"%{w.replace('%', '').replace('_', '')}%" for w in words[:8] if w.strip("%_ ")]
-        if not likes and since is None and by is None:
+        likes = [_like(w) for w in words[:8] if w.strip("%_ ")]
+        exact = [p for p in phrases if p.strip()]
+        narrow = since is not None or until is not None or by is not None or hers or bool(room)
+        if not likes and not exact and not narrow:
             return []
-        score = " + ".join(["(content LIKE ?)"] * len(likes)) or "1"
-        narrowed: tuple = ()
+        score = " + ".join(["(content LIKE ? ESCAPE '\\')"] * len(likes)) or "1"
         only = ""
+        args: List[Any] = []
+        for phrase in exact:
+            only += "AND content LIKE ? ESCAPE '\\' "
+            args.append(_like(phrase))
         if since is not None:
             only += "AND ts >= ? "
-            narrowed += (float(since),)
+            args.append(float(since))
+        if until is not None:
+            only += "AND ts < ? "
+            args.append(float(until))
         if by is not None:
             only += f"AND author_identity IN ({','.join('?' * len(by))}) "
-            narrowed += tuple(by)
-        allowed, who = "", tuple(readers or ())
-        if readers is not None:
-            marks = ",".join("?" * len(who))
-            allowed = (
-                "AND surface != ? AND platform != 'ui' AND addressee_identity NOT LIKE 'ui:%' "
-                "AND kind != ? AND (conversation_key = 'stage' OR conversation_key IN ("
-                "SELECT conversation_key FROM messages WHERE role = 'user' GROUP BY conversation_key "
-                f"HAVING COUNT(DISTINCT author_identity) > 1 OR MAX(author_identity IN ({marks})))) ")
-            who = (DASHBOARD_SURFACE, WHISPER, *who)
+            args.extend(by)
+        if hers:
+            only += "AND role = 'bea' "
+        if room:
+            only += f"AND {in_room(room)} "
+            args.append(room)
+        allowed, who = self._readable(readers)
         return [dict(r) for r in self.db.query(
-            f"SELECT * FROM (SELECT ts, role, display_name, platform, content, {score} AS hits "
+            "SELECT * FROM (SELECT id, ts, role, display_name, platform, content, "
+            f"{ROOM} AS room, {score} AS hits "
             f"FROM messages WHERE role IN ('user', 'bea') {only}{allowed}) WHERE hits > 0 "
-            "ORDER BY hits DESC, ts DESC LIMIT ?", (*likes, *narrowed, *who, limit))]
+            "ORDER BY hits DESC, ts DESC LIMIT ? OFFSET ?",
+            (*likes, *args, *who, limit, max(0, skip)))]
+
+    def around(self, line_id: int, *, before: int = 8, after: int = 12,
+               readers: Optional[Collection[str]] = None) -> List[Dict[str, Any]]:
+        """The lines around one, in the room it was said in, oldest first.
+
+        Empty when there is no such line, or when it is not one these readers
+        may be told: the two are told apart by nobody.
+        """
+        allowed, who = self._readable(readers)
+        line = self.db.query_one(
+            f"SELECT {ROOM} AS room FROM messages WHERE id = ? {allowed}", (line_id, *who))
+        if line is None:
+            return []
+        room = line["room"]
+        picked = f"SELECT {_LINE} FROM messages WHERE {in_room(room)} {allowed}"
+        earlier = self.db.query(f"{picked} AND id <= ? ORDER BY id DESC LIMIT ?",
+                                (room, *who, line_id, before + 1))
+        later = self.db.query(f"{picked} AND id > ? ORDER BY id LIMIT ?",
+                              (room, *who, line_id, after))
+        return [dict(r) for r in (*reversed(earlier), *later)]
+
+    def between(self, since: float, until: float, room: str, *, after: int = 0, limit: int = 40,
+                readers: Optional[Collection[str]] = None) -> List[Dict[str, Any]]:
+        """What was said in one room in a stretch of time, oldest first, from a line on."""
+        allowed, who = self._readable(readers)
+        return [dict(r) for r in self.db.query(
+            f"SELECT {_LINE} FROM messages WHERE {in_room(room)} AND ts >= ? AND ts < ? "
+            f"AND id > ? {allowed} ORDER BY id LIMIT ?",
+            (room, float(since), float(until), after, *who, limit))]
+
+    def rooms_between(self, since: float, until: float,
+                      readers: Optional[Collection[str]] = None) -> List[Dict[str, Any]]:
+        """Where something was said in a stretch of time, how much, and by whom."""
+        allowed, who = self._readable(readers)
+        return _rooms(self.db, "ts >= ? AND ts < ? " + allowed, (float(since), float(until), *who))
 
     def messages_by(self, identity: str, limit: int = 60) -> List[str]:
         rows = self.db.query(
@@ -762,44 +910,31 @@ class Conversations:
         return [r["content"] for r in reversed(rows)]
 
     def dashboard_history(
-        self, limit: int = 50, session_id: Optional[str] = None
+        self, limit: int = 50, before: Optional[int] = None
     ) -> List[Dict[str, Any]]:
-        """What the dashboard shows: the owner typing, and her answers.
+        """The owner's chat on the dashboard: what they wrote there, and what she wrote back.
 
-        Surface, not just conversation key: a voice call, a player in the game
-        and a donation all route to `stage` too, and filtering on the key
-        alone put every one of them in the owner's private chat as though he
-        had typed it. Her own spoken lines stay — the dashboard is where she
-        is answered from — while what she types into the game chat is for the
-        people in the game, and world rows never take a speaker seat. Roles
-        follow the history shape the frontend already reads (`assistant`).
+        It goes on across days like any chat, so nothing here stops at a dream.
+        What she said out loud, to a call or to herself, is not in it.
+
+        Until the chat had a conversation of its own it was part of `stage`, so
+        older lines are picked out of there: the owner's by the surface they
+        came from, hers by whom she was answering. Roles follow the history
+        shape the frontend already reads (`assistant`).
         """
-        one = " AND session_id = ?" if session_id is not None else ""
-        wanted = () if session_id is None else (session_id,)
-        rows = self.db.query(
-            "SELECT id, session_id, role, content, ts FROM messages "
-            "WHERE conversation_key = 'stage' "
-            "  AND ((role = 'bea' AND surface != 'chat:minecraft') OR (role = 'user' AND surface = ?))" + one +
-            " ORDER BY id DESC LIMIT ?", (DASHBOARD_SURFACE, *wanted, limit),
-        )
-        out = []
-        for r in reversed(rows):
-            ts = r["ts"]
-            try:
-                stamp = datetime.datetime.fromtimestamp(
-                    float(ts), tz=datetime.timezone.utc).isoformat()
-            except (TypeError, ValueError, OverflowError, OSError):
-                stamp = ""
-            mine = r["role"] == "bea"
-            out.append({
-                "id": r["id"],
-                "session_id": r["session_id"],
-                "role": "assistant" if mine else "user",
-                # rows written before direction was stripped on the way in still carry it
-                "content": tags.strip(r["content"]) if mine else r["content"],
-                "timestamp": stamp,
-            })
-        return out
+        bound, last = (" AND id < ?", (before,)) if before is not None else ("", ())
+        rows = self._chat_rows(f"conversation_key = ?{bound}", (DASHBOARD, *last), limit)
+        if len(rows) < limit:
+            rows += self._chat_rows(
+                f"conversation_key = 'stage' AND {ROOM} = '{DASHBOARD_ROOM}'{bound}",
+                last, limit - len(rows))
+        return [_chat_line(r) for r in reversed(rows)]
+
+    def _chat_rows(self, where: str, args: tuple, limit: int) -> List[Any]:
+        return self.db.query(
+            "SELECT id, session_id, role, kind, surface, display_name, content, ts, "
+            f"{ROOM} AS room FROM messages WHERE role IN ('user', 'bea') AND {where} "
+            "ORDER BY id DESC LIMIT ?", (*args, limit))
 
 
 # --- the sliding window -----------------------------------------------------
@@ -891,12 +1026,94 @@ class WindowStore:
             return 0
 
 
-# --- sessions ---------------------------------------------------------------
+# --- days --------------------------------------------------------------------
 
 
 class Sessions:
+    """Her days. One goes from one dream to the next, however often she was restarted.
+
+    The name in the database is older than the idea: a session used to be
+    whatever was said between two starts of the program.
+    """
+
     def __init__(self, db: Database):
         self.db = db
+
+    def open_day(self) -> Optional[Dict[str, Any]]:
+        """The last day there was, when no dream has closed it yet.
+
+        `last_at` is when anything last happened in it, or when it began.
+        """
+        row = self.db.query_one(
+            "SELECT session_id, title, started_at, dreamed, COALESCE("
+            "  (SELECT MAX(ts) FROM messages m WHERE m.session_id = s.session_id), "
+            "  started_at) AS last_at "
+            "FROM sessions s ORDER BY started_at DESC, rowid DESC LIMIT 1")
+        return None if row is None or row["dreamed"] else dict(row)
+
+    def days(self, limit: int = 30, before: Optional[float] = None) -> List[Dict[str, Any]]:
+        """The days something happened in, newest first, with what each of them held."""
+        rows = self.db.query(
+            f"SELECT {_DAY} FROM sessions s WHERE (? IS NULL OR started_at < ?) "
+            "AND EXISTS (SELECT 1 FROM messages m WHERE m.session_id = s.session_id) "
+            "ORDER BY started_at DESC, rowid DESC LIMIT ?", (before, before, limit))
+        return [self._with_rooms(dict(r)) for r in rows]
+
+    def day(self, session_id: str) -> Optional[Dict[str, Any]]:
+        row = self.db.query_one(
+            f"SELECT {_DAY} FROM sessions s WHERE session_id = ?", (session_id,))
+        return None if row is None else self._with_rooms(dict(row))
+
+    def _with_rooms(self, day: Dict[str, Any]) -> Dict[str, Any]:
+        rooms = _rooms(self.db, "session_id = ?", (day["id"],))
+        return {**day, "dreamed": bool(day["dreamed"]), "rooms": rooms,
+                "ended_at": max((r["last_at"] for r in rooms), default=day["started_at"]),
+                "messages": sum(r["messages"] for r in rooms),
+                "events": sum(r["events"] for r in rooms)}
+
+    def lines(self, session_id: str, *, room: str = "", limit: int = 100,
+              before: Optional[int] = None, after: Optional[int] = None) -> List[Dict[str, Any]]:
+        """What happened in a day, oldest first: the last of it, or what is before
+        or after a line already read."""
+        where = "session_id = ?"
+        args: List[Any] = [session_id]
+        if room:
+            where += f" AND {in_room(room)}"
+            args.append(room)
+        if before is not None:
+            where += " AND id < ?"
+            args.append(before)
+        if after is not None:
+            where += " AND id > ?"
+            args.append(after)
+        rows = self.db.query(
+            f"SELECT {_LINE} FROM messages WHERE {where} "
+            f"ORDER BY id {'ASC' if after is not None else 'DESC'} LIMIT ?", (*args, limit))
+        return [_chat_line(r) for r in (rows if after is not None else reversed(rows))]
+
+    def dream_of(self, session_id: str) -> Optional[int]:
+        """The dream that went over this day, the last one if it took several."""
+        return self.db.scalar(
+            "SELECT dream_id FROM dream_steps WHERE kind IN ('reading', 'page') "
+            "AND json_extract(data, '$.session') = ? ORDER BY id DESC LIMIT 1",
+            (session_id,), default=None)
+
+    def page_of(self, session_id: str) -> str:
+        """What she wrote in her diary about it, or nothing yet."""
+        return str(self.db.scalar(
+            "SELECT text FROM memories WHERE scope = 'diary' AND scope_key = ? "
+            "ORDER BY id DESC LIMIT 1", (session_id,), default="") or "")
+
+    def delete(self, session_id: str) -> int:
+        """Strikes a day off the register. Returns how many lines went with it.
+
+        What she learned from it (cards, self-lore, notes) is hers and stays.
+        """
+        with self.db.cursor() as cur:
+            cur.execute("DELETE FROM messages WHERE session_id = ?", (session_id,))
+            gone = cur.rowcount
+            cur.execute("DELETE FROM sessions WHERE session_id = ?", (session_id,))
+            return gone + cur.rowcount
 
     def started_at(self, session_id: str) -> Optional[float]:
         value = self.db.scalar(

@@ -6,7 +6,7 @@
 
 ## What it does
 
-At the end of a session Bea writes a diary entry about it. On every turn, the
+At the end of a day, when she has dreamt, Bea writes a diary entry about it. On every turn, the
 entries that resemble what is happening right now are retrieved and injected
 into her prompt. That is the whole loop.
 
@@ -60,14 +60,28 @@ with the lines just before it.
 
 ### Looking for something on purpose
 
-Recall is injected on every turn, so she rarely has to ask. `search_memory(query, said_by, days)`
-is for when it did not bring what she needs: it looks for the words in everything
-ever said to her or by her, then in her notes. `said_by` keeps only what one person
-wrote, on any of their accounts, and `days` only what is recent; with either of them
-the words can be left out ("what did Marco say this week"), and only the lines
-themselves are searched.
+Recall is injected on every turn, so she rarely has to ask. Two tools are for when it did not
+bring what she needs.
 
-Lines from a private conversation stay private. A room only one person ever
+`search_memory` looks for the words in everything ever said to her or by her, then in
+her notes. Each of these narrows it, and with any of them the words can be left out
+("what did Marco say this week") and only the lines themselves are searched:
+
+| Argument | Keeps only |
+|---|---|
+| `exact` | lines with exactly this in them, like `grep -i` |
+| `said_by` | what one person wrote, on any of their accounts; `me` for her own lines |
+| `where` | one place: `dashboard`, `telegram`, `discord`, `minecraft`, `stage` for what was out loud |
+| `since`, `until` | from and up to a day, `YYYY-MM-DD` |
+| `days` | the last this many days |
+| `page` | what comes after the first results |
+
+Every line found carries its number. `read_back(line)` opens the conversation around
+it, as it went. `read_back(day)` says which conversations that day had, and with
+`where` it reads one of them; `after` goes on from a line. A summary says that they
+argued; this is what was said.
+
+Lines from a private conversation stay private, in both tools. A room only one person ever
 wrote in is searched only when that person asks in a direct message. Whispers in
 the game, and what she and the owner said to each other from the dashboard, are
 searched only when the owner asks alone, in the dashboard or a direct message.
@@ -117,17 +131,18 @@ recollection, just noise.
 
 ## The diary
 
-A page is written from the stream of one session, and there is one page per
-session. Three paths write it; each checks whether the page exists first, so
-none of them writes one twice:
+A page is written from the stream of one [day](../architecture.md#her-days), and there
+is one page per day. Three paths write it; each checks first whether there is a page
+that covers the day to its last line, so none of them writes one twice, and one
+written halfway through is replaced:
 
 ```
 DreamSkill.run_dream()                      the main path
-    └─ memory_skill.write_pages(sittings)     every session the dream read, awaited
-Brain.create_new_session()
+    └─ memory_skill.write_pages(sittings)     every day the dream read, awaited
+Brain.create_new_session()                  the day turned
     └─ memory_skill.process_previous_session(session_id)
-shutdown()
-    └─ memory_skill.save_all_pending()        the session still open: a safety net
+start()
+    └─ memory_skill.process_previous_session(session_id)   a day that ended while she was off
 
 each of them:
     └─ DiaryGenerator.generate_diary(transcript)
@@ -136,16 +151,14 @@ each of them:
     └─ rag.remember(text, scope="diary", source="bea")   her own page, no speaker
 ```
 
-A boot opens a new session without rotating, so a session whose shutdown save
-did not complete has no page until the next dream reads it.
+Turning her off writes no page: the day goes on when she is started again.
 
 The generator runs on the **`background`** model pool, never on the mind's — a
 diary is not worth the good model, and it must not compete with the part of her
 that talks to people.
 
-On shutdown, `save_all_pending()` is awaited by `shutdown()` in `src/cli.py`,
-so the current session is written on a clean stop, a crash **and** a Ctrl+C. It
-guards on existence, so a double call is harmless.
+On shutdown, `save_all_pending()` is awaited by `shutdown()` in `src/cli.py`, so a
+page already being written is finished on a clean stop, a crash **and** a Ctrl+C.
 
 Every shutdown step runs through `run_to_completion()`, which shields it from
 the cancellation Ctrl+C aims at `main` and bounds it with its own deadline
@@ -153,8 +166,8 @@ the cancellation Ctrl+C aims at `main` and bounds it with its own deadline
 runs out of time is logged and skipped; the steps after it still run, because
 the last of them is what stops the skills and kills their subprocesses.
 
-`POST /memory/save` triggers the same pass for the live session from the
-dashboard.
+`POST /memory/save` writes a page for the day so far. It is written again once the
+day is over.
 
 ---
 
@@ -238,5 +251,5 @@ uv run --with chromadb python tools/migrate_to_sqlite.py
 ## Related
 
 - [Social memory](social.md) — who people are, on top of the same database
-- [Dream](dream.md) — the nightly pass that turns raw sessions into durable memory
+- [Dream](dream.md) — the nightly pass that turns raw days into durable memory
 - [Architecture → Memory](../architecture.md#memory)

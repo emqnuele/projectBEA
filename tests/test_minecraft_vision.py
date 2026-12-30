@@ -55,6 +55,12 @@ def test_a_look_at_a_place_she_has_left_is_not_shown():
     assert s.picture([chat()]) is None
 
 
+def test_the_owner_asking_from_the_dashboard_gets_what_she_sees():
+    asked = Perception(PerceptionKind.CHAT, "chat:ui", "cosa vedi?",
+                       meta={"conversation_key": "dashboard:owner"})
+    assert seeing().picture([asked]) is not None
+
+
 def test_a_message_from_elsewhere_does_not_pay_for_a_picture():
     telegram = Perception(PerceptionKind.CHAT, "chat:telegram", "ciao",
                           meta={"conversation_key": "telegram:5"})

@@ -4,7 +4,7 @@ import AppShell from './layouts/AppShell';
 import BootPage from './pages/BootPage';
 import { useLanguage } from './i18n/useLanguage';
 import {
-    ActivityPage, CompanionPage, ConversationPage, DiscordPage, DreamsPage, HomePage, MaintenancePage, MemoryPage,
+    ActivityPage, CompanionPage, DayPage, DiscordPage, DreamsPage, HomePage, MaintenancePage, MemoryPage,
     OnboardingPage, PersonPage, PlanPage, SettingsPage, SkillsPage, UsagePage, WelcomePage,
 } from './pages';
 
@@ -18,7 +18,7 @@ export default function App() {
             <Route path="/dashboard" element={<AppShell />}>
                 <Route index element={<HomePage />} />
                 <Route path="companion" element={<CompanionPage />} />
-                <Route path="conversations/:sessionId" element={<ConversationPage />} />
+                <Route path="days/:dayId" element={<DayPage />} />
                 <Route path="chat" element={<Navigate to="/dashboard/companion" replace />} />
                 <Route path="plan" element={<PlanPage />} />
                 <Route path="activity" element={<ActivityPage />} />

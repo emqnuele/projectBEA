@@ -22,7 +22,6 @@
     "common": {
         "settings": "設定",
         "listening": "聞いています",
-        "newConversation": "新しい会話",
         "tryAgain": "再試行",
         "talking": "話しています",
         "thinking": "考えています",
@@ -105,7 +104,8 @@
         "notSent": "送信できませんでした：{error}",
         "cutOffHereTheFaded": "ここで中断されました。薄い部分は声に出ていません。",
         "noSoundCameOutCheck": "音が出ませんでした。<link>{name}の声を確認</link>",
-        "copyThisMessage": "このメッセージをコピー"
+        "copyThisMessage": "このメッセージをコピー",
+        "earlierMessages": "以前のメッセージ"
     },
     "bodyOffer": {
         "theDownloadFailed": "ダウンロードに失敗しました"
@@ -182,15 +182,11 @@
         "openTheMinecraftConsole": "Minecraftコンソールを開く",
         "driveHerBodyInThe": "ゲーム内のキャラクターを直接操作します",
         "do": "操作",
-        "startANewConversation": "新しい会話を始める",
-        "closesTheCurrentOneAnd": "今の会話を終了します。学んだことは残ります",
-        "newConversationStarted": "新しい会話を始めました",
         "putHerToSleep": "寝かせる",
         "backToTheLiveLoop": "すぐに活動を再開します",
         "runsADreamPassOver": "夢の中で記憶を振り返ります",
         "switchToTheLightTheme": "ライトテーマに切り替え",
         "switchToTheDarkTheme": "ダークテーマに切り替え",
-        "saveThisConversationToMemory": "この会話を今すぐ記憶に保存",
         "doesNotWaitForThe": "次の夢を待たずに保存します",
         "savedToLongTermMemory": "長期記憶に保存しました",
         "stopHerTalking": "話を止める",
@@ -198,7 +194,8 @@
         "thatCommandFailed": "コマンドに失敗しました",
         "whereToOrWhatShould": "どこへ移動しますか？何をさせますか？",
         "searchCommands": "コマンドを検索",
-        "nothingMatches": "「{query}」に一致するものはありません。"
+        "nothingMatches": "「{query}」に一致するものはありません。",
+        "writeTodaysPageNow": "今日の日記を今すぐ書く"
     },
     "howToStart": {
         "openHerFromHerIcon": "アイコンから開くか、ターミナルで<code>bea --web</code>を実行してください。このページは自動的に再接続します。"
@@ -210,28 +207,16 @@
         "changeIt": "変更する"
     },
     "sidebar": {
-        "startANewConversation": "新しい会話を始めますか？",
-        "theCurrentOneIsSaved": "今の会話は保存して終了します。学んだことは覚えています。",
-        "startNew": "始める",
-        "newConversationStarted": "新しい会話を始めました",
-        "couldNotStartAConversation": "会話を始められませんでした",
         "couldNotRenameIt": "名前を変更できませんでした",
         "youAreStillSignedIn": "サインアウトできませんでした",
         "delete": "「{session}」を削除しますか？",
-        "theTranscriptIsRemovedFrom": "会話の記録がディスクから削除されます。すでに覚えたことは残ります。",
         "delete2": "削除",
-        "conversationDeleted": "会話を削除しました",
         "couldNotDeleteIt": "削除できませんでした",
         "sections": "セクション",
         "collapseTheSidebar": "サイドバーを折りたたむ",
         "closeTheMenu": "メニューを閉じる",
         "behindTheScenes": "舞台裏",
-        "conversations": "会話",
-        "savedTranscriptsTheCompanion": "保存された会話の記録です。現在の会話はコンパニオン画面に表示されます。",
         "nothingYetSaySomethingTo": "まだありません。話しかけると、ここに会話が表示されます。",
-        "findAConversation": "会話を探す",
-        "noConversationByThatName": "その名前の会話はありません。",
-        "conversationName": "会話の名前",
         "saveTheName": "名前を保存",
         "open": "「{session}」を開く",
         "messages": {
@@ -248,8 +233,16 @@
         "signOut": "サインアウト",
         "controlRoom": "{name} コントロールルーム",
         "by": "{author}作",
-        "untitled": "無題",
-        "controlRoom2": "コントロールルーム"
+        "controlRoom2": "コントロールルーム",
+        "herDays": "彼女の日々",
+        "fromOneDreamToThe": "夢から次の夢まで。どこにいても、起きたことすべて。",
+        "everythingThatWasSaid": "その日に話したことや起きたことは、すべてのチャットで削除されます。そこから学んだことは残ります。",
+        "dayDeleted": "その日を削除しました",
+        "findADay": "日を探す",
+        "noDayByThatName": "その名前の日はありません。",
+        "dayName": "日の名前",
+        "olderDays": "以前の日",
+        "couldNotReadTheOlder": "以前の日を読み込めませんでした"
     },
     "starNudge": {
         "enjoyingHerStarTheRepo": "気に入りましたか？リポジトリにスターを",
@@ -449,7 +442,8 @@
         "sheCouldNotMakeSense": "うまく理解できませんでした：{why}。",
         "sheWillNotTryAgain": "再試行はしません。",
         "sheWillTryAgainIn": "次の夢でもう一度試します。",
-        "readHerDiaryPage": "日記のページを読む"
+        "readHerDiaryPage": "日記のページを読む",
+        "readTheWholeDay": "その日をすべて読む"
     },
     "dreamWatcher": {
         "sheWokeUp": "目を覚ましました"
@@ -654,7 +648,7 @@
     },
     "days": {
         "yesterday": "昨日",
-        "earlier": "それ以前"
+        "theDaySoFar": "今日ここまで"
     },
     "director": {
         "twitchHasNotSaidYet": "何ポイント賭けられているか、Twitchからまだ通知がありません。",
@@ -746,7 +740,7 @@
         "youPutHerToSleep": "あなたが寝かせました",
         "sheWentToSleepOn": "自分から眠りました",
         "sheMadeUpForA": "パソコンの電源が切れていた夜の分を取り戻しました",
-        "theLiveRoom": "現在の会話",
+        "theLiveRoom": "声に出して",
         "couldNotReadHerDreams": "夢を読み込めませんでした",
         "whenSheSleepsSheGoes": "眠ると一日を振り返り、覚えておくことを決めて書き留めます。毎晩自動的に行われ、その結果がここに表示されます。",
         "sheHasNotDreamtYet": "まだ夢を見ていません",
@@ -757,8 +751,8 @@
         "putHerToSleepNow": "今すぐ寝かせる",
         "couldNotReadThisDream": "この夢を読み込めませんでした",
         "wentBackOver": {
-            "one": "{count}件の会話を振り返りました",
-            "other": "{count}件の会話を振り返りました"
+            "one": "{count}日分を振り返りました",
+            "other": "{count}日分を振り返りました"
         },
         "whereChatsLeftOff": {
             "one": "{count}件のチャットの続き",
@@ -771,7 +765,8 @@
         "didNotFinish": "夢は最後まで終わりませんでした：{why}。",
         "noReasonGiven": "理由は不明です",
         "settled": "解決済み",
-        "placeWith": "{place}（{people}）"
+        "placeWith": "{place}（{people}）",
+        "yourChatWithHer": "あなたとのチャット"
     },
     "format": {
         "justNow": "たった今",
@@ -783,7 +778,7 @@
         "unknown": "不明",
         "diary": "日記",
         "diaryPage": "日記のページ",
-        "onePagePerSessionWritten": "セッションごとに1ページ、夢を見ながら書きます",
+        "onePagePerSessionWritten": "1日に1ページ、夢を見ながら書きます",
         "recaps": "まとめ",
         "oneRecapPerConversation": "会話ごとに1つのまとめ",
         "notesOnPeople": "人についてのメモ",
@@ -815,10 +810,10 @@
         "herSelfLoreHerProfile": "自分について知っていること、プロフィール、いま本当のこと",
         "whatSheMeansToDo": "あとでするつもりのこと",
         "herWorkingMemoryTheLive": "作業記憶：現在のコンテキスト",
-        "thisConversationWentIntoLong": "この会話を長期記憶に保存しました",
+        "thisConversationWentIntoLong": "今日のページを書いています",
         "everythingSheHasWrittenDown": "書き留めたすべてのこと。行をクリックすると修正できます。どの項目も編集できます。",
-        "saveThisChatNow": "この会話を今すぐ保存",
-        "writeTheCurrentConversation": "眠るのを待たずに、現在の会話を長期記憶に保存します",
+        "saveThisChatNow": "今日のページを今書く",
+        "writeTheCurrentConversation": "眠るのを待たずに、今日のことを今すぐ日記に書きます。一日が終わると、全部を含めて書き直します",
         "memorySections": "記憶のセクション",
         "longTermMemoryIsOff": "長期記憶がオフです。「できること」で記憶をオンにすると、ノートを書いて検索できるようになります。",
         "recap": "まとめ",
@@ -1061,10 +1056,10 @@
         "everyoneMet": "出会った全員",
         "notebook": "ノート",
         "herself": "自分自身",
-        "savedConversation": "保存された会話",
         "setHerUp": "自分好みにする",
         "oneNight": "ある夜",
-        "onePerson": "ある人"
+        "onePerson": "ある人",
+        "oneDay": "ある一日"
     },
     "welcome": {
         "free": "無料",
@@ -1124,12 +1119,7 @@
     },
     "companion": {
         "couldNotStop": "{name}を止められませんでした",
-        "startANewConversation": "新しい会話を始めますか？",
-        "theCurrentOneIsSaved": "今の会話は保存して終了します。{name}は学んだことを覚えています。",
-        "startNew": "始める",
-        "couldNotStartAConversation": "会話を始められませんでした",
         "couldNotStartAudio": "音声を開始できませんでした",
-        "thisConversation": "この会話",
         "checkWhatNeeds": "{name}に必要なものを確認",
         "justHideTheConversation": "{name}だけを表示（会話を隠す）",
         "showTheConversation": "会話を表示",
@@ -1141,23 +1131,25 @@
         "isLearningToHearYou": "{name}は声を聞き取る準備をしています。初回だけ数分かかります。その間は文字で話せます。",
         "cannotAnswerYetThereIs": "{name}はまだ返事ができません。考えるためのモデルのキーがありません。",
         "giveHerOne": "追加する",
-        "enterSendsShiftAndEnter": "Enterで送信、Shift+Enterで改行、Escで{name}を止めます。<link>マイクの調子が悪いときは</link>"
+        "enterSendsShiftAndEnter": "Enterで送信、Shift+Enterで改行、Escで{name}を止めます。<link>マイクの調子が悪いときは</link>",
+        "youAnd": "あなたと{name}"
     },
-    "conversation": {
-        "couldNotOpenThatConversation": "会話を開けませんでした",
+    "day": {
         "noClipboard": "クリップボードを使えません",
-        "conversationCopied": "会話をコピーしました",
+        "copied": "コピーしました",
         "couldNotCopyIt": "コピーできませんでした",
-        "conversation": "会話",
         "backToTheCompanion": "コンパニオンに戻る",
-        "thisIsTheOpenConversation": "これは現在の会話です。",
-        "readingOnlyIsNotIn": "閲覧のみです。{name}は今この会話にいません。",
-        "copyAll": "すべてコピー",
-        "continueThisConversation": "この会話を続ける",
-        "couldNotReadIt": "読み込めませんでした",
-        "showingTheLastLines": "最後の{MOST_LINES}行を表示しています。",
-        "neitherOfYouSaidAnything": "この会話では、この画面でのやり取りはありませんでした。",
-        "nothingToRead": "表示する内容はありません"
+        "nothingToRead": "表示する内容はありません",
+        "couldNotReadIt": "この日を読み込めませんでした",
+        "sheIsStillInIt": "{name}はまだこの日の中にいます（{since}から）。",
+        "fromTo": "{from}から{to}まで",
+        "theDreamThatWentOver": "この日を振り返った夢",
+        "herDiaryPage": "彼女の日記",
+        "where": "場所",
+        "everywhere": "すべての場所",
+        "earlierLines": "その日のもっと前",
+        "copyTheseLines": "この部分をコピー",
+        "nothingWasSaidOrHappened": "その日、ここでは何も話されていません。"
     },
     "home": {
         "sheIsOff": "電源が切れています",
@@ -1166,7 +1158,6 @@
         "sheHasNotSaidAnything": "起動してからまだ何も話していません。",
         "said": "{timestamp}の発言",
         "runningFor": "稼働時間",
-        "thisChat": "この会話",
         "abilities": "できること",
         "stopHerTalking": "話を止める",
         "sleepAndConsolidate": "眠って記憶を整理",
@@ -1542,7 +1533,7 @@
         "nothingMatches": "一致するものはありません",
         "theNotebookIsEmpty": "ノートは空です",
         "tryFewerWordsOrAnother": "言葉を減らすか、別のフィルターを試してください。",
-        "pagesLandHereAsShe": "夢を見るたびにページが増えます。セッションごとに日記1ページ、会話ごとにまとめ1件、人ごとにメモ1件です。",
+        "pagesLandHereAsShe": "夢を見るたびにページが増えます。1日ごとに日記1ページ、会話ごとにまとめ1件、人ごとにメモ1件です。",
         "of": "{total}件中{count}件",
         "loadMore": "さらに読み込む",
         "deleteThis": "この{scope}を削除しますか？",
@@ -2278,7 +2269,7 @@
                     },
                     "dashboard": {
                         "label": "ダッシュボードでの返事",
-                        "help": "ダッシュボードのチャットに声で答えるか、文字だけで答えるか。声がオフのときは常に文字です。"
+                        "help": "ダッシュボードのチャットに書いたことを声でも読み上げるか。声がオフのときや通話中は文字だけです。"
                     }
                 }
             },
@@ -3366,9 +3357,9 @@
             "The password comes from BEA_OWNER_PASSWORD: change it there and restart.": "パスワードはBEA_OWNER_PASSWORDで設定されています。そこで変更し、再起動してください。",
             "She already has an owner.": "すでに持ち主がいます。",
             "She is already somebody's: open her from her icon, or run `bea open`.": "すでに持ち主がいます。アイコンから開くか、`bea open`を実行してください。",
-            "Session not found": "会話が見つかりません",
-            "Session not found, or it is the one currently open": "会話が見つからないか、現在開いている会話です",
-            "Invalid session id": "会話のIDが正しくありません",
+            "No such day": "その日はありません",
+            "She is still in this day": "まだこの日の中にいます",
+            "Invalid day id": "日のIDが正しくありません",
             "There is no director here": "ディレクターは利用できません",
             "Donations are not enabled": "投げ銭がオンになっていません",
             "No such dream": "その夢はありません",

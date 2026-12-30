@@ -15,7 +15,7 @@ off, she never talks out loud and only writes.
 | `enabled` | `true` | whether she has a voice at all |
 | `aloud` | `true` | on this machine: the speakers, the dashboard, a stream |
 | `calls` | `true` | in Discord calls. Off, she never joins one |
-| `dashboard` | `"voice"` | how the dashboard chat is answered: `voice` or `written`. With no voice it is always written |
+| `dashboard` | `"voice"` | whether what she writes in the dashboard chat is also read out loud (`voice`) or not (`written`). With no voice, or while she is in a call, it is only written |
 | `prompt_path` | `data/prompts/speak.md` | how she talks: the `speak` tool, moods, direction |
 | `prompt` | `""` | the same text written in the dashboard; when set it wins over the file |
 
@@ -30,13 +30,17 @@ She answers where she was written to, with what the switches leave her.
 
 | Written to from | With a voice | Without |
 |---|---|---|
-| the dashboard | `speak`, or `dashboard_reply` if set to written | `dashboard_reply` |
+| the dashboard | `send_message`, also read out loud unless set to written | `send_message` |
 | Discord or Telegram text | `send_message` | `send_message` |
 | Twitch chat | `speak`, `twitch_say` with a token | `twitch_say` with a token |
 | YouTube chat | `speak`, `send_message` with an account | `send_message` with an account |
 | Minecraft chat | `mc_chat`, and `speak` | `mc_chat` |
 | a Discord call | `speak` | she does not join |
 | nobody (idle thoughts, commentary) | `speak` | the turn never starts |
+
+The dashboard is a chat of its own, like one on Telegram: what she says out loud to
+a call, to the game or to nobody is not written there. See
+[the owner's chat](../architecture.md#the-owners-chat).
 
 ---
 

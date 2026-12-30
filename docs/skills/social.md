@@ -127,14 +127,15 @@ it.
 ### Who gets to see it
 
 A matter born in private exists only in private with that person: never in a
-monologue, on stream, in a call, in a group, in the game chat, or on the dashboard's
-own conversation, which goes out on the stage. Being alone with her means a direct
-message, one author, and no other room in the same turn. This is decided in code
+monologue, on stream, in a call, in a group or in the game chat. Being alone with her
+means a direct message, one author, and no other room in the same turn. The owner's
+chat on the dashboard counts as one only while her answers there are written and not
+read out loud, since a stream may be listening. This is decided in code
 (`alone_with` in `src/core/social/rooms.py`), not in the prompt.
 
-The dashboard and calls count as private when something is born there and as public
-when something would be shown, so what is left open there comes back only in a
-direct message with that person. A matter that was ever private stays private.
+What is born in a call or on the dashboard is private too. A call never counts as
+being alone, so what is left open there comes back in a direct message with that
+person, or in the owner's chat while it is only written. A matter that was ever private stays private.
 
 ### How it ends
 

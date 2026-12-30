@@ -16,7 +16,7 @@ COMMANDS = frozenset({
     # settings
     "config", "secrets", "skills", "presets", "models", "persona", "voices", "audio",
     # while she runs
-    "status", "open", "chat", "interrupt", "logs", "sessions", "plan", "dream", "usage",
+    "status", "open", "chat", "interrupt", "logs", "days", "plan", "dream", "usage",
     "context", "minecraft", "test", "memory",
     # sign-in
     "login", "logout", "whoami",

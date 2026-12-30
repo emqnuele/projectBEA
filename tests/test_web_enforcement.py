@@ -307,7 +307,7 @@ def test_a_post_without_the_request_header_is_refused_in_local_mode(local):
     page = local_client(app, raise_server_exceptions=False)
     del page.headers["X-Bea-Request"]
     for path in ("/plan/reset", "/interrupt", "/dream/run", "/skills/telegram/toggle",
-                 "/update/apply", "/sessions", "/memory/save"):
+                 "/update/apply", "/memory/save"):
         assert page.post(path).status_code == 403, path
 
 

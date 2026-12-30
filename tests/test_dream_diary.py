@@ -1,9 +1,8 @@
-"""The diary is a phase of the dream, and the shutdown save only a safety net.
+"""The diary is a phase of the dream: a day gets its page when it is over.
 
-A page used to be written only when a session rotated or the process shut
-down. A boot opens a new sitting without rotating, so a run that did not
-reach its shutdown save lost that evening's page for good, and the dream,
-which reads every sitting anyway, never wrote one.
+A page used to be written whenever the process shut down, so a day with three
+restarts in it had three pages of a third of a day each. Closing her is not the
+end of a day any more, and a page written before the end is written again.
 """
 
 from types import SimpleNamespace
@@ -26,16 +25,21 @@ class Config:
 
 
 class Pages:
-    """The two calls the diary path makes on recall."""
+    """What the diary path asks of recall."""
 
     def __init__(self):
         self.written = []
 
-    def exists(self, scope, key):
-        return any(p["scope"] == scope and p["scope_key"] == key for p in self.written)
+    def written_at(self, scope, key):
+        return max((p["created_at"] for p in self.written if p["scope_key"] == key), default=None)
 
     def remember(self, **page):
         self.written.append(page)
+        return len(self.written)
+
+    def forget_others(self, scope, key, keep):
+        self.written = [p for n, p in enumerate(self.written, 1)
+                        if n == keep or p["scope_key"] != key]
 
     def keys(self):
         return [p["scope_key"] for p in self.written]
@@ -140,15 +144,31 @@ async def test_the_shutdown_after_a_dream_writes_nothing_when_she_was_quiet(memo
     assert w.diary.generator.calls == 1
 
 
-async def test_the_shutdown_after_a_dream_still_writes_what_came_after(memory):
+async def test_closing_her_does_not_write_the_page_of_a_day_that_goes_on(memory):
     talk(memory, "s1")
     w = world(memory)
 
-    await w.dream.run_dream()
-    talk(memory, w.history.session_id)
     await w.diary.save_all_pending()
+    assert memory.rag.keys() == []
 
-    assert memory.rag.keys() == ["s1", w.history.session_id]
+    talk(memory, "s1")
+    await w.dream.run_dream()
+    assert memory.rag.keys() == ["s1"]
+
+
+async def test_a_page_asked_for_before_the_day_was_over_is_written_again(memory):
+    talk(memory, "s1")
+    w = world(memory)
+    w.diary.save_current_session()
+    await next(iter(w.diary._writing))
+    early = memory.rag.written[0]["text"]
+
+    talk(memory, "s1")
+    await w.dream.run_dream()
+
+    (page,) = memory.rag.written
+    assert len(page["text"]) > len(early)
+    assert page["created_at"] == memory.conversations.last_said_at("s1")
 
 
 async def test_a_page_already_written_is_not_written_again(memory):

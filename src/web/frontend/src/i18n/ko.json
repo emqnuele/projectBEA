@@ -22,7 +22,6 @@
     "common": {
         "settings": "설정",
         "listening": "듣는 중",
-        "newConversation": "새 대화",
         "tryAgain": "다시 시도",
         "talking": "말하는 중",
         "thinking": "생각하는 중",
@@ -105,7 +104,8 @@
         "notSent": "보내지 못함: {error}",
         "cutOffHereTheFaded": "여기서 끊겼어요. 흐린 부분은 들리지 않았어요.",
         "noSoundCameOutCheck": "소리가 나오지 않았어요. <link>{name}의 목소리 확인</link>",
-        "copyThisMessage": "이 메시지 복사"
+        "copyThisMessage": "이 메시지 복사",
+        "earlierMessages": "이전 메시지"
     },
     "bodyOffer": {
         "theDownloadFailed": "다운로드하지 못했어요"
@@ -182,15 +182,11 @@
         "openTheMinecraftConsole": "Minecraft 콘솔 열기",
         "driveHerBodyInThe": "게임 속 캐릭터를 직접 조종해요",
         "do": "동작",
-        "startANewConversation": "새 대화 시작",
-        "closesTheCurrentOneAnd": "지금 대화를 닫고, 배운 것은 간직해요",
-        "newConversationStarted": "새 대화를 시작했어요",
         "putHerToSleep": "재우기",
         "backToTheLiveLoop": "다시 활동하게 해요",
         "runsADreamPassOver": "꿈속에서 기억을 되짚어 봐요",
         "switchToTheLightTheme": "밝은 테마로 전환",
         "switchToTheDarkTheme": "어두운 테마로 전환",
-        "saveThisConversationToMemory": "이 대화를 지금 기억에 저장",
         "doesNotWaitForThe": "다음 꿈을 기다리지 않아요",
         "savedToLongTermMemory": "장기 기억에 저장했어요",
         "stopHerTalking": "말 멈추기",
@@ -198,7 +194,8 @@
         "thatCommandFailed": "명령을 실행하지 못했어요",
         "whereToOrWhatShould": "어디로 갈까요, 아니면 무엇을 시킬까요?",
         "searchCommands": "명령 검색",
-        "nothingMatches": "‘{query}’와 일치하는 항목이 없어요."
+        "nothingMatches": "‘{query}’와 일치하는 항목이 없어요.",
+        "writeTodaysPageNow": "오늘 일기를 지금 쓰기"
     },
     "howToStart": {
         "openHerFromHerIcon": "아이콘으로 열거나 터미널에서 <code>bea --web</code>을 실행하세요. 이 페이지는 저절로 다시 열려요."
@@ -210,28 +207,16 @@
         "changeIt": "바꾸기"
     },
     "sidebar": {
-        "startANewConversation": "새 대화를 시작할까요?",
-        "theCurrentOneIsSaved": "지금 대화는 저장하고 닫아요. 여기서 배운 것은 잊지 않아요.",
-        "startNew": "새로 시작",
-        "newConversationStarted": "새 대화를 시작했어요",
-        "couldNotStartAConversation": "대화를 시작하지 못했어요",
         "couldNotRenameIt": "이름을 바꾸지 못했어요",
         "youAreStillSignedIn": "로그아웃하지 못했어요",
         "delete": "‘{session}’ 대화를 삭제할까요?",
-        "theTranscriptIsRemovedFrom": "대화 기록이 디스크에서 지워져요. 이미 기억한 내용은 남아요.",
         "delete2": "삭제",
-        "conversationDeleted": "대화를 삭제했어요",
         "couldNotDeleteIt": "삭제하지 못했어요",
         "sections": "섹션",
         "collapseTheSidebar": "사이드바 접기",
         "closeTheMenu": "메뉴 닫기",
         "behindTheScenes": "무대 뒤",
-        "conversations": "대화 목록",
-        "savedTranscriptsTheCompanion": "저장된 대화 기록이에요. 함께하기 화면에는 항상 지금 대화가 나와요.",
         "nothingYetSaySomethingTo": "아직 없어요. 말을 걸면 여기에 나타나요.",
-        "findAConversation": "대화 찾기",
-        "noConversationByThatName": "그런 이름의 대화가 없어요.",
-        "conversationName": "대화 이름",
         "saveTheName": "이름 저장",
         "open": "‘{session}’ 열기",
         "messages": {
@@ -248,8 +233,16 @@
         "signOut": "로그아웃",
         "controlRoom": "{name} 컨트롤 룸",
         "by": "제작: {author}",
-        "untitled": "제목 없음",
-        "controlRoom2": "컨트롤 룸"
+        "controlRoom2": "컨트롤 룸",
+        "herDays": "그녀의 하루하루",
+        "fromOneDreamToThe": "꿈에서 다음 꿈까지, 어디에 있었든 일어난 모든 일이에요.",
+        "everythingThatWasSaid": "그날 나눈 말과 일어난 일이 모든 채팅에서 삭제돼요. 이미 배운 것은 남아요.",
+        "dayDeleted": "하루를 삭제했어요",
+        "findADay": "날 찾기",
+        "noDayByThatName": "그 이름의 날이 없어요.",
+        "dayName": "날의 이름",
+        "olderDays": "이전 날들",
+        "couldNotReadTheOlder": "이전 날들을 읽지 못했어요"
     },
     "starNudge": {
         "enjoyingHerStarTheRepo": "마음에 드나요? 저장소에 별을 눌러 주세요",
@@ -449,7 +442,8 @@
         "sheCouldNotMakeSense": "이해하지 못했어요: {why}.",
         "sheWillNotTryAgain": "다시 시도하지 않아요.",
         "sheWillTryAgainIn": "다음 꿈에서 다시 시도해요.",
-        "readHerDiaryPage": "일기 읽기"
+        "readHerDiaryPage": "일기 읽기",
+        "readTheWholeDay": "하루 전체 읽기"
     },
     "dreamWatcher": {
         "sheWokeUp": "깨어났어요"
@@ -654,7 +648,7 @@
     },
     "days": {
         "yesterday": "어제",
-        "earlier": "이전"
+        "theDaySoFar": "오늘 지금까지"
     },
     "director": {
         "twitchHasNotSaidYet": "Twitch가 아직 걸린 포인트를 알려 주지 않았어요.",
@@ -746,7 +740,7 @@
         "youPutHerToSleep": "직접 재웠어요",
         "sheWentToSleepOn": "스스로 잠들었어요",
         "sheMadeUpForA": "컴퓨터가 꺼져 있던 밤을 보충했어요",
-        "theLiveRoom": "지금 대화",
+        "theLiveRoom": "소리 내어",
         "couldNotReadHerDreams": "꿈을 읽지 못했어요",
         "whenSheSleepsSheGoes": "잠들면 하루를 되돌아보고, 기억할 만한 것을 정해 적어 둬요. 매일 밤 저절로 이루어지고, 내린 결론은 여기에 나와요.",
         "sheHasNotDreamtYet": "아직 꿈을 꾼 적이 없어요",
@@ -757,8 +751,8 @@
         "putHerToSleepNow": "지금 재우기",
         "couldNotReadThisDream": "이 꿈을 읽지 못했어요",
         "wentBackOver": {
-            "one": "대화 {count}개를 되짚어 봤어요",
-            "other": "대화 {count}개를 되짚어 봤어요"
+            "one": "하루를 {count}일 되짚어 봤어요",
+            "other": "{count}일을 되짚어 봤어요"
         },
         "whereChatsLeftOff": {
             "one": "채팅 {count}개의 진행 상황",
@@ -771,7 +765,8 @@
         "didNotFinish": "꿈이 끝나지 않았어요: {why}.",
         "noReasonGiven": "이유가 전달되지 않음",
         "settled": "해결됨",
-        "placeWith": "{place}, {people}"
+        "placeWith": "{place}, {people}",
+        "yourChatWithHer": "그녀와 나의 채팅"
     },
     "format": {
         "justNow": "방금",
@@ -783,7 +778,7 @@
         "unknown": "알 수 없음",
         "diary": "일기",
         "diaryPage": "일기",
-        "onePagePerSessionWritten": "세션마다 한 쪽, 꿈꾸는 동안 써요",
+        "onePagePerSessionWritten": "하루에 한 쪽, 꿈꾸는 동안 써요",
         "recaps": "요약",
         "oneRecapPerConversation": "대화마다 요약 하나",
         "notesOnPeople": "사람들에 대한 메모",
@@ -815,10 +810,10 @@
         "herSelfLoreHerProfile": "스스로 알게 된 것, 프로필, 지금 사실인 것",
         "whatSheMeansToDo": "나중에 하려는 일",
         "herWorkingMemoryTheLive": "작업 기억: 지금의 컨텍스트",
-        "thisConversationWentIntoLong": "이 대화가 장기 기억에 저장됐어요",
+        "thisConversationWentIntoLong": "오늘 페이지를 쓰고 있어요",
         "everythingSheHasWrittenDown": "적어 둔 모든 것이에요. 아무 줄이나 클릭하면 고칠 수 있어요.",
-        "saveThisChatNow": "지금 이 채팅 저장",
-        "writeTheCurrentConversation": "잠들 때까지 기다리지 않고 지금 대화를 장기 기억에 저장해요",
+        "saveThisChatNow": "오늘 페이지 지금 쓰기",
+        "writeTheCurrentConversation": "잠들 때까지 기다리지 않고 오늘을 지금 일기에 써요. 하루가 끝나면 전부 담아 다시 써요",
         "memorySections": "기억 섹션",
         "longTermMemoryIsOff": "장기 기억이 꺼져 있어요. 능력에서 기억을 켜면 노트를 쓰고 검색할 수 있어요.",
         "recap": "요약",
@@ -1061,10 +1056,10 @@
         "everyoneMet": "만난 모든 사람",
         "notebook": "노트",
         "herself": "자기 자신",
-        "savedConversation": "저장된 대화",
         "setHerUp": "나만의 캐릭터로 만들기",
         "oneNight": "어느 날 밤",
-        "onePerson": "한 사람"
+        "onePerson": "한 사람",
+        "oneDay": "어느 하루"
     },
     "welcome": {
         "free": "무료",
@@ -1124,12 +1119,7 @@
     },
     "companion": {
         "couldNotStop": "{name} 중지 실패",
-        "startANewConversation": "새 대화를 시작할까요?",
-        "theCurrentOneIsSaved": "지금 대화는 저장하고 닫아요. {name}의 기억에는 배운 것이 남아요.",
-        "startNew": "새로 시작",
-        "couldNotStartAConversation": "대화를 시작하지 못했어요",
         "couldNotStartAudio": "소리를 시작하지 못했어요",
-        "thisConversation": "이 대화",
         "checkWhatNeeds": "{name}에게 필요한 것 확인",
         "justHideTheConversation": "{name}만 보기: 대화 숨기기",
         "showTheConversation": "대화 보기",
@@ -1141,23 +1131,25 @@
         "isLearningToHearYou": "{name}: 목소리를 듣는 법을 준비하고 있어요. 처음 한 번 몇 분 걸려요. 그동안 글을 쓸 수 있어요.",
         "cannotAnswerYetThereIs": "{name}: 아직 대답할 수 없어요. 생각할 모델의 키가 없어요.",
         "giveHerOne": "추가하기",
-        "enterSendsShiftAndEnter": "Enter로 보내고, Shift+Enter로 줄을 바꾸고, Esc로 {name}의 말을 멈춰요. <link>마이크가 안 되나요?</link>"
+        "enterSendsShiftAndEnter": "Enter로 보내고, Shift+Enter로 줄을 바꾸고, Esc로 {name}의 말을 멈춰요. <link>마이크가 안 되나요?</link>",
+        "youAnd": "나와 {name}"
     },
-    "conversation": {
-        "couldNotOpenThatConversation": "그 대화를 열지 못했어요",
+    "day": {
         "noClipboard": "클립보드 없음",
-        "conversationCopied": "대화를 복사했어요",
+        "copied": "복사했어요",
         "couldNotCopyIt": "복사하지 못했어요",
-        "conversation": "대화",
         "backToTheCompanion": "함께하기로 돌아가기",
-        "thisIsTheOpenConversation": "지금 열려 있는 대화예요.",
-        "readingOnlyIsNotIn": "읽기 전용이에요. {name}: 지금은 이 대화에 없어요.",
-        "copyAll": "모두 복사",
-        "continueThisConversation": "이 대화 이어 가기",
-        "couldNotReadIt": "읽지 못했어요",
-        "showingTheLastLines": "마지막 {MOST_LINES}줄을 표시해요.",
-        "neitherOfYouSaidAnything": "그 대화에서는 둘 다 이 화면에서 말하지 않았어요.",
-        "nothingToRead": "읽을 것이 없어요"
+        "nothingToRead": "읽을 것이 없어요",
+        "couldNotReadIt": "이 날을 읽지 못했어요",
+        "sheIsStillInIt": "{name}의 이 하루는 아직 끝나지 않았어요. 시작: {since}",
+        "fromTo": "{from}부터 {to}까지",
+        "theDreamThatWentOver": "이 날을 되짚은 꿈",
+        "herDiaryPage": "그녀의 일기",
+        "where": "어디서",
+        "everywhere": "모든 곳",
+        "earlierLines": "그날 더 이전",
+        "copyTheseLines": "이 부분 복사",
+        "nothingWasSaidOrHappened": "그날 여기서는 아무 말도 없었어요."
     },
     "home": {
         "sheIsOff": "꺼져 있어요",
@@ -1166,7 +1158,6 @@
         "sheHasNotSaidAnything": "이번 실행에서는 아직 아무 말도 하지 않았어요.",
         "said": "{timestamp}에 한 말",
         "runningFor": "실행 시간",
-        "thisChat": "이 채팅",
         "abilities": "능력",
         "stopHerTalking": "말 멈추기",
         "sleepAndConsolidate": "재우고 기억 정리하기",
@@ -1542,7 +1533,7 @@
         "nothingMatches": "일치하는 것이 없어요",
         "theNotebookIsEmpty": "노트가 비어 있어요",
         "tryFewerWordsOrAnother": "단어를 줄이거나 다른 필터를 써 보세요.",
-        "pagesLandHereAsShe": "꿈꾸는 동안 여기에 쌓여요. 세션마다 일기 한 쪽, 대화마다 요약 하나, 사람마다 메모 하나예요.",
+        "pagesLandHereAsShe": "꿈꾸는 동안 여기에 쌓여요. 하루마다 일기 한 쪽, 대화마다 요약 하나, 사람마다 메모 하나예요.",
         "of": "{total}개 중 {count}개",
         "loadMore": "더 불러오기",
         "deleteThis": "이 항목({scope})을 삭제할까요?",
@@ -2278,7 +2269,7 @@
                     },
                     "dashboard": {
                         "label": "대시보드 답변",
-                        "help": "대시보드 채팅에 소리로 답할지 글로만 답할지 정해요. 목소리가 꺼져 있으면 항상 글이에요."
+                        "help": "대시보드 채팅에 쓴 말을 소리로도 읽어 줄지 정해요. 목소리가 꺼져 있거나 통화 중이면 글로만 남아요."
                     }
                 }
             },
@@ -3366,9 +3357,9 @@
             "The password comes from BEA_OWNER_PASSWORD: change it there and restart.": "비밀번호는 BEA_OWNER_PASSWORD에서 와요. 거기서 바꾸고 다시 시작하세요.",
             "She already has an owner.": "이미 주인이 있어요.",
             "She is already somebody's: open her from her icon, or run `bea open`.": "이미 주인이 있어요. 아이콘으로 열거나 `bea open`을 실행하세요.",
-            "Session not found": "대화를 찾을 수 없어요",
-            "Session not found, or it is the one currently open": "대화를 찾을 수 없거나 지금 열려 있는 대화예요",
-            "Invalid session id": "잘못된 대화 ID예요",
+            "No such day": "그런 날은 없어요",
+            "She is still in this day": "아직 이 하루 안에 있어요",
+            "Invalid day id": "날의 ID가 올바르지 않아요",
             "There is no director here": "여기에는 연출 기능이 없어요",
             "Donations are not enabled": "후원이 켜져 있지 않아요",
             "No such dream": "그런 꿈은 없어요",

@@ -175,6 +175,9 @@ def replayed(entry: BudgetEntry,
     else:
         arguments = {"platform": platform_of(key), "channel": channel_of(key) or "",
                      "text": content}
+        # only where it was read out loud, and there the schema asks for one
+        if payload.get("mood"):
+            arguments["mood"] = payload["mood"]
         # a history of answers that quote nobody teaches her never to quote
         if payload.get("reply_to"):
             arguments["reply_to"] = payload["reply_to"]

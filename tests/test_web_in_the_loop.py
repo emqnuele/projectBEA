@@ -96,7 +96,8 @@ async def test_a_slow_page_lets_her_go_and_wakes_her_when_it_lands():
     # the second turn is the page arriving, where she was asked
     frame = woken[-1]["content"]
     assert "is back" in frame and "A Milano domani piove" in frame
-    assert "[via web]" in frame  # asked on stage, answered on stage
+    # asked on the dashboard, answered on the dashboard
+    assert "[via dashboard" in frame and "channel=owner" in frame
 
     replayed = " ".join(str(m["content"]) for m in mind.sliding_window.replay())
     assert "(you read https://meteo.example/milano)" in replayed

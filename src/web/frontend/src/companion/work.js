@@ -27,6 +27,8 @@ function describe(event) {
         return args.reason ? { kind: 'quiet', label: t('work.whyNothingWasSaid'), detail: args.reason } : null;
     }
     if (meta.tool === 'send_message') {
+        // what she writes here is a bubble already
+        if (args.platform === 'dashboard' || args.channel === 'dashboard') return null;
         return { kind: 'sent', label: t('work.wroteOn', { platform: args.platform }), detail: args.text || '' };
     }
     return { kind: 'tool', label: t('work.used', { value: meta.tool.replaceAll('_', ' ') }), detail: outcome(meta) };

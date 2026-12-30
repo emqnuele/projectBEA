@@ -513,7 +513,8 @@ The slow clock that lets her start something.
 | `spontaneous_min_activity` | `3` | Fewest messages there in the last 30 minutes |
 | `cross_platform` | `true` | Whether she may carry something from one platform to another |
 
-A conversation is considered only if it was live in the last six hours.
+A conversation is considered only if it was live in the last six hours. The owner's chat
+on the dashboard is one of them.
 
 ---
 

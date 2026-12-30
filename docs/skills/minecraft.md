@@ -213,7 +213,7 @@ While she follows somebody the standing-around nudge comes four times as rarely.
 
 Off by default: `vision` in the settings. With it on, every `vision_seconds` the
 skill asks the mod for a screenshot (a 640-pixel jpeg) and keeps only the newest.
-A turn on the stage — the game, her voice, the dashboard — carries it beside the
+A turn from the game, a voice call or the owner's chat on the dashboard carries it beside the
 frame; one from Telegram does not. A look older than three intervals is not
 shown. It never wakes her, and it never enters her window, where every later turn
 would pay for it again.

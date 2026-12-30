@@ -209,7 +209,8 @@ def overview(brain: AIVtuberBrain = Depends(get_brain)):
     skills = [{"name": skill.skill_name, "enabled": skill.enabled, "active": skill.active}
               for skill in _toggleable(brain)]
 
-    history = brain.history_manager
+    today = brain.history_manager.session_id
+    day = brain.memory.sessions.day(today) or {}
     dream = brain.dream_skill
     try:
         last_night = dream.last_night() if dream is not None else ""
@@ -217,10 +218,11 @@ def overview(brain: AIVtuberBrain = Depends(get_brain)):
         last_night = ""
     return {
         "status": _status(brain),
-        "session": {
-            "id": history.session_id,
-            "title": history.title,
-            "message_count": len(history.history),
+        "day": {
+            "id": today,
+            "title": day.get("title", ""),
+            "started_at": day.get("started_at"),
+            "messages": day.get("messages", 0),
         },
         "plan": plan_summary(brain),
         "skills": skills,

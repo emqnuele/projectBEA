@@ -40,7 +40,7 @@ class HistoryManager:
         self._summaries: Dict[str, Tuple[Tuple[int, int], Dict[str, Any]]] = {}
 
     def create_session(self):
-        """Starts a new conversation session."""
+        """Starts a new day."""
         with self._lock:
             # the old file first: switching sessions must not drop its last second
             self._cancel_locked()
@@ -131,6 +131,17 @@ class HistoryManager:
         except Exception as e:
             logger.error(f"Error loading session {session_id}: {e}")
             return False
+
+    def resume_session(self, session_id: str) -> None:
+        """Goes on in a day that was not over, whether or not its file is still there."""
+        if self.load_session(session_id):
+            return
+        with self._lock:
+            self._cancel_locked()
+            self.session_id = session_id
+            self.current_session_file = self.storage_dir / f"{session_id}.json"
+            self.history, self.title = [], ""
+            self._write_now_locked()
 
     def set_session_title(self, session_id: str, title: str) -> bool:
         """Writes a title into a session file (used by the dreamer to name chats)."""

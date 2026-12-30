@@ -1,5 +1,5 @@
 """The commands that talk to her while she runs: status, chat, the event log,
-sessions, the stream plan, dreams, usage, Minecraft and the probes.
+her days, the stream plan, dreams, usage, Minecraft and the probes.
 """
 
 import datetime as dt
@@ -42,7 +42,7 @@ def cmd_status(ctx: Context) -> int:
     data = {"running": True, "url": engine.url, **engine.get("/overview")}
 
     def draw(d):
-        st, eng, mem, ses = d["status"], d["engine"], d["memory"], d["session"]
+        st, eng, mem, ses = d["status"], d["engine"], d["memory"], d["day"]
         state = "sleeping" if st.get("is_sleeping") else ("speaking" if st.get("is_speaking") else "awake")
         output.console.print(f"[bold green]●[/bold green] [bold]running[/bold] at {d['url']}  "
                              f"[dim]v{st.get('version')} · up {_uptime(st.get('uptime'))} · {state}[/dim]")
@@ -53,7 +53,7 @@ def cmd_status(ctx: Context) -> int:
             ("language", eng.get("language")),
             ("OBS", eng.get("obs_connected")),
             ("skills on", [s["name"] for s in d.get("skills", []) if s.get("enabled")]),
-            ("session", f"{ses.get('title') or ses.get('id')} ({ses.get('message_count')} messages)"),
+            ("day", f"{ses.get('title') or ses.get('id')} ({ses.get('messages')} messages)"),
             ("memory", f"{mem.get('people')} people, {mem.get('roster')} seen, "
                        f"{mem.get('memories')} memories"),
             ("plan", (d.get("plan") or {}).get("directive") or None),
@@ -157,54 +157,44 @@ def cmd_logs(ctx: Context) -> int:
     return 0
 
 
-# --- sessions ------------------------------------------------------------------------
+# --- her days ------------------------------------------------------------------------
 
 
-def cmd_sessions(ctx: Context) -> int:
-    rows = ctx.need_live("Listing sessions").get("/sessions")
+def cmd_days(ctx: Context) -> int:
+    rows = ctx.need_live("Listing her days").get("/days")["days"]
     output.emit(rows, lambda r: output.table(
-        ("", "id", "title", "messages", "updated"),
-        [("●" if s.get("active") else "", s.get("id"), s.get("title"),
-          s.get("message_count", s.get("messages")), s.get("updated_at") or s.get("created_at"))
-         for s in r]))
+        ("", "id", "title", "messages", "started", "last"),
+        [("●" if d.get("active") else "", d.get("id"), d.get("title") or None,
+          d.get("messages"), _when(d.get("started_at"), True), _when(d.get("ended_at"), True))
+         for d in r]))
     return 0
 
 
-def cmd_session_new(ctx: Context) -> int:
-    result = ctx.need_live("A new session").post("/sessions")
-    output.emit(result, lambda r: output.ok(f"New session {r.get('session_id')}"))
-    return 0
-
-
-def cmd_session_open(ctx: Context) -> int:
-    ctx.need_live("Switching session").post(f"/sessions/{ctx.args.id}/activate")
-    output.ok(f"Session {ctx.args.id} is the active one")
-    return 0
-
-
-def cmd_session_show(ctx: Context) -> int:
-    rows = ctx.need_live("Reading a session").get(f"/sessions/{ctx.args.id}/messages")
+def cmd_day_show(ctx: Context) -> int:
+    rows = ctx.need_live("Reading a day").get(
+        f"/days/{ctx.args.id}/messages",
+        params={"limit": min(500, max(1, ctx.args.limit)), "room": ctx.args.room or ""})["messages"]
 
     def draw(items):
-        for m in items[-ctx.args.limit:]:
+        for m in items:
             who = "[bold magenta]her[/bold magenta]" if m.get("role") == "assistant" else \
                 f"[bold cyan]{m.get('name') or m.get('role')}[/bold cyan]"
-            output.console.print(f"{who} ", end="")
+            output.console.print(f"[dim]#{m.get('id')} {m.get('room')}[/dim] {who} ", end="")
             output.console.print(str(m.get("content", "")), markup=False)
 
     output.emit(rows, draw)
     return 0
 
 
-def cmd_session_rename(ctx: Context) -> int:
-    ctx.need_live("Renaming a session").patch(f"/sessions/{ctx.args.id}",
-                                             {"title": " ".join(ctx.args.title)})
+def cmd_day_rename(ctx: Context) -> int:
+    ctx.need_live("Renaming a day").patch(f"/days/{ctx.args.id}",
+                                          {"title": " ".join(ctx.args.title)})
     output.ok("Renamed")
     return 0
 
 
-def cmd_session_delete(ctx: Context) -> int:
-    ctx.need_live("Deleting a session").delete(f"/sessions/{ctx.args.id}")
+def cmd_day_delete(ctx: Context) -> int:
+    ctx.need_live("Deleting a day").delete(f"/days/{ctx.args.id}")
     output.ok(f"Deleted {ctx.args.id}")
     return 0
 
@@ -393,24 +383,22 @@ def register(sub) -> None:
                     choices=sorted(CATEGORY_STYLE), help="only these (repeatable)")
     lg.set_defaults(func=cmd_logs)
 
-    se = sub.add_parser("sessions", help="Conversations: list, new, open, show, rename, delete")
-    se.set_defaults(func=cmd_sessions)
-    ss = se.add_subparsers(dest="action", metavar="ACTION")
-    ss.add_parser("list").set_defaults(func=cmd_sessions)
-    ss.add_parser("new", help="Start a fresh conversation").set_defaults(func=cmd_session_new)
-    for name, func, text in (("open", cmd_session_open, "Make it the active one"),
-                             ("delete", cmd_session_delete, "Delete a session")):
-        x = ss.add_parser(name, help=text)
-        x.add_argument("id")
-        x.set_defaults(func=func)
-    sh = ss.add_parser("show", help="Read a session")
+    dy = sub.add_parser("days", help="Her days, from dream to dream: list, show, rename, delete")
+    dy.set_defaults(func=cmd_days)
+    ds = dy.add_subparsers(dest="action", metavar="ACTION")
+    ds.add_parser("list").set_defaults(func=cmd_days)
+    sh = ds.add_parser("show", help="Read a day")
     sh.add_argument("id")
     sh.add_argument("-n", "--limit", type=int, default=50)
-    sh.set_defaults(func=cmd_session_show)
-    rn = ss.add_parser("rename")
+    sh.add_argument("-r", "--room", help="only one place: dashboard, stage, telegram:123…")
+    sh.set_defaults(func=cmd_day_show)
+    rn = ds.add_parser("rename")
     rn.add_argument("id")
     rn.add_argument("title", nargs="+")
-    rn.set_defaults(func=cmd_session_rename)
+    rn.set_defaults(func=cmd_day_rename)
+    x = ds.add_parser("delete", help="Delete a day and everything that was said in it")
+    x.add_argument("id")
+    x.set_defaults(func=cmd_day_delete)
 
     pl = sub.add_parser("plan", help="The stream plan: directive and objectives")
     pl.set_defaults(func=cmd_plan)

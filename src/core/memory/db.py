@@ -88,6 +88,15 @@ _REPAIRS: List[tuple] = [
      "UPDATE memories SET source = 'bea', who_name = '', who_identity = NULL "
      "WHERE scope = 'diary' AND (source != 'bea' OR who_name != '' "
      "OR who_identity IS NOT NULL)"),
+    # the owner's chat used to be part of the stage, so what she promised there comes
+    # back out loud and never reaches the chat. The line she was answering says which
+    # ones: only an older version filed a dashboard line under the stage.
+    ("reminders promised in the owner's chat",
+     "UPDATE agenda SET conversation_key = 'dashboard:owner' "
+     "WHERE done = 0 AND matter_id = 0 AND person_id = '' AND conversation_key = 'stage' "
+     "AND (SELECT m.conversation_key = 'stage' AND m.surface = 'chat:ui' FROM messages m "
+     "     WHERE m.role = 'user' AND m.ts BETWEEN agenda.created_at - 600 AND agenda.created_at "
+     "     ORDER BY m.ts DESC LIMIT 1)"),
 ]
 
 

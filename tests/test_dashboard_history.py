@@ -1,10 +1,9 @@
-"""The dashboard shows the stream, so a reload loses nothing.
+"""The owner's chat on the dashboard: what is in it, and what never is.
 
-`GET /history` used to read the session JSON, which only ever holds her own
-lines: user rows lived in `useState` and vanished on refresh. It now reads
-the stage stream — user lines and her stage replies, oldest first, in the
-shape the frontend already renders. Other conversations never leak in, and
-world rows stay stored without taking a speaker seat.
+It is a conversation of its own, `dashboard:owner`. Before it had one its lines
+were part of `stage`, together with everything she said out loud to anybody, and
+the page showed all of it. The rows of that time are still read, the owner's by
+where they came from and hers by whom she was answering.
 """
 
 import pytest
@@ -24,7 +23,7 @@ def test_user_lines_survive_a_reload(memory):
                              content="[user] ciao", platform="ui",
                              author_identity="ui:user", display_name="user",
                              surface="chat:ui", session_id="s1")
-    memory.conversations.add(conversation_key="stage", role="bea", kind="voice",
+    memory.conversations.add(conversation_key="stage", role="bea", kind="voice", addressee_identity="ui:user",
                              content="ei, ciao", surface="stage", session_id="s1")
     memory.conversations.add(conversation_key="stage", role="user", kind="chat",
                              content="[user] come va", platform="ui",
@@ -99,22 +98,35 @@ def test_the_live_room_does_not_leak_into_the_dashboard(memory):
     assert memory.conversations.count("stage") == 4
 
 
-def test_she_is_heard_in_the_dashboard_wherever_she_said_it(memory):
-    """Her spoken lines stay: the dashboard is where she is answered from."""
-    memory.conversations.add(conversation_key="stage", role="user", kind="chat",
-                             content="[user] ciao", platform="ui",
-                             author_identity="ui:user", display_name="user",
-                             surface="chat:ui", session_id="s1")
+def test_what_she_says_out_loud_is_not_in_the_owners_chat(memory):
+    memory.conversations.add(conversation_key="dashboard:owner", role="user", kind="chat",
+                             content="[ema] ciao", surface="chat:ui", session_id="s1")
     memory.conversations.add(conversation_key="stage", role="bea", kind="voice",
-                             content="ei", surface="stage", session_id="s1")
+                             content="che silenzio stasera", surface="stage", session_id="s1")
+    memory.conversations.add(conversation_key="dashboard:owner", role="bea", kind="chat",
+                             content="ei", surface="chat:ui", session_id="s1")
 
-    assert [r["role"] for r in memory.conversations.dashboard_history()] == [
-        "user", "assistant"]
+    assert [r["content"] for r in memory.conversations.dashboard_history()] == [
+        "[ema] ciao", "ei"]
+
+
+def test_the_chat_goes_on_across_days_and_is_read_backwards_in_pages(memory):
+    for n in range(6):
+        # half of it from before the chat had a conversation of its own
+        old = n < 3
+        memory.conversations.add(conversation_key="stage" if old else "dashboard:owner",
+                                 role="user", kind="chat", content=f"{n}", surface="chat:ui",
+                                 session_id=f"s{n}")
+
+    last = memory.conversations.dashboard_history(limit=4)
+    first = memory.conversations.dashboard_history(limit=4, before=last[0]["id"])
+
+    assert [r["content"] for r in first + last] == ["0", "1", "2", "3", "4", "5"]
 
 
 def test_history_rows_carry_their_id_and_session(memory):
-    row = memory.conversations.add(conversation_key="stage", role="bea", kind="voice",
-                                   content="ei", surface="stage", session_id="s7")
+    row = memory.conversations.add(conversation_key="dashboard:owner", role="bea", kind="voice",
+                                   content="ei", surface="chat:ui", session_id="s7")
 
     (shown,) = memory.conversations.dashboard_history()
 
@@ -123,6 +135,7 @@ def test_history_rows_carry_their_id_and_session(memory):
 
 def test_direction_written_into_an_old_row_is_not_shown(memory):
     memory.conversations.add(conversation_key="stage", role="bea", kind="voice",
+                             addressee_identity="ui:user",
                              content="<mood:happy> ei <do:wave> ciao", surface="stage")
     memory.conversations.add(conversation_key="stage", role="user", kind="chat",
                              content="[user] <b> is a tag", surface="chat:ui")
@@ -130,22 +143,3 @@ def test_direction_written_into_an_old_row_is_not_shown(memory):
     rows = memory.conversations.dashboard_history()
 
     assert [r["content"] for r in rows] == ["ei ciao", "[user] <b> is a tag"]
-
-
-def test_the_route_falls_back_to_the_session_file_when_the_db_fails():
-    from types import SimpleNamespace
-
-    from src.web.routers.chat import get_history
-
-    class BrokenConversations:
-        def dashboard_history(self, limit=50):
-            raise RuntimeError("disk gone")
-
-    fallback = [{"role": "assistant", "content": "ei", "timestamp": "t"}]
-    brain = SimpleNamespace(
-        memory=SimpleNamespace(conversations=BrokenConversations()),
-        history_manager=SimpleNamespace(
-            get_recent_history=lambda limit=50: fallback),
-    )
-
-    assert get_history(brain) == fallback

@@ -167,7 +167,7 @@ src/web/frontend/
     │   ├── draft.js            settings edited and not saved yet, and the shortcut that saves them
     │   ├── update.js           which new version to offer, which was put off, the docker command
     │   ├── voice.js · takes.js voices, blends and ears as the pages show them; the studio's takes
-    │   ├── days.js · title.js  day headings, the tab's title
+    │   ├── days.js · title.js  what a day is called, the tab's title
     │   ├── memory.js           finding people by any name, sorting the roster, warmth, dates
     │   ├── director.js         the scenes to tick, what a payout puts at stake
     │   ├── dreams.js           reading a dream's record
@@ -209,8 +209,8 @@ src/web/frontend/
 | `/` | Waits for the brain, then enters on its own: the companion screen, or `/welcome` while she has no model to think with |
 | `/welcome` | The first run, in two steps: her language and your name, then what she thinks with. A key is tried by using it the moment it is pasted. Also the way back when a key stops working |
 | `/dashboard` | Overview (bento) |
-| `/dashboard/companion` | Her and your private line to her; `/dashboard/chat` redirects here |
-| `/dashboard/conversations/:sessionId` | A saved conversation, read-only, dated and timed, to copy whole or continue. The sidebar lists them under their day, with a search once there are many |
+| `/dashboard/companion` | Her and your own chat with her; `/dashboard/chat` redirects here |
+| `/dashboard/days/:dayId` | One of her days, from dream to dream: the page she wrote about it, and every line said or thing that happened, all together or one conversation at a time. Read-only, to copy, with a link to the dream that went over it. The sidebar lists them |
 | `/dashboard/plan` | Today's orders and objectives |
 | `/dashboard/activity` | Attention gate and the event stream: filters with counts, a freeze that still filters, copy and save to a file |
 | `/dashboard/usage` | Tokens over 24 hours, 7 or 30 days, what they cost on OpenRouter, what they went on, what filled the prompts, and the dearest turns one by one |
@@ -264,6 +264,10 @@ pool names the model it falls back to.
 Her stage on one side, the conversation on the other; on a phone, stage above and
 conversation below, and the stage shrinks to a strip while you type. A button
 hides the conversation altogether.
+
+The conversation is the owner's chat with her and nothing else. It has no "new chat":
+it goes on, day after day, and scrolling up brings back older lines. What she thinks,
+says to a call or does in the game is in [Activity](#routes) and in the day.
 
 - **Her body** is `/stage?view=companion` in a frame. With nothing to draw, the
   frame is replaced by a picker that can download the sample model and put it on

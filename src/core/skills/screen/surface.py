@@ -13,7 +13,7 @@ import asyncio
 import time
 from typing import Any, Optional
 
-from src.core.mind.routing import STAGE, conversation_key
+from src.core.mind.routing import DASHBOARD, STAGE, conversation_key
 from src.core.perception.types import Perception, PerceptionKind
 from src.core.persona import persona_of
 from src.core.skills.base import Picture, Skill
@@ -190,8 +190,11 @@ class ScreenSkill(Skill):
         """
         if p.surface == self.name:
             return True
+        # the owner's chat is written from the machine the screen is on
+        if conversation_key(p) == DASHBOARD:
+            return True
         if conversation_key(p) == STAGE:
-            return p.surface == "chat:ui" or p.kind in (PerceptionKind.VOICE, PerceptionKind.IDLE)
+            return p.kind in (PerceptionKind.VOICE, PerceptionKind.IDLE)
         # the people in a stream chat, when she looks at what the stream shows them,
         # and only for a line that is to her: a chat scrolls faster than pictures are paid for
         attention = self._attention()

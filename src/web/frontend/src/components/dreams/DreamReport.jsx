@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { cn } from '../../lib/cn';
 import { dayAndTime, duration, relativeTime, timeOfDay } from '../../lib/format';
 import { conclusions, summaryOf, titleOf, whyOf } from '../../lib/dreams';
@@ -190,6 +191,11 @@ function Sitting({ sitting, running, cut }) {
             {told.length === 0 && sitting.strays.length === 0 && sitting.rooms.length > 0 && (
                 <p className="mt-2 text-[13px] text-dim">{sitting.rooms.map((room) => room.name).join(', ')}</p>
             )}
+            <p className="mt-2 text-[13px]">
+                <Link to={`/dashboard/days/${sitting.id}`} className="text-dim underline underline-offset-2 hover:text-text">
+                    {t('dreamReport.readTheWholeDay')}
+                </Link>
+            </p>
             {sitting.page && (
                 <details className="mt-3">
                     <summary className="cursor-pointer text-[13px] text-dim hover:text-text">{t('dreamReport.readHerDiaryPage')}</summary>

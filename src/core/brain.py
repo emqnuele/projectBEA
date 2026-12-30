@@ -1,5 +1,6 @@
 import asyncio
 import threading
+import time
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.core import presets, usage
@@ -8,6 +9,7 @@ from src.core.agent.registry import BACKGROUND, LiveRole, ModelRegistry, mind_of
 from src.core.attention import Attention
 from src.core.config import BrainConfig
 from src.core.consciousness import Consciousness
+from src.core.days import day_to_resume
 from src.core.events import EventCategory, EventManager
 from src.core.expression import Expression, outlets
 from src.core.expression.picker import clip_picker, mood_picker
@@ -301,9 +303,8 @@ class AIVtuberBrain:
 
         self._obs_connect()
 
-        self.history_manager.create_session()
-        self.memory.sessions.record(self.history_manager.session_id)
-        logger.info(f"Brain Initialized. Session ID: {self.history_manager.session_id}")
+        self._open_the_day()
+        logger.info(f"Brain Initialized. Day: {self.history_manager.session_id}")
 
         self._build_consciousness()
         usage.listen(self.memory.usage.record)
@@ -397,7 +398,8 @@ class AIVtuberBrain:
         self.consciousness.background_llm = self.model_for(BACKGROUND)
 
         self.reach = Reach(memory=self.memory, surfaces=self.skill_registry,
-                           persona=self.persona)
+                           persona=self.persona,
+                           day=lambda: self.history_manager.session_id)
         self.spontaneous = SpontaneousPresence(
             config=self.config, memory=self.memory, bus=self.perception_bus,
             window=self.consciousness.sliding_window if self.consciousness else None,
@@ -543,21 +545,48 @@ class AIVtuberBrain:
         self.obs.source_name = self.config.obs_avatar_source
         self.obs.connect()
 
-    def list_sessions(self):
-        return self.history_manager.list_sessions()
+    # --- her days --------------------------------------------------------------
 
-    def load_session(self, session_id):
-        if self.history_manager.load_session(session_id):
-            logger.info(f"Loaded session: {session_id}")
-            return True
-        return False
+    # a day that was over when she started, with its page of the diary still to write
+    _day_before = ""
+
+    @property
+    def _dreams(self) -> bool:
+        """Whether a dream will ever close the day she is in."""
+        return bool((self.config.skills.get("dream") or {}).get("enabled", False))
+
+    @property
+    def _timezone(self) -> str:
+        return str(getattr(self.config, "timezone", "") or "")
+
+    def _open_the_day(self) -> None:
+        """Goes on in the day she was in, or starts one if a dream has closed it."""
+        last = self.memory.sessions.open_day()
+        still = day_to_resume(last, dreams=self._dreams, now=time.time(),
+                              timezone=self._timezone)
+        if still:
+            self.history_manager.resume_session(still)
+            return
+        self.history_manager.create_session()
+        self.memory.sessions.record(self.history_manager.session_id)
+        self._day_before = str(last["session_id"]) if last else ""
+
+    def _turn_the_day(self) -> None:
+        """Without dreams it is midnight that ends a day, once something was said in it."""
+        if self._dreams or self.is_sleeping:
+            return
+        last = self.memory.sessions.open_day()
+        if last and not day_to_resume(last, dreams=False, now=time.time(),
+                                      timezone=self._timezone):
+            self.create_new_session()
 
     def create_new_session(self):
+        """Closes the day and starts the next one: waking from a dream does this."""
         prev_session_id = self.history_manager.session_id
 
         self.history_manager.create_session()
         self.memory.sessions.record(self.history_manager.session_id)
-        logger.info(f"Created new session: {self.history_manager.session_id}")
+        logger.info(f"A new day: {self.history_manager.session_id}")
 
         # the page is written from the stream of that session, so the id is
         # everything the skill needs: what was said is already on disk
@@ -869,6 +898,10 @@ class AIVtuberBrain:
             if perf_enabled() and not self.is_speaking:
                 # what the last turns and the start are done with
                 await asyncio.to_thread(give_back)
+            try:
+                self._turn_the_day()
+            except Exception as e:
+                logger.error(f"Could not start a new day: {e}")
             if self.is_sleeping or self.rhythm is None:
                 continue
             try:
@@ -885,6 +918,9 @@ class AIVtuberBrain:
         if self.consciousness:
             await self.consciousness.start()
             logger.info("Single-brain consciousness is active.")
+            if self._day_before and self.memory_skill:
+                self.memory_skill.process_previous_session(self._day_before)
+                self._day_before = ""
             # prime cold network paths so the FIRST real message doesn't pay
             # dns/tls/model-routing latency (the 'slow only at first' symptom)
             self._warmup_task = asyncio.create_task(self._warmup())
