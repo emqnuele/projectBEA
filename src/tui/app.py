@@ -61,7 +61,7 @@ LOG_KEPT = 3000
 FEED_KEPT = 1500
 
 # an event that arrives this often and says nothing a person needs is kept off the feed
-QUIET_SOURCES = ("tts",)
+QUIET_SOURCES = ("tts", "attention")
 
 
 def _clock(ts: float) -> str:

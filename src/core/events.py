@@ -1,10 +1,12 @@
 import asyncio
+import contextlib
 import time
 import uuid
 from collections import deque
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 
 from src.core.fanout import Fanout, offer
 from src.utils.logger import get_logger
@@ -12,7 +14,21 @@ from src.utils.logger import get_logger
 logger = get_logger("bea.events")
 
 # how many events a single stalled subscriber may buffer before it is dropped
-QUEUE_LIMIT = 500
+QUEUE_LIMIT = 1000
+
+# the turn whatever runs here is part of. A context variable, so it follows the turn into
+# the tasks and threads it starts, and what goes on beside it is not taken for its own
+_TURN: ContextVar[str] = ContextVar("bea_turn", default="")
+
+
+@contextlib.contextmanager
+def during_turn(turn: str) -> Iterator[None]:
+    """Everything published in here, and by the tasks started in here, carries `turn`."""
+    token = _TURN.set(turn)
+    try:
+        yield
+    finally:
+        _TURN.reset(token)
 
 
 class EventCategory(str, Enum):
@@ -33,6 +49,7 @@ class BrainEvent:
     metadata: Dict[str, Any] = field(default_factory=dict)
     timestamp: float = field(default_factory=time.time)
     id: str = field(default_factory=lambda: str(uuid.uuid4()))
+    turn: str = field(default_factory=_TURN.get)   # "" outside of any turn
 
 
 def _render(event: BrainEvent) -> Dict[str, Any]:
@@ -43,13 +60,14 @@ def _render(event: BrainEvent) -> Dict[str, Any]:
         "source": event.source,
         "message": event.message,
         "metadata": event.metadata,
+        "turn": event.turn,
     }
 
 
 class EventManager:
     """The ring buffer the dashboard reads, plus live fan-out to subscribers."""
 
-    def __init__(self, max_history: int = 200):
+    def __init__(self, max_history: int = 400):
         self.events: "deque[BrainEvent]" = deque(maxlen=max_history)
         self.max_history = max_history
         # bounded per subscriber: a browser tab that stopped reading must not grow without limit

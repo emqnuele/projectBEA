@@ -5,7 +5,7 @@ and bypasses cooldown and quiet hours; `score` ("does this concern me?") is
 probabilistic.
 """
 
-from typing import Optional, Sequence, Tuple
+from typing import Dict, Optional, Sequence, Tuple
 
 from src.core.perception.types import Perception, PerceptionKind
 from src.utils.text_match import contains_any_word_fuzzy
@@ -90,9 +90,8 @@ def is_addressed(
     return None
 
 
-def score(
+def pulls(
     *,
-    salience: float,
     text: str,
     author_known: bool = False,
     author_promoted: bool = False,
@@ -103,43 +102,54 @@ def score(
     hour: int = 12,
     quiet: Tuple[int, int] = (3, 9),
     cooldown_seconds: float = 20.0,
-) -> float:
-    """Appetite to speak up, in [0,1]. Pure and deterministic.
+) -> Dict[str, float]:
+    """What pulls her towards a line, by name. A gate that holds her back is the only one, at 0."""
+    # hard gates: she just spoke, or it is the middle of the night
+    if seconds_since_spoke is not None and seconds_since_spoke < cooldown_seconds:
+        return {"cooldown": 0.0}
+    if in_quiet_hours(hour, quiet[0], quiet[1]):
+        return {"quiet_hours": 0.0}
+
+    text = text or ""
+    found: Dict[str, float] = {}
+
+    # how alive the room is
+    if recent_activity > 0:
+        found["room"] = min(recent_activity / ACTIVITY_SATURATION, 1.0) * 0.40
+    # a name she cares about pulls hard
+    if hot_names and contains_any_word_fuzzy(text, hot_names):
+        found["name"] = 0.50
+    # someone she actually knows is speaking — she notices her own people
+    if author_promoted or donation > 0:
+        found["friend"] = 0.35
+    elif author_known:
+        found["known"] = 0.15
+    # a question invites an answer
+    if "?" in text:
+        found["question"] = 0.10
+    # quiet for a while: more likely to chime in
+    if seconds_since_spoke is None or seconds_since_spoke > LONG_SILENCE_SECONDS:
+        found["silence"] = 0.15
+
+    return found
+
+
+def score(*, salience: float, **what) -> float:
+    """Appetite to speak up, in [0,1]. Pure and deterministic; takes what `pulls` takes.
 
     `salience` is an input, not an order. IDLE never reaches here: the bus's
     idle timer is already its own gate.
     """
-    # hard gates: she just spoke, or it is the middle of the night
-    if seconds_since_spoke is not None and seconds_since_spoke < cooldown_seconds:
-        return 0.0
-    if in_quiet_hours(hour, quiet[0], quiet[1]):
-        return 0.0
+    return weighed(pulls(**what), salience)
 
-    text = text or ""
-    value = 0.0
 
-    # how alive the room is
-    value += min(recent_activity / ACTIVITY_SATURATION, 1.0) * 0.40
-    # a name she cares about pulls hard
-    if hot_names and contains_any_word_fuzzy(text, hot_names):
-        value += 0.50
-    # someone she actually knows is speaking — she notices her own people
-    if author_promoted or donation > 0:
-        value += 0.35
-    elif author_known:
-        value += 0.15
-    # a question invites an answer
-    if "?" in text:
-        value += 0.10
-    # quiet for a while: more likely to chime in
-    if seconds_since_spoke is None or seconds_since_spoke > LONG_SILENCE_SECONDS:
-        value += 0.15
+def weighed(found: Dict[str, float], salience: float) -> float:
+    """The pulls as one number.
 
-    # salience modulates, it does not command: a game snapshot (0.15) is damped,
-    # a scream (0.95) is amplified, and a normal message (0.5) passes through
-    value *= 0.5 + _clamp(salience)
-
-    return _clamp(value)
+    Salience modulates, it does not command: a game snapshot (0.15) is damped,
+    a scream (0.95) is amplified, and a normal message (0.5) passes through.
+    """
+    return _clamp(sum(found.values()) * (0.5 + _clamp(salience)))
 
 
 def _clamp(x: float) -> float:

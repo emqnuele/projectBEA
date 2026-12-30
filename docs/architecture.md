@@ -777,6 +777,11 @@ Every perception is ordered by its priority in the one frame the model reads,
 and the model itself decides what deserves an answer. There is no threshold,
 no dice, no digest, no second regime.
 
+What became of each one is told when the turn is over (`mind/verdicts.py`, pure):
+she reacted to it, let it pass, or never got to it because she slept or the turn
+broke. `Attention.why()` names what gave it its priority. Both are published for
+the [Activity page](web/api.md#events-brain-activity) and change nothing she does.
+
 ## Mood
 
 `src/core/affect/`. Everything that happened to her either lasted under two

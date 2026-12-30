@@ -159,11 +159,11 @@
         "used": "Usou {value}"
     },
     "attentionFlux": {
-        "wokeHer": "Chamou a atenção dela",
-        "noted": "Percebido",
-        "ignored": "Ignorado",
+        "wokeHer": "Reagiu",
+        "noted": "Deixou passar",
+        "ignored": "Perdido",
         "nothingHasReachedHerYet": "nada chegou até ela ainda",
-        "wokeHer2": "{value}% chamou a atenção dela"
+        "wokeHer2": "reagiu a {value}%"
     },
     "commandPalette": {
         "goTo": "Ir para",
@@ -591,7 +591,7 @@
         "couldNotCopyTheLog": "Não foi possível copiar o registro",
         "saveItToAFile": "Salve em um arquivo.",
         "attentionGate": "Filtro de atenção",
-        "everyPerceptionAndTheVerdict": "Cada percepção e o que ela decidiu fazer com ela",
+        "everyPerceptionAndTheVerdict": "Altura: o quanto atraiu ela. Cor: o que ela fez com isso",
         "events": "Eventos",
         "session": "Sessão",
         "live": "ao vivo",
@@ -617,7 +617,48 @@
             "one": "{count} campo",
             "other": "{count} campos"
         },
-        "providerSaid": "resposta do provedor"
+        "providerSaid": "resposta do provedor",
+        "turns": "Turnos",
+        "log": "Log",
+        "all": "Todos",
+        "problems": "Problemas",
+        "outcomeLive": "Agora mesmo",
+        "outcomeAnswered": "Respondeu",
+        "outcomeActed": "Fez algo",
+        "outcomeSilent": "Deixou passar",
+        "outcomeAsleep": "Dormia",
+        "outcomeUnheard": "Ninguém ouviu",
+        "outcomeFailed": "Interrompido por um erro",
+        "outcomeCut": "Cortado",
+        "typicalTime": "Resposta típica",
+        "herOwnThoughts": "Pensamentos dela",
+        "saidOutLoud": "Dito em voz alta",
+        "heldBack": "Retido, nunca enviado",
+        "fromCache": "{value}% do cache",
+        "reasoningTokens": "{value} tokens de raciocínio",
+        "whyOwner": "é você",
+        "whyDonation": "doação",
+        "whyDm": "mensagem privada",
+        "whyMention": "mencionou ela",
+        "whyName": "disse o nome dela",
+        "whyAction": "resultado de uma ação dela",
+        "whyFollowup": "estava respondendo a ela",
+        "whyRoom": "sala animada",
+        "whyFriend": "pessoa próxima",
+        "whyKnown": "alguém que ela conhece",
+        "whyQuestion": "uma pergunta",
+        "whySilence": "silêncio há um tempo",
+        "whyCooldown": "ela tinha acabado de falar",
+        "whyQuietHours": "horas de silêncio",
+        "whyForHer": "dirigido a ela",
+        "moreLines": {
+            "one": "mais {count} linha",
+            "other": "mais {count} linhas"
+        },
+        "modelCalls": {
+            "one": "{count} chamada ao modelo",
+            "other": "{count} chamadas ao modelo"
+        }
     },
     "audioDevices": {
         "aboutMsFromHerVoice": "Cerca de {latency_ms} ms da voz dela até a caixa de som, normal em bluetooth. A boca e o rosto acompanham esse atraso; para uma live, uma saída com fio ou um cabo virtual é mais rápida."
@@ -641,11 +682,11 @@
         "dream": "SONHO",
         "dream2": "Sonho",
         "wake": "REAGE",
-        "wokeHer": "Chamou a atenção dela",
+        "wokeHer": "Reagiu",
         "note": "NOTA",
-        "noted": "Percebido",
+        "noted": "Deixou passar",
         "drop": "IGNORA",
-        "ignored": "Ignorado"
+        "ignored": "Perdido"
     },
     "days": {
         "yesterday": "Ontem",

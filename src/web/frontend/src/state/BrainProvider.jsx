@@ -21,7 +21,7 @@ const SEEN_LIMIT = 2000;
 const STATUS_EVERY = 1500;
 const OVERVIEW_EVERY = 8000;
 const HIDDEN_STATUS_EVERY = 10_000;
-// the backlog lands as 200 messages: one render for each burst, not for each line
+// the backlog lands as 400 messages: one render for each burst, not for each line
 const BATCH_MS = 50;
 
 /**
@@ -63,7 +63,7 @@ export function BrainProvider({ children }) {
     const pushEvent = useCallback((event) => {
         if (!event || seen.current.has(event.id)) return;
         seen.current.add(event.id);
-        // the server only replays its last 200, so older ids can never come back
+        // the server only replays its last 400, so older ids can never come back
         if (seen.current.size > SEEN_LIMIT) {
             seen.current.delete(seen.current.values().next().value);
         }
@@ -92,7 +92,7 @@ export function BrainProvider({ children }) {
         };
 
         try {
-            source = openEvents('/events/stream?backlog=200');
+            source = openEvents('/events/stream?backlog=400');
             source.onopen = () => {
                 setStreaming(true);
                 setStreamOpened((n) => n + 1);
@@ -226,15 +226,4 @@ export function BrainProvider({ children }) {
         refreshOverview, refreshPersona, interrupt, toggleSleep, subscribeTalk, streamOpened]);
 
     return <BrainContext.Provider value={value}>{children}</BrainContext.Provider>;
-}
-
-/** Events narrowed to one concern, without another subscription. */
-export function useEventFeed({ sources, categories, limit = 200 } = {}) {
-    const { events, streaming } = useBrain();
-    return useMemo(() => {
-        let list = events;
-        if (sources) list = list.filter((e) => sources.includes(e.source));
-        if (categories) list = list.filter((e) => categories.includes(e.category));
-        return { events: list.slice(0, limit), streaming };
-    }, [events, sources, categories, limit, streaming]);
 }

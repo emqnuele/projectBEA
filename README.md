@@ -371,7 +371,7 @@ https://github.com/user-attachments/assets/00991f61-5eed-48cc-aefb-f2f6460120d7
 - **Overview.** Whether she is awake, her last line, today's progress, attention, spend, abilities and the live feed
 - **Companion.** A private chat with her, apart from everything else she does: streamed text, her voice in the browser, push-to-talk
 - **Today.** The instructions she reads every turn, and objectives you can reorder, edit and close
-- **Activity.** The attention gate live, a filterable event stream and a Turn Log of every decision
+- **Activity.** The attention gate live, and every turn told from what reached her to what she did about it, with the raw event log one tab away
 - **Usage.** Tokens spent, and on what
 - **Memory.** Who she knows, everyone she has met, search over what she remembers, and her facts about herself
 - **Dreams.** What she concluded in each nightly pass

@@ -18,7 +18,7 @@ from datetime import datetime
 from typing import Callable, Deque, Dict, List, Optional, Sequence, Tuple
 
 from src.core.attention.followup import Turn, is_followup
-from src.core.attention.rules import is_addressed, score
+from src.core.attention.rules import is_addressed, pulls, weighed
 from src.core.mind.routing import conversation_key
 from src.core.perception.types import Perception, PerceptionKind
 from src.core.persona import persona_of
@@ -31,6 +31,9 @@ ACTIVITY_WINDOW_SECONDS = 120.0
 
 # the bucket for "wherever she is", as opposed to one specific conversation
 ANYWHERE = "*"
+
+# how many perceptions she can still say the reasons of
+REASONS_KEPT = 500
 
 
 class Attention:
@@ -53,6 +56,8 @@ class Attention:
         # surface, and a busy channel must not drag her into a quiet one
         self._activity: Dict[str, Deque[float]] = {}
         self._last_spoke: Dict[str, float] = {}
+        # by perception: what gave it the priority it got, the strongest first
+        self._reasons: Dict[str, List[str]] = {}
 
     # --- config -------------------------------------------------------------
 
@@ -120,13 +125,14 @@ class Attention:
                 p, trigger_words=self.trigger_words, self_ids=self._cfg.get("self_ids", [])
             )
             if reason:
+                self._keep_reasons(p, [reason])
                 out.append((p, 1.0))
                 continue
             if self._is_followup(p, self._key(p)):
+                self._keep_reasons(p, ["followup"])
                 out.append((p, 1.0))
                 continue
-            base = score(
-                salience=p.salience,
+            found = pulls(
                 text=p.content,
                 author_known=self._author_known(p),
                 author_promoted=self._author_promoted(p),
@@ -138,10 +144,20 @@ class Attention:
                 quiet=self.quiet_hours,
                 cooldown_seconds=self.cooldown_for(p),
             )
-            out.append((p, max(0.0, min(1.0, base))))
+            self._keep_reasons(p, sorted(found, key=lambda name: found[name], reverse=True))
+            out.append((p, weighed(found, p.salience)))
         # highest priority first: what pulls hardest is read first
         out.sort(key=lambda item: item[1], reverse=True)
         return out
+
+    def why(self, p: Perception) -> List[str]:
+        """What gave a perception its priority, by name: `addressed:*`, `followup`, or the pulls."""
+        return list(self._reasons.get(p.id, ()))
+
+    def _keep_reasons(self, p: Perception, reasons: List[str]) -> None:
+        self._reasons[p.id] = reasons
+        if len(self._reasons) > REASONS_KEPT:
+            self._reasons.pop(next(iter(self._reasons)))
 
     def _is_followup(self, p: Perception, key: str) -> bool:
         """Is this person answering something she said to them?
