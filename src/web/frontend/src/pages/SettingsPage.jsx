@@ -273,16 +273,16 @@ export default function SettingsPage() {
 
             <AnimatePresence>
                 {dirty && (
-                    <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
+                    <div className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-4">
                         <MotionGlass
                             material="thick"
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             exit={{ opacity: 0, y: 20 }}
                             transition={SURFACE}
-                            className="pointer-events-auto flex items-center gap-3 rounded-full py-2 pl-5 pr-2"
+                            className="pointer-events-auto flex max-w-full items-center gap-1.5 rounded-full py-2 pl-4 pr-2 sm:gap-3 sm:pl-5"
                         >
-                            <span className="text-[13px] text-dim">{t('common.unsavedChanges')}</span>
+                            <span className="text-[13px] leading-tight text-dim">{t('common.unsavedChanges')}</span>
                             <Button variant="ghost" size="sm" onClick={discard}>
                                 <RotateCcw size={13} /> {t('common.discard')}
                             </Button>
@@ -338,7 +338,7 @@ function SettingsHome({ missing }) {
     const first = searchSettings(query)[0];
 
     return (
-        <div className="mx-auto w-full max-w-4xl pb-24">
+        <div className="@container mx-auto w-full max-w-4xl pb-24">
             <header className="mb-5">
                 <h1 className="font-display text-2xl font-bold tracking-tight text-text">{t('common.settings')}</h1>
                 <p className="mt-1 text-[13px] text-dim">
@@ -373,7 +373,7 @@ function SettingsHome({ missing }) {
                 return (
                     <section key={group.label} className="mb-6">
                         <h2 className="mb-2 px-1 eyebrow text-faint">{group.label}</h2>
-                        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="grid gap-2.5 @lg:grid-cols-2 @3xl:grid-cols-3">
                             {shown.map((item) => {
                                 const Icon = item.icon;
                                 return (

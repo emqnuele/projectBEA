@@ -28,15 +28,18 @@ export function Group({ title, description, children, className }) {
 /** Choosing a provider is choosing a trade-off, so each card says what it costs. */
 export function ProviderChoice({ value, onChange, options, columns = 2 }) {
     return (
-        <div className={cn('grid gap-2.5', columns === 3 ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
-            {options.map((option) => (
-                <OptionCard
-                    key={option.id}
-                    name={option.label} note={option.blurb}
-                    chosen={option.id === value} aria-pressed={option.id === value}
-                    onChoose={() => onChange(option.id)}
-                />
-            ))}
+        // by the room the cards have: beside two sidebars it is far less than the window
+        <div className="@container">
+            <div className={cn('grid gap-2.5', columns === 3 ? '@lg:grid-cols-3' : '@sm:grid-cols-2')}>
+                {options.map((option) => (
+                    <OptionCard
+                        key={option.id}
+                        name={option.label} note={option.blurb}
+                        chosen={option.id === value} aria-pressed={option.id === value}
+                        onChoose={() => onChange(option.id)}
+                    />
+                ))}
+            </div>
         </div>
     );
 }
@@ -44,7 +47,7 @@ export function ProviderChoice({ value, onChange, options, columns = 2 }) {
 /** A secret is either set or not — the value never comes back from the server. */
 export function SecretState({ configured, envHint }) {
     return (
-        <span className="flex items-center gap-1.5 eyebrow">
+        <span className="flex flex-wrap items-center justify-end gap-x-1.5 eyebrow">
             <span
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ background: configured ? 'var(--flux-act)' : 'var(--flux-err)' }}

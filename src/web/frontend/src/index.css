@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* a phone on its side, or a very low window: what is pinned elsewhere has to scroll */
+@custom-variant short (@media (max-height: 560px));
+/* on its side for real: a phone held upright with the keyboard open is short too */
+@custom-variant sideways (@media (max-height: 560px) and (min-width: 600px));
+
 /* ===========================================================================
    Bea — Control Room
    Dark by default: this runs at night, next to OBS. Warm amber means she is
@@ -239,6 +244,17 @@ select:focus-visible {
   outline: none;
   border-color: color-mix(in oklab, var(--accent) 55%, var(--line-strong));
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--accent) 14%, transparent);
+}
+
+/* Under 16px, ios zooms the page in when a field takes focus and leaves it there.
+   Outside the layers, so it wins over the size a field asks for; the display ones
+   are bigger already. */
+@media (pointer: coarse) {
+  input:not(.font-display),
+  textarea:not(.font-display),
+  select:not(.font-display) {
+    font-size: 16px;
+  }
 }
 
 /* …unless it has no border of its own, in which case its container carries it */
