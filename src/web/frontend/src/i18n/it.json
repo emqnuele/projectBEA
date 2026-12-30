@@ -3189,11 +3189,14 @@
             }
         },
         "ears": {
+            "tinyasr": {
+                "blurb": "Funziona su questo computer, in tutte le sue lingue, ed è il più veloce di tutti. Leggero abbastanza per qualsiasi computer."
+            },
             "parakeet": {
-                "blurb": "Funziona su questo computer, con un impatto minimo. La scelta migliore per le lingue europee."
+                "blurb": "Funziona su questo computer, più pesante e più lento, ma sbaglia meno. La scelta migliore per le lingue europee quando conta più una parola di un attimo."
             },
             "sensevoice": {
-                "blurb": "Funziona su questo computer, leggero e velocissimo. La scelta migliore per giapponese, cinese e coreano."
+                "blurb": "Funziona su questo computer. Un'alternativa per giapponese, cinese e coreano."
             },
             "faster_whisper": {
                 "label": "Whisper locale",

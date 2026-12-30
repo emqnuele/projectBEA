@@ -23,6 +23,7 @@ from src.core.stage import clips_dir
 from src.modules.avatar import catalog, library
 from src.modules.llm import keycheck
 from src.modules.llm.providers import PROVIDERS, get
+from src.modules.STT import tinyasr
 from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
 from src.modules.tts.providers import plan_for_language
 from src.utils.logger import get_logger
@@ -161,7 +162,7 @@ def _forget_unusable_pools(config: Any, provider: str) -> None:
 
 
 # the local ears that know a language best, for its size; whisper knows the rest
-LOCAL_EARS = ("parakeet", "sensevoice", "faster_whisper")
+LOCAL_EARS = ("tinyasr", "parakeet", "sensevoice", "faster_whisper")
 WHISPER_MB = 500
 
 
@@ -169,7 +170,8 @@ def _local_ears(config: Any) -> Tuple[str, int]:
     """The transcriber for this machine, and what it weighs. No key involved."""
     spoken = language.whisper_code(getattr(config, "stt_language", "")) or "en"
     name = next(name for name in LOCAL_EARS
-                if not TRANSCRIBERS[name].languages or spoken in TRANSCRIBERS[name].languages)
+                if (name != "tinyasr" or tinyasr.supported()) and (
+                    not TRANSCRIBERS[name].languages or spoken in TRANSCRIBERS[name].languages))
     return name, TRANSCRIBERS[name].megabytes or WHISPER_MB
 
 

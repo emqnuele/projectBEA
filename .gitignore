@@ -4,6 +4,8 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.so
+# the builds she ships (tools/build_tinyasr.sh)
+!src/modules/STT/tinyasr_lib/*.so
 .Python
 # anchored to the repo root: these are Python build outputs, and an unanchored
 # `lib/` or `dist/` also swallows source directories deeper in the tree

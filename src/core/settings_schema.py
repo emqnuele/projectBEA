@@ -811,7 +811,7 @@ HEARING = Section(
         Setting("backup", "If her ears fail", "select",
                 "The one that listens when hers cannot: no internet, no credit. It is loaded "
                 "ahead, so it costs its memory all the time.",
-                "off", options=("off", "parakeet", "sensevoice", "faster_whisper")),
+                "off", options=("off", "tinyasr", "parakeet", "sensevoice", "faster_whisper")),
     ],
 )
 

@@ -422,7 +422,7 @@ def test_local_whisper_waits_out_a_short_pause_before_sending_a_piece():
 
 
 def test_a_transcriber_quicker_than_a_breath_is_asked_at_every_one():
-    assert _transport("parakeet") == _transport("sensevoice") == "60"
+    assert _transport("tinyasr") == _transport("parakeet") == _transport("sensevoice") == "60"
 
 
 def test_a_remote_transcriber_gets_its_pieces_sooner():

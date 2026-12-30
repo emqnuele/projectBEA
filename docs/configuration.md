@@ -367,7 +367,7 @@ Every writable field with its default, secrets left out.
         "person_half_life_hours": 60
     },
     "timezone": "",
-    "stt_provider": "openrouter",
+    "stt_provider": "tinyasr",
     "stt_model": "whisper-large-v3-turbo",
     "stt_language": "auto",
     "hearing": { "vocabulary": [], "corrections": [], "backup": "off" },
@@ -386,7 +386,7 @@ Every writable field with its default, secrets left out.
 ```
 
 `config.example.json` is a starting file, not a dump of the defaults. It fills
-the `mind` and `background` pools, sets `stt_provider` to `groq` and picks an
+the `mind` and `background` pools, hears with `tinyasr` and picks an
 Italian EdgeTTS voice (`it-IT-IsabellaNeural`, `+13Hz`, `+12%`).
 
 ---
@@ -597,12 +597,12 @@ The `voice` block. Everything at its default leaves the engine's sound alone.
 
 | Key | Default | Description |
 |---|---|---|
-| `stt_provider` | `"openrouter"` | Local: `parakeet`, `sensevoice`, `faster_whisper`. Online: `groq`, `openrouter`, `openai`, `deepgram`, `elevenlabs`, `mistral`, `openai_compat`. Anything else disables speech input. She changes ears while she runs; going from none to some needs a restart |
+| `stt_provider` | `"tinyasr"` | Local: `tinyasr`, `parakeet`, `sensevoice`, `faster_whisper`. Online: `groq`, `openrouter`, `openai`, `deepgram`, `elevenlabs`, `mistral`, `openai_compat`. Anything else disables speech input. She changes ears while she runs; going from none to some needs a restart |
 | `stt_model` | `"whisper-large-v3-turbo"` | For the providers that have a choice. A model of another provider counts as none, and the default is used. Rewritten to `openai/whisper-large-v3-turbo` on OpenRouter, and to `large-v3-turbo` on `faster_whisper` |
 | `stt_language` | `"auto"` | The language the transcriber is pinned to, on every provider. `auto` detects per turn and misplaces short ones — see [Languages](languages.md#pin-or-detect) |
 | `hearing.vocabulary` | `[]` | Names to get right. Her own and `attention.hot_names` are added. See [Names](modules/stt.md#names) |
 | `hearing.corrections` | `[]` | What is heard and what was meant: `"bae=Bea"` |
-| `hearing.backup` | `"off"` | `parakeet`, `sensevoice` or `faster_whisper`: the one that listens when hers cannot |
+| `hearing.backup` | `"off"` | `tinyasr`, `parakeet`, `sensevoice` or `faster_whisper`: the one that listens when hers cannot |
 | `stt_compat_base_url` | `""` | `openai_compat`: any server speaking OpenAI's `/audio/transcriptions`, up to and including `/v1`. The model is `stt_model`; the key is `STT_COMPAT_API_KEY` |
 
 `faster_whisper` runs Whisper on this machine and needs no key. Its four extra

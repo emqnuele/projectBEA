@@ -141,7 +141,7 @@ def _voice_here(config: Any, name: str) -> bool:
 def _ears_here(config: Any, row: transcribers.Transcriber) -> Tuple[bool, int]:
     from src.setup.prefetch import DEFAULT_WHISPER_ROOT, ear_files
 
-    files = ear_files(row.id)
+    files = ear_files(row.id, spoken(config))
     if files is not None:
         return files.here, files.megabytes
     from src.modules.STT.faster_whisper_stt import (

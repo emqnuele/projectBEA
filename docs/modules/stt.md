@@ -22,7 +22,9 @@ src/modules/STT/
 ├── factory.py             builds the selected one
 ├── ears.py                what is hers around it: names, backup, changing it live
 ├── vocabulary.py          the names, and putting them back in what was heard
-├── local_stt.py           the ones on onnxruntime
+├── local_stt.py           TinyASR, Parakeet and SenseVoice
+├── tinyasr.py             TinyASR, her nine languages: the default
+├── tinyasr_lib/           its library, one build for each system
 ├── parakeet.py            Parakeet TDT, six European languages
 ├── sense_voice.py         SenseVoice, English and three Asian languages
 ├── audio.py               reading a clip, the voice filter, cutting a long one
@@ -36,7 +38,7 @@ src/modules/STT/
 └── heard.py               the last detected language, for turns too short to tell
 ```
 
-`stt_provider` selects one row of `providers.py` (`openrouter` is the default),
+`stt_provider` selects one row of `providers.py` (`tinyasr` is the default),
 and `factory.build_stt()` builds it inside an `Ears`. It is optional: an empty or
 unknown value leaves `stt` as `None`, and the audio paths degrade rather than
 crash.
@@ -47,6 +49,7 @@ crash.
 
 | `stt_provider` | Runs | Languages | Told the names | Key |
 |---|---|---|---|---|
+| `tinyasr` | here | en it es fr de pt ja zh ko | yes, but not in ja zh ko | none |
 | `parakeet` | here | en it es fr de pt | yes | none |
 | `sensevoice` | here | en ja zh ko | no | none |
 | `faster_whisper` | here | any | no | none |
@@ -58,7 +61,31 @@ crash.
 | `mistral` | online | any | yes | `MISTRAL_API_KEY` |
 | `openai_compat` | wherever it is | the server's | no | `STT_COMPAT_API_KEY`, optional |
 
-Measured on four cores of a 2.3 GHz Xeon with no GPU: 16 synthesized clips of 1 to 5
+TinyASR against the other two that run on the CPU, on four cores of a 2.3 GHz Xeon
+with no GPU. Real speech, the first clips of FLEURS in each language, the language
+pinned. Milliseconds for a turn, and words wrong (characters for Japanese, Korean and Chinese):
+
+| | `tinyasr` | `parakeet` | `sensevoice` |
+|---|---|---|---|
+| 3 s of speech, p50 / p95 | 70 / 78 | 261 / 267 | |
+| the same 3 s, language worked out | 110 / 119 | 261 / 267 | |
+| 10 s of speech, p50 / p95 | 147 / 180 | 636 / 687 | |
+| short lines of a call (38, synthesized), p50 | 54 | 230 | |
+| Italian, 60 clips | 4.4% | 1.9% | |
+| English, 60 clips | 7.7% | 4.8% | |
+| Spanish, Portuguese, 30 clips each | 4.4%, 5.8% | | |
+| French, German, 30 clips each | 9.3%, 7.9% | | |
+| Japanese, 30 clips | 7.1% | | 8.6% |
+| Korean, 30 clips | 3.0% | | 8.3% |
+| Chinese, 30 clips | 9.4% | | 7.8% |
+| names got right, of 36, told and then spelled | 29 | 30 | |
+| download | 38 MB | 672 MB | 240 MB |
+
+TinyASR is about four times quicker and gets roughly twice as many words wrong as
+Parakeet. It is the default because the wait is what a call feels, and because it
+runs on any machine. Pick Parakeet when a word matters more than a moment.
+
+An older comparison, on the same kind of machine: 16 synthesized clips of 1 to 5
 seconds in Italian and English, half of them with invented names, twice each,
 the language pinned.
 
@@ -84,7 +111,7 @@ machine.
 A transcriber writes the names it has never seen the way they sound. The words
 in `hearing.vocabulary`, her own name and `attention.hot_names` are used twice:
 
-- **While listening**, by the engines that can be told. Parakeet raises the odds
+- **While listening**, by the engines that can be told. TinyASR and Parakeet raise the odds
   of the pieces that spell a name, and only where it was going to write something
   anyway. The hosted ones get the list in their own request field. Whisper is not
   told: its prompt is text it may repeat when nobody is speaking.
@@ -140,6 +167,51 @@ reliable detection — see [Languages](../languages.md#short-turns). On a call i
 one known language other than English, pin it: detection misplaces a quarter
 of Italian turns even on `small` — see
 [Pin or detect](../languages.md#pin-or-detect).
+
+---
+
+## TinyASR (`tinyasr.py`)
+
+[Telegram's transcriber](https://huggingface.co/TelegramMessenger/TinyASR), Apache
+2.0. A pack of about 32 MB knows one to four languages, a model of 4 MB tells which
+language is spoken, and a filter of 2 MB finds the speech.
+
+- **Config:** `stt_provider: "tinyasr"`. No model to choose
+- **Key:** none
+
+| Language | Pack |
+|---|---|
+| English, Italian, Spanish, Portuguese | `en-es-it-pt` |
+| French, German | `fr-de` |
+| Japanese, Korean, Chinese | `ja`, `ko`, `zh` |
+
+There are packs for 75 languages. She uses the ones of the nine
+[she knows](../languages.md): another one is a row in `LANGUAGES` and one in `PACKS`.
+
+- **Getting it.** The installer fetches the pack of her language, and a start loads
+  it on a thread in about half a second. Another language is fetched when it is
+  chosen in the settings, or the first time somebody speaks it. A pack in use takes
+  about 90 MB of memory, each one after it about 40.
+- **Language.** With a pin there is nothing to work out. Without one, the first six
+  seconds of a turn are asked first, which costs 20 to 40 ms. A guess has to be surer the
+  shorter the turn is; under that, the turn is in the language of the last ones, or
+  in hers. At one second a guess alone is a coin toss: on a call in one language,
+  pin it.
+- **Words alone.** The search over four paths sometimes answers a "Yeah." with
+  nothing. The same turn is then read again along one path, which finds it.
+- **Names** are favoured in the European languages, less in German. In Japanese,
+  Korean and Chinese they are not: names in Latin letters turned up where nobody had
+  said them.
+- **A quiet microphone** is brought up before it is read: 9.0% of English words wrong
+  became 8.5% on 100 clips, half of them recorded too low.
+
+**The library.** The engine is written in Rust, and no Python package of it covers
+Windows, Intel Macs and Python 3.11. The builds for Linux and macOS (x86-64 and ARM) and
+Windows (x86-64) are in `tinyasr_lib`, 6 MB together, made on one machine by
+`tools/build_tinyasr.sh` from a pinned commit. Where there is no build (Alpine,
+Windows with a Python for ARM) she offers Parakeet or SenseVoice instead.
+`tools/hear_check.py` hears a recorded line with the real model; CI runs it on the
+three systems after installing her.
 
 ---
 
@@ -360,7 +432,7 @@ somebody in a call starts talking, the bot's `hearing: start` reaches
 are still speaking, and their turn skips the handshake — ~200 ms measured on
 Groq. It runs at most once every 20 s (`src/utils/warm.py`), well inside the
 keepalive, and a failure is left for the real request to find. The local
-ones have nothing to open and no `warm()`.
+ones have no connection to open.
 
 ---
 

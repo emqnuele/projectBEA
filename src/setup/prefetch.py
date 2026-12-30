@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, List, Optional
 
+from src.core.language import whisper_code
 from src.core.memory.embedder import DEFAULT_CACHE_DIR, FastEmbedEmbedder, resolve_model
 from src.modules.STT.faster_whisper_stt import (
     WEIGHTS_MB,
@@ -105,8 +106,11 @@ class Job:
     fetch: Callable[[Callable[[int], None]], Optional[Exception]]
 
 
-def ear_files(engine: str) -> Optional[ModelFiles]:
+def ear_files(engine: str, language: Optional[str] = None) -> Optional[ModelFiles]:
     """What a transcriber of ours downloads. Whisper has its own way of doing it."""
+    if engine == "tinyasr":
+        from src.modules.STT.tinyasr import files_for
+        return files_for(whisper_code(language))
     if engine == "parakeet":
         from src.modules.STT.parakeet import FILES
         return FILES
@@ -128,7 +132,11 @@ def plan(config, answers: Optional[dict] = None) -> List[Job]:
     jobs: List[Job] = []
 
     ears = answers.get("stt_provider", config.stt_provider)
-    graphs = ear_files(ears)
+    # a transcriber in packs downloads the one of the language it will hear
+    spoken = next((code for code in (answers.get("stt_language"), config.stt_language,
+                                     answers.get("language"), config.language)
+                   if whisper_code(code)), None)
+    graphs = ear_files(ears, spoken)
     if graphs is not None and not graphs.here:
         jobs.append(Job(
             f"her ears ({ears})", graphs.folder, graphs.megabytes,

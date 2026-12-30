@@ -1,1 +1,3 @@
 * text=auto eol=lf
+src/modules/STT/tinyasr_lib/* binary
+src/modules/STT/tinyasr_lib/LICENSE text eol=lf

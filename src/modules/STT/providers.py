@@ -36,15 +36,20 @@ class Transcriber:
 
 PROVIDERS: Dict[str, Transcriber] = {row.id: row for row in (
     Transcriber(
+        id="tinyasr", label="TinyASR",
+        blurb="Runs on this machine, in all her languages, and is the quickest there is. Light "
+              "enough for any computer.",
+        local=True, languages=("en", "it", "es", "fr", "de", "pt", "ja", "zh", "ko"),
+        vocabulary=True, megabytes=38, licence="Apache-2.0"),
+    Transcriber(
         id="parakeet", label="Parakeet",
-        blurb="Runs on this machine and costs what the turn lasts. Best pick for European "
-              "languages.",
+        blurb="Runs on this machine, heavier and slower, with fewer mistakes. Best pick for "
+              "European languages when a word matters more than a moment.",
         local=True, languages=("en", "it", "es", "fr", "de", "pt"), vocabulary=True,
         megabytes=672, licence="CC-BY-4.0"),
     Transcriber(
         id="sensevoice", label="SenseVoice",
-        blurb="Runs on this machine, light and very quick. Best pick for Japanese, Chinese and "
-              "Korean.",
+        blurb="Runs on this machine. An alternative for Japanese, Chinese and Korean.",
         local=True, languages=("en", "ja", "zh", "ko"), megabytes=240,
         licence="FunASR Model License"),
     Transcriber(

@@ -253,6 +253,11 @@ def packages(folder: Path) -> None:
     raise Gone(f"Something she runs on could not be installed. {why}\n     What happened is in {log}")
 
 
+def ears(folder: Path) -> None:
+    """What she hears with. Not worth stopping for: she fetches it herself if it is missing."""
+    _run([uv(), "run", "--quiet", "--no-sync", "python", "-m", "src.setup.ears"], folder)
+
+
 def main() -> int:
     here = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else None
     try:
@@ -268,6 +273,7 @@ def main() -> int:
         tell("step", step="packages")
         with Working("Downloading what she runs on. A few minutes the first time"):
             packages(folder)
+            ears(folder)
     except Gone as e:
         tell("error", message=str(e))
         say(f"\n  x    {e}\n\n     Help: {HELP}\n")

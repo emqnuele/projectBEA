@@ -532,7 +532,7 @@ class BrainConfig:
     timezone: str = ""
 
     # STT
-    stt_provider: str = "openrouter"
+    stt_provider: str = "tinyasr"
     stt_model: str = "whisper-large-v3-turbo"
     # the language the transcriber is pinned to, on every provider. `auto`
     # detects per turn, which is a coin toss on a turn under a second and a

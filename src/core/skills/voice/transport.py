@@ -72,7 +72,7 @@ def _dial_host(host: str) -> str:
 EARLY_STT_MS_QUICK = 60
 EARLY_STT_MS_REMOTE = 150
 EARLY_STT_MS_LOCAL = 300
-QUICK_TRANSCRIBERS = frozenset({"parakeet", "sensevoice"})
+QUICK_TRANSCRIBERS = frozenset({"tinyasr", "parakeet", "sensevoice"})
 LOCAL_TRANSCRIBERS = frozenset(row.id for row in TRANSCRIBERS.values() if row.local)
 
 
