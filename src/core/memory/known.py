@@ -6,8 +6,7 @@ The diary was written that blind, so what had long been settled came out of it a
 "maybe", and recall gave her the "maybe" back as her own memory.
 
 Everything here is dated, because "sunday" in a note means nothing without the day
-it was written on. What was kept as a secret, or is open with somebody in private,
-is left out: a diary page can come back to her in front of anybody.
+it was written on. Nothing is held back: it is her own memory, and her own diary.
 """
 
 from typing import Any, Callable, Collection, Dict, Iterable, List, Optional
@@ -33,9 +32,7 @@ RECALLED_SHOWN = 5
 
 # the lines of a day that are looked up in her memory: the longest say the most
 LINES_ASKED = 6
-# not the recaps: one of them may be of somebody else's private conversation
-RECALLED_SCOPES = ("diary", "note")
-SHARED_NOTES = "shared"
+RECALLED_SCOPES = ("diary", "conversation", "note")
 
 MAX_CHARS = 700
 
@@ -110,7 +107,7 @@ def before_the_day(memory, rows: List[Dict[str, Any]], *, session_id: str,
 def _open_matters(memory, timezone: str) -> str:
     return "\n".join(
         f"- with {m.name}: {_clip(m.what)} (since {day_name(m.opened_at, timezone)})"
-        for m in memory.matters.open() if not m.private)
+        for m in memory.matters.open())
 
 
 def _last_pages(db, session_id: str, start: float, timezone: str) -> str:
@@ -157,9 +154,7 @@ def _reminded(rag, rows: List[Dict[str, Any]], session_id: str, start: float,
         if qvec is None:
             return ""
         for scope in RECALLED_SCOPES:
-            theirs, hers = rag.recall_split(
-                line, scope=scope, qvec=qvec, k=RECALLED_SHOWN,
-                scope_key=SHARED_NOTES if scope == "note" else None)
+            theirs, hers = rag.recall_split(line, scope=scope, qvec=qvec, k=RECALLED_SHOWN)
             for r in theirs + hers:
                 if r.created_at < start and r.scope_key != session_id:
                     if r.id not in found or found[r.id].similarity < r.similarity:

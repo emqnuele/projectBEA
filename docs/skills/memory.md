@@ -158,14 +158,13 @@ each thing with its date:
 
 - the facts and the attitude on the cards of the people in that day
 - what is planned: hot facts and what she meant to do
-- what is still open with somebody, except in private
+- what is still open with somebody
 - her last three pages
 - how the same conversations had been left: their last recap and last lines
-- older pages and notes that resemble the day
+- older pages, recaps and notes that resemble the day
 
 So "see you sunday" is written as the trip that was agreed, not as a "maybe". Nothing
-from after the day is in it, secret notes are left out, and a part that cannot be read
-is skipped. The transcript says when things were said, and the page is about its own
+from after the day is in it, and a part that cannot be read is skipped. The transcript says when things were said, and the page is about its own
 day, not the one it is written on.
 
 Turning her off writes no page: the day goes on when she is started again.

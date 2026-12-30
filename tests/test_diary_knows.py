@@ -109,7 +109,7 @@ async def test_the_days_before_are_there_and_the_ones_after_are_not(memory):
     assert "tornati" not in known and "che giornata" not in known
 
 
-async def test_secrets_stay_out_of_a_page_anybody_may_be_told(memory):
+async def test_her_own_diary_is_written_with_everything_she_knows(memory):
     keep = dict(scope="note", source="bea", created_at=at(20, 10))
     memory.rag.remember(**keep, scope_key="secret:telegram:7", text="nico ha paura del buio")
     memory.rag.remember(**keep, scope_key="shared", text="il gatto si chiama Pixel")
@@ -118,8 +118,7 @@ async def test_secrets_stay_out_of_a_page_anybody_may_be_told(memory):
 
     known = (await written(memory)).asked.split("CONVERSATION HISTORY:")[0]
 
-    assert "Pixel" in known
-    assert "buio" not in known and "confessione" not in known
+    assert "Pixel" in known and "buio" in known and "confessione" in known
 
 
 async def test_the_page_is_about_its_own_day_whenever_it_is_written(memory):
