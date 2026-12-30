@@ -94,8 +94,8 @@ class TurnPieces:
                          path: str) -> str:
         """The words of one piece, off the loop. Nothing for one taken back meanwhile.
 
-        A transcriber on this machine reads one clip at a time: by the time it
-        gets to a piece they may have gone on, and reading it would only keep
+        Most transcribers on this machine are given one clip at a time: by the time
+        one gets to a piece they may have gone on, and reading it would only keep
         the next one, which holds the same words and more, waiting.
         """
         if not self.one_at_a_time():

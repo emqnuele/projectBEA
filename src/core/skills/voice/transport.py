@@ -74,10 +74,18 @@ EARLY_STT_MS_REMOTE = 150
 EARLY_STT_MS_LOCAL = 300
 QUICK_TRANSCRIBERS = frozenset({"tinyasr", "parakeet", "sensevoice"})
 LOCAL_TRANSCRIBERS = frozenset(row.id for row in TRANSCRIBERS.values() if row.local)
+# local ones that read several turns at once: nothing queues in front of them
+SIDE_BY_SIDE_TRANSCRIBERS = frozenset({"tinyasr"})
+
+
+def queues_clips(config) -> bool:
+    """Whether the pieces of the call are worth handing over one at a time."""
+    name = str(getattr(config, "stt_provider", "") or "").lower()
+    return transcribes_here(config) and name not in SIDE_BY_SIDE_TRANSCRIBERS
 
 
 def transcribes_here(config) -> bool:
-    """Whether the transcriber runs on this machine, one clip at a time."""
+    """Whether the transcriber runs on this machine."""
     return str(getattr(config, "stt_provider", "") or "").lower() in LOCAL_TRANSCRIBERS
 
 

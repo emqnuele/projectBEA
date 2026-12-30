@@ -104,6 +104,33 @@ def test_nobody_speaking_is_nothing_written(engine):
     assert engine(pack).hear(np.zeros(0, dtype=np.float32), "it") == ("", "")
 
 
+def test_people_who_stop_together_are_read_side_by_side(monkeypatch):
+    monkeypatch.setattr(tinyasr.perf, "physical_cores", lambda: 2)
+    together = threading.Barrier(2, timeout=5)
+
+    class Slow(Pack):
+        def write(self, *args, **kwargs):
+            together.wait()
+            return "ok"
+
+    hers = tinyasr.TinyASR(1)
+    hers._packs = {name: Slow() for name, _ in tinyasr.PACKS.values()}
+    heard = []
+    turns = [threading.Thread(target=lambda: heard.append(hers.hear(seconds(1), "it")[0]))
+             for _ in range(2)]
+    for turn in turns:
+        turn.start()
+    for turn in turns:
+        turn.join(timeout=10)
+    assert heard == ["ok", "ok"]
+
+
+def test_a_language_she_has_does_not_wait_for_one_that_is_loading(engine):
+    hers = engine()
+    with hers._loading:
+        assert hers.hear(seconds(1), "it")[0] == "it"
+
+
 def test_a_word_the_search_dropped_is_looked_for_again(engine):
     pack = Pack({("it", tinyasr.BEAM): "", ("it", tinyasr.GREEDY): "Sì."})
     assert engine(pack).hear(seconds(0.5), "it")[0] == "Sì."

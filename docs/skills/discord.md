@@ -343,10 +343,10 @@ Going out early is not being cut. A transcriber given half a sentence hears half
 a sentence, and gets it wrong more often, so a turn is cut only after `SHORT_MS`
 (3 s) of it and a pause of `CUT_MS` (300 ms), or at any pause once `LONG_MS`
 (10 s) have gone by. Before that the pause only takes the piece back
-([the numbers](../performance.md#voice-turn)). A transcriber on this machine
-reads one piece at a time, and skips a piece taken back while it was queueing:
-with several people talking the queue thins itself out. When a turn ends does
-not depend on any of this.
+([the numbers](../performance.md#voice-turn)). TinyASR reads the pieces of
+several people side by side. Any other transcriber on this machine reads one piece
+at a time, and skips a piece taken back while it was queueing: with several people
+talking the queue thins itself out. When a turn ends does not depend on any of this.
 
 #### Thinking ahead
 

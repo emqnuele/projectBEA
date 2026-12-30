@@ -16,7 +16,7 @@ from src.core.skills.voice.early import UNINTELLIGIBLE, TurnPieces
 from src.core.skills.voice.echo import is_echo
 from src.core.skills.voice.latency import TRANSPORT, VoiceLatency
 from src.core.skills.voice.phantom import is_phantom
-from src.core.skills.voice.transport import DiscordTransport, transcribes_here
+from src.core.skills.voice.transport import DiscordTransport, queues_clips
 from src.setup import node, toolchain
 from src.utils.logger import get_logger
 
@@ -80,7 +80,7 @@ class VoiceSurface(PlatformSkill):
         self.transport = DiscordTransport(self.config)
         # turns that arrive in pieces, one per silence, joined once they are over
         self.pieces = TurnPieces()
-        self.pieces.one_at_a_time = lambda: transcribes_here(self.config)
+        self.pieces.one_at_a_time = lambda: queues_clips(self.config)
         self._monitor: Optional[asyncio.Task] = None
         self.voice_channel: Optional[str] = None
         self._alone_since: Optional[float] = None

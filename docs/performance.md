@@ -320,6 +320,35 @@ real speech overlapping:
 It takes more processor: 1.8 cores against 0.6 with four people talking without a
 break. Turning `early_stt_ms` up to 300 gives most of that back.
 
+**TinyASR reads them side by side** (2.32.5), up to one turn a core; the others
+still queue. Turns of 4 s that all end at once, four threads, 4 cores, milliseconds
+to their words:
+
+| people | queued, p50 / worst | side by side, p50 / worst |
+|---|---|---|
+| 1 | 153 / 153 | 148 / 148 |
+| 2 | 168 / 223 | 158 / 163 |
+| 4 | 312 / 504 | 260 / 274 |
+| 6 | 416 / 708 | 308 / 458 |
+
+That is the best case. In a simulated call, people starting at their own times and
+half the turns sending a piece that is then taken back, the gain is in the slowest
+pieces only. Milliseconds from a piece to its words, p50 / p95:
+
+| people | TinyASR queued | side by side | Parakeet queued | side by side | SenseVoice queued | side by side |
+|---|---|---|---|---|---|---|
+| 1 | 128 / 147 | 136 / 155 | 354 / 462 | 400 / 480 | 251 / 285 | 239 / 290 |
+| 2 | 128 / 174 | 127 / 155 | 411 / 604 | 395 / 594 | 237 / 347 | 260 / 336 |
+| 4 | 131 / 220 | 131 / 189 | 430 / 742 | 459 / 704 | 261 / 544 | 315 / 459 |
+| 6 | 136 / 254 | 127 / 174 | 582 / 1072 | 567 / 890 | 311 / 649 | 358 / 594 |
+
+Parakeet and SenseVoice keep the queue. All at once they would gain as much
+(6 people, worst: 2220 to 1189 ms and 1281 to 752), but in a call the median is no
+better and at times 50 ms worse: a piece taken back is skipped in a queue and read
+side by side without one. Local Whisper (`small`, CPU) with four workers takes 4
+turns that end together from 6.3 to 3.8 s, for about 130 MB more, and there a
+piece read for nothing costs 2 s.
+
 ### The settings that move it
 
 **No quiet gap for the call** (`consciousness.call_window`, default 0). The call
@@ -514,6 +543,20 @@ for italian and english, on 4 cores: 7.9% of italian words wrong at 560 ms of de
 and 11.1% at 320, against 5 to 6% for Parakeet on the same clips, for about six times
 the work (0.44 s of one core per second of speech). At 160 ms it did not keep up.
 Parakeet has the whole turn written 180 ms after it was sent.
+
+**TinyASR's live session.** Its library also writes while somebody is still
+talking. On 30 recordings of italian (FLEURS, 16 s on average) fed as they would
+arrive, closed 60 ms into the silence, where the bot sends a piece: 279 ms p50 against
+341 ms for reading them in one go, and 8.5% of words wrong against 8.7%. It costs
+0.2 to 0.3 of a core for each person talking the whole time they talk, against about
+0.02. A turn of 16 s is read in 243 ms (four threads, 4 cores) while the bot is still
+waiting out the hangover, so the words would be there no sooner. It is quicker only
+once it has heard 500 ms of silence (89 against 230), and by then the piece was read
+long ago.
+
+**TinyASR's end-of-turn head, to shorten the hangover.** On 40 of the same
+recordings it found 32 of the real ends, 260 ms into the silence, and also called 62
+of 131 pauses in the middle of a sentence an end, at its own threshold of 0.5.
 
 **A model that says whether a sentence is over.** Smart Turn v3.2, 36 ms on a core:
 it knew 29 real ends out of 32, and called 24 pauses out of 39 an end as well. Giving
