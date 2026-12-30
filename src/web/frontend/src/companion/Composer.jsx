@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Ear, EarOff, Mic, Send, Square } from 'lucide-react';
+import { Mic, Phone, PhoneOff, Send, Square } from 'lucide-react';
 import { cn } from '../lib/cn';
 import { IconButton, Switch } from '../components/ui/controls';
 import { t } from '../i18n/index.js';
@@ -37,7 +37,7 @@ export default function Composer({
                     disabled={Boolean(mic.blocked || still)}
                     onClick={() => hearing(mic.toggleHandsFree)}
                 >
-                    {mic.handsFree ? <Ear size={18} /> : <EarOff size={18} />}
+                    {mic.handsFree ? <PhoneOff size={18} /> : <Phone size={18} />}
                 </IconButton>
 
                 <textarea
