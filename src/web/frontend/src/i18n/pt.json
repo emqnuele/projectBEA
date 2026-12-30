@@ -1476,6 +1476,15 @@
         "noIconInATerminal": "Sem ícone? Em um terminal, <code>bea open</code> faz o mesmo.",
         "lookAgain": "Verificar de novo"
     },
+    "memoryBanner": {
+        "movingHerMemory": "Movendo a memória",
+        "standingStill": "Parada",
+        "standsStill": "{name} fica em pausa até terminar.",
+        "goesOn": "{name} segue como sempre.",
+        "youCanWriteSoon": "Logo você poderá escrever",
+        "failed": "A troca do modelo de memória não funcionou. Nenhuma lembrança foi perdida.",
+        "details": "Detalhes"
+    },
     "memoryAgenda": {
         "couldNotReadHerIntentions": "Não foi possível ler as intenções dela",
         "sheMeansTo": "O que ela pretende fazer",
@@ -1831,18 +1840,23 @@
         "bestNote": "EmbeddingGemma: encontra a lembrança certa mesmo dita com outras palavras. Ocupa muito mais espaço.",
         "yours": "O seu",
         "found": "Lembrança certa {value} vezes em 100, nos nossos testes",
-        "willDownload": "Baixa {size} uma única vez. Sem reiniciar: ela continua conversando enquanto isso.",
-        "alreadyHere": "Já está neste computador. Ela relê as lembranças e troca, sem reiniciar.",
+        "willDownload": "Baixa {size} uma única vez, enquanto ela segue como sempre.",
+        "alreadyHere": "Já está neste computador.",
         "downloadAndUse": "Baixar e usar",
-        "downloading": "Baixando",
-        "reading": "Relendo as lembranças",
-        "meanwhile": "Até ficar pronto, ela se lembra como antes. Você pode sair desta página.",
+        "downloading": "Baixando o novo modelo de memória",
+        "reading": "Movendo as lembranças: {read} de {total}",
+        "meanwhile": "Por enquanto ela segue como sempre. Você pode sair desta página.",
         "done": "A memória dela mudou",
         "doneNote": "Ela já está usando.",
         "couldNotStart": "Não foi possível trocar",
-        "failed": "Não funcionou: ela se lembra como antes.",
+        "failed": "Não funcionou. Nenhuma lembrança foi perdida.",
         "memoryIsOff": "Ative a memória dela para mudar isto.",
-        "gettingReady": "Preparando"
+        "gettingReady": "Preparando o modelo de memória",
+        "waiting": "Esperando ela terminar o que está fazendo",
+        "standsStill": "Ela fica parada até terminar e depois volta sozinha. Não a desligue.",
+        "willStandStill": "Depois fica parada enquanto as lembranças ({memories}) são movidas e volta sozinha. Sem reiniciar.",
+        "stale": "Este modelo ainda precisa ler as lembranças. Até lá, ela só as encontra pelas palavras.",
+        "readAgain": "Ler agora"
     },
     "settingsModelLibrary": {
         "mb": "{value} MB",

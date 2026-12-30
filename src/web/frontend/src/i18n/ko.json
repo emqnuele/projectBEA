@@ -1476,6 +1476,15 @@
         "noIconInATerminal": "아이콘이 없나요? 터미널에서 <code>bea open</code>을 실행해도 돼요.",
         "lookAgain": "다시 확인"
     },
+    "memoryBanner": {
+        "movingHerMemory": "기억을 옮기는 중",
+        "standingStill": "멈춤",
+        "standsStill": "끝날 때까지 {name}: 멈춰 있어요.",
+        "goesOn": "{name}: 평소와 같아요.",
+        "youCanWriteSoon": "곧 다시 쓸 수 있어요",
+        "failed": "기억 모델을 바꾸지 못했어요. 잃은 기억은 없어요.",
+        "details": "자세히"
+    },
     "memoryAgenda": {
         "couldNotReadHerIntentions": "하려는 일을 읽지 못했어요",
         "sheMeansTo": "하려는 일",
@@ -1831,18 +1840,23 @@
         "bestNote": "EmbeddingGemma: 다르게 말해도 맞는 기억을 찾아요. 공간을 훨씬 많이 차지해요.",
         "yours": "직접 고른 것",
         "found": "테스트에서 100번 중 {value}번 맞는 기억을 찾음",
-        "willDownload": "{size}를 한 번만 내려받아요. 다시 시작할 필요 없이, 준비되는 동안에도 계속 대화해요.",
-        "alreadyHere": "이미 이 컴퓨터에 있어요. 기억을 다시 읽고 재시작 없이 바꿔요.",
+        "willDownload": "{size}를 한 번만 내려받아요. 그동안은 평소와 같아요.",
+        "alreadyHere": "이미 이 컴퓨터에 있어요.",
         "downloadAndUse": "내려받아 쓰기",
-        "downloading": "내려받는 중",
-        "reading": "기억을 다시 읽는 중",
-        "meanwhile": "준비될 때까지는 전처럼 기억해요. 이 페이지를 떠나도 괜찮아요.",
+        "downloading": "새 기억 모델을 내려받는 중",
+        "reading": "기억을 옮기는 중: {read} / {total}",
+        "meanwhile": "지금은 평소처럼 지내요. 이 페이지를 떠나도 괜찮아요.",
         "done": "기억 모델이 바뀌었어요",
         "doneNote": "이미 쓰고 있어요.",
         "couldNotStart": "바꾸지 못했어요",
-        "failed": "실패했어요. 전처럼 기억해요.",
+        "failed": "실패했어요. 잃은 기억은 없어요.",
         "memoryIsOff": "바꾸려면 기억을 켜 주세요.",
-        "gettingReady": "준비하는 중"
+        "gettingReady": "기억 모델을 준비하는 중",
+        "waiting": "하던 일을 마치길 기다리는 중",
+        "standsStill": "끝날 때까지 멈춰 있다가 스스로 돌아와요. 끄지 마세요.",
+        "willStandStill": "그다음 기억({memories}개)을 옮기는 동안 멈췄다가 스스로 돌아와요. 재시작은 필요 없어요.",
+        "stale": "이 모델이 아직 기억을 읽지 않았어요. 그때까지는 단어로만 찾아요.",
+        "readAgain": "지금 읽기"
     },
     "settingsModelLibrary": {
         "mb": "{value} MB",

@@ -104,7 +104,7 @@ def world(memory, dreams, diary):
     history = SimpleNamespace(session_id="s1", set_session_title=lambda *a: True)
     history.create_session = lambda: setattr(history, "session_id", "s2")
     pages = MemorySkill(Config(), bus=None, expression=None, context=None)
-    brain = SimpleNamespace(memory=memory, history_manager=history, consciousness=Mind(),
+    brain = SimpleNamespace(moving_memory=False, memory=memory, history_manager=history, consciousness=Mind(),
                             memory_skill=pages,
                             skill_registry={"memory": pages, "dream": None})
     brain.create_new_session = lambda: AIVtuberBrain.create_new_session(brain)

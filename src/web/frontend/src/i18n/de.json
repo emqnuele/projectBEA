@@ -1476,6 +1476,15 @@
         "noIconInATerminal": "Kein Symbol? Im Terminal macht <code>bea open</code> dasselbe.",
         "lookAgain": "Noch einmal prüfen"
     },
+    "memoryBanner": {
+        "movingHerMemory": "Gedächtnis zieht um",
+        "standingStill": "Hält still",
+        "standsStill": "{name} hält still, bis es fertig ist.",
+        "goesOn": "{name} macht weiter wie immer.",
+        "youCanWriteSoon": "Gleich kannst du wieder schreiben",
+        "failed": "Der Wechsel des Gedächtnismodells hat nicht geklappt. Keine Erinnerung ging verloren.",
+        "details": "Details"
+    },
     "memoryAgenda": {
         "couldNotReadHerIntentions": "Ihre Vorhaben konnten nicht gelesen werden",
         "sheMeansTo": "Was sie vorhat",
@@ -1831,18 +1840,23 @@
         "bestNote": "EmbeddingGemma: findet die richtige Erinnerung auch, wenn du es anders sagst. Braucht viel mehr Platz.",
         "yours": "Dein eigenes",
         "found": "Richtige Erinnerung in {value} von 100 Fällen, in unseren Tests",
-        "willDownload": "Lädt einmalig {size} herunter. Kein Neustart: Sie redet weiter, während es vorbereitet wird.",
-        "alreadyHere": "Schon auf diesem Computer. Sie liest ihre Erinnerungen neu und wechselt, ohne Neustart.",
+        "willDownload": "Lädt einmalig {size} herunter, während sie weitermacht wie immer.",
+        "alreadyHere": "Schon auf diesem Computer.",
         "downloadAndUse": "Herunterladen und nutzen",
-        "downloading": "Wird heruntergeladen",
-        "reading": "Sie liest ihre Erinnerungen",
-        "meanwhile": "Bis es fertig ist, erinnert sie sich wie bisher. Du kannst diese Seite verlassen.",
+        "downloading": "Das neue Gedächtnismodell wird heruntergeladen",
+        "reading": "Ihre Erinnerungen ziehen um: {read} von {total}",
+        "meanwhile": "Vorerst macht sie weiter wie immer. Du kannst diese Seite verlassen.",
         "done": "Ihr Gedächtnis ist umgestellt",
         "doneNote": "Sie nutzt es schon.",
         "couldNotStart": "Konnte nicht umgestellt werden",
-        "failed": "Es hat nicht geklappt, sie erinnert sich wie bisher.",
+        "failed": "Es hat nicht geklappt. Keine Erinnerung ging verloren.",
         "memoryIsOff": "Schalte ihr Gedächtnis ein, um das zu ändern.",
-        "gettingReady": "Wird vorbereitet"
+        "gettingReady": "Das Gedächtnismodell wird vorbereitet",
+        "waiting": "Wartet, bis sie fertig ist",
+        "standsStill": "Sie hält still, bis es fertig ist, und kommt dann von selbst zurück. Schalte sie nicht aus.",
+        "willStandStill": "Dann hält sie still, während ihre Erinnerungen ({memories}) umziehen, und kommt von selbst zurück. Kein Neustart.",
+        "stale": "Dieses Modell muss ihre Erinnerungen noch lesen. Bis dahin findet sie sie nur über Wörter.",
+        "readAgain": "Jetzt lesen"
     },
     "settingsModelLibrary": {
         "mb": "{value} MB",

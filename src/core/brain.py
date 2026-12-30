@@ -1,7 +1,8 @@
 import asyncio
 import threading
 import time
-from typing import Any, Dict, List, Optional, Set, Tuple
+from contextlib import contextmanager, suppress
+from typing import Any, Dict, Iterator, List, Optional, Set, Tuple
 
 from src.core import presets, usage
 from src.core.affect.state import AffectState
@@ -68,6 +69,8 @@ logger = get_logger("bea.brain")
 AGENDA_SECONDS = 20.0
 # how often she looks whether a stretch of the day is over
 DAY_LOOK_SECONDS = 60.0
+# how long the turn she is in may hold up the moving of her memory
+TURN_ENDS_WITHIN = 60.0
 
 
 def _settle_line(future: "asyncio.Future", value: str) -> None:
@@ -185,7 +188,11 @@ class AIVtuberBrain:
         return await self.dream_skill.run_dream()
 
     def wake_up(self) -> None:
-        """Force Bea awake (UI button), leaving any dream unfinished."""
+        """Force Bea awake (UI button), leaving any dream unfinished.
+
+        Not while her memory is moved: that ends by itself, and halfway is nowhere."""
+        if self.moving_memory:
+            return
         if self.dream_skill:
             self.dream_skill.wake_up()
         if self.consciousness:
@@ -225,11 +232,18 @@ class AIVtuberBrain:
             min_similarity=float(cfg.get("min_similarity", 0.35)),
         )
         if store.rag is not None and embedder is not None:
-            # vectors from two models are not comparable: a change re-embeds
             try:
-                if store.rag.model not in ("", embedder.identity):
+                if store.rag.model in ("", embedder.identity) or not store.rag.count():
+                    if store.rag.model not in ("", embedder.identity):
+                        store.facts.forget_vectors()
+                    store.rag.ensure_model(embedder.identity)
+                else:
+                    # vectors from two models are not comparable, so it is all read again:
+                    # once she is up, where it can be seen, and not before anybody can look
+                    logger.warning(f"Her memory was read by {store.rag.model}: {embedder.identity} "
+                                   "goes over it again as soon as she is up.")
                     store.facts.forget_vectors()
-                store.rag.ensure_model(embedder.identity)
+                    store.rag.stale = True
             except Exception as e:
                 logger.error(f"Could not verify the embedding model: {e}")
         return store
@@ -237,21 +251,64 @@ class AIVtuberBrain:
     def change_memory_model(self, model: str) -> bool:
         """Has another model read her memory from now on. False when a change is going on.
 
-        It is fetched and reads everything on a thread; she goes on meanwhile.
+        It is fetched while she goes on, and she stands still while it reads.
         """
         if self.memory.rag is None:
             raise RuntimeError("Her long-term memory is not running")
         block = self.config.skills.setdefault("memory", {})
 
         def took_over(embedder) -> None:
+            block["embedding_model"] = model
             self._install_matchers()
             for picker in self._pickers:
                 picker.warm()
-            block["embedding_model"] = model
-            self.config.save_to_file()
+            try:
+                self.config.save_to_file()
+            except Exception as e:
+                # it has taken over all the same; the next start would go back to the old one
+                logger.error(f"Could not write the new memory model in the settings: {e}")
 
         return self.model_change.start(model, self.memory, block.get("embedding_cache_dir"),
-                                       took_over)
+                                       took_over, self._standing_still)
+
+    def _read_it_again(self) -> None:
+        """What the last start left owed: a store whose vectors another model made."""
+        rag = self.memory.rag
+        if rag is not None and rag.stale:
+            self.change_memory_model(str(rag.embedder.model_name))
+
+    @contextmanager
+    def _standing_still(self) -> Iterator[None]:
+        """No turn and no dream until it is over. For a thread, not for the loop."""
+        mind = self.consciousness
+        loop = getattr(mind, "_loop", None)
+        if mind is None or loop is None:
+            yield
+            return
+        try:
+            asyncio.run_coroutine_threadsafe(self._stand_still(), loop).result()
+            yield
+        finally:
+            with suppress(RuntimeError):  # she was turned off meanwhile
+                loop.call_soon_threadsafe(self._move_again)
+
+    async def _stand_still(self) -> None:
+        mind = self.consciousness
+        assert mind is not None
+        while mind.sleeping:
+            await asyncio.sleep(0.5)
+        self.moving_memory = True
+        mind.sleep("her memory is being moved")
+        # nothing new starts from here: what she was in the middle of is let through
+        until = time.monotonic() + TURN_ENDS_WITHIN
+        while mind.thinking and time.monotonic() < until:
+            await asyncio.sleep(0.1)
+
+    def _move_again(self) -> None:
+        if self.moving_memory:
+            self.moving_memory = False
+            if self.consciousness:
+                self.consciousness.wake()
 
     def _install_matchers(self) -> None:
         """Teaches the sink to read the direction she writes inside a line.
@@ -581,6 +638,9 @@ class AIVtuberBrain:
     # --- her days --------------------------------------------------------------
 
     _day_task: Optional[asyncio.Task] = None
+
+    # another model is reading everything she has, and she stands still meanwhile
+    moving_memory = False
 
     # a day that was over when she started, with its page of the diary still to write
     _day_before = ""
@@ -976,6 +1036,7 @@ class AIVtuberBrain:
             if (getattr(self.config, "rhythm", {}) or {}).get("enabled", True):
                 self._rhythm_task = asyncio.create_task(self._rhythm_loop())
             self._day_task = asyncio.create_task(self._day_loop())
+            self._read_it_again()
 
     async def _warmup(self):
         """Background priming of the LLM connection and the embedding endpoint.

@@ -139,6 +139,8 @@ class Rag:
         self._asked: "OrderedDict[str, List[float]]" = OrderedDict()
         # a memory being written while the model changes belongs to one or the other
         self._changing = threading.RLock()
+        # the vectors in store are another model's: until they are made again only words count
+        self.stale = False
         # said once: a store mid-model-change would otherwise say it per recall
         self._warned_width = False
         # the switch: off means the python path, exactly like no sqlite-vec
@@ -242,6 +244,12 @@ class Rag:
         if previous is not None:
             logger.warning(f"Embedding model changed ({previous} → {model_name}): re-embedding.")
             n = self.reembed_all()
+            if n < self.count():
+                # calling it done would leave two models' vectors side by side for good:
+                # it stays owed, and the next start takes it up again
+                self.stale = True
+                return n
+        self.stale = False
         self.db.execute(
             "INSERT INTO memory_meta (key, value) VALUES ('embed_model', ?) "
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -262,20 +270,28 @@ class Rag:
                 for row, vector in zip(missing, embedder.embed([r["text"] for r in missing]),
                                        strict=True):
                     vectors[row["id"]] = to_blob(vector)
-            indexed, self._vec_ready = self._vec_ready, False
-            with self.db.cursor() as cur:
-                cur.executemany("UPDATE memories SET embedding = ? WHERE id = ?",
-                                [(blob, mem_id) for mem_id, blob in vectors.items()])
-                cur.execute("INSERT INTO memory_meta (key, value) VALUES ('embed_model', ?) "
-                            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                            (embedder.identity,))
-                # an index left from the other model must not look like this one's
-                cur.execute("DELETE FROM memory_meta WHERE key = 'vec_schema'")
+            was, self._vec_ready = self._vec_ready, False
+            try:
+                self._replace_vectors(embedder.identity, vectors)
+            except Exception:
+                # nothing was written: the old model and its index are still the right ones
+                self._vec_ready = was
+                raise
             self.embedder = embedder
+            self.stale = False
             self._asked.clear()
             self._warned_width = False
-            if indexed:
+            if self.db.vec_enabled and perf_enabled():
                 self._init_vec_table()
+
+    def _replace_vectors(self, identity: str, vectors: Dict[int, bytes]) -> None:
+        with self.db.cursor() as cur:
+            cur.executemany("UPDATE memories SET embedding = ? WHERE id = ?",
+                            [(blob, mem_id) for mem_id, blob in vectors.items()])
+            cur.execute("INSERT INTO memory_meta (key, value) VALUES ('embed_model', ?) "
+                        "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (identity,))
+            # an index left from the other model must not look like this one's
+            cur.execute("DELETE FROM memory_meta WHERE key = 'vec_schema'")
 
     def reembed_all(self, batch: int = 128) -> int:
         rows = self.db.query("SELECT id, text, scope, scope_key FROM memories ORDER BY id")
@@ -350,7 +366,8 @@ class Rag:
         try:
             # before the transaction opens: embedding is the slow part, and
             # holding the write lock through it stalls everything else
-            blob = to_blob(self.embedder.embed([text])[0])
+            # what is written before the model has gone over the rest is read with it
+            blob = None if self.stale else to_blob(self.embedder.embed([text])[0])
         except Exception as e:
             # still worth keeping without a vector: a later re-embed fills it in
             logger.warning(f"Embedding failed, storing without a vector: {e}")
@@ -422,7 +439,8 @@ class Rag:
         scope meant paying the model three times for the same sentence.
         """
         query = (query or "").strip()
-        if not query:
+        # with nothing to compare it to, a turn does not wait for the model to be downloaded
+        if not query or self.stale:
             return None
         kept = self._asked.get(query)
         if kept is not None:
@@ -455,7 +473,7 @@ class Rag:
             return [], []
         if qvec is None:
             qvec = self.embed_query(query)
-        if qvec is None or not len(qvec):
+        if self.stale or qvec is None or not len(qvec):
             # the model cannot be used: the words are still there to go by
             qvec = None
 

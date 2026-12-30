@@ -1476,6 +1476,15 @@
         "noIconInATerminal": "没有图标？在终端运行 <code>bea open</code> 也可以。",
         "lookAgain": "重新检查"
     },
+    "memoryBanner": {
+        "movingHerMemory": "正在迁移记忆",
+        "standingStill": "暂停中",
+        "standsStill": "完成前 {name} 会暂停。",
+        "goesOn": "{name} 一切照常。",
+        "youCanWriteSoon": "稍后即可写消息",
+        "failed": "更换记忆模型失败。她的记忆没有丢失。",
+        "details": "详情"
+    },
     "memoryAgenda": {
         "couldNotReadHerIntentions": "无法读取她的意向",
         "sheMeansTo": "她打算做的事",
@@ -1831,18 +1840,23 @@
         "bestNote": "EmbeddingGemma：即使换种说法也能找到对的记忆。占用空间大得多。",
         "yours": "你自选的",
         "found": "我们的测试中，100 次有 {value} 次找到对的记忆",
-        "willDownload": "只需下载一次，共 {size}。无需重启：准备期间她照常聊天。",
-        "alreadyHere": "已在这台电脑上。她会重新读一遍记忆并切换，无需重启。",
+        "willDownload": "只需下载一次，共 {size}，期间她一切照常。",
+        "alreadyHere": "已在这台电脑上。",
         "downloadAndUse": "下载并使用",
-        "downloading": "正在下载",
-        "reading": "正在重读她的记忆",
-        "meanwhile": "准备好之前她照旧回忆。你可以离开此页面。",
+        "downloading": "正在下载新的记忆模型",
+        "reading": "正在迁移她的记忆：{read} / {total}",
+        "meanwhile": "目前她一切照常。你可以离开此页面。",
         "done": "她的记忆模型已更换",
         "doneNote": "她已经在用了。",
         "couldNotStart": "无法更换",
-        "failed": "没有成功，她的记忆照旧。",
+        "failed": "没有成功。她的记忆没有丢失。",
         "memoryIsOff": "开启她的记忆后才能更改。",
-        "gettingReady": "正在准备"
+        "gettingReady": "正在准备记忆模型",
+        "waiting": "等她做完手头的事",
+        "standsStill": "完成前她会暂停，之后自动恢复。请不要关闭她。",
+        "willStandStill": "之后迁移她的记忆（{memories} 条）时她会暂停，然后自动恢复。无需重启。",
+        "stale": "此模型还需读取她的记忆。在那之前，她只能按词语查找。",
+        "readAgain": "现在读取"
     },
     "settingsModelLibrary": {
         "mb": "{value} MB",

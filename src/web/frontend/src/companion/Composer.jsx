@@ -7,7 +7,7 @@ import { t } from '../i18n/index.js';
 const MAX_HEIGHT = 140;
 
 export default function Composer({
-    value, onChange, onSend, name, textareaRef, mic, speaking, onStop, onFocusChange, hearing = (act) => act(),
+    value, onChange, onSend, name, textareaRef, mic, speaking, onStop, onFocusChange, still = '', hearing = (act) => act(),
 }) {
     const local = useRef(null);
     const field = textareaRef || local;
@@ -20,7 +20,7 @@ export default function Composer({
     }, [value, field]);
 
     const holding = mic.status !== 'idle';
-    const placeholder = holding ? t('common.listening')
+    const placeholder = still ? still : holding ? t('common.listening')
         : mic.handsFree ? t('composer.handsFreeIsOnJust')
             : t('composer.message', { name });
 
@@ -34,7 +34,7 @@ export default function Composer({
                     variant={mic.handsFree ? 'vital' : 'ghost'}
                     size="lg"
                     aria-pressed={mic.handsFree}
-                    disabled={Boolean(mic.blocked)}
+                    disabled={Boolean(mic.blocked || still)}
                     onClick={() => hearing(mic.toggleHandsFree)}
                 >
                     {mic.handsFree ? <Ear size={18} /> : <EarOff size={18} />}
@@ -43,6 +43,7 @@ export default function Composer({
                 <textarea
                     ref={field}
                     rows={1}
+                    disabled={Boolean(still)}
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
                     onFocus={() => onFocusChange?.(true)}
@@ -53,7 +54,7 @@ export default function Composer({
                     placeholder={placeholder}
                     aria-label={t('composer.message', { name })}
                     // 16px on phones stops ios zooming the page when the field takes focus
-                    className="min-h-11 flex-1 resize-none rounded-b2 border border-line bg-sunk px-3 py-2.5 text-base leading-snug text-text outline-none placeholder:text-faint sm:text-[13.5px]"
+                    className="min-h-11 flex-1 resize-none rounded-b2 border border-line bg-sunk px-3 py-2.5 text-base leading-snug text-text outline-none placeholder:text-faint disabled:opacity-60 sm:text-[13.5px]"
                 />
 
                 {speaking && (
@@ -63,7 +64,7 @@ export default function Composer({
                 )}
 
                 {value.trim() ? (
-                    <IconButton label={t('composer.send')} variant="primary" size="lg" onClick={onSend}>
+                    <IconButton label={t('composer.send')} variant="primary" size="lg" onClick={onSend} disabled={Boolean(still)}>
                         <Send size={17} />
                     </IconButton>
                 ) : (
@@ -71,7 +72,7 @@ export default function Composer({
                         label={mic.blocked || t('composer.holdToTalkOrHold')}
                         variant={holding ? 'danger' : 'primary'}
                         size="lg"
-                        disabled={Boolean(mic.blocked) || mic.handsFree}
+                        disabled={Boolean(mic.blocked || still) || mic.handsFree}
                         onPointerDown={(e) => { const { currentTarget, pointerId } = e; hearing(() => { currentTarget.setPointerCapture(pointerId); mic.press(); }); }}
                         onPointerUp={mic.release}
                         onPointerCancel={mic.cancel}

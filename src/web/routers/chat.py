@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, field_validator
 
 from src.core.brain import AIVtuberBrain
-from src.web.deps import get_brain
+from src.web.deps import awake_brain, get_brain
 
 router = APIRouter(tags=["chat"])
 
@@ -33,7 +33,7 @@ def get_history(limit: int = Query(default=50, ge=1, le=500),
 
 
 @router.post("/chat")
-async def chat(request: ChatRequest, brain: AIVtuberBrain = Depends(get_brain)):
+async def chat(request: ChatRequest, brain: AIVtuberBrain = Depends(awake_brain)):
     # she speaks it herself; this only waits to hand the words back
     mood, message, line = await brain.generate_response(request.message, client_id=request.client_id)
     return {

@@ -3,17 +3,18 @@
 import asyncio
 import json
 import time
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from src.core.brain import AIVtuberBrain
+from src.core.memory.models import GOING
 from src.core.skills.base import Skill
 from src.core.update.version import current_version
 from src.modules.STT.providers import PROVIDERS as TRANSCRIBERS
 from src.utils import aio
-from src.web.deps import current_brain, get_brain
+from src.web.deps import awake_brain, current_brain, get_brain
 from src.web.routers.director import waiting as payout_waiting
 from src.web.routers.memory import counts as memory_counts
 from src.web.routers.plan import summary as plan_summary
@@ -84,6 +85,9 @@ def _status(brain: AIVtuberBrain) -> Dict[str, Any]:
         "is_sleeping": brain.is_sleeping,
         # a word is enough to wake her
         "is_dozing": brain.is_sleeping and getattr(getattr(brain, "dream_skill", None), "light", False) is True,
+        # another model is reading all her memories: she stands still until it is done
+        "is_moving_memory": getattr(brain, "moving_memory", False) is True,
+        "memory_change": _memory_change(brain),
         "active_skills": active_skills,
         "session_id": brain.history_manager.session_id,
         "uptime": time.time() - STARTED_AT,
@@ -93,6 +97,13 @@ def _status(brain: AIVtuberBrain) -> Dict[str, Any]:
         "can_think": can_think(brain),
         "can_hear": can_hear(brain.config),
     }
+
+
+def _memory_change(brain: AIVtuberBrain) -> Optional[Dict[str, Any]]:
+    """A change of the memory model while it goes on, or the one that went wrong."""
+    change = getattr(brain, "model_change", None)
+    now = change.snapshot() if change is not None else {}
+    return now if now.get("state") in (*GOING, "failed") else None
 
 
 def can_think(brain: AIVtuberBrain) -> bool:
@@ -120,7 +131,7 @@ async def run_dream(brain: AIVtuberBrain = Depends(get_brain)):
 
 
 @router.post("/dream/wake")
-async def wake_bea(brain: AIVtuberBrain = Depends(get_brain)):
+async def wake_bea(brain: AIVtuberBrain = Depends(awake_brain)):
     brain.wake_up()
     return {"status": "success", "is_sleeping": brain.is_sleeping}
 

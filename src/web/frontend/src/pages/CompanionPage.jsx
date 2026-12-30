@@ -36,9 +36,11 @@ function useNoSpeakers() {
     return none;
 }
 
+const ignore = () => { };
+
 export default function CompanionPage() {
     const {
-        name, status, connection, events, isSpeaking, isSleeping, isDozing, interrupt, toggleSleep, overview,
+        name, status, connection, events, isSpeaking, isSleeping, isMovingMemory, isDozing, interrupt, toggleSleep, overview,
     } = useBrain();
     const voice = useVoice();
     const toast = useToast();
@@ -58,10 +60,11 @@ export default function CompanionPage() {
         () => interrupt().catch((e) => toast.error(t('companion.couldNotStop', { name }), e.message)),
         [interrupt, toast, name],
     );
-    const mic = useMic({ onTake: sendTake, speaking, onInterrupt: stop });
+    const mic = useMic({ onTake: isMovingMemory ? ignore : sendTake, speaking, onInterrupt: stop });
 
     const presence = presenceOf({
         offline: connection === 'offline',
+        moving: isMovingMemory,
         asleep: isSleeping,
         hearing: mic.hearing,
         speaking,
@@ -77,13 +80,14 @@ export default function CompanionPage() {
     const { claim, supported, status: voiceStatus } = voice;
     const hearHere = noSpeakers && supported && voiceStatus === 'off' && !inCall && !voiceOff;
     const say = useCallback((message) => {
+        if (isMovingMemory) return undefined;
         if (hearHere) claim().catch(() => { /* she answers in writing all the same */ });
         return send(message);
-    }, [hearHere, claim, send]);
+    }, [hearHere, claim, send, isMovingMemory]);
 
     const submit = () => {
         const message = text.trim();
-        if (!message) return;
+        if (!message || isMovingMemory) return;
         setText('');
         say(message);
     };
@@ -92,7 +96,7 @@ export default function CompanionPage() {
     useEffect(() => {
         const down = (event) => {
             if (event.key === 'Escape' && speaking && !event.defaultPrevented) stop();
-            if (event.code !== 'Space' || blocked || handsFree || !isPageKey(event.target)) return;
+            if (event.code !== 'Space' || blocked || isMovingMemory || handsFree || !isPageKey(event.target)) return;
             event.preventDefault();
             if (!event.repeat) hearing(press);
         };
@@ -108,7 +112,7 @@ export default function CompanionPage() {
             window.removeEventListener('keyup', up);
             window.removeEventListener('blur', cancel);
         };
-    }, [press, release, cancel, blocked, handsFree, speaking, stop, hearing]);
+    }, [press, release, cancel, blocked, handsFree, speaking, stop, hearing, isMovingMemory]);
 
     // under an empty conversation it scrolls with the way in; over a running one it is pinned
     const checks = (
@@ -193,10 +197,10 @@ export default function CompanionPage() {
                             thinking={waiting}
                             onEarlier={earlier}
                             work={work}
-                            onOpener={say}
+                            onOpener={isMovingMemory ? null : say}
                             openers={openers(language(), overview?.memory?.memories)}
                             below={checklistShown ? checks : null}
-                            onRetry={say}
+                            onRetry={isMovingMemory ? null : say}
                         />
                         <Composer
                             value={text}
@@ -208,6 +212,7 @@ export default function CompanionPage() {
                             hearing={hearing}
                             speaking={speaking}
                             onStop={stop}
+                            still={isMovingMemory && t('memoryBanner.youCanWriteSoon')}
                             onFocusChange={setTyping}
                         />
                         <p className="hidden px-4 pb-2 text-[11px] text-faint lg:block">

@@ -1476,6 +1476,15 @@
         "noIconInATerminal": "アイコンがない場合は、ターミナルで<code>bea open</code>を実行してください。",
         "lookAgain": "もう一度確認"
     },
+    "memoryBanner": {
+        "movingHerMemory": "記憶を移動中",
+        "standingStill": "停止中",
+        "standsStill": "終わるまで{name}は止まっています。",
+        "goesOn": "{name}はいつもどおりです。",
+        "youCanWriteSoon": "もうすぐ書けます",
+        "failed": "記憶モデルの切り替えに失敗しました。記憶は失われていません。",
+        "details": "詳細"
+    },
     "memoryAgenda": {
         "couldNotReadHerIntentions": "予定を読み込めませんでした",
         "sheMeansTo": "するつもりのこと",
@@ -1831,18 +1840,23 @@
         "bestNote": "EmbeddingGemma。別の言い方をしても正しい記憶を見つけます。容量はかなり大きくなります。",
         "yours": "自分で選んだもの",
         "found": "テストでは100回中{value}回、正しい記憶を発見",
-        "willDownload": "{size}を一度だけダウンロードします。再起動は不要で、準備中も話し続けます。",
-        "alreadyHere": "このパソコンにあります。記憶を読み直して、再起動なしで切り替わります。",
+        "willDownload": "{size}を一度だけダウンロードします。その間はいつもどおりです。",
+        "alreadyHere": "このパソコンにあります。",
         "downloadAndUse": "ダウンロードして使う",
-        "downloading": "ダウンロード中",
-        "reading": "記憶を読み直しています",
-        "meanwhile": "準備ができるまでは今までどおり思い出します。このページを離れてもかまいません。",
+        "downloading": "新しい記憶モデルをダウンロードしています",
+        "reading": "記憶を移しています：{read} / {total}",
+        "meanwhile": "今はいつもどおりです。このページを離れてもかまいません。",
         "done": "記憶のモデルが切り替わりました",
         "doneNote": "もう使っています。",
         "couldNotStart": "切り替えられませんでした",
-        "failed": "うまくいきませんでした。今までどおり思い出します。",
+        "failed": "うまくいきませんでした。記憶は失われていません。",
         "memoryIsOff": "変更するには記憶をオンにしてください。",
-        "gettingReady": "準備しています"
+        "gettingReady": "記憶モデルを準備しています",
+        "waiting": "いましていることが終わるのを待っています",
+        "standsStill": "終わるまで動かず、そのあと自分で戻ります。電源を切らないでください。",
+        "willStandStill": "そのあと記憶（{memories}件）を移す間だけ止まり、自分で戻ります。再起動は不要です。",
+        "stale": "このモデルはまだ記憶を読んでいません。それまでは言葉だけで探します。",
+        "readAgain": "今すぐ読む"
     },
     "settingsModelLibrary": {
         "mb": "{value} MB",

@@ -69,7 +69,8 @@ export default function Transcript({ items, loaded, name, thinking, onOpener, op
                                     <button
                                         key={opener}
                                         onClick={() => onOpener(opener)}
-                                        className="rounded-full border border-line px-3 py-1.5 text-xs text-dim transition-colors hover:border-line-strong hover:text-text"
+                                        disabled={!onOpener}
+                                        className="rounded-full border border-line px-3 py-1.5 text-xs text-dim transition-colors hover:border-line-strong hover:text-text disabled:pointer-events-none disabled:opacity-50"
                                     >
                                         {opener}
                                     </button>
@@ -247,7 +248,7 @@ function Bubble({ item, name, onRetry, stamped }) {
                 {failed && (
                     <>
                         <span style={{ color: 'var(--flux-err)' }}>{t('transcript.notSent', { error: item.error })}</span>
-                        {item.text && <button onClick={() => onRetry(item.text)} className="font-semibold text-text">{t('common.tryAgain')}</button>}
+                        {item.text && onRetry && <button onClick={() => onRetry(item.text)} className="font-semibold text-text">{t('common.tryAgain')}</button>}
                     </>
                 )}
                 {cut && <span>{t('transcript.cutOffHereTheFaded')}</span>}

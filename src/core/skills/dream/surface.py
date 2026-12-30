@@ -129,6 +129,8 @@ class DreamSkill(Skill):
         started = time.time()
         while self.active:
             await asyncio.sleep(300)
+            if self._memory_moving:
+                continue
             now = now_in_timezone(timezone)
             if now.hour != hour:
                 if settings.get("catch_up", True):
@@ -352,6 +354,8 @@ class DreamSkill(Skill):
         """Sleep -> consolidate -> refresh hot facts -> wake. Safe to call from UI."""
         if self._dreaming:
             return {"ok": False, "error": "already dreaming"}
+        if self._memory_moving:
+            return {"ok": False, "error": "her memory is being moved to another model"}
         before = self.sessions.dreamed()
         self._dreaming, self._woken, self.light = True, False, self._is_light(trigger)
         consc = getattr(self.context, "consciousness", None)
@@ -567,6 +571,11 @@ class DreamSkill(Skill):
         if memory is None:
             return
         memory.db.put_setting(LAST_NIGHT_KEY, today.isoformat())
+
+    @property
+    def _memory_moving(self) -> bool:
+        """Between two models there is nothing to dream with, and she stands still already."""
+        return getattr(self.brain, "moving_memory", False) is True
 
     def _mark_dreamed(self) -> None:
         """Every pass, not only the nightly one: a nap is a dream too."""

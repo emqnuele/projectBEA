@@ -24,7 +24,7 @@ export function CommandPalette({ open, onClose }) {
 
     const navigate = useNavigate();
     const toast = useToast();
-    const { isSleeping, isSpeaking, interrupt, toggleSleep } = useBrain();
+    const { isSleeping, isMovingMemory, isSpeaking, interrupt, toggleSleep } = useBrain();
     const { toggleTheme, settings } = useAppearance();
     const gameConsole = useMinecraftConsole();
     const location = useLocation();
@@ -115,14 +115,14 @@ export function CommandPalette({ open, onClose }) {
         }
 
         items.push(
-            {
+            ...(isMovingMemory ? [] : [{
                 id: 'sleep',
                 label: isSleeping ? t('common.wakeHerUp') : t('commandPalette.putHerToSleep'),
                 hint: isSleeping ? t('commandPalette.backToTheLiveLoop') : t('commandPalette.runsADreamPassOver'),
                 group: t('commandPalette.do'),
                 icon: isSleeping ? Sun : Moon,
                 run: toggleSleep,
-            },
+            }]),
             {
                 id: 'theme',
                 label: settings.theme === 'dark' ? t('commandPalette.switchToTheLightTheme') : t('commandPalette.switchToTheDarkTheme'),
@@ -155,7 +155,7 @@ export function CommandPalette({ open, onClose }) {
         }
 
         return items;
-    }, [navigate, location.pathname, gameConsole, isSleeping, isSpeaking, interrupt, toggleSleep, toggleTheme, settings.theme, toast, language]);
+    }, [navigate, location.pathname, gameConsole, isSleeping, isMovingMemory, isSpeaking, interrupt, toggleSleep, toggleTheme, settings.theme, toast, language]);
 
     const results = useMemo(() => {
         const needle = query.trim().toLowerCase();

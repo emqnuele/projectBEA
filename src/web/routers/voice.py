@@ -26,7 +26,7 @@ from src.core.brain import AIVtuberBrain
 from src.core.skills import pictures
 from src.core.skills.platform import quote_note
 from src.utils.logger import get_logger
-from src.web.deps import current_brain, get_brain
+from src.web.deps import awake_brain, current_brain, get_brain
 
 logger = get_logger("bea.web.voice")
 
@@ -164,7 +164,7 @@ async def companion_listening(request: Listening, brain: AIVtuberBrain = Depends
 async def upload_audio(
     file: UploadFile = File(...),
     client_id: Optional[str] = Form(None, max_length=64),
-    brain: AIVtuberBrain = Depends(get_brain),
+    brain: AIVtuberBrain = Depends(awake_brain),
 ):
     with _saved(file, "temp") as path:
         mood, message, transcript, line = await brain.generate_audio_response(str(path), client_id=client_id)

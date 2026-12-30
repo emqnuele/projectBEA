@@ -235,9 +235,19 @@ day is over.
 | **Balanced**, the default: multilingual MiniLM | 240 MB | 87% | 14 ms |
 | **Best memory**: `google/embeddinggemma-300m` | 1.2 GB | 96% | 23 ms |
 
-The new one is downloaded and reads everything she has while she goes on with the old
-one, and only then takes over (`models.py`). If anything goes wrong on the way she stays
-as she was. The numbers are `tools/recall_bench.py` on a four core machine.
+A change (`models.py`) has two halves. The new model is downloaded while she goes on with
+the old one. Then it reads everything she has, and until it is done **she stands still**,
+as in her sleep: no turn, no dream, and nobody can write to her or wake her. What people
+say meanwhile elsewhere stays on her stream, as it does while she sleeps. A dream going on is
+waited for. The dashboard says what is happening on every page, with how many memories
+are done, and she comes back by herself.
+
+How long it takes depends on how much she has: on a four core machine about 20 pages a
+second with the best memory and 65 with the balanced one, so a thousand memories are a
+minute or fifteen seconds. If anything goes wrong on the way she stays as she was: the
+texts are never touched, and the vectors change all together or not at all.
+
+The numbers are `tools/recall_bench.py` on a four core machine.
 
 The default is **multilingual** on purpose:
 `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`. With an
@@ -245,8 +255,10 @@ English-only model, non-English sentences collapse into the same region of the
 space and retrieval becomes close to random.
 
 Any other fastembed model id can be written in `config.json` as `embedding_model`.
-Vectors from two different models are not comparable, so `rag.ensure_model()` checks the
-recorded model at startup and embeds everything again if it moved.
+Vectors from two different models are not comparable, so the store records which model
+made its own. When it is another one at startup (the id was changed by hand, or fastembed
+was updated) the same change runs as soon as she is up, in sight. Until it has finished
+she recalls by words alone, and one that is cut short is taken up again at the next start.
 
 The model (~240 MB) is downloaded from Hugging Face on first use into
 `embedding_cache_dir`, not at startup — so on a fresh install it is the first

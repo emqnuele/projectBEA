@@ -167,6 +167,8 @@ Returns the current brain state.
   "is_speaking": false,
   "is_sleeping": false,
   "is_dozing": false,
+  "is_moving_memory": false,
+  "memory_change": null,
   "active_skills": ["memory", "discord"],
   "session_id": "session_1750000000",
   "uptime": 1832.4,
@@ -181,6 +183,11 @@ call, which always wins), `browser` (a dashboard page claimed her voice) or
 
 `is_dozing` is true while she makes up for a missed night: she is asleep, and
 the first person who speaks to her wakes her.
+
+`memory_change` is a change of her embedding model while it goes on, or the last one if it
+failed (the `job` of `GET /memory/model`). `is_moving_memory` is the part of it where she
+stands still: `is_sleeping` is true too, and `POST /chat`, `POST /audio` and
+`POST /dream/wake` answer `409`.
 
 `uptime` is seconds since the web process started, not since she was created.
 `version` comes from `src/core/update/version.py` — the installed package
@@ -1182,8 +1189,8 @@ logic lives in `src/core/memory/curation.py`.
 | `POST /memory/agenda` · `PATCH`/`DELETE /memory/agenda/{id}` | `{note, due_ts, person_id?, conversation_key?, repeat?}`; a patch takes `note`, `due_ts`, `done`, `repeat`. `repeat` is `daily`, `weekdays`, `weekly` or empty |
 | `GET /memory/events` | What has a day: `{ahead, over, past}`, each with `id`, `what`, `when`, `starts_at`, `ends_at`, `all_day`, `when_text`, `place`, `status`, `outcome`, `every_year`, `people`, `person_ids`, `source`, `created_at` |
 | `POST /memory/events` · `PUT`/`DELETE /memory/events/{id}` | `{what, starts_at, ends_at, all_day, when_text, place, people, every_year, status, outcome}`. `status` is `planned`, `done` or `called_off`. Answers with the lists |
-| `GET /memory/model` | The embedding models to choose between (`id`, `size_mb`, `default`, `here`, `current`) and how a change is going: `job.state` is `idle`, `downloading`, `reading`, `done` or `failed` |
-| `POST /memory/model` | `{model}`: changes it while she runs. `409` when a change is going on, `422` for a model that is not one of them |
+| `GET /memory/model` | The embedding models to choose between (`id`, `size_mb`, `default`, `here`, `current`) and how a change is going: `job.state` is `idle`, `downloading`, `loading`, `waiting` (for a dream or a turn to end), `reading`, `done` or `failed`, with `percent`, `read` and `total`. `stale` is true while her memories were read by another model than the one she is on |
+| `POST /memory/model` | `{model}`: changes it while she runs. She stands still while it reads everything (`is_moving_memory` in `GET /status`). `409` when a change is going on, `422` for a model that is not one of them |
 | `GET /memory/matters` | What is still open with people, the latest to move first: `id`, `person_id`, `person`, `what`, `why`, `settles`, `quote`, `conversation_key`, `private`, `opened_at`, `updated_at` |
 | `POST /memory/matters/{id}/close` | Closes one by hand and answers with the list. She keeps no memory of how it ended |
 | `GET /memory/window` | Her working memory: the live context window line by line, its token budget, and the prose carried over from the last window |

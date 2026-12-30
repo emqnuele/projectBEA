@@ -13,7 +13,7 @@ still knows somebody used to live in Rome after they have moved.
 import re
 import threading
 from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Optional, Sequence
+from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence
 
 from src.core.memory.db import Database
 from src.core.memory.vectors import NUMBER_BYTES, cosine_batch, stack, to_blob
@@ -175,8 +175,10 @@ class FactBook:
                             [(blobs[r["id"]], r["id"], r["text"]) for r in rows])
         return blobs
 
-    def fill(self) -> int:
-        """Embeds every fact that has no vector yet. For a thread nobody is waiting on."""
+    def fill(self, told: Optional[Callable[[int], None]] = None) -> int:
+        """Embeds every fact that has no vector yet. For a thread nobody is waiting on.
+
+        `told` hears how many are done, as they are."""
         done = 0
         if self.embedder is None or not self._filling.acquire(blocking=False):
             return done
@@ -188,6 +190,8 @@ class FactBook:
                     if not rows or not self._embed(table, rows):
                         break
                     done += len(rows)
+                    if told is not None:
+                        told(done)
         finally:
             self._filling.release()
         return done

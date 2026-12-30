@@ -30,6 +30,7 @@ class Snapshot:
     version: str = ""
     speaking: bool = False
     sleeping: bool = False
+    moving_memory: bool = False
     session_messages: int = 0
     session_title: str = ""
     provider: str = ""
@@ -166,6 +167,7 @@ def collect(brain: Any, web: bool = False) -> Snapshot:
         snap.ears = str(getattr(config, "stt_provider", "") or "")
         snap.language = str(getattr(config, "language", "") or "")
     snap.speaking = bool(getattr(brain, "is_speaking", False))
+    snap.moving_memory = getattr(brain, "moving_memory", False) is True
     snap.sleeping = bool(getattr(brain, "is_sleeping", False))
     snap.obs = bool(getattr(getattr(brain, "obs", None), "client", None))
     history = getattr(brain, "history_manager", None)

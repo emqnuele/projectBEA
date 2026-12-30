@@ -1476,6 +1476,15 @@
         "noIconInATerminal": "Pas d'icône ? Dans un terminal, <code>bea open</code> fait la même chose.",
         "lookAgain": "Vérifier à nouveau"
     },
+    "memoryBanner": {
+        "movingHerMemory": "Déplacement de sa mémoire",
+        "standingStill": "En pause",
+        "standsStill": "{name} reste en pause jusqu'à la fin.",
+        "goesOn": "{name} continue comme d'habitude.",
+        "youCanWriteSoon": "Tu pourras bientôt lui réécrire",
+        "failed": "Le changement de modèle de mémoire a échoué. Aucun souvenir n'est perdu.",
+        "details": "Détails"
+    },
     "memoryAgenda": {
         "couldNotReadHerIntentions": "Impossible de lire ses intentions",
         "sheMeansTo": "Ce qu'elle compte faire",
@@ -1831,18 +1840,23 @@
         "bestNote": "EmbeddingGemma : retrouve le bon souvenir même dit avec d'autres mots. Prend beaucoup plus de place.",
         "yours": "Le tien",
         "found": "Bon souvenir {value} fois sur 100, dans nos tests",
-        "willDownload": "Télécharge {size} une seule fois. Sans redémarrage : elle continue de parler pendant ce temps.",
-        "alreadyHere": "Déjà sur cet ordinateur. Elle relit ses souvenirs et change, sans redémarrage.",
+        "willDownload": "Télécharge {size} une seule fois, pendant qu'elle continue comme d'habitude.",
+        "alreadyHere": "Déjà sur cet ordinateur.",
         "downloadAndUse": "Télécharger et utiliser",
-        "downloading": "Téléchargement",
-        "reading": "Elle relit ses souvenirs",
-        "meanwhile": "En attendant, elle se souvient comme avant. Tu peux quitter cette page.",
+        "downloading": "Téléchargement du nouveau modèle de mémoire",
+        "reading": "Déplacement de ses souvenirs : {read} sur {total}",
+        "meanwhile": "Pour l'instant elle continue comme d'habitude. Tu peux quitter cette page.",
         "done": "Sa mémoire a changé",
         "doneNote": "Elle l'utilise déjà.",
         "couldNotStart": "Impossible de changer",
-        "failed": "Ça n'a pas marché : elle se souvient comme avant.",
+        "failed": "Ça n'a pas marché. Aucun souvenir n'est perdu.",
         "memoryIsOff": "Active sa mémoire pour changer.",
-        "gettingReady": "Préparation"
+        "gettingReady": "Préparation du modèle de mémoire",
+        "waiting": "En attente qu'elle finisse ce qu'elle fait",
+        "standsStill": "Elle reste immobile jusqu'à la fin, puis revient toute seule. Ne l'éteins pas.",
+        "willStandStill": "Ensuite elle reste immobile pendant le déplacement de ses souvenirs ({memories}), puis revient toute seule. Sans redémarrage.",
+        "stale": "Ce modèle doit encore lire ses souvenirs. D'ici là, elle ne les retrouve que par les mots.",
+        "readAgain": "Les lire maintenant"
     },
     "settingsModelLibrary": {
         "mb": "{value} MB",

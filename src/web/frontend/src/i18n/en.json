@@ -1476,6 +1476,15 @@
         "noIconInATerminal": "No icon? In a terminal, <code>bea open</code> does the same.",
         "lookAgain": "Look again"
     },
+    "memoryBanner": {
+        "movingHerMemory": "Moving her memory",
+        "standingStill": "Standing still",
+        "standsStill": "{name} stands still until it is done.",
+        "goesOn": "{name} goes on as usual.",
+        "youCanWriteSoon": "You can write again in a moment",
+        "failed": "The change of memory model did not work. None of her memories were lost.",
+        "details": "Details"
+    },
     "memoryAgenda": {
         "couldNotReadHerIntentions": "Could not read her intentions",
         "sheMeansTo": "She means to",
@@ -1831,18 +1840,23 @@
         "bestNote": "EmbeddingGemma: it finds the right memory even when you say it in other words. Takes far more space.",
         "yours": "Your own",
         "found": "Right memory {value} times out of 100, in our tests",
-        "willDownload": "Downloads {size} once. No restart: she keeps talking while it gets ready.",
-        "alreadyHere": "Already on this computer. She reads her memories again and switches, without a restart.",
+        "willDownload": "Downloads {size} once, while she goes on as usual.",
+        "alreadyHere": "Already on this computer.",
         "downloadAndUse": "Download and use",
-        "downloading": "Downloading",
-        "reading": "Reading her memories",
-        "meanwhile": "She goes on remembering the way she did until it is ready. You can leave this page.",
+        "downloading": "Downloading the new memory model",
+        "reading": "Moving her memories: {read} of {total}",
+        "meanwhile": "She goes on as usual for now. You can leave this page.",
         "done": "Her memory has changed",
         "doneNote": "She is already using it.",
         "couldNotStart": "Could not change it",
-        "failed": "It did not work, and she remembers as before.",
+        "failed": "It did not work. None of her memories were lost.",
         "memoryIsOff": "Turn her memory on to change this.",
-        "gettingReady": "Getting it ready"
+        "gettingReady": "Getting the memory model ready",
+        "waiting": "Waiting for her to finish what she is doing",
+        "standsStill": "She stands still until it is done, then comes back by herself. Do not turn her off.",
+        "willStandStill": "Then she stands still while her memories ({memories}) are moved, and comes back by herself. No restart.",
+        "stale": "Her memories still have to be read by this model. Until then she finds them by their words only.",
+        "readAgain": "Read them now"
     },
     "settingsModelLibrary": {
         "mb": "{value} MB",

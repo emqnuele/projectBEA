@@ -2,16 +2,19 @@
 
 Two are worth choosing between: the one she comes with, and one that remembers a good
 deal better and takes five times the room. Changing used to be a name typed into a
-field, a restart, and a start that sat there downloading. Here the new model is fetched
-and reads everything she has while she goes on with the old one, and only when it is
-done does it take its place. Whatever goes wrong before that leaves her as she was.
+field, a restart, and a start that sat there downloading and reading without a word.
+Here the new model is fetched while she goes on with the old one. Then she stands still,
+the way she does asleep, for as long as it takes to read everything she has, so that
+nothing is written or looked for halfway between the two. Whatever goes wrong leaves her
+as she was, and what is going on can be read at any moment.
 """
 
 import threading
 import time
+from contextlib import nullcontext
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, ContextManager, Dict, List, Optional
 
 from src.core.memory.embedder import (
     BIG_MODEL,
@@ -20,6 +23,7 @@ from src.core.memory.embedder import (
     FastEmbedEmbedder,
     resolve_model,
 )
+from src.core.memory.facts import TABLES
 from src.core.memory.vectors import to_blob
 from src.utils.huggingface import download_hint, watched
 from src.utils.logger import get_logger
@@ -28,7 +32,7 @@ logger = get_logger("bea.memory.models")
 
 MB = 1_000_000
 READ_AT_ONCE = 16
-# what was written meanwhile is read too, before the last of it is done standing still
+# what was written meanwhile is read too: a page being saved does not wait for this
 CATCH_UPS = 5
 
 
@@ -60,6 +64,11 @@ def on_this_machine(pick: Choice, cache_dir: Optional[str]) -> bool:
     return found >= pick.size_mb * MB * 0.9
 
 
+# downloading: it is on its way. loading: it was here already. waiting: she is dreaming, or
+# finishing a sentence. reading: she stands still and it goes through all she has
+GOING = ("downloading", "loading", "waiting", "reading")
+
+
 class ModelChange:
     """One change at a time, on a thread of its own, readable from any other."""
 
@@ -75,20 +84,28 @@ class ModelChange:
 
     @property
     def running(self) -> bool:
-        return self.snapshot()["state"] in ("downloading", "reading")
+        return self.snapshot()["state"] in GOING
 
     def _say(self, **state: Any) -> None:
         with self._lock:
             self._state.update(state)
 
     def start(self, model: str, memory, cache_dir: Optional[str],
-              done: Callable[[Any], None]) -> bool:
-        """False when one is already going on. `done` gets the embedder that took over."""
+              done: Callable[[Any], None],
+              still: Callable[[], ContextManager[Any]] = nullcontext) -> bool:
+        """False when one is already going on. `done` gets the embedder that took over.
+
+        `still` is what keeps her from thinking while her memories are between two models.
+        """
+        pick = choice(model)
+        arrives = pick is not None and not on_this_machine(pick, cache_dir)
         with self._lock:
-            if self._state["state"] in ("downloading", "reading"):
+            if self._state["state"] in GOING:
                 return False
-            self._state = {"state": "downloading", "model": model, "percent": 0, "error": ""}
-        self._thread = threading.Thread(target=self._run, args=(model, memory, cache_dir, done),
+            self._state = {"state": "downloading" if arrives else "loading", "model": model,
+                           "percent": 0, "read": 0, "total": 0, "error": ""}
+        self._thread = threading.Thread(target=self._run,
+                                        args=(model, memory, cache_dir, done, still),
                                         daemon=True, name="memory-model")
         self._thread.start()
         return True
@@ -97,14 +114,16 @@ class ModelChange:
         if self._thread is not None:
             self._thread.join(timeout)
 
-    def _run(self, model: str, memory, cache_dir: Optional[str], done) -> None:
+    def _run(self, model: str, memory, cache_dir: Optional[str], done, still) -> None:
         began = time.monotonic()
         try:
             embedder = self._build(model, cache_dir)
             self._fetch(embedder, model, cache_dir)
-            self._say(state="reading", percent=0)
-            self._take_over(embedder, memory)
-            done(embedder)
+            self._say(state="waiting", percent=0, total=_to_read(memory))
+            with still():
+                self._say(state="reading")
+                self._take_over(embedder, memory)
+                done(embedder)
         except Exception as e:  # noqa: BLE001 - a thread that dies silently leaves the bar there for ever
             logger.error(f"Could not change the memory model: {type(e).__name__}: {e}")
             self._say(state="failed", error=download_hint(e) or f"{type(e).__name__}: {e}")
@@ -132,17 +151,26 @@ class ModelChange:
                     if r["id"] not in vectors]
             if not rows:
                 break
-            whole = len(vectors) + len(rows)
             for start in range(0, len(rows), READ_AT_ONCE):
                 block = rows[start:start + READ_AT_ONCE]
                 for row, vector in zip(block, embedder.embed([r["text"] for r in block]),
                                        strict=True):
                     vectors[row["id"]] = to_blob(vector)
-                self._say(percent=min(99, int(len(vectors) * 100 / whole)))
+                self._has_read(len(vectors))
         rag.change_to(embedder, vectors)
         memory.embedder = embedder
         memory.facts.change_to(embedder)
-        memory.facts.fill()
+        memories = len(vectors)
+        memory.facts.fill(lambda facts: self._has_read(memories + facts))
+
+    def _has_read(self, read: int) -> None:
+        total = max(read, self.snapshot()["total"])
+        self._say(read=read, total=total, percent=min(99, int(read * 100 / max(1, total))))
+
+
+def _to_read(memory) -> int:
+    return sum(int(memory.db.scalar(f"SELECT COUNT(*) FROM {table}") or 0)
+               for table in ("memories", *TABLES))
 
 
 def described(current: str, cache_dir: Optional[str]) -> List[Dict[str, Any]]:

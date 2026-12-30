@@ -465,6 +465,9 @@ def memory_model(brain: AIVtuberBrain = Depends(get_brain)):
     return {"models": models.described(block.get("embedding_model") or "",
                                        block.get("embedding_cache_dir")),
             "job": brain.model_change.snapshot(),
+            # her memories were read by another model than the one she is on: words only, for now
+            "stale": brain.memory.rag is not None and brain.memory.rag.stale,
+            "memories": brain.memory.rag.count() if brain.memory.rag is not None else 0,
             "available": brain.memory.rag is not None}
 
 
