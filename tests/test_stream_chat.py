@@ -9,7 +9,7 @@ import pytest
 
 from src.core.agent.types import AssistantMessage, ToolCall
 from src.core.perception.types import Author, Perception, PerceptionKind
-from src.core.skills.platform import PlatformSkill
+from src.core.skills.platform import PlatformSkill, Sent
 from src.core.skills.twitch.surface import TwitchSkill
 from src.core.skills.youtube.surface import YouTubeSkill
 from tests.fakes import speaks
@@ -48,7 +48,7 @@ def watched(kind, *script, writes=False, aloud=True):
 
     async def deliver(channel, text, reply_to=None):
         wrote.append((channel, text))
-        return [text]
+        return Sent([text])
 
     skill.deliver = deliver
     m.surfaces.register(skill)

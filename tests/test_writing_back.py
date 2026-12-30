@@ -8,7 +8,7 @@ behind it and came back as a second reply.
 
 import asyncio
 
-from src.core.agent.types import ToolCall
+from src.core.agent.types import AssistantMessage, ToolCall
 from src.core.attention.gate import Attention
 from src.core.consciousness import Consciousness
 from src.core.events import EventCategory
@@ -19,6 +19,8 @@ from src.core.perception.bus import PerceptionBus
 from src.core.perception.types import Author, Perception, PerceptionKind
 from src.core.skills.base import SkillRegistry
 from src.core.skills.platform import PlatformSkill
+from src.core.skills.telegram.surface import TelegramSkill
+from src.core.skills.voice.surface import VoiceSurface
 from tests.fakes import FakeExpression, FakeHistory, FakeLLMClient, RecordingEvents
 
 
@@ -236,3 +238,112 @@ async def test_a_delivery_that_hangs_does_not_hold_the_shutdown():
     started = asyncio.get_running_loop().time()
     await m.stop()
     assert asyncio.get_running_loop().time() - started < 1.0
+
+
+# --- and she is the first to know ------------------------------------------
+
+
+def told(m) -> list:
+    return [p for p in m.bus.drain_nowait() if (p.meta or {}).get("undelivered")]
+
+
+async def test_a_message_that_never_landed_comes_back_to_her():
+    m = mind(Mute(beat=0.0))
+    assert (await m._send_text("telegram", "99", "ciao\ncome va")).startswith("Sending")
+    await m._drain_deliveries()
+
+    [news] = told(m)
+    assert "FAILED" in news.content and "telegram:99" in news.content
+    assert "ciao / come va" in news.content
+    # and it stays with her once the turn is over
+    m._record_perception(news, news.ts)
+    assert "never reached telegram:99" in str(m.sliding_window.replay())
+
+
+async def test_the_next_step_of_the_model_reads_the_failure():
+    m = mind(Mute(beat=0.0))
+    seen = []
+
+    async def step(context, label="", cuttable=False):
+        seen.append(str(context))
+        if len(seen) == 1:
+            await m._send_text("telegram", "99", "ciao")
+            await m._drain_deliveries()
+            return AssistantMessage(content="", tool_calls=[
+                ToolCall(id="c", name="send_message", arguments={})])
+        return AssistantMessage(content="")
+
+    m._step = step
+    await m._turn([Perception(
+        PerceptionKind.CHAT, "chat:telegram", "[ema] ti amo",
+        author=Author("telegram", "1", "ema"),
+        meta={"channel_id": "99", "conversation_key": "telegram:99"})])
+    assert "never reached telegram:99" in seen[1]
+
+
+async def test_a_message_that_landed_says_nothing_more():
+    m = mind(Slow(beat=0.0))
+    await m._send_text("telegram", "99", "ciao")
+    await m._drain_deliveries()
+    assert told(m) == []
+
+
+async def test_half_a_message_lost_names_the_half_nobody_read():
+    class Breaks(Slow):
+        async def send_text(self, channel_id, text, reply_to=None):
+            return text == "uno" and await super().send_text(channel_id, text)
+
+    platform = Breaks(beat=0.0)
+    m = mind(platform)
+    await m._send_text("telegram", "99", "uno\ndue\ntre")
+    await m._drain_deliveries()
+
+    assert platform.sent == ["uno"]
+    [news] = told(m)
+    assert '"due / tre"' in news.content and "Only the start" in news.content
+
+
+async def test_a_chat_that_keeps_losing_messages_is_left_alone_for_a_while():
+    """Told of every loss she tries again: with the platform down it never ends."""
+    m = mind(Mute(beat=0.0))
+    for _ in range(2):
+        assert (await m._send_text("telegram", "99", "ciao")).startswith("Sending")
+        await m._drain_deliveries()
+    assert (await m._send_text("telegram", "99", "ciao")).startswith("FAILED")
+    assert (await m._send_text("telegram", "55", "ciao")).startswith("Sending")
+
+    count, last = m._lost_in["telegram:99"]
+    m._lost_in["telegram:99"] = (count, last - 61)
+    assert (await m._send_text("telegram", "99", "ciao")).startswith("Sending")
+    await m._drain_deliveries()
+
+
+async def test_a_lost_message_is_not_one_they_have_not_answered():
+    m = mind(Mute(beat=0.0))
+    m._batch = [Perception(PerceptionKind.CHAT, "chat:telegram", "[ema] ciao",
+                           author=Author("telegram", "1", "ema"),
+                           meta={"channel_id": "99"})]
+    await m._send_text("telegram", "99", "ciao")
+    await m._drain_deliveries()
+    assert m._in_a_row("telegram:99", "") == 0
+
+
+async def test_the_dashboard_is_not_a_telegram_chat():
+    """`send_message(telegram, dashboard)` is refused where she can still fix it."""
+    telegram = TelegramSkill(Config(), bus=PerceptionBus(window=0.0), expression=None)
+    telegram.initialize()
+    telegram.active = True
+    m = mind(telegram)
+
+    answer = await m._send_text("telegram", "dashboard", "anche io ti amo")
+
+    assert answer.startswith("FAILED: nothing was sent, 'dashboard' is not a telegram chat")
+    assert "speak" in answer
+    # it was never said: not in her history, not counted as an answer
+    assert m._sent == [] and not m._deliveries
+    assert not telegram.not_a_channel("-1001234")
+
+
+def test_a_discord_channel_is_a_number():
+    voice = VoiceSurface.__new__(VoiceSurface)
+    assert voice.not_a_channel("dashboard") and not voice.not_a_channel("123456789")

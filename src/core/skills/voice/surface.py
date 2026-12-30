@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 import time
 from typing import Any, Dict, List, Optional
 
@@ -441,6 +442,11 @@ class VoiceSurface(PlatformSkill):
             # the message may have been deleted: fall back to a plain send
         return bool((await self.transport.send_message(channel_id, text)).get("ok"))
 
+    def not_a_channel(self, channel_id: str) -> str:
+        if re.fullmatch(r"[0-9]+", channel_id):
+            return ""
+        return f"{channel_id!r} is not a discord channel: a channel id is a number"
+
     async def send_typing(self, channel_id: str) -> None:
         await self.transport.typing(channel_id)
 
@@ -849,11 +855,11 @@ class VoiceSurface(PlatformSkill):
 
     async def _tool_send_message(self, channel_id: str, text: str) -> str:
         sent = await self.deliver(channel_id, text)
-        return f"Sent ({len(sent)} message(s))." if sent else "FAILED: nothing was sent."
+        return sent.report("Sent")
 
     async def _tool_reply(self, channel_id: str, message_id: str, text: str) -> str:
         sent = await self.deliver(channel_id, text, reply_to=message_id)
-        return f"Replied ({len(sent)} message(s))." if sent else "FAILED: nothing was sent."
+        return sent.report("Replied")
 
     async def _tool_react(self, channel_id: str, message_id: str, emoji: str) -> str:
         return self._fmt(await self.transport.react_message(channel_id, message_id, emoji), "Reacted.")

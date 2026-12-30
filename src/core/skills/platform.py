@@ -9,7 +9,7 @@ to send text.
 """
 
 import asyncio
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterable, List, Optional
 
 from src.core.expression.humanizer import TextHumanizer
 from src.core.perception.types import Author, Perception, PerceptionKind
@@ -35,9 +35,24 @@ def quote_note(name: str, text: str, *, hers: bool = False) -> str:
 
 
 class Sent(list):
-    """The lines that went out, and whether she stopped before the rest."""
+    """The lines that went out, and what became of the rest."""
 
+    # she stopped because somebody wrote to her meanwhile
     interrupted: bool = False
+
+    def __init__(self, lines: Iterable[str] = (), lost: Iterable[str] = ()) -> None:
+        super().__init__(lines)
+        # the lines the platform did not take: nobody will ever read these
+        self.lost: List[str] = list(lost)
+
+    def report(self, done: str) -> str:
+        """What a tool that waited for the delivery answers her."""
+        if not self:
+            return "FAILED: nothing was sent."
+        if self.lost:
+            return (f"{done}, but only the first {len(self)} message(s): then sending failed. "
+                    f"They never got: {' / '.join(self.lost)}")
+        return f"{done} ({len(self)} message(s))."
 
 
 class _Typing:
@@ -207,6 +222,14 @@ class PlatformSkill(Skill):
         """Sends ONE message. Subclasses implement the transport. Returns success."""
         raise NotImplementedError
 
+    def not_a_channel(self, channel_id: str) -> str:
+        """Why this cannot be a channel here, or nothing when it could be one.
+
+        Asked before a message is handed over: a made-up destination is told to
+        her on the spot instead of failing after she has moved on.
+        """
+        return ""
+
     async def send_typing(self, channel_id: str) -> None:
         """Shows "is typing". Cosmetic: a failure here must never lose a message."""
 
@@ -265,6 +288,7 @@ class PlatformSkill(Skill):
             if not queue:
                 self._typing.pop(channel, None)
         result.interrupted = job.stopped
+        result.lost = job.left
         return result
 
     async def react(self, channel_id: str, message_id: str, emoji: str) -> bool:

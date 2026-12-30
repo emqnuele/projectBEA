@@ -30,6 +30,7 @@ from src.core.mind.tools import MindTools
 from src.core.mind.turnlog import TurnLog, turn_record
 from src.core.perception.types import Perception, PerceptionKind
 from src.core.persona import anchor, role_section
+from src.core.skills.platform import Sent
 from src.core.skills.voice.latency import CONTEXT, GATHER
 from src.core.usage import Job, job_for, spending_on
 from src.utils import aio
@@ -123,6 +124,11 @@ def _tool_failed(call: Dict[str, Any]) -> bool:
 
 # how many messages in a row she may send somebody who has not written back
 IN_A_ROW = 2
+
+# a chat that lost this many messages in a row is left alone for a while: told of
+# each loss she tries again, and with the platform down that would never end
+LOST_IN_A_ROW = 2
+LOST_REST_S = 60.0
 
 # calls of hers sent back on purpose: the rule worked, nothing broke
 NOT_SENT = "FAILED: not sent"
@@ -348,6 +354,8 @@ class Consciousness:
         # the written answers still going out: shutdown waits for these, so a
         # conversation does not end halfway through her own sentence
         self._deliveries: set = set()
+        # chats whose last messages never landed: how many in a row, and when the last did not
+        self._lost_in: Dict[str, Tuple[int, float]] = {}
         self.turns = TurnLog(
             cc.get("turn_log_dir", "data/turns"), cc.get("turn_log_days", 14),
         ) if cc.get("turn_log", True) else None
@@ -2459,7 +2467,15 @@ class Consciousness:
         if not messages:
             return "FAILED: there was nothing to send."
 
+        wrong = skill.not_a_channel(str(channel))
+        if wrong:
+            return f"FAILED: nothing was sent, {wrong}. Answer with {self._doors()}."
+
         key = f"{platform}:{channel}"
+        lost, last = self._lost_in.get(key, (0, 0.0))
+        if lost >= LOST_IN_A_ROW and time.monotonic() - last < LOST_REST_S:
+            return (f"FAILED: nothing was sent. Your last {lost} messages to {key} never "
+                    "arrived: it is not working right now, so leave it for later.")
         quoted = self._quoted_for(key, reply_to)
         again = self._said_enough(key, quoted)
         if again:
@@ -2475,7 +2491,7 @@ class Consciousness:
         backlog = getattr(skill, "backlog", None)
         ahead = backlog(str(channel)) if callable(backlog) else 0
         task = self._in_background(self._deliver(skill, platform, str(channel), text,
-                                                  quoted or None))
+                                                  quoted or None, self._heard_at))
         self._deliveries.add(task)
         task.add_done_callback(self._deliveries.discard)
         if ahead:
@@ -2517,24 +2533,48 @@ class Consciousness:
                 "this is something new that cannot wait, call send_message again.")
 
     async def _deliver(self, skill, platform: str, channel: str, text: str,
-                       reply_to: Optional[str]) -> None:
-        """One written answer, out at a human pace, off the mind's clock."""
+                       reply_to: Optional[str],
+                       counted: Dict[Tuple[str, str], Tuple[int, int]]) -> None:
+        """One written answer, out at a human pace, off the mind's clock.
+
+        She was told it was on its way, so a loss has to come back to her: it
+        arrives as a perception, like the result of any action that outlived
+        its call. `counted` is that turn's tally of messages in a row.
+        """
+        key = f"{platform}:{channel}"
+        why = ""
         try:
             sent = await skill.deliver(channel, text, reply_to=reply_to)
         except Exception as e:
-            sent = []
-            logger.warning(f"send_message to {platform}:{channel} failed: {e}")
-        # stopped because they wrote meanwhile: not lost, and she is told
-        # which lines in the frame of the message that stopped her
-        if sent or getattr(sent, "interrupted", False):
+            sent = Sent(lost=[text])
+            why = f" ({e})"
+            logger.warning(f"send_message to {key} failed: {e}")
+        if not sent.lost:
+            # stopped because they wrote meanwhile is not lost: she is told
+            # which lines in the frame of the message that stopped her
+            if sent:
+                self._lost_in.pop(key, None)
             return
-        # she has been told it went; the only honest thing left is to say so
-        # where somebody can see it
+        self._lost_in[key] = (self._lost_in.get(key, (0, 0.0))[0] + 1, time.monotonic())
+        if not sent and (key, reply_to or "") in counted:
+            # nobody read it, so it is not one of the messages they have not answered
+            heard, row = counted[(key, reply_to or "")]
+            counted[(key, reply_to or "")] = (heard, max(0, row - 1))
+        lost = " / ".join(" ".join(line.split()) for line in sent.lost)
         self.events.publish(
             EventCategory.ERROR, "consciousness",
-            f"Nothing reached {platform}:{channel} — the message was lost.",
-            metadata={"platform": platform, "channel": channel, "text": text},
+            f"Only part of a message reached {key} — the rest was lost." if sent else
+            f"Nothing reached {key} — the message was lost.",
+            metadata={"platform": platform, "channel": channel, "text": text,
+                      "lost": sent.lost},
         )
+        self.bus.put(Perception(
+            PerceptionKind.ACTION, skill.name,
+            f"[send_message] result: FAILED{why}. "
+            f"{'Only the start of your message' if sent else 'Your message never'} "
+            f"reached {key}. They never read: \"{lost}\". Do not talk as if they had.",
+            salience=0.7, meta={"undelivered": key},
+        ))
 
     async def _react_to(self, platform: str, channel: str, message_id: str,
                         emoji: str) -> str:
