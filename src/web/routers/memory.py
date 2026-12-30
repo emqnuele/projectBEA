@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from src.core.brain import AIVtuberBrain
 from src.core.memory import curation
+from src.core.timeline import timezone_of
 from src.utils.logger import get_logger
 from src.web.deps import get_brain
 
@@ -161,7 +162,7 @@ def memory_search(q: str, k: int = 8, brain: AIVtuberBrain = Depends(get_brain))
     return {"facts": shape(facts), "hers": shape(hers)}
 
 
-BROWSABLE_SCOPES = ("diary", "conversation", "person", "note", "matter")
+BROWSABLE_SCOPES = ("diary", "conversation", "person", "note", "event", "matter")
 
 
 @router.get("/memory/browse")
@@ -392,6 +393,51 @@ def delete_hot_fact(fact_id: int, brain: AIVtuberBrain = Depends(get_brain)):
 
 
 # --- what she means to do -----------------------------------------------------------
+
+
+class EventBody(BaseModel):
+    what: str = Field(..., max_length=200)
+    # epoch seconds, 0 for one with no day; an all day one starts at midnight
+    starts_at: float = 0.0
+    ends_at: float = 0.0
+    all_day: bool = False
+    when_text: str = Field(default="", max_length=80)
+    place: str = Field(default="", max_length=120)
+    people: List[str] = Field(default_factory=list, max_length=12)
+    every_year: bool = False
+    status: str = Field(default="", max_length=16)
+    outcome: str = Field(default="", max_length=1000)
+
+
+def _events(brain: AIVtuberBrain):
+    return curation.list_events(brain.memory, timezone_of(brain.config))
+
+
+@router.get("/memory/events")
+def memory_events(brain: AIVtuberBrain = Depends(get_brain)):
+    return _events(brain)
+
+
+@router.post("/memory/events")
+def add_event(body: EventBody, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.save_event(brain.memory, body.model_dump(), timezone=timezone_of(brain.config))
+    return _events(brain)
+
+
+@router.put("/memory/events/{event_id}")
+def save_event(event_id: int, body: EventBody, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.save_event(brain.memory, body.model_dump(), event_id,
+                            timezone=timezone_of(brain.config))
+    return _events(brain)
+
+
+@router.delete("/memory/events/{event_id}")
+def delete_event(event_id: int, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.delete_event(brain.memory, event_id)
+    return _events(brain)
 
 
 class AgendaBody(BaseModel):

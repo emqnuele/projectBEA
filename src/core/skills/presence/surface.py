@@ -6,11 +6,13 @@ to it later. It is the difference between a chat endpoint and someone who says
 "I'll ask you tomorrow" and then does.
 """
 
+import asyncio
 import time
 from datetime import datetime
 from typing import List, Optional, Tuple
 
 from src.core.agent.tools import Tool
+from src.core.memory.events import PLANNED, YEARLY, line, remember_ending, when
 from src.core.mind.routing import STAGE, conversation_key
 from src.core.persona import persona_of
 from src.core.skills.base import Skill
@@ -35,6 +37,21 @@ _WHEN = {
 }
 
 
+_EVENT_DAY = {
+    "day": {"type": "string",
+            "description": "2026-12-24, or 2026-12-24 21:30 with the hour. If nobody said the "
+                           "day, the words they used"},
+    "until": {"type": "string", "description": "optional: its last day, when it is more than one"},
+}
+
+
+def _names(who) -> List[str]:
+    """Who is in it: a list, or one string with commas in it."""
+    if isinstance(who, str):
+        who = who.split(",")
+    return [str(n).strip() for n in who if str(n or "").strip()] if isinstance(who, list) else []
+
+
 class PresenceSkill(Skill):
     """Her address book and her own intentions, as tools."""
 
@@ -44,6 +61,7 @@ class PresenceSkill(Skill):
     def initialize(self) -> None:
         memory = self.brain.memory
         self.agenda = memory.agenda
+        self.events = memory.events
         # the registry itself, not a snapshot: skills register one after another
         # and this one is built in the middle of that loop
         self.reach = Reach(memory=memory, surfaces=self.brain.skill_registry,
@@ -58,7 +76,8 @@ class PresenceSkill(Skill):
     def live_state(self) -> Optional[str]:
         if not self.active:
             return None
-        return self.agenda.render() or None
+        return "\n\n".join(t for t in (self.events.render(timezone_of(self.config)),
+                                      self.agenda.render()) if t) or None
 
     @property
     def context_section(self) -> Optional[str]:
@@ -72,6 +91,10 @@ class PresenceSkill(Skill):
             "conversation. Use it the way you would say 'I'll ask you tomorrow' — and "
             "then you actually will, because it comes back to you. Somebody asks to be "
             "reminded of something? Same thing: promise it only if you call it.",
+            "- `event_note` is for what is going to happen: going out on sunday, an exam, a "
+            "trip, a birthday, a stream with somebody. The moment a day comes up, write it "
+            "down. What is ahead stays in front of you, and it is yours to look forward to, "
+            "to bring up, to get ready for. When it is over, ask how it went.",
         ]
         if self._cross_platform:
             lines.insert(2, (
@@ -102,6 +125,7 @@ class PresenceSkill(Skill):
              "required": ["what"]},
             self._tool_remember_to,
         )]
+        tools.extend(self._event_tools())
         if self.agenda.pending():
             tools.extend([
                 Tool(
@@ -146,6 +170,99 @@ class PresenceSkill(Skill):
                 ),
             ])
         return tools
+
+    def _event_tools(self) -> List[Tool]:
+        tools = [Tool(
+            "event_note",
+            "Write down something that is going to happen, yours or somebody else's, with "
+            "its day. Saying it again with more in it (the hour, the place, who else comes) "
+            "adds to the one you already have.",
+            {"type": "object", "properties": {
+                "what": {"type": "string", "description": "a few words, without the day"},
+                **_EVENT_DAY,
+                "who": {"type": "array", "items": {"type": "string"},
+                        "description": "the names of the people in it, besides you"},
+                "where": {"type": "string"},
+                "every_year": {"type": "boolean", "description": "a birthday, an anniversary"}},
+             "required": ["what"]},
+            self._tool_event_note,
+        )]
+        if self.events.open():
+            number = {"type": "integer", "description": "the number next to it"}
+            tools.extend([
+                Tool(
+                    "event_change",
+                    "Something about an event is different now: another day, another place, "
+                    "somebody else in it.",
+                    {"type": "object", "properties": {
+                        "event": number, "what": {"type": "string"}, **_EVENT_DAY,
+                        "who": {"type": "array", "items": {"type": "string"},
+                                "description": "who else is in it"},
+                        "where": {"type": "string"}},
+                     "required": ["event"]},
+                    self._tool_event_change,
+                ),
+                Tool(
+                    "event_over",
+                    "An event is over and you know how it went, or it is not happening any "
+                    "more. How it went is what you will remember of it.",
+                    {"type": "object", "properties": {
+                        "event": number,
+                        "how_it_went": {"type": "string",
+                                        "description": "one or two sentences, with what is "
+                                                       "worth telling again"},
+                        "called_off": {"type": "boolean"}},
+                     "required": ["event", "how_it_went"]},
+                    self._tool_event_over,
+                ),
+            ])
+        return tools
+
+    async def _tool_event_note(self, what: str, day: str = "", until: str = "", who=None,
+                               where: str = "", every_year: bool = False) -> str:
+        zone = timezone_of(self.config)
+        event, change = self.events.note(
+            what, when(day, zone, until=until), place=where, people=_names(who),
+            repeat=YEARLY if every_year else "", conversation_key=self._here())
+        if event is None:
+            return "FAILED: say what it is."
+        said = {"new": "Written down", "changed": "Brought up to date"}.get(
+            change, "You already had it")
+        return f"{said} as #{event.id}. {line(event, zone)}"
+
+    async def _tool_event_change(self, event: int, what: str = "", day: str = "",
+                                 until: str = "", who=None, where: str = "") -> str:
+        zone = timezone_of(self.config)
+        known = self._event(event)
+        if known is None:
+            return f"FAILED: there is no event with number {event}."
+        changed, _ = self.events.note(what, when(day, zone, until=until), event_id=known.id,
+                                      place=where, people=_names(who))
+        return f"#{known.id} is now: {line(changed or known, zone)}"
+
+    async def _tool_event_over(self, event: int, how_it_went: str = "",
+                               called_off: bool = False) -> str:
+        zone = timezone_of(self.config)
+        known = self._event(event)
+        if known is None:
+            return f"FAILED: there is no event with number {event}."
+        if called_off is not True and known.starts_at > time.time():
+            return (f"FAILED: it has not happened yet ({line(known, zone)}). If it is off, say "
+                    "so with called_off; if the day changed, use event_change.")
+        closed = self.events.close(known.id, how_it_went, called_off=called_off is True,
+                                   timezone=zone)
+        try:
+            await asyncio.to_thread(remember_ending, self.brain.memory.rag, closed, zone)
+        except Exception as e:
+            logger.warning(f"Could not file how #{known.id} went: {e}")
+        return f"Closed: {known.what}. You will remember how it went."
+
+    def _event(self, number):
+        try:
+            found = self.events.get(int(number))
+        except (TypeError, ValueError):
+            return None
+        return found if found is not None and found.status == PLANNED else None
 
     async def _tool_where(self, who: str) -> str:
         return self.reach.describe(who)

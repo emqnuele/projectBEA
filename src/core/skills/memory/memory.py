@@ -52,8 +52,8 @@ PLACES = {"out loud": "stage", "voice": "stage", "call": "stage", "stream": "sta
           "game": GAME_ROOM, "in the game": GAME_ROOM, "the dashboard": DASHBOARD_ROOM}
 
 # every scope the consolidation writes: the diary of a sitting, the recap of a
-# conversation, and what she knows about one person
-RECALL_SCOPES = ("diary", "conversation", "person")
+# conversation, what she knows about one person, and how something went
+RECALL_SCOPES = ("diary", "conversation", "person", "event")
 
 # what she wrote down on purpose, and how many of them reach the prompt at once
 NOTE_SCOPE = "note"

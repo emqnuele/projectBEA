@@ -9,6 +9,7 @@ Everything here is dated, because "sunday" in a note means nothing without the d
 it was written on. Nothing is held back: it is her own memory, and her own diary.
 """
 
+import time
 from typing import Any, Callable, Collection, Dict, Iterable, List, Optional
 
 from src.core.memory.rag import MIN_REMEMBER_LEN
@@ -25,6 +26,7 @@ OWNER_AT_DASHBOARD = "ui:owner"
 PEOPLE_SHOWN = 6
 FACTS_SHOWN = 30
 AHEAD_SHOWN = 8
+EVENTS_SHOWN = 20
 PAGES_BEFORE = 3
 ROOMS_SHOWN = 4
 LINES_BEFORE = 8
@@ -32,7 +34,7 @@ RECALLED_SHOWN = 5
 
 # the lines of a day that are looked up in her memory: the longest say the most
 LINES_ASKED = 6
-RECALLED_SCOPES = ("diary", "conversation", "note")
+RECALLED_SCOPES = ("diary", "conversation", "note", "event")
 
 MAX_CHARS = 700
 
@@ -72,6 +74,21 @@ def about_people(db, cards: Collection[PersonCard], timezone: str = "",
     return "\n".join(out)
 
 
+def planned(events, timezone: str = "", since: Optional[float] = None) -> str:
+    """The events not over at that moment, numbered for whoever has something to say of them."""
+    now = time.time() if since is None else since
+    told = [e for e in events.ahead(now)][:EVENTS_SHOWN] + events.wondered(now)[:AHEAD_SHOWN]
+    return "\n".join(f"- #{e.id} {_day_of(e, timezone)}: {_clip(e.what)}"
+                     + (f", with {', '.join(e.people)}" if e.people else "")
+                     + (f", at {e.place}" if e.place else "") for e in told)
+
+
+def _day_of(event, timezone: str) -> str:
+    if not event.starts_at:
+        return event.when_text or "no day yet"
+    return day_name(event.starts_at, timezone, clock=not event.all_day)
+
+
 def ahead(hot, agenda=None, timezone: str = "") -> str:
     """The plans she has: what is coming up, and what she meant to do and when."""
     # what the morning works out by itself is about the morning, not a plan
@@ -91,7 +108,9 @@ def before_the_day(memory, rows: List[Dict[str, Any]], *, session_id: str,
     parts = [
         ("The people in this day", lambda: about_people(memory.db, cards_in(rows, card_of),
                                                         timezone)),
-        ("What is planned", lambda: ahead(memory.hot, memory.agenda, timezone)),
+        ("What is planned", lambda: "\n".join(t for t in (
+            planned(memory.events, timezone, start),
+            ahead(memory.hot, memory.agenda, timezone)) if t)),
         ("Still open with somebody", lambda: _open_matters(memory, timezone)),
         ("Your last pages", lambda: _last_pages(memory.db, session_id, start, timezone)),
         ("How these same conversations were going before",

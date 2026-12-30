@@ -29,6 +29,12 @@ AROUND_LATELY = 3 * HOUR
 # one that waited longer than this to go out was not meant for now any more
 STALE_AFTER = HOUR
 
+LAST_ASKED_KEY = "events.last_asked"
+HALF_A_DAY = DAY / 2
+# not on their way home, and not when it is old news
+ASKS_AFTER = 2 * HOUR
+ASKS_WITHIN = 3 * DAY
+
 NOTE = "write first to somebody about what is still open between you"
 
 
@@ -49,11 +55,7 @@ class MatterNudge:
         return getattr(self.config, "rhythm", {}) or {}
 
     def _may_write(self, now: float) -> bool:
-        if not self._cfg.get("enabled", True) or not self.ready():
-            return False
-        quiet = (getattr(self.config, "attention", {}) or {}).get("quiet_hours", [3, 9])
-        hour = datetime.fromtimestamp(now, resolve_timezone(timezone_of(self.config))).hour
-        return not in_quiet_hours(hour, int(quiet[0]), int(quiet[1]))
+        return self.ready() and may_write(self.config, now)
 
     async def run_once(self) -> int:
         """Always 0: the conversation it opens is counted by the agenda."""
@@ -96,7 +98,7 @@ class MatterNudge:
 
     def _door(self, matter: Matter) -> str:
         """The conversation to write in, or "" when there is none to be had."""
-        doors = self._private_chats(matter.person_id)
+        doors = private_chats(self.config, self.memory, self.reach, matter.person_id)
         if matter.conversation_key in doors:
             return matter.conversation_key
         # anywhere else is following them to another place
@@ -111,26 +113,85 @@ class MatterNudge:
             return STAGE_KEY
         return ""
 
-    def _private_chats(self, person_id: str) -> List[str]:
-        """The chats only this person writes in, on what is on now, the latest first."""
-        accounts = [c for c in self.reach.channels(person_id) if c.reachable]
-        owner = owner_card(self.config, self.memory)
-        if owner is not None and owner.person_id == person_id:
-            # an account that only wears the owner's name is not a way to them
-            mine = set(owner_identities(self.config))
-            accounts = [c for c in accounts if c.identity in mine]
-        found = []
-        for account in accounts:
-            if not self.reach.is_on(account.platform):
+
+def may_write(config, now: float) -> bool:
+    """Whether she writes first at all, and not in the middle of the night."""
+    if not (getattr(config, "rhythm", {}) or {}).get("enabled", True):
+        return False
+    quiet = (getattr(config, "attention", {}) or {}).get("quiet_hours", [3, 9])
+    hour = datetime.fromtimestamp(now, resolve_timezone(timezone_of(config))).hour
+    return not in_quiet_hours(hour, int(quiet[0]), int(quiet[1]))
+
+
+def private_chats(config, memory, reach, person_id: str) -> List[str]:
+    """The chats only this person writes in, on what is on now, the latest first."""
+    accounts = [c for c in reach.channels(person_id) if c.reachable]
+    owner = owner_card(config, memory)
+    if owner is not None and owner.person_id == person_id:
+        # an account that only wears the owner's name is not a way to them
+        mine = set(owner_identities(config))
+        accounts = [c for c in accounts if c.identity in mine]
+    found = []
+    for account in accounts:
+        if not reach.is_on(account.platform):
+            continue
+        row = memory.db.query_one(
+            "SELECT conversation_key FROM messages WHERE author_identity = ? "
+            "AND role = 'user' AND (conversation_key = ? "
+            # a discord chat has a number of its own, and only its lines say what it is
+            "  OR (platform = 'discord' AND substr(content, 1, "
+            "      length('[' || display_name || '] (discord dm')) "
+            "      = '[' || display_name || '] (discord dm')) "
+            "ORDER BY id DESC LIMIT 1", (account.identity, account.identity))
+        if row is not None:
+            found.append(row["conversation_key"])
+    return found
+
+
+class EventNudge:
+    """Asks somebody how it went, once, when they have been gone since.
+
+    Whoever comes back by themselves is asked in the conversation they are having:
+    what is over is in front of her there. This is for the ones who do not.
+    """
+
+    def __init__(self, *, config, memory, reach, clock: Optional[Callable[[], float]] = None):
+        self.config = config
+        self.memory = memory
+        self.reach = reach
+        self._clock = clock or time.time
+
+    async def run_once(self) -> int:
+        """Always 0: the conversation it opens is counted by the agenda."""
+        now = self._clock()
+        self.memory.events.lapse(timezone_of(self.config), now)
+        if not may_write(self.config, now) or now - self._last() < HALF_A_DAY:
+            return 0
+        for event in self.memory.events.wondered(now):
+            if event.asked_at or not ASKS_AFTER <= now - event.ends_at < ASKS_WITHIN:
                 continue
-            row = self.memory.db.query_one(
-                "SELECT conversation_key FROM messages WHERE author_identity = ? "
-                "AND role = 'user' AND (conversation_key = ? "
-                # a discord chat has a number of its own, and only its lines say what it is
-                "  OR (platform = 'discord' AND substr(content, 1, "
-                "      length('[' || display_name || '] (discord dm')) "
-                "      = '[' || display_name || '] (discord dm')) "
-                "ORDER BY id DESC LIMIT 1", (account.identity, account.identity))
-            if row is not None:
-                found.append(row["conversation_key"])
-        return found
+            for person_id in event.person_ids:
+                if self._heard_since(person_id, event.ends_at):
+                    continue
+                doors = private_chats(self.config, self.memory, self.reach, person_id)
+                if not doors:
+                    continue
+                # before it goes out, like a matter: better one message less than one twice
+                self.memory.events.asked(event.id, now)
+                self.memory.db.put_setting(LAST_ASKED_KEY, repr(now))
+                self.memory.agenda.add(f"ask them how it went: {event.what}", due_ts=now,
+                                       person_id=person_id, conversation_key=doors[0])
+                logger.info(f"Events: asking how #{event.id} went.")
+                return 0
+        return 0
+
+    def _last(self) -> float:
+        try:
+            return float(self.memory.db.get_setting(LAST_ASKED_KEY) or 0)
+        except ValueError:
+            return 0.0
+
+    def _heard_since(self, person_id: str, since: float) -> bool:
+        seen = self.memory.db.scalar(
+            "SELECT MAX(last_seen) FROM identities WHERE person_id = ?", (person_id,))
+        return float(seen or 0) >= since

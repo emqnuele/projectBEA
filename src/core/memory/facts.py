@@ -60,7 +60,7 @@ def _bare(text: str) -> str:
     return " ".join(re.findall(r"\w+", fold(text)))
 
 
-def _akin(one: str, other: str) -> bool:
+def akin(one: str, other: str) -> bool:
     """The same word, or the same one in another form: "vive", "viveva"."""
     return one == other or (min(len(one), len(other)) >= 4 and one[:4] == other[:4])
 
@@ -75,7 +75,7 @@ def meant(said: str, known: Iterable[Fact]) -> Optional[Fact]:
         if same(said, fact.text):
             return fact
         have = telling(fact.text)
-        shared = sum(any(_akin(a, h) for h in have) for a in asked)
+        shared = sum(any(akin(a, h) for h in have) for a in asked)
         share = shared / max(len(asked), len(have))
         if share > much:
             best, much = fact, share

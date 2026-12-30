@@ -14,6 +14,17 @@ import time
 from typing import Any, Dict, List, Optional
 
 from src.core.affect.rules import warmth_phrase
+from src.core.memory.events import (
+    CALLED_OFF,
+    DONE,
+    EVENT_SCOPE,
+    PLANNED,
+    YEARLY,
+    When,
+    leave_people,
+    remember_ending,
+    said_when,
+)
 from src.core.memory.matters import forget_with
 from src.core.memory.words import fold
 from src.core.social.agenda import REPEATS
@@ -24,9 +35,9 @@ logger = get_logger("bea.memory.curation")
 # what an owner wrote by hand, so it can be told apart from what she worked out
 OWNER = "owner"
 
-SCOPES = ("diary", "conversation", "person", "note", "matter")
-# an ending belongs to somebody and to the room it was settled in: only she files one
-WRITABLE_SCOPES = SCOPES[:-1]
+SCOPES = ("diary", "conversation", "person", "note", "event", "matter")
+# an ending belongs to what it is the ending of: only that files one
+WRITABLE_SCOPES = SCOPES[:-2]
 
 MAX_TEXT = 4000
 
@@ -250,6 +261,7 @@ def delete_person(memory, person_id: str) -> None:
             "(SELECT identity FROM identities WHERE person_id = ?)", (person_id,))
         cur.execute("UPDATE identities SET person_id = NULL WHERE person_id = ?", (person_id,))
         cur.execute("UPDATE agenda SET person_id = '' WHERE person_id = ?", (person_id,))
+        leave_people(cur, person_id)
         cur.execute("DELETE FROM people WHERE person_id = ?", (person_id,))
 
 
@@ -464,6 +476,93 @@ def add_hot_fact(memory, text: str, hours: float) -> None:
 def delete_hot_fact(memory, fact_id: int) -> None:
     if not _changed(memory.db, "DELETE FROM hot_facts WHERE id = ?", (fact_id,)):
         raise NotFound(f"No fact {fact_id}")
+
+
+# --- events ------------------------------------------------------------------------
+
+
+def _event_row(event, timezone: str) -> Dict[str, Any]:
+    return {
+        "id": event.id, "what": event.what, "when": said_when(event, timezone),
+        "starts_at": event.starts_at, "ends_at": event.ends_at, "all_day": event.all_day,
+        "when_text": event.when_text, "place": event.place, "status": event.status,
+        "outcome": event.outcome, "every_year": event.repeat == YEARLY,
+        "people": list(event.people), "person_ids": list(event.person_ids),
+        "source": event.source, "created_at": event.created_at,
+    }
+
+
+def list_events(memory, timezone: str = "", past_limit: int = 100) -> Dict[str, Any]:
+    """What is ahead, what is over and nobody told her about, and what has been."""
+    now = time.time()
+    everything = memory.events.all(limit=2000)
+    still = [e for e in everything if e.status == PLANNED]
+    past = sorted((e for e in everything if e.status != PLANNED),
+                  key=lambda e: e.starts_at or e.updated_at, reverse=True)
+    return {
+        "ahead": [_event_row(e, timezone) for e in still if not e.starts_at or e.ends_at > now],
+        "over": [_event_row(e, timezone) for e in reversed(still)
+                 if e.starts_at and e.ends_at <= now],
+        "past": [_event_row(e, timezone) for e in past[:max(1, min(past_limit, 500))]],
+    }
+
+
+def save_event(memory, body: Dict[str, Any], event_id: int = 0, timezone: str = "") -> int:
+    """Writes or corrects one. The owner's word is taken as it is: what they leave
+    empty is emptied, and it is never folded into another that looks like it."""
+    what = _clean(body.get("what"), 200)
+    if not what:
+        raise ValueError("An event needs a name")
+    at = _when_of(body)
+    events = memory.events
+    known = events.get(event_id) if event_id else None
+    if event_id and known is None:
+        raise NotFound(f"No event {event_id}")
+    status = body.get("status") or (known.status if known else PLANNED)
+    if status not in (PLANNED, DONE, CALLED_OFF):
+        status = PLANNED
+    now = time.time()
+    fields = {
+        "what": what, "starts_at": at.starts_at, "ends_at": at.ends_at,
+        "all_day": int(at.all_day), "when_text": at.text, "place": _clean(body.get("place"), 120),
+        "status": status, "outcome": _clean(body.get("outcome"), 1000),
+        "repeat": YEARLY if body.get("every_year") else "", "updated_at": now,
+    }
+    if known is not None and at.starts_at != known.starts_at:
+        fields["asked_at"] = 0
+    if known is None:
+        fields |= {"source": OWNER, "created_at": now}
+        event_id = int(memory.db.execute(
+            f"INSERT INTO events ({', '.join(fields)}) VALUES ({', '.join('?' * len(fields))})",
+            tuple(fields.values())) or 0)
+    else:
+        memory.db.execute(f"UPDATE events SET {', '.join(f'{k} = ?' for k in fields)} WHERE id = ?",
+                          (*fields.values(), event_id))
+    events.set_people(event_id, [str(n) for n in body.get("people") or []])
+    if status != PLANNED and known is not None and known.status == PLANNED:
+        # closed the way she closes one, so what comes round every year does
+        memory.db.execute("UPDATE events SET status = ? WHERE id = ?", (PLANNED, event_id))
+        events.close(event_id, fields["outcome"], called_off=status == CALLED_OFF,
+                     timezone=timezone)
+    remember_ending(memory.rag, events.get(event_id), timezone)
+    return event_id
+
+
+def _when_of(body: Dict[str, Any]) -> When:
+    start, end = float(body.get("starts_at") or 0), float(body.get("ends_at") or 0)
+    if start <= 0:
+        return When(text=_clean(body.get("when_text"), 80))
+    all_day = bool(body.get("all_day"))
+    if end <= start:
+        end = start + (86400 if all_day else 3 * 3600)
+    return When(start, end, all_day)
+
+
+def delete_event(memory, event_id: int) -> None:
+    if not memory.events.delete(event_id):
+        raise NotFound(f"No event {event_id}")
+    if memory.rag is not None:
+        memory.rag.forget_scope(EVENT_SCOPE, str(event_id))
 
 
 # --- intentions -------------------------------------------------------------------

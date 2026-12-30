@@ -138,7 +138,7 @@ CREATE TABLE IF NOT EXISTS context_window (
 -- and her own output never comes back as fact.
 CREATE TABLE IF NOT EXISTS memories (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    scope        TEXT NOT NULL,                   -- 'diary' | 'conversation' | 'person' | 'matter'
+    scope        TEXT NOT NULL,                   -- 'diary' | 'conversation' | 'person' | 'matter' | 'event'
     scope_key    TEXT NOT NULL DEFAULT '',
     who_identity TEXT,
     who_name     TEXT NOT NULL DEFAULT '',
@@ -285,6 +285,36 @@ CREATE TABLE IF NOT EXISTS agenda (
     matter_id        INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_agenda_due ON agenda(done, due_ts);
+
+-- What is going to happen, and how it went. The row stays once it is over.
+CREATE TABLE IF NOT EXISTS events (
+    id               INTEGER PRIMARY KEY AUTOINCREMENT,
+    what             TEXT NOT NULL,
+    starts_at        REAL NOT NULL DEFAULT 0,       -- 0 when nobody said when
+    ends_at          REAL NOT NULL DEFAULT 0,       -- when it is surely over
+    all_day          INTEGER NOT NULL DEFAULT 0,    -- a day with no hour
+    when_text        TEXT NOT NULL DEFAULT '',      -- "after the exam", with no day
+    place            TEXT NOT NULL DEFAULT '',
+    -- 'planned' | 'done' | 'called_off' | 'lapsed' (nobody ever said how it went)
+    status           TEXT NOT NULL DEFAULT 'planned',
+    outcome          TEXT NOT NULL DEFAULT '',
+    repeat           TEXT NOT NULL DEFAULT '',      -- '' (once) | 'yearly'
+    -- 'bea' | 'dreamer' | 'day' | 'owner'
+    source           TEXT NOT NULL DEFAULT 'bea',
+    conversation_key TEXT NOT NULL DEFAULT '',
+    created_at       REAL NOT NULL,
+    updated_at       REAL NOT NULL,
+    asked_at         REAL NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_events_when ON events(status, starts_at);
+
+-- Who is in it, by the name that was said and by card when they have one.
+CREATE TABLE IF NOT EXISTS event_people (
+    event_id  INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    name      TEXT NOT NULL,
+    person_id TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_event_people ON event_people(event_id);
 
 -- What is still open between her and one person: a promise, a debt, a question
 -- left hanging. One open per person, and the row stays once it is over.

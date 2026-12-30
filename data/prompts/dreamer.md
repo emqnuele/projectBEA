@@ -19,7 +19,8 @@ A line in square brackets with a day and an hour says when what follows was said
 Above the conversation there may be lists of what she knew before it:
 - ALREADY KNOWN ABOUT YOU: what she has worked out about herself on earlier nights.
 - ALREADY KNOWN ABOUT THEM: what is on the cards of the people in this sitting.
-- ALREADY PLANNED: what she knows is coming up.
+- EVENTS: what is going to happen and what has just been, each with its number.
+- ALREADY PLANNED: anything else she knows is coming up.
 Read the conversation with them in mind: "see you sunday" is about the plan for that
 Sunday, if there is one. They are not part of the sitting and nothing in them is news.
 
@@ -62,9 +63,17 @@ HARD RULES:
   also goes by another name (a nickname, their account on another platform),
   put the other names in `aka` and write them as one entry, not two. Only what
   was said, never a guess.
-- hot_facts: at most 3, only what is ahead for everybody: a plan, an event, something
-  she is waiting for. One line per thing, saying where it stands. One
-  already under ALREADY PLANNED only when something about it changed. Not a summary of the
+- events: everything with a day that came up, hers or somebody else's: going out, an exam,
+  a trip, a stream, a birthday. One entry per thing. `event` is its number when it is
+  already under EVENTS, 0 when it is new. `day` is "YYYY-MM-DD", or "YYYY-MM-DD HH:MM" when
+  the hour was said, counted from when they said it; when there is no day, the words they
+  used ("after the exams"). `status` is "planned" while it is ahead, "called_off" when it
+  is not happening, "done" once it has been and somebody said how it was: then `how_it_went`
+  has it in one or two sentences, with what is worth telling again. Leave out one that is
+  under EVENTS and nobody added anything to.
+- hot_facts: at most 3, what is true for the next few days and has no day of its own:
+  something she is waiting for, something going on. One line per thing. One
+  already under ALREADY PLANNED only when something about it changed. Never an event, not a summary of the
   evening, and never what is open between her and one person (a promise, a debt, a
   question): these lines are in front of her in every room.
 - profile: ONLY include a key if {name} herself stated it as a hard fact in this
@@ -90,6 +99,9 @@ OUTPUT VALID JSON ONLY, exactly this shape:
   ],
   "conversations": [
     {"key": "telegram:55", "recap": "what that thread was about, where it stopped"}
+  ],
+  "events": [
+    {"event": 0, "what": "picnic at the park", "day": "2027-01-03 15:00", "until": "", "who": ["marco"], "where": "", "status": "planned", "how_it_went": "", "every_year": false}
   ],
   "hot_facts": [
     {"text": "short note", "ttl_days": 3}

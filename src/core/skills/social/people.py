@@ -9,6 +9,7 @@ import re
 import time
 from typing import Iterable, List, Optional
 
+from src.core.memory.events import follow_people
 from src.core.memory.matters import follow_card
 from src.core.memory.store import (
     REGULAR_SESSION_THRESHOLD,
@@ -301,6 +302,7 @@ def _fold(people, survivor: PersonCard, loser: PersonCard) -> None:
              survivor.person_id),
         )
         follow_card(cur, survivor.person_id, loser.person_id)
+        follow_people(cur, survivor.person_id, loser.person_id)
         cur.execute("DELETE FROM facts WHERE person_id = ?", (loser.person_id,))
         cur.execute("DELETE FROM people WHERE person_id = ?", (loser.person_id,))
 

@@ -20,6 +20,7 @@ from src.core.affect.rules import (
 from src.core.expression import tags
 from src.core.memory.db import Database
 from src.core.memory.dreams import DreamLog
+from src.core.memory.events import Events
 from src.core.memory.facts import FACTS_SHOWN, Fact, FactBook, same
 from src.core.memory.matters import Matters
 from src.core.memory.plan import StreamPlan
@@ -568,6 +569,10 @@ class PeopleStore:
 # --- hot facts --------------------------------------------------------------
 
 
+MORNING = "morning_pass"
+MORNING_SHOWN = 4
+
+
 class HotFacts:
     """'Right now' facts with a TTL. Self-pruning; no sweeper job needed."""
 
@@ -598,7 +603,10 @@ class HotFacts:
         self.db.execute("DELETE FROM hot_facts WHERE source = ?", (source,))
 
     def render(self, max_items: int = 6) -> str:
-        facts = self.active()[:max_items]
+        # what the morning works out by itself never takes the place of a plan
+        active = self.active()
+        facts = ([f for f in active if f.source != MORNING][:max_items]
+                 + [f for f in active if f.source == MORNING][:MORNING_SHOWN])
         if not facts:
             return ""
         lines = "\n".join(f"- {f.text}" for f in facts)
@@ -1259,6 +1267,7 @@ class MemoryStore:
         self.plan = StreamPlan(self.db)
         self.agenda = Agenda(self.db)
         self.matters = Matters(self.db)
+        self.events = Events(self.db)
         self.usage = UsageStore(self.db)
         self.dreams = DreamLog(self.db)
 

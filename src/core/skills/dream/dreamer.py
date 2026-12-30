@@ -2,13 +2,15 @@ import time
 from typing import Any, Callable, Dict, List, Optional, Tuple, TypeGuard
 
 from src.core.language import write_in
-from src.core.memory.known import about_people, ahead, cards_in
+from src.core.memory.events import CALLED_OFF, DONE, keep_event, line
+from src.core.memory.known import about_people, ahead, cards_in, planned
 from src.core.memory.profiler import as_fact
 from src.core.memory.rag import SOURCE_PERSON
 from src.core.memory.store import PersonCard
 from src.core.memory.transcript import (
     MIN_SPOKEN_LINES,
     day_of,
+    first_at,
     group_by_conversation,
     last_at,
     render_stream,
@@ -55,6 +57,13 @@ MAX_KNOWN_SELF_FACTS = 100
 ALREADY_KNOWN = ('ALREADY KNOWN ABOUT THEM (when one of these is not true any more, write what is '
                  'true now as {"fact": "...", "instead_of": [its number]}):')
 
+EVENTS_KNOWN = ('EVENTS (what is going to happen and what has just been, by number. Write every '
+                'thing with a day that this conversation is about in the "events" list of your '
+                'answer, as {"event": the number if it is one of these, "what": "...", "day": '
+                '"YYYY-MM-DD" or "YYYY-MM-DD HH:MM" or the words they used, "until": "", '
+                '"who": [names], "where": "", "status": "planned", "done" or "called_off", '
+                '"how_it_went": "", "every_year": false}, and not among the hot_facts):')
+
 
 class Dreamer:
     """The consolidation pass: turns the stream into durable memory.
@@ -71,7 +80,7 @@ class Dreamer:
 
     def __init__(self, *, llm, history_manager, roster, people, selflore, recent,
                  sessions, conversations, rag=None, persona=None, language: str = "",
-                 timezone: str = "", card_of: Optional[Callable[[str], Optional[PersonCard]]] = None,
+                 timezone: str = "", events=None, card_of: Optional[Callable[[str], Optional[PersonCard]]] = None,
                  prompt_path: str = DEFAULT_PROMPT_PATH):
         self.llm = llm
         self.history = history_manager
@@ -84,6 +93,7 @@ class Dreamer:
         # optional: without an embedder there is no retrieval, and the cards
         # and self-lore the pass writes are worth having either way
         self.rag = rag
+        self.events = events
         self.persona = persona or Persona()
         self.language = language
         self.timezone = timezone or ""
@@ -131,7 +141,7 @@ class Dreamer:
             return {"ok": False, "error": "no llm"}
 
         summary: Dict[str, Any] = {"sessions": 0, "people": 0, "self_facts": 0,
-                                   "hot_facts": 0, "failed": 0, "carry_over": "",
+                                   "hot_facts": 0, "events": 0, "failed": 0, "carry_over": "",
                                    "sittings": []}
 
         self._cards_before = self._card_ids()
@@ -228,6 +238,9 @@ class Dreamer:
             logger.warning(f"Dreamer: reading the sitting without what she knew: {e}")
             return ""
         out = f"{ALREADY_KNOWN}\n{people}\n\n" if people else ""
+        if self.events is not None:
+            known = planned(self.events, self.timezone, first_at(rows))
+            out += f"{EVENTS_KNOWN}\n{known or '(none yet)'}\n\n"
         return out + (f"ALREADY PLANNED:\n{plans}\n\n" if plans else "")
 
     def _apply(self, sid: str, result: Dict, summary: Dict,
@@ -277,6 +290,10 @@ class Dreamer:
                 self.note("recap", f"How it was left: {recap}", session=sid,
                           key=str(conversation.get("key", "")).strip(), text=recap, kept=kept)
 
+        for told in result.get("events") or []:
+            if isinstance(told, dict) and self._keep_event(told, sid, when):
+                summary["events"] += 1
+
         for hot in result.get("hot_facts", []) or []:
             text = str(hot.get("text", "")).strip()
             ttl_days = float(hot.get("ttl_days", 3) or 3)
@@ -285,6 +302,27 @@ class Dreamer:
                 summary["hot_facts"] += 1
                 self.note("hot_fact", f"For the next few days: {text}", session=sid,
                           text=text, until=time.time() + ttl_days * DAY_SECONDS)
+
+    def _keep_event(self, told: Dict, sid: str, at: Optional[float]) -> bool:
+        """One thing with a day in it: written down, moved, or closed with how it went."""
+        if self.events is None:
+            return False
+        try:
+            kept = keep_event(self.events, self.rag, told, source="dreamer",
+                              timezone=self.timezone, said_at=at, nobody=_GENERIC_NAMES)
+        except Exception as e:
+            logger.warning(f"Dreamer: could not keep an event: {e}")
+            return False
+        if kept is None:
+            return False
+        event, change = kept
+        how = {"new": "Coming up", "changed": "Changed", DONE: "It happened",
+               CALLED_OFF: "Called off"}[change]
+        self.note("event", f"{how}: {line(event, self.timezone, at)}"
+                  + (f". {event.outcome}" if event.outcome else ""), session=sid,
+                  event=event.id, what=event.what, change=change, outcome=event.outcome,
+                  starts_at=event.starts_at, all_day=event.all_day, who=list(event.people))
+        return True
 
     def _remember_conversation(self, conversation: Dict,
                                when: Optional[float] = None) -> bool:
