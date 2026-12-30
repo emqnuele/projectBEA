@@ -252,6 +252,7 @@ class AIVtuberBrain:
                 read_ahead()
             for picker in self._pickers:
                 picker.warm()
+            self.memory.facts.fill()
             logger.info(f"perf: {self._perf_line()}")
 
         threading.Thread(target=work, daemon=True, name="warm-up").start()

@@ -71,11 +71,44 @@ async def test_what_somebody_chose_to_write_is_shown_and_never_touched(memory):
     memory.people.add_fact(card.person_id, "you promised him a song", source="bea")
     for i in range(6):
         memory.people.add_fact(card.person_id, f"said hello {i}")
-    llm = FakeLLMClient(json_script=[{"notes": [{"text": "Lives in Turin.", "from": [1]}]}])
-    await Tidier(llm, memory.db).run(lambda *a, **k: None)
+    llm = FakeLLMClient(json_script=[
+        {"join": [{"text": "Always says hello.", "from": [1, 2, 3, 4]}]}])
+    assert await Tidier(llm, memory.db).run(lambda *a, **k: None) == 3
     assert "is allergic to nuts" in llm.json_calls[0].split("NOTES")[0]
+    # what the model did not mention is where it was
     assert memory.people.get(card.person_id).facts == [
-        "is allergic to nuts", "you promised him a song", "Lives in Turin."]
+        "is allergic to nuts", "you promised him a song", "Always says hello.",
+        "said hello 4", "said hello 5"]
+    # with nothing new on the card there is nothing to go over again
+    assert await Tidier(llm, memory.db).run(lambda *a, **k: None) == 0
+    assert len(llm.json_calls) == 1
+
+
+async def test_what_is_over_becomes_the_past_and_only_after_something_later(memory):
+    entry = memory.roster.record(identity="discord:1", display_name="marco", platform="discord")
+    who = memory.people.create_from_entry(entry).person_id
+    for text in ("lives in Rome", "has a cat", "plays bass", "moved to Oslo"):
+        memory.people.add_fact(who, text)
+    llm = FakeLLMClient(json_script=[{"past": [{"note": 1, "since": 4}, {"note": 3, "since": 2},
+                                               {"note": 2, "since": 9}]}])
+    await Tidier(llm, memory.db).run(lambda *a, **k: None)
+    card = memory.people.get(who)
+    assert card.facts == ["has a cat", "plays bass", "moved to Oslo"]
+    assert card.past == ["lives in Rome"]
+
+
+@pytest.mark.parametrize("answer", [
+    None, "x", {}, {"join": "x"}, {"join": [{"text": "one alone", "from": [1]}]},
+    {"join": [{"text": "", "from": [1, 2]}]}, {"join": [{"text": "made up", "from": [8, 9]}]},
+    {"join": [None, {"text": "x", "from": True}], "past": [3, {"note": 1}]},
+])
+async def test_a_poor_answer_leaves_a_card_alone(memory, answer):
+    entry = memory.roster.record(identity="discord:1", display_name="marco", platform="discord")
+    who = memory.people.create_from_entry(entry).person_id
+    for i in range(5):
+        memory.people.add_fact(who, f"fact {i}")
+    await Tidier(FakeLLMClient(json_script=[answer]), memory.db).run(lambda *a, **k: None)
+    assert memory.people.get(who).facts == [f"fact {i}" for i in range(5)]
 
 
 async def test_a_model_that_fails_leaves_everything_as_it_was(memory):

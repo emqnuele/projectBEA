@@ -1,10 +1,11 @@
 import asyncio
-import re
 import time
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Set, Tuple
 
 from src.core.agent.tools import Tool
+from src.core.memory.facts import Fact, meant
 from src.core.memory.store import PersonCard, RosterEntry
+from src.core.memory.words import fold, stem, telling
 from src.core.mind.routing import STAGE, conversation_key
 from src.core.perception.types import PerceptionKind
 from src.core.persona import owner_identities, persona_of
@@ -29,12 +30,16 @@ from src.core.social.rooms import (
 )
 from src.core.timeline import today_in_timezone
 from src.utils.logger import get_logger
-from src.utils.text_match import plain
+from src.utils.text_match import contains_any_word
 
 logger = get_logger("bea.skills.social")
 
 # never describe more than a handful of people at once
 MAX_CARDS_INJECTED = 5
+
+# people being talked about who are not in the room, and the shortest name that counts
+MAX_MENTIONED = 3
+MIN_NAME = 3
 
 # names cost almost nothing each, but a busy twitch chat is a hundred of them
 MAX_NAMES_INJECTED = 10
@@ -115,6 +120,11 @@ class SocialMemory(Skill):
 
         self._last_speakers = list(present_names.items())
 
+        # what is being said, which decides what about them comes to mind
+        about = " ".join(p.content for p in batch if p.is_memorable)
+        rag = self.brain.memory.rag
+        qvec = rag.embed_query(about) if rag is not None and telling(about) else None
+
         blocks = []
         if owner_here:
             card = self._owner_card()
@@ -127,13 +137,19 @@ class SocialMemory(Skill):
             cards = list(present_cards.values())[:MAX_CARDS_INJECTED]
             alone = alone_with(batch, self.config, self.brain.memory)
             blocks.append("[WHO YOU'RE TALKING TO]\n" + "\n".join(
-                c.render(alone=c.person_id == alone) for c in cards))
+                c.render(alone=c.person_id == alone, facts=self._facts_now(c, about, qvec))
+                for c in cards))
             still = render([m for m in self.brain.memory.matters.open()
                             if m.person_id in present_cards
                             and (not m.private or m.person_id == alone)],
                            time.time(), manners=not thought_of)
             if still:
                 blocks.append(still)
+
+        named = self._mentioned(about, set(present_cards))
+        if named:
+            blocks.append("[WHO THEY ARE TALKING ABOUT]\n" + "\n".join(
+                c.render(facts=self._facts_now(c, about, qvec)) for c in named))
 
         known = {i for c in present_cards.values() for i in c.identities}
         strangers = [name for identity, name in present_names.items() if identity not in known]
@@ -147,6 +163,22 @@ class SocialMemory(Skill):
             )
 
         return "\n\n".join(blocks) or None
+
+    def _facts_now(self, card: PersonCard, about: str, qvec) -> List[Fact]:
+        return self.brain.memory.facts.for_card(card.person_id, about, qvec)
+
+    def _mentioned(self, about: str, here: Set[str]) -> List[PersonCard]:
+        """The people she knows who are being talked about and are not here."""
+        if not about.strip():
+            return []
+        herself = persona_of(self.config).name
+        found: Dict[str, None] = {}
+        for person_id, name in self.people.names():
+            if (person_id not in here and person_id not in found and len(name) >= MIN_NAME
+                    and not contains_any_word(name, [herself]) and contains_any_word(about, [name])):
+                found[person_id] = None
+        cards = (self.people.get(i) for i in list(found)[:MAX_MENTIONED])
+        return [c for c in cards if c is not None]
 
     def _owner_card(self) -> Optional[PersonCard]:
         """What she knows about the person who runs her, whichever door they used."""
@@ -189,6 +221,11 @@ class SocialMemory(Skill):
                     "name": {"type": "string", "description": "one name, the one they use here"},
                     "note": {"type": "string", "description": "a fact worth keeping"},
                     "attitude": {"type": "string", "description": "how you feel about them (optional)"},
+                    "instead_of": {
+                        "type": "string",
+                        "description": "what you knew about them that is not true any more "
+                                       "now that this is (optional). It is kept as the past.",
+                    },
                     "also_known_as": {
                         "type": "string",
                         "description": "other names the same person goes by, comma "
@@ -200,7 +237,8 @@ class SocialMemory(Skill):
             ),
             Tool(
                 "recall_person",
-                "Recall what you know about a specific person by their display name.",
+                "Everything you know about a specific person, by their display name: more than "
+                "what is in front of you, and what used to be true of them too.",
                 {"type": "object", "properties": {"name": {"type": "string"}},
                  "required": ["name"]},
                 self._tool_recall_person,
@@ -266,7 +304,7 @@ class SocialMemory(Skill):
         ]
 
     def _tool_remember_person(self, name: str, note: str, attitude: str = "",
-                              also_known_as: str = "") -> str:
+                              also_known_as: str = "", instead_of: str = "") -> str:
         # Bea decided to remember them, so this always persists (creates the card
         # by name if the platform never gave us a stable identity)
         card = resolve_or_create_card(self.roster, self.people, name)
@@ -276,15 +314,19 @@ class SocialMemory(Skill):
         if others:
             card = unite(self.roster, self.people, card,
                          split_aliases(name) + others) or card
-        self.people.add_fact(card.person_id, note)
+        facts = [f for f in self.brain.memory.facts.of(card.person_id) if f.current]
+        old = meant(instead_of, facts)
+        self.people.add_fact(card.person_id, note, source="bea", replaces=[old.id] if old else [])
         if attitude:
             self.people.set_attitude(card.person_id, attitude)
-        return f"Noted about {card.primary_name}: {note}"
+        return (f"Noted about {card.primary_name}: {note}"
+                + (f" (it used to be: {old.text})" if old else ""))
 
     def _tool_recall_person(self, name: str) -> str:
         card = self.people.find_by_name(name)
         if card:
-            return card.render()
+            return card.render_whole(self.brain.memory.facts.of(card.person_id),
+                                     str(getattr(self.config, "timezone", "") or ""))
         entry = self.roster.find_by_name(name)
         if entry:
             return (f"{entry.display_name}: seen {entry.message_count} times across "
@@ -292,12 +334,14 @@ class SocialMemory(Skill):
         return f"You don't know anyone called '{name}'."
 
     def _tool_find_people(self, about: str) -> str:
-        words = [w for w in re.findall(r"\w+", plain(about or "")) if len(w) > 2]
+        words = [stem(w) for w in telling(about)]
         if not words:
             return "FAILED: give a word or two that would be on their card."
+        rag = self.brain.memory.rag
+        qvec = rag.embed_query(about) if rag is not None else None
         found = []
         for card in self.people.all():
-            known = plain(" ".join([card.bea_attitude, *card.facts]))
+            known = fold(" ".join([card.bea_attitude, *card.facts, *card.past]))
             hits = sum(w in known for w in words)
             if hits:
                 found.append((hits, card))
@@ -305,7 +349,8 @@ class SocialMemory(Skill):
             return "Nobody you know, as far as you wrote down."
         # the sort is stable, so equals stay in the order the store gave them
         found.sort(key=lambda pair: -pair[0])
-        return "\n".join(card.render() for _, card in found[:MAX_CARDS_INJECTED])
+        return "\n".join(card.render(facts=self._facts_now(card, about, qvec))
+                         for _, card in found[:MAX_CARDS_INJECTED])
 
     async def _tool_open_matter(self, who: str, what: str, settles: str, quote: str,
                                 why: str = "") -> str:

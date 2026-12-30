@@ -61,13 +61,17 @@ CREATE TABLE IF NOT EXISTS roster_sessions (
 );
 
 -- What Bea knows about a person. UNIQUE keeps the dreamer from re-adding the
--- same fact every night.
+-- same fact every night. One that stopped being true keeps its row, with when.
 CREATE TABLE IF NOT EXISTS facts (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     person_id  TEXT NOT NULL REFERENCES people(person_id) ON DELETE CASCADE,
     text       TEXT NOT NULL,
-    source     TEXT NOT NULL DEFAULT 'dreamer',  -- 'dreamer' | 'bea' | 'seed'
+    -- 'dreamer' | 'day' | 'profiler' | 'bea' | 'owner' | 'seed'
+    source     TEXT NOT NULL DEFAULT 'dreamer',
     created_at REAL NOT NULL,
+    ended_at   REAL NOT NULL DEFAULT 0,          -- 0 while it is still true
+    replaced_by INTEGER NOT NULL DEFAULT 0,      -- the fact that took its place, or 0
+    embedding  BLOB,
     UNIQUE (person_id, text)
 );
 CREATE INDEX IF NOT EXISTS idx_facts_person ON facts(person_id, id);
@@ -175,7 +179,8 @@ CREATE TABLE IF NOT EXISTS self_facts (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     text       TEXT NOT NULL UNIQUE,
     source     TEXT NOT NULL DEFAULT 'dreamer',  -- 'dreamer' | 'owner'
-    created_at REAL NOT NULL
+    created_at REAL NOT NULL,
+    embedding  BLOB
 );
 
 -- The few structured bits the morning pass needs (birthday, ...) without

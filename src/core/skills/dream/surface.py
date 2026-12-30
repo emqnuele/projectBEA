@@ -6,6 +6,7 @@ from typing import List, Optional, Tuple
 
 from src.core.agent.tools import Tool
 from src.core.memory.dreams import DONE, FAILED, INTERRUPTED, WOKEN
+from src.core.memory.words import telling
 from src.core.mind.handoff import HANDOFF_HEADER
 from src.core.mind.routing import DASHBOARD_PLATFORM, STAGE, platform_of
 from src.core.persona import persona_of
@@ -223,6 +224,20 @@ class DreamSkill(Skill):
         lore = self.selflore.render_for_prompt(max_facts=15)
         return f"## ABOUT YOU (your own evolving memory)\n{lore}" if lore else None
 
+    def context_for(self, batch) -> Optional[str]:
+        """What she knows about herself that is not always there and belongs here."""
+        if not self.active:
+            return None
+        about = " ".join(p.content for p in batch if p.is_memorable)
+        if not telling(about):
+            return None
+        memory = self.brain.memory
+        qvec = memory.rag.embed_query(about) if memory.rag is not None else None
+        found = memory.facts.about_her(about, qvec, but=self.selflore.shown())
+        if not found:
+            return None
+        return "[MORE ABOUT YOU, THAT THIS REMINDS YOU OF]\n" + "\n".join(f"- {f.text}" for f in found)
+
     def live_state(self) -> Optional[str]:
         if not self.active:
             return None
@@ -387,6 +402,7 @@ class DreamSkill(Skill):
             summary["matters"] = await self._go_over(matters)
             summary["tidied"] = await self._tidy(journal)
             summary["pages"] = await self._write_pages(summary.get("sittings") or [], journal)
+            await asyncio.to_thread(self.brain.memory.facts.fill)
             if summary.get("ok"):
                 self._mark_dreamed()
             else:

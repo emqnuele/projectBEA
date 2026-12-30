@@ -238,6 +238,19 @@ def edit_person_fact(person_id: str, fact_id: int, body: TextBody,
         return curation.person_detail(brain.memory, person_id)
 
 
+class EndedBody(BaseModel):
+    ended: bool
+
+
+@router.put("/memory/people/{person_id}/facts/{fact_id}/ended")
+def end_person_fact(person_id: str, fact_id: int, body: EndedBody,
+                    brain: AIVtuberBrain = Depends(get_brain)):
+    """What stopped being true moves to the past, and back."""
+    with answered():
+        curation.end_person_fact(brain.memory, person_id, fact_id, body.ended)
+        return curation.person_detail(brain.memory, person_id)
+
+
 @router.delete("/memory/people/{person_id}/facts/{fact_id}")
 def delete_person_fact(person_id: str, fact_id: int, brain: AIVtuberBrain = Depends(get_brain)):
     with answered():

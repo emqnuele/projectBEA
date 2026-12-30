@@ -6,7 +6,7 @@ for the nightly dreamer instead would leave a regular a stranger all evening.
 """
 
 import asyncio
-from typing import Optional
+from typing import Any, List, Optional, Tuple
 
 from src.core.language import write_in
 from src.core.usage import spending_on
@@ -22,11 +22,14 @@ REPROFILE_EVERY = 50
 # how much history each pass reads
 PROFILE_WINDOW = 60
 
+# and how much of what is already known, the newest
+KNOWN_SHOWN = 40
+
 PERSON_PROMPT = """You keep short notes about the people around you.
 From the messages below, extract what is worth remembering about this person.
 
 Return JSON only:
-{"facts": ["short factual note", ...], "attitude": "one short line on how you feel about them"}
+{"facts": [{"fact": "short factual note", "instead_of": []}, ...], "attitude": "one short line on how you feel about them"}
 
 Rules:
 - at most 2 facts, one short line each, and an empty list is a good answer
@@ -34,9 +37,27 @@ Rules:
   care about, what the two of you share. Never a quote, a greeting or one evening's mood
 - only things they actually revealed; never invent
 - nothing you already know in other words
+- "instead_of" holds the numbers of what you already know that is not true any more now
+  that this is (they moved, they changed job). Almost always empty
 - write to yourself as "you", and call them by name or not at all
 - "attitude" is optional; leave it out if nothing changed
 """
+
+
+def as_fact(item: Any) -> Tuple[str, List[int]]:
+    """What a pass learned, and the numbers of what it makes no longer true.
+
+    A bare line is a fact that replaces nothing. The model sometimes wraps one in an
+    object of its own making, and `str()` of that would keep the braces as the fact.
+    """
+    if isinstance(item, str):
+        return item.strip(), []
+    if not isinstance(item, dict):
+        return "", []
+    text = next((item[k] for k in ("fact", "text") if isinstance(item.get(k), str)), "")
+    over = item.get("instead_of")
+    over = over if isinstance(over, list) else [over]
+    return text.strip(), [n for n in over if isinstance(n, int) and not isinstance(n, bool)]
 
 
 class Profiler:
@@ -67,17 +88,20 @@ class Profiler:
         if not messages:
             return False
 
-        known = "; ".join(card.facts) or "(nothing yet)"
-        payload = (f"PERSON: {card.primary_name}\nWHAT YOU ALREADY KNOW: {known}\n\n"
+        facts = [f for f in self.store.facts.of(card.person_id) if f.current][-KNOWN_SHOWN:]
+        known = "\n".join(f"{i}. {f.text}" for i, f in enumerate(facts, 1)) or "(nothing yet)"
+        payload = (f"PERSON: {card.primary_name}\nWHAT YOU ALREADY KNOW:\n{known}\n\n"
                    "THEIR MESSAGES:\n" + "\n".join(f"- {m}" for m in messages))
         data = await self._ask(f"{PERSON_PROMPT}\n{write_in(self.language)}", payload)
         if data is None:
             return False
 
-        for fact in (data.get("facts") or [])[:2]:
-            text = str(fact).strip()
+        for item in (data.get("facts") or [])[:2]:
+            text, over = as_fact(item)
             if text:
-                self.store.people.add_fact(card.person_id, text, source="profiler")
+                self.store.people.add_fact(
+                    card.person_id, text, source="profiler",
+                    replaces=[facts[n - 1].id for n in over if 1 <= n <= len(facts)])
         attitude = str(data.get("attitude", "")).strip()
         if attitude:
             self.store.people.set_attitude(card.person_id, attitude)

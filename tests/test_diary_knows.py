@@ -167,7 +167,7 @@ async def test_the_dream_reads_the_day_with_the_cards_and_files_it_on_that_day(m
 
     await dreamer.run()
 
-    assert "ALREADY KNOWN ABOUT THEM:\n- nico: domenica andate al parco" in llm.asked
+    assert "its number]}):\n- #1 nico: domenica andate al parco" in llm.asked
     assert "Wednesday 30 December 2026" in llm.told
     dated = memory.db.query("SELECT created_at FROM memories WHERE scope IN "
                             "('conversation', 'person')")

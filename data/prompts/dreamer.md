@@ -53,8 +53,10 @@ HARD RULES:
   have not answered): that is kept elsewhere.
   At most 3. Nothing already listed under ALREADY KNOWN ABOUT YOU, reworded or
   not; empty when the sitting taught her nothing new about herself.
-- people: at most 2 facts each, and none is fine. Nothing already listed under ALREADY
-  KNOWN ABOUT THEM, reworded or not, unless it changed: then say how it stands now. Only REAL people actually named in the conversation. Skip generic terms
+- people: at most 3 facts each, and none is fine. Nothing already listed under ALREADY
+  KNOWN ABOUT THEM, reworded or not, unless it changed: then say how it stands now, and
+  put the number of the line it takes the place of in `instead_of` (they moved, they
+  changed job, it is over between them). What is only added replaces nothing. Only REAL people actually named in the conversation. Skip generic terms
   like "user", "chat", "someone". Use the exact display name shown, ONE name per
   entry: never "mela (tommy)". If the sitting made clear that the same person
   also goes by another name (a nickname, their account on another platform),
@@ -84,7 +86,7 @@ OUTPUT VALID JSON ONLY, exactly this shape:
   "carry_over": "",
   "self_facts": [],
   "people": [
-    {"name": "string", "aka": [], "facts": ["short concrete fact"], "attitude": "one short phrase or empty"}
+    {"name": "string", "aka": [], "facts": [{"fact": "short concrete fact", "instead_of": []}], "attitude": "one short phrase or empty"}
   ],
   "conversations": [
     {"key": "telegram:55", "recap": "what that thread was about, where it stopped"}

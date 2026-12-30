@@ -11,8 +11,6 @@ from typing import Iterable, List, Optional
 
 from src.core.memory.matters import follow_card
 from src.core.memory.store import (
-    MAX_FACTS_SHOWN,
-    MAX_FACTS_STORED,
     REGULAR_SESSION_THRESHOLD,
     PersonCard,
     RosterEntry,
@@ -29,7 +27,6 @@ __all__ = [
     "promote_entry", "repair_duplicate_cards", "card_for_identity", "is_placeholder",
     "merge_cards", "NAMED_PREFIX", "split_aliases", "unite", "repair_alias_cards",
     "PersonCard", "RosterEntry", "REGULAR_SESSION_THRESHOLD",
-    "MAX_FACTS_STORED", "MAX_FACTS_SHOWN",
 ]
 
 
@@ -280,8 +277,8 @@ def _fold(people, survivor: PersonCard, loser: PersonCard) -> None:
     now = time.time()
     with people.db.cursor() as cur:
         cur.execute(
-            "INSERT OR IGNORE INTO facts (person_id, text, source, created_at) "
-            "SELECT ?, text, source, created_at FROM facts WHERE person_id = ?",
+            # moved rather than copied, so what replaced what still points at something
+            "UPDATE OR IGNORE facts SET person_id = ? WHERE person_id = ?",
             (survivor.person_id, loser.person_id),
         )
         cur.execute("UPDATE identities SET person_id = ? WHERE person_id = ?",
@@ -306,22 +303,12 @@ def _fold(people, survivor: PersonCard, loser: PersonCard) -> None:
         follow_card(cur, survivor.person_id, loser.person_id)
         cur.execute("DELETE FROM facts WHERE person_id = ?", (loser.person_id,))
         cur.execute("DELETE FROM people WHERE person_id = ?", (loser.person_id,))
-    _prune_facts(people, survivor.person_id)
 
 
 def _profiled_count(people, person_id: str) -> int:
     return int(people.db.scalar(
         "SELECT profiled_count FROM people WHERE person_id = ?", (person_id,),
         default=0))
-
-
-def _prune_facts(people, person_id: str) -> None:
-    """A merged card keeps the newest facts, never more than the cap."""
-    people.db.execute(
-        "DELETE FROM facts WHERE person_id = ? AND id NOT IN ("
-        "  SELECT id FROM facts WHERE person_id = ? ORDER BY id DESC LIMIT ?)",
-        (person_id, person_id, MAX_FACTS_STORED),
-    )
 
 
 # --- one person, several names ----------------------------------------------

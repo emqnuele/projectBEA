@@ -3,6 +3,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, TypeGuard
 
 from src.core.language import write_in
 from src.core.memory.known import about_people, ahead, cards_in
+from src.core.memory.profiler import as_fact
 from src.core.memory.rag import SOURCE_PERSON
 from src.core.memory.store import PersonCard
 from src.core.memory.transcript import (
@@ -48,6 +49,11 @@ MAX_DREAM_ATTEMPTS = 3
 # the newest self-facts shown to the pass as already known: a bound on the
 # prompt, which would otherwise grow with every night she has ever had
 MAX_KNOWN_SELF_FACTS = 100
+
+
+# said here and not only in the prompt, which an owner may have rewritten
+ALREADY_KNOWN = ('ALREADY KNOWN ABOUT THEM (when one of these is not true any more, write what is '
+                 'true now as {"fact": "...", "instead_of": [its number]}):')
 
 
 class Dreamer:
@@ -215,12 +221,13 @@ class Dreamer:
         that already said where they were going.
         """
         try:
-            people = about_people(self.people.db, cards_in(rows, self.card_of), self.timezone)
+            people = about_people(self.people.db, cards_in(rows, self.card_of), self.timezone,
+                                  numbered=True)
             plans = ahead(self.recent, timezone=self.timezone)
         except Exception as e:
             logger.warning(f"Dreamer: reading the sitting without what she knew: {e}")
             return ""
-        out = f"ALREADY KNOWN ABOUT THEM:\n{people}\n\n" if people else ""
+        out = f"{ALREADY_KNOWN}\n{people}\n\n" if people else ""
         return out + (f"ALREADY PLANNED:\n{plans}\n\n" if plans else "")
 
     def _apply(self, sid: str, result: Dict, summary: Dict,
@@ -247,7 +254,7 @@ class Dreamer:
                 self.note("profile", f"Her {key} is {value}.", session=sid, key=key, value=value)
 
         for fact in result.get("self_facts", []) or []:
-            text = _as_text(fact)
+            text = as_fact(fact)[0]
             new = self.selflore.append_fact(text)
             if new:
                 summary["self_facts"] += 1
@@ -327,7 +334,8 @@ class Dreamer:
         name = str(person.get("name", "")).strip()
         if not name or name.lower() in _GENERIC_NAMES:
             return False
-        facts = [t for t in (_as_text(f) for f in (person.get("facts") or [])) if t]
+        learned = [(t, over) for t, over in map(as_fact, person.get("facts") or []) if t]
+        facts = [t for t, _ in learned]
         attitude = str(person.get("attitude", "")).strip()
 
         card, key = self._card_for(name, session_id, speakers or {})
@@ -343,8 +351,9 @@ class Dreamer:
                           name=name, card=None, learned=facts, attitude=attitude)
             return False
 
-        for f in facts:
-            self.people.add_fact(card.person_id, f)
+        for text, over in learned:
+            # a number that is not on this card touches nothing: the store checks
+            self.people.add_fact(card.person_id, text, replaces=over)
         if attitude:
             self.people.set_attitude(card.person_id, attitude)
         self._note_person(card, facts, attitude, session_id)
@@ -365,14 +374,15 @@ class Dreamer:
         new_card = before.person_id not in self._cards_before
         learned = [f for f in after.facts if f in facts and f not in before.facts]
         changed = bool(attitude) and attitude != before.bea_attitude
-        # a card only holds so many facts, so the oldest make room
-        forgot = [f for f in before.facts if f not in after.facts]
-        if not (new_card or learned or changed or forgot):
+        over = [f for f in before.facts if f in after.past]
+        if not (new_card or learned or changed or over):
             return
         line = f"{before.primary_name}: " + ("; ".join(learned) or attitude or "nothing new") + "."
+        if over:
+            line += f" Not true any more: {'; '.join(over)}."
         self.note("person", f"Wrote down someone new. {line}" if new_card else line,
                   session=session_id, name=before.primary_name, card=before.person_id,
-                  new_card=new_card, learned=learned, forgot=forgot,
+                  new_card=new_card, learned=learned, forgot=over,
                   attitude=attitude if changed else "",
                   attitude_was=before.bea_attitude if changed else "")
 
@@ -407,18 +417,6 @@ def _aka(value: Any) -> List[str]:
             if name.lower() not in {o.lower() for o in out}:
                 out.append(name)
     return out
-
-
-def _as_text(item: Any) -> str:
-    """One list entry as text: the model sometimes wraps a fact in an object,
-    and `str()` of that stored the braces and the key as the fact."""
-    if isinstance(item, str):
-        return item.strip()
-    if isinstance(item, dict):
-        for key in ("fact", "text"):
-            if isinstance(item.get(key), str):
-                return item[key].strip()
-    return ""
 
 
 def _usable(result: Any) -> TypeGuard[Dict]:

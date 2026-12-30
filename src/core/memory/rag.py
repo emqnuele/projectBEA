@@ -36,6 +36,7 @@ purpose, and her own lines coming back as facts would compound into fiction.
 import math
 import sqlite3
 import time
+from collections import OrderedDict
 from typing import Dict, List, Optional, Tuple
 
 from src.core.memory import words
@@ -66,6 +67,9 @@ VEC_CANDIDATE_CAP = 1024
 # the shape of `vec_memories`. Bumped when the table's columns or its distance
 # metric change, which is what triggers the rebuild in `_init_vec_table`.
 VEC_SCHEMA = "2"
+
+# the last lines asked with, already embedded: a turn asks for the same one more than once
+QUERIES_KEPT = 16
 
 # how many ids to fetch back per round trip after the index has chosen them
 FETCH_CHUNK = 500
@@ -128,6 +132,7 @@ class Rag:
         self.embedder = embedder
         self.min_similarity = min_similarity
         self._vec_ready = False
+        self._asked: "OrderedDict[str, List[float]]" = OrderedDict()
         # said once: a store mid-model-change would otherwise say it per recall
         self._warned_width = False
         # the switch: off means the python path, exactly like no sqlite-vec
@@ -370,9 +375,16 @@ class Rag:
         query = (query or "").strip()
         if not query:
             return None
+        kept = self._asked.get(query)
+        if kept is not None:
+            return kept
         try:
             ask = getattr(self.embedder, "embed_query", None)
-            return ask(query) if ask else self.embedder.embed([query])[0]
+            vector = ask(query) if ask else self.embedder.embed([query])[0]
+            self._asked[query] = vector
+            while len(self._asked) > QUERIES_KEPT:
+                self._asked.popitem(last=False)
+            return vector
         except Exception as e:
             logger.warning(f"Query embedding failed: {e}")
             return None

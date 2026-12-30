@@ -23,7 +23,7 @@ logger = get_logger("bea.memory.known")
 OWNER_AT_DASHBOARD = "ui:owner"
 
 PEOPLE_SHOWN = 6
-FACTS_SHOWN = 8
+FACTS_SHOWN = 30
 AHEAD_SHOWN = 8
 PAGES_BEFORE = 3
 ROOMS_SHOWN = 4
@@ -51,13 +51,21 @@ def cards_in(rows: Iterable[Dict[str, Any]],
     return list(cards.values())
 
 
-def about_people(db, cards: Collection[PersonCard], timezone: str = "") -> str:
-    """What is on their cards, with the day each thing was written down."""
+def about_people(db, cards: Collection[PersonCard], timezone: str = "",
+                 numbered: bool = False) -> str:
+    """What is on their cards, with the day each thing was written down.
+
+    `numbered` for a pass that may say one of them is not true any more.
+    """
+    def number(row) -> str:
+        return f"#{row['id']} " if numbered else ""
+
     out = []
     for card in list(cards)[:PEOPLE_SHOWN]:
-        rows = db.query("SELECT text, created_at FROM facts WHERE person_id = ? "
-                        "ORDER BY id DESC LIMIT ?", (card.person_id, FACTS_SHOWN))
-        out += [f"- {card.primary_name}: {_clip(r['text'])} "
+        rows = db.query("SELECT id, text, created_at FROM facts WHERE person_id = ? "
+                        "AND ended_at = 0 ORDER BY created_at DESC, id DESC LIMIT ?",
+                        (card.person_id, FACTS_SHOWN))
+        out += [f"- {number(r)}{card.primary_name}: {_clip(r['text'])} "
                 f"(noted {day_name(r['created_at'], timezone)})" for r in reversed(rows)]
         if card.bea_attitude:
             out.append(f"- {card.primary_name}, how you feel about them: {card.bea_attitude}")

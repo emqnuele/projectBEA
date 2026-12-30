@@ -57,6 +57,7 @@ def person_summary(card) -> Dict[str, Any]:
         "names": card.display_names,
         "identities": card.identities,
         "facts": card.facts,
+        "past": card.past,
         "attitude": card.bea_attitude,
         # the words, never the number: a value nobody can read is a value
         # nobody can tell is stuck
@@ -79,10 +80,11 @@ def person_detail(memory, person_id: str) -> Dict[str, Any]:
 
     facts = [
         {"id": r["id"], "text": r["text"], "source": r["source"],
-         "created_at": float(r["created_at"])}
+         "created_at": float(r["created_at"]), "ended_at": float(r["ended_at"]),
+         "replaced_by": r["replaced_by"]}
         for r in db.query(
-            "SELECT id, text, source, created_at FROM facts WHERE person_id = ? ORDER BY id",
-            (person_id,))
+            "SELECT id, text, source, created_at, ended_at, replaced_by FROM facts "
+            "WHERE person_id = ? ORDER BY created_at, id", (person_id,))
     ]
     accounts = [
         {
@@ -216,10 +218,16 @@ def edit_person_fact(memory, person_id: str, fact_id: int, text: str) -> None:
         if cur.fetchone() is not None:
             cur.execute("DELETE FROM facts WHERE id = ?", (fact_id,))
         else:
-            cur.execute("UPDATE facts SET text = ?, source = ? WHERE id = ?",
+            cur.execute("UPDATE facts SET text = ?, source = ?, embedding = NULL WHERE id = ?",
                         (text, OWNER, fact_id))
         cur.execute("UPDATE people SET updated_at = ? WHERE person_id = ?",
                     (time.time(), person_id))
+
+
+def end_person_fact(memory, person_id: str, fact_id: int, ended: bool) -> None:
+    """Not true any more, or true after all. It stays on the card either way."""
+    if not memory.people.end_fact(person_id, fact_id, ended):
+        raise NotFound(f"No fact {fact_id}")
 
 
 def delete_person_fact(memory, person_id: str, fact_id: int) -> None:
@@ -420,7 +428,7 @@ def edit_self_fact(memory, fact_id: int, text: str) -> None:
         if cur.fetchone() is not None:
             cur.execute("DELETE FROM self_facts WHERE id = ?", (fact_id,))
             return
-        cur.execute("UPDATE self_facts SET text = ?, source = ? WHERE id = ?",
+        cur.execute("UPDATE self_facts SET text = ?, source = ?, embedding = NULL WHERE id = ?",
                     (text, OWNER, fact_id))
         if not cur.rowcount:
             raise NotFound(f"No fact {fact_id}")
