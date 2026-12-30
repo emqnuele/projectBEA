@@ -896,6 +896,17 @@ class Conversations:
             f"AND id > ? {allowed} ORDER BY id LIMIT ?",
             (room, float(since), float(until), after, *who, limit))]
 
+    def last_before(self, conversation_key: str, ts: float, *, not_in: str = "",
+                    limit: int = 8) -> List[Dict[str, Any]]:
+        """The last things said in a conversation before a moment, oldest first."""
+        rows = self.db.query(
+            "SELECT conversation_key, platform, role, kind, surface, display_name, "
+            "       author_identity, addressee_identity, content, ts FROM messages "
+            "WHERE conversation_key = ? AND ts < ? AND session_id != ? "
+            "AND role IN ('user', 'bea') ORDER BY id DESC LIMIT ?",
+            (conversation_key, float(ts), not_in, limit))
+        return [dict(r) for r in reversed(rows)]
+
     def rooms_between(self, since: float, until: float,
                       readers: Optional[Collection[str]] = None) -> List[Dict[str, Any]]:
         """Where something was said in a stretch of time, how much, and by whom."""

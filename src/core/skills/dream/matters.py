@@ -11,12 +11,12 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 from src.core.memory.matters import Matter
-from src.core.memory.transcript import MIN_SPOKEN_LINES, render_stream
+from src.core.memory.transcript import MIN_SPOKEN_LINES, day_of, render_stream
 from src.core.persona import persona_of
 from src.core.skills.dream.journal import silent
 from src.core.social.matters import Matters, Refused
 from src.core.social.rooms import Room, is_owner_account, known_card, rooms_of
-from src.core.timeline import timezone_of, today_in_timezone
+from src.core.timeline import timezone_of
 from src.core.usage import spending_on
 from src.utils.logger import get_logger
 from src.utils.prompts import load_text
@@ -47,12 +47,15 @@ class Reading:
     def private(self) -> bool:
         return self.only is not None
 
-    def render(self) -> str:
+    @property
+    def rows(self) -> List[Dict[str, Any]]:
+        return [row for room in self.rooms.values() for row in room.rows]
+
+    def render(self, timezone: str = "") -> str:
         still = "\n".join(
             f"- id {m.id}, with {m.name}: {m.what} | settled by: {m.settles} | "
             f"last proof: {m.quote}" for m in self.matters) or "(nothing)"
-        rows = [row for room in self.rooms.values() for row in room.rows]
-        return f"STILL OPEN:\n{still}\n\nTHE SITTING:\n{render_stream(rows)}"
+        return f"STILL OPEN:\n{still}\n\nTHE SITTING:\n{render_stream(self.rows, timezone)}"
 
 
 class MattersPass:
@@ -151,14 +154,15 @@ class MattersPass:
         return "owner" if is_owner_account(self.config, identity) else identity
 
     async def _ask(self, reading: Reading, sid: str) -> Optional[Dict[str, Any]]:
+        timezone = timezone_of(self.config)
         system = (persona_of(self.config).fill(load_text(self.prompt_path))
-                  .replace("{date}", today_in_timezone(timezone_of(self.config))))
+                  .replace("{date}", day_of(reading.rows, timezone)))
         why = "the model's answer was not a usable one"
         try:
             if not system:
                 raise FileNotFoundError(self.prompt_path)
             with spending_on("dream"):
-                answer = await self.llm.complete_json(reading.render(), system)
+                answer = await self.llm.complete_json(reading.render(timezone), system)
             if isinstance(answer, dict) and _SCHEMA_KEYS & answer.keys():
                 return answer
         except Exception as e:

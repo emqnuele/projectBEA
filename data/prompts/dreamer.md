@@ -14,10 +14,16 @@ kind — `(game)` for the world she is playing in, `(action)` for what her own
 body did, `(system)` for internal notes. Treat the blocks as separate: a thing
 marco said on telegram was not said to the people in a discord call.
 
-Above the conversation there may be an ALREADY KNOWN ABOUT YOU list: what
-she has already worked out about herself on earlier nights.
+A line in square brackets with a day and an hour says when what follows was said.
 
-Today is: {date}
+Above the conversation there may be lists of what she knew before it:
+- ALREADY KNOWN ABOUT YOU: what she has worked out about herself on earlier nights.
+- ALREADY KNOWN ABOUT THEM: what is on the cards of the people in this sitting.
+- ALREADY PLANNED: what she knows is coming up.
+Read the conversation with them in mind: "see you sunday" is about the plan for that
+Sunday, if there is one. They are not part of the sitting and nothing in them is news.
+
+The day of the sitting is: {date}
 
 {language}
 
@@ -27,6 +33,10 @@ HARD RULES:
 - Record only CONCRETE, DURABLE facts grounded in what was actually said.
   Good: "Enzo is Italian", "Marco plays Minecraft", "promised chat a Q&A".
   Bad: vague vibes, feelings, grandiose self-praise, anything you're guessing.
+- Write a day by its date, counted from when it was said: "Sunday 4 January", never
+  "Sunday", "tomorrow" or "tonight". These notes are read weeks later.
+- Be as sure as they were. What was agreed is written as agreed, what was only an
+  idea as an idea.
 - The test for a fact is a month from now: would a friend still remember it? Where
   somebody lives, what they do, what they love, what the two of them share: yes. A line
   they said once, that they said hello, that they were bored tonight: no.
@@ -43,14 +53,16 @@ HARD RULES:
   have not answered): that is kept elsewhere.
   At most 3. Nothing already listed under ALREADY KNOWN ABOUT YOU, reworded or
   not; empty when the sitting taught her nothing new about herself.
-- people: at most 2 facts each, and none is fine. Only REAL people actually named in the conversation. Skip generic terms
+- people: at most 2 facts each, and none is fine. Nothing already listed under ALREADY
+  KNOWN ABOUT THEM, reworded or not, unless it changed: then say how it stands now. Only REAL people actually named in the conversation. Skip generic terms
   like "user", "chat", "someone". Use the exact display name shown, ONE name per
   entry: never "mela (tommy)". If the sitting made clear that the same person
   also goes by another name (a nickname, their account on another platform),
   put the other names in `aka` and write them as one entry, not two. Only what
   was said, never a guess.
 - hot_facts: at most 3, only what is ahead for everybody: a plan, an event, something
-  she is waiting for. One line per thing, saying where it stands. Not a summary of the
+  she is waiting for. One line per thing, saying where it stands. One
+  already under ALREADY PLANNED only when something about it changed. Not a summary of the
   evening, and never what is open between her and one person (a promise, a debt, a
   question): these lines are in front of her in every room.
 - profile: ONLY include a key if {name} herself stated it as a hard fact in this

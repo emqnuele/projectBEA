@@ -270,7 +270,7 @@ No prompt spells her name out. Available in every prompt file:
 
 `{name}` `{pronouns}` `{subject}` `{object}` `{possessive}`
 
-`{date}` and `{language}` are additionally substituted in `diary.md` and
+`{date}` (the day the pass is about) and `{language}` are additionally substituted in `diary.md` and
 `dreamer.md`.
 
 `tests/test_prompt_language.py` fails if a shipped prompt hardcodes the default

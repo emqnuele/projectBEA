@@ -6,15 +6,16 @@ from typing import Collection, Dict, List, Optional, Set, Tuple
 
 from src.core.agent.tools import Tool
 from src.core.expression import tags
+from src.core.memory.known import before_the_day
 from src.core.memory.matters import OUTCOME_SCOPE, PRIVATE_KEY, outcome_key
 from src.core.memory.rag import MIN_REMEMBER_LEN, SOURCE_BEA
 from src.core.memory.store import DASHBOARD_ROOM, DASHBOARD_SURFACE, GAME_ROOM
-from src.core.memory.transcript import MIN_SPOKEN_LINES, render_stream, spoken_count
+from src.core.memory.transcript import MIN_SPOKEN_LINES, day_of, render_stream, spoken_count
 from src.core.mind.routing import platform_of
 from src.core.persona import owner_identities, persona_of
 from src.core.skills.base import Skill
 from src.core.skills.memory.generator import DiaryGenerator
-from src.core.social.rooms import alone_with, vouched_for
+from src.core.social.rooms import alone_with, card_of, vouched_for
 from src.core.timeline import resolve_timezone
 from src.utils.logger import get_logger
 from src.utils.text_match import contains_any_word_fuzzy, plain
@@ -545,15 +546,22 @@ class MemorySkill(Skill):
         memory = getattr(self.context, "memory", None)
         return getattr(memory, "conversations", None) if memory else None
 
-    def _transcript(self, session_id: str) -> str:
+    def _sitting(self, session_id: str) -> List[Dict]:
         """One sitting, both sides of it, every surface. Empty when it was quiet."""
         stream = self._stream
-        if stream is None:
+        rows = stream.stream(session_id) if stream is not None else []
+        return rows if spoken_count(rows) >= MIN_SPOKEN_LINES else []
+
+    def _known_before(self, session_id: str, rows: List[Dict]) -> str:
+        """What she already knew when the day began. Never the reason a page is not written."""
+        memory = getattr(self.context, "memory", None)
+        try:
+            return before_the_day(
+                memory, rows, session_id=session_id, timezone=self._timezone,
+                card_of=lambda identity: card_of(self.config, memory, identity))
+        except Exception as e:
+            logger.warning(f"MemorySkill: writing the page from the day alone ({e}).")
             return ""
-        rows = stream.stream(session_id)
-        if spoken_count(rows) < MIN_SPOKEN_LINES:
-            return ""
-        return render_stream(rows)
 
     def process_previous_session(self, session_id: str) -> None:
         if not self.enabled or self.rag is None:
@@ -561,20 +569,20 @@ class MemorySkill(Skill):
         if self._page_is_whole(session_id):
             logger.info(f"MemorySkill: diary for {session_id} already exists, skipping.")
             return
-        # rendered once and handed over: reading the sitting again inside the
-        # task is a second full query and a second render of the same rows,
-        # and this runs on the shutdown path where the clock is already short
-        transcript = self._transcript(session_id)
-        if not transcript:
+        # read once and handed over: reading the sitting again inside the task is
+        # a second full query of the same rows, and this runs on the shutdown
+        # path where the clock is already short
+        rows = self._sitting(session_id)
+        if not rows:
             logger.info(f"MemorySkill: session {session_id} too short, skipping.")
             return
         self._pending = asyncio.create_task(
-            self._process_session_async(session_id, transcript))
+            self._process_session_async(session_id, rows))
         self._writing.add(self._pending)
         self._pending.add_done_callback(self._writing.discard)
 
     async def _process_session_async(self, session_id: str,
-                                     transcript: Optional[str] = None) -> bool:
+                                     rows: Optional[List[Dict]] = None) -> bool:
         """Writes one sitting's page; True only when a new page was saved."""
         if not self.generator or self.rag is None:
             logger.error("MemorySkill: generator not initialized.")
@@ -583,14 +591,17 @@ class MemorySkill(Skill):
             return False
         # before the page is written: a line said meanwhile is not in it
         until = self._last_line_at(session_id)
-        if transcript is None:
-            transcript = self._transcript(session_id)
-        if not transcript:
+        if rows is None:
+            rows = self._sitting(session_id)
+        if not rows:
             return False
         try:
-            diary = await self.generator.generate_diary(transcript)
+            # embedding blocks for tens of ms, here and below: not on the loop
+            known = await asyncio.to_thread(self._known_before, session_id, rows)
+            diary = await self.generator.generate_diary(
+                render_stream(rows, self._timezone), day=day_of(rows, self._timezone),
+                known=known)
             if diary:
-                # embedding blocks for tens of ms: not on the loop
                 return await asyncio.to_thread(self._save_diary, session_id, diary, until)
         except Exception as e:
             logger.error(f"MemorySkill: error processing session: {e}")

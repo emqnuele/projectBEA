@@ -28,7 +28,7 @@ class Embedder:
 class OwnerGenerator:
     """Answers the way the old prompt taught the model to."""
 
-    async def generate_diary(self, transcript):
+    async def generate_diary(self, transcript, **about):
         return {"diary_content": PAGE, "tags": ["marco"], "user_id": "owner"}
 
 

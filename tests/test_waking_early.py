@@ -41,7 +41,7 @@ class Model:
     async def complete_json(self, user_input, system_prompt=None, history=None):
         return await self._answer({"title": "una sera", "self_facts": [f"fact {self.calls}"]})
 
-    async def generate_diary(self, transcript):
+    async def generate_diary(self, transcript, **about):
         return await self._answer({"diary_content": transcript, "tags": []})
 
 

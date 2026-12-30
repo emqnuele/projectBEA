@@ -21,6 +21,7 @@ src/core/skills/memory/
 
 src/core/memory/           (the storage layer, shared with everything else)
 ├── db.py          SQLite in WAL + a lock; loads sqlite-vec when available
+├── known.py       what she knew before a day, for the passes that read one
 ├── rag.py         embed, recall, recall_split, forget
 ├── embedder.py    fastembed / ONNX on CPU, lazy
 └── schema.sql
@@ -145,11 +146,27 @@ start()
     └─ memory_skill.process_previous_session(session_id)   a day that ended while she was off
 
 each of them:
-    └─ DiaryGenerator.generate_diary(transcript)
+    ├─ before_the_day(rows)                 what she knew when the day began
+    └─ DiaryGenerator.generate_diary(transcript, day, known)
             ├─ background model, JSON mode
             └─ {"diary_content", "tags"}
     └─ rag.remember(text, scope="diary", source="bea")   her own page, no speaker
 ```
+
+The writer does not get the day alone. `src/core/memory/known.py` puts in front of it,
+each thing with its date:
+
+- the facts and the attitude on the cards of the people in that day
+- what is planned: hot facts and what she meant to do
+- what is still open with somebody, except in private
+- her last three pages
+- how the same conversations had been left: their last recap and last lines
+- older pages and notes that resemble the day
+
+So "see you sunday" is written as the trip that was agreed, not as a "maybe". Nothing
+from after the day is in it, secret notes are left out, and a part that cannot be read
+is skipped. The transcript says when things were said, and the page is about its own
+day, not the one it is written on.
 
 Turning her off writes no page: the day goes on when she is started again.
 

@@ -85,6 +85,27 @@ def today_in_timezone(timezone: str = "") -> str:
     return now_in_timezone(timezone).strftime("%Y-%m-%d")
 
 
+def day_name(ts: float, timezone: str = "", *, clock: bool = False) -> str:
+    """A moment by its full name, `Sunday 4 January 2027`, with the time if asked."""
+    try:
+        at = datetime.fromtimestamp(float(ts), resolve_timezone(timezone))
+    except (TypeError, ValueError, OverflowError, OSError):
+        return "some day"
+    # the day number is not asked of strftime: see `now_block`
+    name = f"{at.strftime('%A')} {at.day} {at.strftime('%B %Y')}"
+    return f"{name}, {at.strftime('%H:%M')}" if clock else name
+
+
+def week_after(ts: float, timezone: str = "") -> str:
+    """The seven days that follow one, by name: what "on sunday" meant when it was said."""
+    try:
+        at = datetime.fromtimestamp(float(ts), resolve_timezone(timezone))
+    except (TypeError, ValueError, OverflowError, OSError):
+        return ""
+    days = (at + timedelta(days=n) for n in range(1, 8))
+    return ", ".join(f"{d.strftime('%A')} {d.day} {d.strftime('%B')}" for d in days)
+
+
 _CLOCK = re.compile(r"^(\d{1,2}):(\d{2})$")
 
 

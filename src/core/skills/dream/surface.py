@@ -15,6 +15,7 @@ from src.core.skills.dream.journal import Journal
 from src.core.skills.dream.matters import MattersPass
 from src.core.skills.dream.tidy import Tidier
 from src.core.skills.memory.memory import MemorySkill
+from src.core.social.rooms import card_of
 from src.core.timeline import now_in_timezone
 from src.utils.logger import get_logger
 
@@ -210,6 +211,7 @@ class DreamSkill(Skill):
             rag=getattr(self.brain.memory, "rag", None),
             persona=persona_of(self.config), language=self.config.language,
             timezone=str(getattr(self.config, "timezone", "") or ""),
+            card_of=lambda identity: card_of(self.config, self.brain.memory, identity),
         )
 
     # --- always-in-context --------------------------------------------------

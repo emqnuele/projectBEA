@@ -113,6 +113,12 @@ game are left out, and so is anything still open with one person. The pass is sh
 already has (the newest `MAX_KNOWN_SELF_FACTS`) above the transcript, so a night
 does not write the same thing again in new words.
 
+**What she already knew** of the people in the day, and what is already planned, is
+shown to the pass above the transcript, so a passing "see you sunday" does not become
+a second and vaguer note. The day is dated by when it happened, not by when she dreams
+it: facts carry a date ("Sunday 4 January", never "Sunday"), and recaps are filed on
+the day they are about.
+
 **People** are resolved against the stream, which records which account said
 each line. A name that exactly one account spoke under in that day resolves
 to that account's card (`card_for_identity`): the card the live prompt reads.

@@ -29,7 +29,7 @@ class RecordingGenerator:
     def __init__(self):
         self.seen = []
 
-    async def generate_diary(self, transcript):
+    async def generate_diary(self, transcript, **about):
         self.seen.append(transcript)
         return {"diary_content": "oggi marco mi ha parlato della patch",
                 "tags": ["marco"], "user_id": "telegram:7"}
