@@ -16,6 +16,7 @@ import threading
 import time
 
 import pytest
+from textual import events
 
 from src.core import lifecycle
 from src.core.events import EventCategory, EventManager
@@ -272,6 +273,15 @@ async def test_the_screen_follows_her_start_carries_the_chat_and_stops_her():
                 and time.monotonic() < deadline:
             await pilot.pause(0.05)
         assert brain.heard == ["hey"]
+
+        # typed faster than the screen draws: every letter is kept, a `w` among them too
+        await pilot.press("escape")
+        for key in ("w", "w", "o", "w", "enter"):
+            typed = events.Key(key, key if len(key) == 1 else None)
+            typed.set_sender(app)
+            app._driver.send_message(typed)
+        await until(pilot, lambda: len(brain.heard) == 2)
+        assert brain.heard == ["hey", "wow"]
 
         await pilot.press("escape", "q")
         # the screen closes itself once she has finished stopping
