@@ -331,6 +331,24 @@ to their words:
 | 4 | 312 / 504 | 260 / 274 |
 | 6 | 416 / 708 | 308 / 458 |
 
+That is the best case. In a simulated call, people starting at their own times and
+half the turns sending a piece that is then taken back, the gain is in the slowest
+pieces only. Milliseconds from a piece to its words, p50 / p95:
+
+| people | TinyASR queued | side by side | Parakeet queued | side by side | SenseVoice queued | side by side |
+|---|---|---|---|---|---|---|
+| 1 | 128 / 147 | 136 / 155 | 354 / 462 | 400 / 480 | 251 / 285 | 239 / 290 |
+| 2 | 128 / 174 | 127 / 155 | 411 / 604 | 395 / 594 | 237 / 347 | 260 / 336 |
+| 4 | 131 / 220 | 131 / 189 | 430 / 742 | 459 / 704 | 261 / 544 | 315 / 459 |
+| 6 | 136 / 254 | 127 / 174 | 582 / 1072 | 567 / 890 | 311 / 649 | 358 / 594 |
+
+Parakeet and SenseVoice keep the queue. All at once they would gain as much
+(6 people, worst: 2220 to 1189 ms and 1281 to 752), but in a call the median is no
+better and at times 50 ms worse: a piece taken back is skipped in a queue and read
+side by side without one. Local Whisper (`small`, CPU) with four workers takes 4
+turns that end together from 6.3 to 3.8 s, for about 130 MB more, and there a
+piece read for nothing costs 2 s.
+
 ### The settings that move it
 
 **No quiet gap for the call** (`consciousness.call_window`, default 0). The call
