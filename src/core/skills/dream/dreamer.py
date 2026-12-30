@@ -16,6 +16,7 @@ from src.core.memory.transcript import (
     render_stream,
     spoken_count,
 )
+from src.core.memory.weight import HOW_MUCH, weighed
 from src.core.persona import Persona
 from src.core.skills.dream.journal import silent
 from src.core.skills.social.people import (
@@ -205,7 +206,8 @@ class Dreamer:
         try:
             with spending_on("dream"):
                 res = await self.llm.complete_json(
-                    f"{self._known_self()}{self._known_around(rows)}CONVERSATION:\n{convo}", system)
+                    f"{self._known_self()}{self._known_around(rows)}{HOW_MUCH} One for the whole "
+                    f"sitting, and one in each conversation.\n\nCONVERSATION:\n{convo}", system)
             return res if isinstance(res, dict) else None
         except Exception as e:
             # a timeout's message is empty: the type is then all there is
@@ -257,6 +259,8 @@ class Dreamer:
             self.history.set_session_title(sid, title)
             self.sessions.set_title(sid, title)
             self.note("title", f"Called it “{title}”.", session=sid, title=title)
+
+        self.sessions.set_weight(sid, weighed(result.get("weight")))
 
         # structured profile bits (e.g. birthday) the morning pass needs
         profile = result.get("profile") or {}
@@ -340,7 +344,8 @@ class Dreamer:
             return False
         try:
             self.rag.remember(scope="conversation", scope_key=key, text=recap,
-                              source=SOURCE_PERSON, created_at=when)
+                              source=SOURCE_PERSON, created_at=when,
+                              importance=weighed(conversation.get("weight")))
         except Exception as e:
             logger.warning(f"Dreamer: could not keep the recap for {key}: {e}")
             return False

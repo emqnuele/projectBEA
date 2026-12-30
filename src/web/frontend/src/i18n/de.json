@@ -2999,6 +2999,10 @@
                         "label": "Tagebuchseiten auf einmal",
                         "help": "Wie viele Seiten ihres eigenen Tagebuchs mit zurückkommen dürfen."
                     },
+                    "during_day": {
+                        "label": "Sich tagsüber erinnern",
+                        "help": "Sie geht den Tag durch, während er läuft: Was man ihr morgens erzählt hat, weiß sie abends noch. Ausgeschaltet übernimmt das nur der Traum."
+                    },
                     "embedding_model": {
                         "label": "Embedding-Modell",
                         "help": "Muss mehrsprachig sein, wenn ihre Leute nicht auf Englisch schreiben."

@@ -2999,6 +2999,10 @@
                         "label": "Páginas de diário por vez",
                         "help": "Quantas páginas do próprio diário podem voltar junto."
                     },
+                    "during_day": {
+                        "label": "Lembrar durante o dia",
+                        "help": "Ela repassa o dia enquanto ele acontece, e assim o que lhe contaram de manhã continua com ela à noite. Desativado, só o sonho faz isso."
+                    },
                     "embedding_model": {
                         "label": "Modelo de embeddings",
                         "help": "Precisa ser multilíngue se as pessoas dela não escrevem em inglês."

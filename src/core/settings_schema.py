@@ -551,6 +551,9 @@ MEMORY = Section(
         Setting("diary_pages", "Diary pages at a time", "int",
                 "How many pages of her own diary may come back with them.",
                 2, minimum=0, maximum=10),
+        Setting("during_day", "Remember during the day", "bool",
+                "She goes over the day while it goes on, so what somebody told her in the "
+                "morning is still with her in the evening. Off, only the dream does it.", True),
         INSTRUCTIONS,
         Setting("embedding_model", "Embedding model", "string",
                 "Must be multilingual if her people do not write in English.",

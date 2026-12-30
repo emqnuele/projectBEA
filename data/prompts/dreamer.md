@@ -92,13 +92,14 @@ HARD RULES:
 OUTPUT VALID JSON ONLY, exactly this shape:
 {
   "title": "short title, max 6 words",
+  "weight": 3,
   "carry_over": "",
   "self_facts": [],
   "people": [
     {"name": "string", "aka": [], "facts": [{"fact": "short concrete fact", "instead_of": []}], "attitude": "one short phrase or empty"}
   ],
   "conversations": [
-    {"key": "telegram:55", "recap": "what that thread was about, where it stopped"}
+    {"key": "telegram:55", "recap": "what that thread was about, where it stopped", "weight": 2}
   ],
   "events": [
     {"event": 0, "what": "picnic at the park", "day": "2027-01-03 15:00", "until": "", "who": ["marco"], "where": "", "status": "planned", "how_it_went": "", "every_year": false}

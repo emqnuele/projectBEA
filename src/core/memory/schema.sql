@@ -139,6 +139,7 @@ CREATE TABLE IF NOT EXISTS context_window (
 CREATE TABLE IF NOT EXISTS memories (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     scope        TEXT NOT NULL,                   -- 'diary' | 'conversation' | 'person' | 'matter' | 'event'
+                                                  -- | 'moment' | 'note'
     scope_key    TEXT NOT NULL DEFAULT '',
     who_identity TEXT,
     who_name     TEXT NOT NULL DEFAULT '',
@@ -146,7 +147,11 @@ CREATE TABLE IF NOT EXISTS memories (
     source       TEXT NOT NULL DEFAULT 'person' CHECK (source IN ('person', 'bea')),
     embedding    BLOB,
     tags         TEXT NOT NULL DEFAULT '',
-    created_at   REAL NOT NULL
+    created_at   REAL NOT NULL,
+    -- how much it mattered, 0 to 1, and how often it came back to her (once a day at most)
+    importance   REAL NOT NULL DEFAULT 0.5,
+    recalled     INTEGER NOT NULL DEFAULT 0,
+    recalled_at  REAL NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_memories_scope ON memories(scope, scope_key, id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_memories_dedup ON memories(scope, scope_key, text);
@@ -198,7 +203,8 @@ CREATE TABLE IF NOT EXISTS sessions (
     started_at REAL NOT NULL,
     ended_at   REAL,
     dreamed    INTEGER NOT NULL DEFAULT 0,
-    dream_attempts INTEGER NOT NULL DEFAULT 0
+    dream_attempts INTEGER NOT NULL DEFAULT 0,
+    weight     REAL NOT NULL DEFAULT 0              -- how much the day mattered, 0 when nobody said
 );
 
 -- --- the stream plan --------------------------------------------------------

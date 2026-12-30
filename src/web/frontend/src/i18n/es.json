@@ -2999,6 +2999,10 @@
                         "label": "Páginas de diario por turno",
                         "help": "Cuántas páginas de su propio diario pueden volver con ellos."
                     },
+                    "during_day": {
+                        "label": "Recordar durante el día",
+                        "help": "Repasa el día mientras transcurre, así lo que le contaron por la mañana sigue con ella por la noche. Desactivado, solo lo hace el sueño."
+                    },
                     "embedding_model": {
                         "label": "Modelo de embeddings",
                         "help": "Debe ser multilingüe si su gente no escribe en inglés."

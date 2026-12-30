@@ -192,6 +192,11 @@ class FactBook:
             self._filling.release()
         return done
 
+    def change_to(self, embedder) -> None:
+        with self._filling:
+            self.embedder = embedder
+            self.forget_vectors()
+
     def forget_vectors(self) -> None:
         """Another model reads them from now on: these mean nothing to it."""
         for table in TABLES:

@@ -25,6 +25,7 @@ from src.core.memory.facts import FACTS_SHOWN, Fact, FactBook, same
 from src.core.memory.matters import Matters
 from src.core.memory.plan import StreamPlan
 from src.core.memory.usage import UsageStore
+from src.core.memory.weight import ORDINARY
 from src.core.memory.words import fold, stem
 from src.core.mind.routing import DASHBOARD
 from src.core.social.agenda import Agenda
@@ -830,6 +831,17 @@ class Conversations:
             )
         return [dict(r) for r in reversed(rows)]
 
+    def stretch(self, session_id: str, *, after: int = 0, until: int = 0,
+                limit: int = 400) -> List[Dict[str, Any]]:
+        """A piece of a day, oldest first: from after one line on, or the last up to it."""
+        where, order = ("id > ?", "ASC") if not until else ("id <= ?", "DESC")
+        rows = self.db.query(
+            "SELECT id, conversation_key, platform, role, kind, surface, display_name, "
+            "       author_identity, addressee_identity, content, ts FROM messages "
+            f"WHERE session_id = ? AND {where} ORDER BY id {order} LIMIT ?",
+            (session_id, until or after, limit))
+        return [dict(r) for r in (reversed(rows) if until else rows)]
+
     def stream_overflow(self, session_id: str, limit: int = STREAM_LIMIT) -> int:
         """How many rows of this sitting `stream` would leave behind."""
         total = int(self.db.scalar(
@@ -1218,6 +1230,15 @@ class Sessions:
             "ON CONFLICT(session_id) DO UPDATE SET title = excluded.title",
             (session_id, title, time.time()),
         )
+
+    def set_weight(self, session_id: str, weight: float) -> None:
+        self.db.execute("UPDATE sessions SET weight = ? WHERE session_id = ?",
+                        (weight, session_id))
+
+    def weight(self, session_id: str) -> float:
+        """How much a day mattered, or an ordinary one's when nobody said."""
+        return float(self.db.scalar("SELECT weight FROM sessions WHERE session_id = ?",
+                                    (session_id,)) or 0) or ORDINARY
 
     def mark_dreamed(self, session_id: str) -> None:
         self.db.execute(

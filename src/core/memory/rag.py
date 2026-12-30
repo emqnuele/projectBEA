@@ -35,6 +35,7 @@ purpose, and her own lines coming back as facts would compound into fiction.
 
 import math
 import sqlite3
+import threading
 import time
 from collections import OrderedDict
 from typing import Dict, List, Optional, Tuple
@@ -42,6 +43,7 @@ from typing import Dict, List, Optional, Tuple
 from src.core.memory import words
 from src.core.memory.db import Database
 from src.core.memory.vectors import NUMBER_BYTES, cosine, cosine_batch, stack, to_blob
+from src.core.memory.weight import FADED_FLOOR, ORDINARY, faded, lasts, strength
 from src.core.perf import perf_enabled
 from src.utils.logger import get_logger
 
@@ -81,6 +83,8 @@ WORD_WEIGHT = 0.5
 # fresh page about something else in front of the right old one
 RECENCY_WEIGHT = 0.05
 RECENCY_DAYS = 60.0
+# and the one that mattered: as little, for the same reason
+WEIGHT_WEIGHT = 0.06
 
 SOURCE_PERSON = "person"
 SOURCE_BEA = "bea"
@@ -92,7 +96,7 @@ __all__ = ["MIN_REMEMBER_LEN", "SOURCE_BEA", "SOURCE_PERSON", "Rag", "Recollecti
 
 
 _COLUMNS = ("m.id, m.who_name, m.text, m.embedding, m.source, m.created_at, "
-            "m.scope, m.scope_key")
+            "m.scope, m.scope_key, m.importance, m.recalled")
 
 
 class Recollection:
@@ -133,6 +137,8 @@ class Rag:
         self.min_similarity = min_similarity
         self._vec_ready = False
         self._asked: "OrderedDict[str, List[float]]" = OrderedDict()
+        # a memory being written while the model changes belongs to one or the other
+        self._changing = threading.RLock()
         # said once: a store mid-model-change would otherwise say it per recall
         self._warned_width = False
         # the switch: off means the python path, exactly like no sqlite-vec
@@ -213,6 +219,12 @@ class Rag:
 
     # --- model changes ------------------------------------------------------
 
+    @property
+    def model(self) -> str:
+        """What the vectors in store were made with, "" before there are any."""
+        row = self.db.query_one("SELECT value FROM memory_meta WHERE key = 'embed_model'")
+        return row["value"] if row else ""
+
     def ensure_model(self, model_name: str) -> int:
         """Re-embeds everything if the model changed. Returns how many.
 
@@ -236,6 +248,34 @@ class Rag:
             (model_name,),
         )
         return n
+
+    def change_to(self, embedder, vectors: Dict[int, bytes]) -> None:
+        """Another model takes over, with everything already read by it.
+
+        Whatever was written since is read here. The index comes last: until it is there
+        a recall goes through python, and finds the same.
+        """
+        with self._changing:
+            missing = [r for r in self.db.query("SELECT id, text FROM memories")
+                       if r["id"] not in vectors]
+            if missing:
+                for row, vector in zip(missing, embedder.embed([r["text"] for r in missing]),
+                                       strict=True):
+                    vectors[row["id"]] = to_blob(vector)
+            indexed, self._vec_ready = self._vec_ready, False
+            with self.db.cursor() as cur:
+                cur.executemany("UPDATE memories SET embedding = ? WHERE id = ?",
+                                [(blob, mem_id) for mem_id, blob in vectors.items()])
+                cur.execute("INSERT INTO memory_meta (key, value) VALUES ('embed_model', ?) "
+                            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                            (embedder.identity,))
+                # an index left from the other model must not look like this one's
+                cur.execute("DELETE FROM memory_meta WHERE key = 'vec_schema'")
+            self.embedder = embedder
+            self._asked.clear()
+            self._warned_width = False
+            if indexed:
+                self._init_vec_table()
 
     def reembed_all(self, batch: int = 128) -> int:
         rows = self.db.query("SELECT id, text, scope, scope_key FROM memories ORDER BY id")
@@ -291,7 +331,15 @@ class Rag:
 
     def remember(self, *, scope: str, scope_key: str = "", text: str, who: str = "",
                  who_identity: Optional[str] = None, source: str = SOURCE_PERSON,
-                 tags: str = "", created_at: Optional[float] = None) -> Optional[int]:
+                 tags: str = "", created_at: Optional[float] = None,
+                 importance: float = ORDINARY) -> Optional[int]:
+        with self._changing:
+            return self._remember(scope, scope_key, text, who, who_identity, source, tags,
+                                  created_at, importance)
+
+    def _remember(self, scope: str, scope_key: str, text: str, who: str,
+                  who_identity: Optional[str], source: str, tags: str,
+                  created_at: Optional[float], importance: float) -> Optional[int]:
         text = (text or "").strip()
         if len(text) < MIN_REMEMBER_LEN:
             return None
@@ -313,10 +361,11 @@ class Rag:
         with self.db.cursor() as cur:
             cur.execute(
                 "INSERT INTO memories (scope, scope_key, who_identity, who_name, text, "
-                "source, embedding, tags, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                "source, embedding, tags, created_at, importance) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT DO NOTHING",
                 (scope, scope_key, who_identity, who, text, source, blob, tags,
-                 created_at if created_at is not None else time.time()),
+                 created_at if created_at is not None else time.time(), importance),
             )
             if not cur.rowcount:
                 return None
@@ -539,15 +588,19 @@ class Rag:
             similarity = similarities.get(row["id"], 0.0)
             # the words fill in what the meaning left open, so the two never pass 1
             relevance = similarity + weight * shared.get(row["id"], 0.0) * (1.0 - similarity)
-            if relevance < self.min_similarity or relevance <= 0.0:
-                continue
             created = float(row["created_at"] or 0)
             age_days = max(0.0, now - (created or now)) / 86400.0
+            recalled = int(row["recalled"])
+            strong = strength(float(row["importance"]), recalled)
+            floor = self.min_similarity + (FADED_FLOOR if faded(strong, recalled, age_days) else 0)
+            if relevance < floor or relevance <= 0.0:
+                continue
             ranked.append(Recollection(
                 text=row["text"], who=row["who_name"] or "", source=row["source"],
                 similarity=relevance, created_at=created,
                 scope=row["scope"] or "", scope_key=row["scope_key"] or "", id=row["id"],
-                score=relevance + RECENCY_WEIGHT / (1.0 + age_days / RECENCY_DAYS)))
+                score=(relevance + RECENCY_WEIGHT / (1.0 + age_days / (RECENCY_DAYS * lasts(strong)))
+                       + WEIGHT_WEIGHT * (strong - ORDINARY))))
         ranked.sort(key=lambda r: r.score, reverse=True)
         return ranked
 
@@ -570,6 +623,22 @@ class Rag:
             return {}
         close = cosine_batch(qvec, stack([r["embedding"] for r in usable]))
         return {r["id"]: max(0.0, float(s)) for r, s in zip(usable, close, strict=True)}
+
+    def came_back(self, ids: List[int]) -> None:
+        """Counts that these were in front of her: what keeps coming back holds on longer.
+
+        Once a day each: a conversation that goes round one thing is one time it came back.
+        """
+        now = time.time()
+        if not ids:
+            return
+        try:
+            with self.db.cursor() as cur:
+                cur.execute("UPDATE memories SET recalled = recalled + 1, recalled_at = ? "
+                            f"WHERE recalled_at < ? AND id IN ({','.join('?' * len(ids))})",
+                            (now, now - 86400.0, *ids))
+        except sqlite3.Error as e:
+            logger.debug(f"Could not count what came back: {e}")
 
     # --- forgetting ---------------------------------------------------------
 

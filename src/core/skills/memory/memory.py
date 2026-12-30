@@ -10,7 +10,9 @@ from src.core.memory.known import before_the_day
 from src.core.memory.matters import OUTCOME_SCOPE, PRIVATE_KEY, outcome_key
 from src.core.memory.rag import MIN_REMEMBER_LEN, SOURCE_BEA
 from src.core.memory.store import DASHBOARD_ROOM, DASHBOARD_SURFACE, GAME_ROOM
+from src.core.memory.today import MOMENT_SCOPE
 from src.core.memory.transcript import MIN_SPOKEN_LINES, day_of, render_stream, spoken_count
+from src.core.memory.weight import KEPT, ORDINARY, STARRED
 from src.core.memory.words import fold, stem, telling
 from src.core.mind.routing import platform_of
 from src.core.persona import owner_identities, persona_of
@@ -52,8 +54,9 @@ PLACES = {"out loud": "stage", "voice": "stage", "call": "stage", "stream": "sta
           "game": GAME_ROOM, "in the game": GAME_ROOM, "the dashboard": DASHBOARD_ROOM}
 
 # every scope the consolidation writes: the diary of a sitting, the recap of a
-# conversation, what she knows about one person, and how something went
-RECALL_SCOPES = ("diary", "conversation", "person", "event")
+# conversation, what she knows about one person, how something went, and the moments
+# of a day
+RECALL_SCOPES = ("diary", "conversation", "person", "event", "moment")
 
 # what she wrote down on purpose, and how many of them reach the prompt at once
 NOTE_SCOPE = "note"
@@ -245,7 +248,8 @@ class MemorySkill(Skill):
             key = SECRET + ("owner" if readers is None else next(iter(readers)))
         # embedding blocks for tens of ms: not on the loop
         kept = await asyncio.to_thread(
-            self.rag.remember, scope=NOTE_SCOPE, scope_key=key, text=note, source=SOURCE_BEA)
+            self.rag.remember, scope=NOTE_SCOPE, scope_key=key, text=note, source=SOURCE_BEA,
+            importance=KEPT)
         return f"Written down as #{kept}." if kept else "You already had that written down."
 
     async def _tool_drop_note(self, note: int) -> str:
@@ -470,6 +474,7 @@ class MemorySkill(Skill):
             # said once here rather than once per scope below, which go by words alone
             qvec = []
         facts, hers, pages = [], [], []
+        in_window = self._window_began()
         # one query per scope rather than one unscoped query: a scope is what
         # the vector index is partitioned by, and asking without one sends
         # every recall down the full scan
@@ -484,6 +489,9 @@ class MemorySkill(Skill):
                 # source: they get their own block and nobody's name
                 pages.extend(found + said)
                 continue
+            if scope == MOMENT_SCOPE:
+                # still in front of her as it was said: it comes back once that is gone
+                found = [r for r in found if r.created_at < in_window]
             if scope == "person" and about:
                 # close in meaning is not the same as being about them
                 found = [r for r in found if r.scope_key not in carded and _named(r.who, about)]
@@ -493,31 +501,53 @@ class MemorySkill(Skill):
         hers.sort(key=lambda r: r.score, reverse=True)
         pages.sort(key=lambda r: r.score, reverse=True)
 
-        parts = []
+        parts, shown = [], []
         notes = self._notes(self.rag, query, qvec, readers)
         if notes:
-            lines = "\n".join(f"- #{r.id} [{_when(r.created_at)}] {r.text}" for r in notes)
+            lines = "\n".join(f"- #{r.id} [{self._when(r.created_at)}] {r.text}" for r in notes)
             parts.append(f"{NOTE_HEADER}\n{lines}")
+            shown += notes
         ended = self._ended(self.rag, query, qvec, about or query, set(carded), alone)
         if ended:
-            lines = "\n".join(f"- [{_when(r.created_at)}] {r.render()}" for r in ended)
+            lines = "\n".join(f"- [{self._when(r.created_at)}] {r.render()}" for r in ended)
             parts.append(f"{OUTCOME_HEADER}\n{lines}")
+            shown += ended
         pages = pages[:min(limit, self._number("diary_pages", PAGES_SHOWN))]
         if pages:
-            lines = "\n".join(f"- [{_when(r.created_at)}] {_cut(r.text, PAGE_CHARS)}"
+            lines = "\n".join(f"- [{self._when(r.created_at)}] {_cut(r.text, PAGE_CHARS)}"
                               for r in pages)
             parts.append(f"{DIARY_HEADER}\n{lines}")
         if facts:
-            lines = "\n".join(f"- [{_when(r.created_at)}] {r.render()}" for r in facts[:limit])
+            lines = "\n".join(f"- [{self._when(r.created_at)}] {r.render()}" for r in facts[:limit])
             parts.append(f"[LONG TERM MEMORY]\n{lines}")
         if hers:
-            lines = "\n".join(f"- [{_when(r.created_at)}] {r.text}" for r in hers[:limit])
+            lines = "\n".join(f"- [{self._when(r.created_at)}] {r.text}" for r in hers[:limit])
             parts.append(
                 "[THINGS YOU SAID BEFORE — your own past lines, not established facts. "
                 "You made some of them up; don't treat them as true just because you said them.]\n"
                 + lines
             )
+        self.rag.came_back([r.id for r in [*shown, *pages, *facts[:limit], *hers[:limit]] if r.id])
         return "\n\n".join(parts)
+
+    def _window_began(self) -> float:
+        """From when on everything said is still in front of her."""
+        window = getattr(getattr(self.context, "consciousness", None), "sliding_window", None)
+        began = getattr(window, "began_at", None)
+        return (began() if began else None) or float("inf")
+
+    def _when(self, ts: float) -> str:
+        """The day of a memory, and how long ago that is: a date alone makes nobody count."""
+        try:
+            zone = resolve_timezone(self._timezone)
+            day = datetime.datetime.fromtimestamp(float(ts), zone).date()
+            away = (datetime.datetime.now(zone).date() - day).days
+        except (TypeError, ValueError, OverflowError, OSError):
+            return "unknown"
+        ago = {0: "today", 1: "yesterday"}.get(away, f"{away} days ago")
+        if away > 60:
+            ago = f"{round(away / 30.4)} months ago" if away < 700 else f"{round(away / 365)} years ago"
+        return f"{day.isoformat()}, {ago}" if away >= 0 else day.isoformat()
 
     def _notes(self, rag, query: str, qvec, readers) -> list:
         try:
@@ -655,9 +685,10 @@ class MemorySkill(Skill):
         # ("owner", or whoever the model guessed) is what made recall read it
         # back as "owner: Caro diario...", a page someone else had said to her
         # dated when the day ended, which may be long before anybody got to write it
+        weight = self._weight_of(session_id)
         kept = self.rag.remember(
             scope="diary", scope_key=session_id, text=content,
-            source=SOURCE_BEA,
+            source=SOURCE_BEA, importance=weight,
             tags=",".join(str(t) for t in about), created_at=until or time.time(),
         )
         if kept:
@@ -665,6 +696,14 @@ class MemorySkill(Skill):
             self.rag.forget_others("diary", session_id, kept)
         logger.info(f"MemorySkill: saved diary for {session_id}. Tags: {about}")
         return True
+
+    def _weight_of(self, session_id: str) -> float:
+        """What the day was worth, or what the owner made of the page it already had."""
+        sessions = getattr(getattr(self.context, "memory", None), "sessions", None)
+        before = sessions.db.scalar("SELECT MAX(importance) FROM memories WHERE scope = 'diary' "
+                                    "AND scope_key = ?", (session_id,)) if sessions else 0
+        day = sessions.weight(session_id) if sessions is not None else ORDINARY
+        return STARRED if before == STARRED else day
 
     # --- session lifecycle --------------------------------------------------
 
@@ -751,10 +790,3 @@ def _cut(text: str, limit: int) -> str:
     head = text[:limit]
     stop = max(head.rfind(mark) for mark in (". ", "! ", "? "))
     return head[:stop + 1] if stop > limit // 3 else head[:limit - 1].rstrip() + "…"
-
-
-def _when(timestamp: float) -> str:
-    try:
-        return datetime.datetime.fromtimestamp(timestamp).strftime("%Y-%m-%d")
-    except (ValueError, OSError):
-        return "unknown"

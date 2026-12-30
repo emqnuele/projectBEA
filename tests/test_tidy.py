@@ -212,6 +212,9 @@ def test_somebody_whose_card_she_is_reading_is_not_recalled_as_well(memory):
     from src.core.memory.rag import Recollection
 
     class Rag:
+        def came_back(self, ids):
+            pass
+
         def embed_query(self, q):
             return [1.0]
 

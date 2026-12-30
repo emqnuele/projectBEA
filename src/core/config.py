@@ -331,7 +331,8 @@ class BrainConfig:
             "min_similarity": 0.35,
             "recall_limit": 3,      # of each kind, on every turn
             "notes_shown": 3,
-            "diary_pages": 2
+            "diary_pages": 2,
+            "during_day": True      # goes over the day while it goes on, not only at night
         },
         "social_memory": {
             "enabled": True

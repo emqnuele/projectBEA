@@ -2999,6 +2999,10 @@
                         "label": "Pagine di diario alla volta",
                         "help": "Quante pagine del suo diario possono essere richiamate con i ricordi."
                     },
+                    "during_day": {
+                        "label": "Ricorda durante la giornata",
+                        "help": "Ripassa la giornata mentre è in corso, così quello che le hanno detto la mattina le resta la sera. Se è disattivato, ci pensa solo il sogno."
+                    },
                     "embedding_model": {
                         "label": "Modello di embedding",
                         "help": "Deve essere multilingue, se le persone non le scrivono in inglese."

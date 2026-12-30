@@ -13,7 +13,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from src.core.brain import AIVtuberBrain
-from src.core.memory import curation
+from src.core.memory import curation, models
 from src.core.timeline import timezone_of
 from src.utils.logger import get_logger
 from src.web.deps import get_brain
@@ -162,7 +162,7 @@ def memory_search(q: str, k: int = 8, brain: AIVtuberBrain = Depends(get_brain))
     return {"facts": shape(facts), "hers": shape(hers)}
 
 
-BROWSABLE_SCOPES = ("diary", "conversation", "person", "note", "event", "matter")
+BROWSABLE_SCOPES = ("diary", "conversation", "person", "note", "moment", "event", "matter")
 
 
 @router.get("/memory/browse")
@@ -323,6 +323,17 @@ def edit_memory_entry(memory_id: int, body: TextBody, brain: AIVtuberBrain = Dep
     return {"status": "success", "id": new_id}
 
 
+class StarBody(BaseModel):
+    starred: bool
+
+
+@router.put("/memory/entries/{memory_id}/star")
+def star_memory_entry(memory_id: int, body: StarBody, brain: AIVtuberBrain = Depends(get_brain)):
+    with answered():
+        curation.star_memory(brain.memory, memory_id, body.starred)
+    return {"status": "success"}
+
+
 @router.delete("/memory/entries/{memory_id}")
 def delete_memory_entry(memory_id: int, brain: AIVtuberBrain = Depends(get_brain)):
     with answered():
@@ -438,6 +449,33 @@ def delete_event(event_id: int, brain: AIVtuberBrain = Depends(get_brain)):
     with answered():
         curation.delete_event(brain.memory, event_id)
     return _events(brain)
+
+
+# --- the model that reads it all ----------------------------------------------------
+
+
+class ModelBody(BaseModel):
+    model: str = Field(..., max_length=200)
+
+
+@router.get("/memory/model")
+def memory_model(brain: AIVtuberBrain = Depends(get_brain)):
+    """The models to choose between, which one she is on, and how a change is going."""
+    block = brain.config.skills.get("memory") or {}
+    return {"models": models.described(block.get("embedding_model") or "",
+                                       block.get("embedding_cache_dir")),
+            "job": brain.model_change.snapshot(),
+            "available": brain.memory.rag is not None}
+
+
+@router.post("/memory/model", status_code=202)
+def change_memory_model(body: ModelBody, brain: AIVtuberBrain = Depends(get_brain)):
+    if models.choice(body.model) is None:
+        raise HTTPException(status_code=422, detail=f"Unknown model '{body.model}'")
+    with answered():
+        if not brain.change_memory_model(body.model):
+            raise HTTPException(status_code=409, detail="A change is already going on")
+    return memory_model(brain)
 
 
 class AgendaBody(BaseModel):

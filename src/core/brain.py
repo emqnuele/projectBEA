@@ -13,8 +13,10 @@ from src.core.days import day_to_resume
 from src.core.events import EventCategory, EventManager
 from src.core.expression import Expression, outlets
 from src.core.expression.picker import clip_picker, mood_picker
+from src.core.memory.models import ModelChange
 from src.core.memory.profiler import Profiler
 from src.core.memory.store import MemoryStore
+from src.core.memory.today import DayKeeper
 from src.core.mind.moods import DEFAULT_MOOD
 from src.core.mind.operating import BUILTIN_OPERATING, missing_tools
 from src.core.mind.spontaneous import SpontaneousPresence
@@ -64,6 +66,8 @@ logger = get_logger("bea.brain")
 
 # how late something she promised for a time may be
 AGENDA_SECONDS = 20.0
+# how often she looks whether a stretch of the day is over
+DAY_LOOK_SECONDS = 60.0
 
 
 def _settle_line(future: "asyncio.Future", value: str) -> None:
@@ -150,6 +154,8 @@ class AIVtuberBrain:
         self.reach: Optional[Reach] = None
         self.rhythm: Optional[RhythmTick] = None
         self._rhythm_task: Optional[asyncio.Task] = None
+        self.day_keeper: Optional[DayKeeper] = None
+        self.model_change = ModelChange()
         self._warmup_task: Optional[asyncio.Task] = None
         self.consciousness: Optional[Consciousness] = None
 
@@ -221,10 +227,31 @@ class AIVtuberBrain:
         if store.rag is not None and embedder is not None:
             # vectors from two models are not comparable: a change re-embeds
             try:
+                if store.rag.model not in ("", embedder.identity):
+                    store.facts.forget_vectors()
                 store.rag.ensure_model(embedder.identity)
             except Exception as e:
                 logger.error(f"Could not verify the embedding model: {e}")
         return store
+
+    def change_memory_model(self, model: str) -> bool:
+        """Has another model read her memory from now on. False when a change is going on.
+
+        It is fetched and reads everything on a thread; she goes on meanwhile.
+        """
+        if self.memory.rag is None:
+            raise RuntimeError("Her long-term memory is not running")
+        block = self.config.skills.setdefault("memory", {})
+
+        def took_over(embedder) -> None:
+            self._install_matchers()
+            for picker in self._pickers:
+                picker.warm()
+            block["embedding_model"] = model
+            self.config.save_to_file()
+
+        return self.model_change.start(model, self.memory, block.get("embedding_cache_dir"),
+                                       took_over)
 
     def _install_matchers(self) -> None:
         """Teaches the sink to read the direction she writes inside a line.
@@ -367,6 +394,10 @@ class AIVtuberBrain:
         # background pass that keeps the cards fresh between dreams
         self.profiler = Profiler(self.model_for(BACKGROUND), self.memory,
                                  language=self.config.language)
+
+        # and the one that remembers the day while it is still going on
+        self.day_keeper = DayKeeper(llm=self.model_for(BACKGROUND), memory=self.memory,
+                                    config=self.config)
 
         # how she has been feeling, read by the prompt and by her voice alike
         self.affect = AffectState(self.config, self.memory, events=self.event_manager)
@@ -548,6 +579,8 @@ class AIVtuberBrain:
         self.obs.connect()
 
     # --- her days --------------------------------------------------------------
+
+    _day_task: Optional[asyncio.Task] = None
 
     # a day that was over when she started, with its page of the diary still to write
     _day_before = ""
@@ -915,6 +948,20 @@ class AIVtuberBrain:
             except Exception as e:
                 logger.error(f"Rhythm tick failed: {e}")
 
+    async def _day_loop(self):
+        """Goes over the day while it goes on, a stretch at a time. Never while she sleeps:
+        the dream reads it whole."""
+        while True:
+            await asyncio.sleep(DAY_LOOK_SECONDS)
+            if self.is_sleeping or self.day_keeper is None:
+                continue
+            try:
+                await self.day_keeper.run_once()
+            except asyncio.CancelledError:
+                raise
+            except Exception as e:
+                logger.error(f"Could not go over the day so far: {e}")
+
     async def start_skills(self):
         """Starts the consciousness loop (which starts every enabled skill)."""
         if self.consciousness:
@@ -928,6 +975,7 @@ class AIVtuberBrain:
             self._warmup_task = asyncio.create_task(self._warmup())
             if (getattr(self.config, "rhythm", {}) or {}).get("enabled", True):
                 self._rhythm_task = asyncio.create_task(self._rhythm_loop())
+            self._day_task = asyncio.create_task(self._day_loop())
 
     async def _warmup(self):
         """Background priming of the LLM connection and the embedding endpoint.
@@ -950,8 +998,8 @@ class AIVtuberBrain:
         logger.info("Warmup complete (LLM + memory primed).")
 
     async def stop_skills(self):
-        tasks = [t for t in (self._warmup_task, self._rhythm_task) if t is not None]
-        self._warmup_task = self._rhythm_task = None
+        tasks = [t for t in (self._warmup_task, self._rhythm_task, self._day_task) if t is not None]
+        self._warmup_task = self._rhythm_task = self._day_task = None
         for task in tasks:
             task.cancel()
         # waited on rather than left to the loop's own cancel: a warmup call

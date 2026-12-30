@@ -20,6 +20,7 @@ from typing import Any, Collection, Dict, Iterable, List, Optional, Sequence, Tu
 
 from src.core.memory.db import Database
 from src.core.memory.facts import akin
+from src.core.memory.weight import KEPT
 from src.core.memory.words import telling
 from src.core.timeline import DAY, HOUR, moment, resolve_timezone
 from src.utils.logger import get_logger
@@ -450,7 +451,7 @@ def remember_ending(rag, event: Event, timezone: str = "") -> None:
     if event.status == CALLED_OFF:
         told += " (it did not happen)"
     rag.remember(scope=EVENT_SCOPE, scope_key=str(event.id), text=f"{told}: {event.outcome}",
-                 who="", created_at=event.starts_at or event.updated_at)
+                 who="", created_at=event.starts_at or event.updated_at, importance=KEPT)
 
 
 # --- when a card moves or goes ----------------------------------------------------

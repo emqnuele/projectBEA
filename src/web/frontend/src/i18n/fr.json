@@ -2999,6 +2999,10 @@
                         "label": "Pages de journal à la fois",
                         "help": "Combien de pages de son propre journal peuvent revenir avec eux."
                     },
+                    "during_day": {
+                        "label": "Se souvenir pendant la journée",
+                        "help": "Elle repasse la journée pendant qu'elle se déroule : ce qu'on lui a dit le matin lui reste le soir. Désactivé, seul le rêve s'en charge."
+                    },
                     "embedding_model": {
                         "label": "Modèle d'embedding",
                         "help": "Doit être multilingue si ses interlocuteurs n'écrivent pas en anglais."

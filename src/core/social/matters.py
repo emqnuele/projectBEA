@@ -12,6 +12,7 @@ from typing import Callable, Collection, Dict, Iterable, List, Optional, Tuple
 
 from src.core.memory.matters import OUTCOME_SCOPE, Matter, outcome_key
 from src.core.memory.store import PersonCard
+from src.core.memory.weight import KEPT
 from src.core.social.rooms import BEA, Line, Room, is_owner_account, known_card
 from src.core.timeline import relative
 from src.utils.logger import get_logger
@@ -219,7 +220,8 @@ class Matters:
             return
         try:
             rag.remember(scope=OUTCOME_SCOPE, scope_key=outcome_key(matter.person_id, private),
-                         text=f"{matter.what}: {' '.join(how.split())}", who=matter.name)
+                         text=f"{matter.what}: {' '.join(how.split())}", who=matter.name,
+                         importance=KEPT)
         except Exception as e:
             logger.warning(f"Could not remember how #{matter.id} ended: {e}")
 

@@ -34,7 +34,7 @@ RECALLED_SHOWN = 5
 
 # the lines of a day that are looked up in her memory: the longest say the most
 LINES_ASKED = 6
-RECALLED_SCOPES = ("diary", "conversation", "note", "event")
+RECALLED_SCOPES = ("diary", "conversation", "note", "event", "moment")
 
 MAX_CHARS = 700
 

@@ -26,6 +26,7 @@ from src.core.memory.events import (
     said_when,
 )
 from src.core.memory.matters import forget_with
+from src.core.memory.weight import ORDINARY, STARRED
 from src.core.memory.words import fold
 from src.core.social.agenda import REPEATS
 from src.utils.logger import get_logger
@@ -35,9 +36,9 @@ logger = get_logger("bea.memory.curation")
 # what an owner wrote by hand, so it can be told apart from what she worked out
 OWNER = "owner"
 
-SCOPES = ("diary", "conversation", "person", "note", "event", "matter")
+SCOPES = ("diary", "conversation", "person", "note", "moment", "event", "matter")
 # an ending belongs to what it is the ending of: only that files one
-WRITABLE_SCOPES = SCOPES[:-2]
+WRITABLE_SCOPES = SCOPES[:-3]
 
 MAX_TEXT = 4000
 
@@ -119,7 +120,7 @@ def person_detail(memory, person_id: str) -> Dict[str, Any]:
         notes = [
             _memory_row(r) for r in db.query(
                 "SELECT id, scope, scope_key, who_name, text, source, created_at, "
-                "       embedding IS NOT NULL AS embedded FROM memories "
+                "       importance, recalled, embedding IS NOT NULL AS embedded FROM memories "
                 f"WHERE (scope = 'person' AND scope_key IN ({marks})) "
                 f"   OR who_identity IN ({marks}) "
                 "ORDER BY id DESC LIMIT 200", tuple(idents) * 2)
@@ -129,7 +130,7 @@ def person_detail(memory, person_id: str) -> Dict[str, Any]:
     for name in _searchable_names(card.display_names):
         for r in db.query(
             "SELECT id, scope, scope_key, who_name, text, source, created_at, "
-            "       embedding IS NOT NULL AS embedded FROM memories "
+            "       importance, recalled, embedding IS NOT NULL AS embedded FROM memories "
             "WHERE LOWER(text) LIKE ? OR LOWER(who_name) = ? ORDER BY id DESC LIMIT 80",
             (f"%{name}%", name)):
             if r["id"] not in seen:
@@ -317,6 +318,7 @@ def _memory_row(r) -> Dict[str, Any]:
         "id": int(r["id"]), "scope": r["scope"] or "", "scope_key": r["scope_key"] or "",
         "who": r["who_name"] or "", "text": r["text"], "source": r["source"],
         "created_at": float(r["created_at"] or 0), "embedded": bool(r["embedded"]),
+        "importance": float(r["importance"]), "recalled": int(r["recalled"]),
     }
 
 
@@ -345,7 +347,7 @@ def list_memories(memory, *, scope: Optional[str] = None, q: str = "", source: s
     limit = max(1, min(int(limit), 200))
     rows = memory.db.query(
         "SELECT id, scope, scope_key, who_name, text, source, created_at, "
-        "       embedding IS NOT NULL AS embedded "
+        "       importance, recalled, embedding IS NOT NULL AS embedded "
         f"FROM memories WHERE {clause} ORDER BY id DESC LIMIT ? OFFSET ?",
         (*params, limit, max(0, int(offset))))
     by_scope = {r["scope"]: int(r["n"]) for r in memory.db.query(
@@ -381,7 +383,7 @@ def edit_memory(memory, memory_id: int, text: str) -> Optional[int]:
         raise RuntimeError("Memories need the memory skill enabled")
     text = _memory_text(text)
     row = memory.db.query_one(
-        "SELECT scope, scope_key, who_identity, who_name, source, tags, created_at "
+        "SELECT scope, scope_key, who_identity, who_name, source, tags, created_at, importance "
         "FROM memories WHERE id = ?", (int(memory_id),))
     if row is None:
         raise NotFound(f"No memory {memory_id}")
@@ -389,7 +391,14 @@ def edit_memory(memory, memory_id: int, text: str) -> Optional[int]:
     return memory.rag.remember(
         scope=row["scope"], scope_key=row["scope_key"], text=text, who=row["who_name"],
         who_identity=row["who_identity"], source=row["source"], tags=row["tags"],
-        created_at=float(row["created_at"]))
+        created_at=float(row["created_at"]), importance=float(row["importance"]))
+
+
+def star_memory(memory, memory_id: int, starred: bool) -> None:
+    """The owner says this one matters, or that it is one like the others."""
+    if not _changed(memory.db, "UPDATE memories SET importance = ? WHERE id = ?",
+                    (STARRED if starred else ORDINARY, int(memory_id))):
+        raise NotFound(f"No memory {memory_id}")
 
 
 def add_memory(memory, *, scope: str, text: str, who: str = "",
