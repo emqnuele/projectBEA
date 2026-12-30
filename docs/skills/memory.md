@@ -6,9 +6,9 @@
 
 ## What it does
 
-At the end of a day, when she has dreamt, Bea writes a diary entry about it. On every turn, the
-entries that resemble what is happening right now are retrieved and injected
-into her prompt. That is the whole loop.
+While a day goes on she keeps the moments worth keeping, and when she has dreamt she
+writes a diary page about it. On every turn, the memories that have to do with what is
+happening right now are brought back into her prompt. That is the whole loop.
 
 Everything Bea remembers lives in one transactional SQLite file,
 `data/bea.db`. Embeddings are computed locally by `fastembed` and stored as
@@ -23,6 +23,12 @@ src/core/memory/           (the storage layer, shared with everything else)
 ├── db.py          SQLite in WAL + a lock; loads sqlite-vec when available
 ├── known.py       what she knew before a day, for the passes that read one
 ├── rag.py         embed, recall, recall_split, forget
+├── words.py       the words of a line, and the full text index
+├── weight.py      how much a memory counts, and for how long
+├── today.py       going over the day while it goes on
+├── facts.py       what is known about people, now and before
+├── events.py      what has a day, and how it went
+├── models.py      changing the embedding model while she runs
 ├── embedder.py    fastembed / ONNX on CPU, lazy
 └── schema.sql
 ```
@@ -115,15 +121,48 @@ is named. One settled in private is kept under a key of its own and comes back o
 when she is alone with that person, and `search_memory` follows the same rule. The
 notebook shows and deletes them; they are not written by hand.
 
+### How things went
+
+Something [with a day](social.md#what-is-coming-up) that is over leaves how it went as a
+memory with `scope = 'event'`, dated the day it happened. It comes back like the others.
+
+### What happened this morning
+
+The window does not hold a long day, and the dream comes at night. So the day is gone
+over while it goes on (`src/core/memory/today.py`): after 40 new lines and at least 20
+minutes, or once a conversation of 8 lines or more has been quiet for ten, the
+background model reads that stretch and keeps at most four moments (`scope = 'moment'`)
+and whatever has a day. One is not brought back while its lines are still in the window.
+`during_day` turns this off, and then only the dream remembers.
+
 ### How a result is ranked
 
-`rag.py` embeds the query, computes cosine similarity against the candidates,
-and mixes in recency so a recent memory beats a marginally more similar old one.
-When `sqlite-vec` is installed it narrows the candidates first: it is asked, by
-cosine distance, for everything above `min_similarity` (up to 1024 rows), and
-recency then decides the order. If that many come back, or without the
-extension, the pure-Python scan runs over the rows and returns the same
-thing.
+A memory is looked for in two ways at once. `rag.py` embeds the query and compares
+meanings, and a full text index (`words.py`) looks for its words, each worth more the
+rarer it is among her memories: a vector is poor at the one name that settles which
+evening is meant. The two add up to one `relevance`, and a memory the model cannot read
+is still found by its words. Messages with nothing to look for ("ahah ok") bring
+back far less than they used to.
+
+Among those relevant enough, the order also weighs how recent a memory is and
+[how much it mattered](#how-much-it-mattered).
+
+With `sqlite-vec` the index is asked for everything above the floor (up to 1024 rows).
+If that many come back, or without the extension, a scan of the rows returns the same.
+
+`tools/recall_bench.py` measures all of this on forty invented pages and
+seventy-eight questions about them.
+
+### How much it mattered
+
+Each memory is kept with a weight (`memories.importance`), which the dream and the pass
+of the day give from 1 to 5: an evening like any other, or one she would still tell in
+ten years. What she writes down on purpose and how things ended start above the
+ordinary. What weighs more comes back first and stays fresh for longer, and so does what
+keeps coming back (`recalled`). What was small, is older than 90 days and never came up
+fades: it is there only for whoever asks about exactly that. Nothing is deleted.
+
+The star in the notebook says that one matters, whatever she thought of it.
 
 `min_similarity` (default `0.35`) is the floor below which a result is not a
 recollection, just noise.
@@ -189,16 +228,27 @@ day is over.
 
 ## The embedding model
 
+*Settings → Memory* offers two, and changes from one to the other while she runs:
+
+| | Room | Right memory in the first three | A search |
+|---|---|---|---|
+| **Balanced**, the default: multilingual MiniLM | 240 MB | 87% | 14 ms |
+| **Best memory**: `google/embeddinggemma-300m` | 1.2 GB | 96% | 23 ms |
+
+The new one is downloaded and reads everything she has while she goes on with the old
+one, and only then takes over (`models.py`). If anything goes wrong on the way she stays
+as she was. The numbers are `tools/recall_bench.py` on a four core machine.
+
 The default is **multilingual** on purpose:
 `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`. With an
 English-only model, non-English sentences collapse into the same region of the
 space and retrieval becomes close to random.
 
-Vectors from two different models are not comparable, so changing
-`embedding_model` re-embeds everything: `rag.ensure_model()` checks the recorded
-model at startup and rebuilds the store if it moved.
+Any other fastembed model id can be written in `config.json` as `embedding_model`.
+Vectors from two different models are not comparable, so `rag.ensure_model()` checks the
+recorded model at startup and embeds everything again if it moved.
 
-The model (~220 MB) is downloaded from Hugging Face on first use into
+The model (~240 MB) is downloaded from Hugging Face on first use into
 `embedding_cache_dir`, not at startup — so on a fresh install it is the first
 thing she remembers that pays for it. `uv run bea --setup` offers to fetch it at
 the end, which is the same download with a progress bar in front of it.
@@ -224,7 +274,8 @@ lost.
   "min_similarity": 0.35,
   "recall_limit": 3,
   "notes_shown": 3,
-  "diary_pages": 2
+  "diary_pages": 2,
+  "during_day": true
 }
 ```
 
@@ -237,6 +288,7 @@ lost.
 | `recall_limit` | `3` | Memories of each kind on a turn |
 | `notes_shown` | `3` | Notes on a turn |
 | `diary_pages` | `2` | Diary pages on a turn, never more than `recall_limit` |
+| `during_day` | `true` | Whether she keeps moments while the day goes on |
 | `instructions` | none | [Your own instructions](overview.md#your-own-instructions) |
 
 `"local"`, `"default"` and an empty string as `embedding_model` resolve to the

@@ -319,7 +319,7 @@ class BrainConfig:
             "interval_seconds": 0,  # 0 = follow consciousness.idle_after
             "in_a_row": 0,          # thoughts to an empty room before she waits; 0 = no limit
             "topics": [],
-            "sparks": True          # may start from her self-lore and her open notes
+            "sparks": True          # may start from what she knows and remembers
         },
         # everything Bea remembers now lives in one sqlite file; the embedding
         # model is multilingual because her people write in italian

@@ -199,8 +199,35 @@ an account really wears on its platform is never split. The dream's `aka` field
 and `remember_person`'s `also_known_as` go through the same `unite`;
 `repair_alias_cards` does the same at boot for cards that are split. The dashboard can merge cards by hand with `POST /memory/people/merge`.
 
-A card stores at most 12 facts (`MAX_FACTS_STORED`) and shows the 6 most recent
-(`MAX_FACTS_SHOWN`), so a card that keeps growing never eats the prompt.
+### Facts, now and before
+
+Nothing leaves a card by itself (`src/core/memory/facts.py`). In front of her it shows
+at most 8 facts: the 3 she learned last, and those that have to do with what is being
+said. The rest is one `recall_person` away, so a card that keeps growing never eats the
+prompt.
+
+A fact that stops being true is not wrong, it is over. It is kept with the day it ended
+and what took its place, so she still knows that somebody used to live in Rome after
+they have moved. The person page shows both and can move a fact from one to the other.
+
+---
+
+## What is coming up
+
+An exam, a trip, a birthday: what has a day, the people in it and an ending is an event
+(`src/core/memory/events.py`). She writes one down with `event_note` when somebody tells
+her, the dream and the pass of the day add what she missed, and you can add yours on the
+Memory page, under *Plans*. Two wordings of one plan on the same days are one event.
+
+- Before it, the next two weeks are in front of her under `[WHAT IS COMING UP]`.
+- Once it is over she wonders how it went (`[HOW DID IT GO? ...]`) for up to ten days.
+  Whoever comes back is asked in the conversation they are having. One who has not been
+  heard since is asked once, in private, through the same
+  [initiative](../architecture.md#initiative) as everything she starts herself.
+- `event_over` keeps how it went, which becomes a [memory](memory.md#how-things-went), or
+  that it was called off. `event_change` moves it.
+- One that comes every year is set again for the next when it is over.
+- One nobody ever spoke of again lapses.
 
 ---
 
@@ -212,5 +239,5 @@ A card stores at most 12 facts (`MAX_FACTS_STORED`) and shows the 6 most recent
 
 The only other key is `instructions`
 ([your own](overview.md#your-own-instructions)). The thresholds are constants in `store.py` and `people.py`
-(`REGULAR_SESSION_THRESHOLD`, `MAX_FACTS_STORED`, `MAX_FACTS_SHOWN`), because
+(`REGULAR_SESSION_THRESHOLD`) and `facts.py` (`FACTS_SHOWN`, `NEWEST_SHOWN`), because
 they are design decisions rather than settings.

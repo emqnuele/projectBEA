@@ -8,6 +8,7 @@ import { useToast } from '../../state/ToastProvider';
 import { Button } from '../../components/ui/controls';
 import { Badge } from '../../components/ui/feedback';
 import { Select, TextInput } from '../../components/ui/fields';
+import EventsPanel from './EventsPanel';
 import OpenMatters from './OpenMatters';
 import { EditableRow, Panel, SectionSkeleton } from './parts';
 import { t } from '../../i18n/index.js';
@@ -16,7 +17,7 @@ import { t } from '../../i18n/index.js';
  * What she means to do later: "ask Marco tomorrow how the exam went". She
  * writes these herself; here they can be read, moved, closed or added.
  */
-export default function AgendaSection({ onChanged, personId, compact = false }) {
+export default function AgendaSection({ onChanged, personId, personName, compact = false }) {
     const [agenda, setAgenda] = useState(() => last(() => api.agenda()) ?? null);
     const [people, setPeople] = useState(() => last(() => api.people()) ?? []);
     const [showDone, setShowDone] = useState(false);
@@ -42,6 +43,7 @@ export default function AgendaSection({ onChanged, personId, compact = false }) 
 
     return (
         <div className={compact ? 'space-y-2.5' : 'mx-auto w-full max-w-3xl space-y-2.5'}>
+            <EventsPanel personId={personId} personName={personName} onChanged={onChanged} />
             {!personId && <OpenMatters />}
             <Panel
                 icon={CalendarClock}

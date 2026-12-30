@@ -430,7 +430,7 @@
         "notedButNotCloseEnough": "已记下，但还不够熟，没有建立卡片",
         "howSheSeesThem": "她对其的看法：<span>{attitude}</span>",
         "before": "（之前：{attitudeWas}）",
-        "letGoOfToMake": "为腾出空间而放下：{value}",
+        "letGoOfToMake": "不再属实：{value}",
         "readingItNow": "正在阅读",
         "leftHalfRead": "只读了一半",
         "untitled": "无标题",
@@ -443,7 +443,8 @@
         "sheWillNotTryAgain": "她不会再试了。",
         "sheWillTryAgainIn": "她会在下一次做梦时再试。",
         "readHerDiaryPage": "阅读她的日记",
-        "readTheWholeDay": "阅读这一整天"
+        "readTheWholeDay": "阅读这一整天",
+        "whatHasADay": "有日期的事"
     },
     "dreamWatcher": {
         "sheWokeUp": "她醒了"
@@ -766,7 +767,15 @@
         "noReasonGiven": "未提供原因",
         "settled": "已解决",
         "placeWith": "{place}，与 {people}",
-        "yourChatWithHer": "你和她的聊天"
+        "yourChatWithHer": "你和她的聊天",
+        "comingUp": "即将到来",
+        "changedPlans": "有变动",
+        "itHappened": "已发生",
+        "calledOff": "已取消",
+        "thingsWithADay": {
+            "one": "{count} 件有日期的事",
+            "other": "{count} 件有日期的事"
+        }
     },
     "format": {
         "justNow": "刚刚",
@@ -808,7 +817,6 @@
         "searchHerMemoryTheWay": "用她自己的方式搜索她的记忆",
         "herself": "她自己",
         "herSelfLoreHerProfile": "她对自己的认识、个人资料，以及当下的事实",
-        "whatSheMeansToDo": "她打算以后做的事",
         "herWorkingMemoryTheLive": "她的工作记忆：当前上下文",
         "thisConversationWentIntoLong": "她正在写今天这一页",
         "everythingSheHasWrittenDown": "她写下的一切。点击任意一行即可更正，这里的内容都可以编辑。",
@@ -819,7 +827,15 @@
         "recap": "摘要",
         "note": "笔记",
         "ending": "结局",
-        "oneMemory": "记忆"
+        "oneMemory": "记忆",
+        "duringTheDay": "白天的片段",
+        "moment": "一天中的片段",
+        "whatSheWentOver": "她在当天进行中回顾的内容",
+        "howItWent": "后来怎么样",
+        "eventEnding": "后来怎么样",
+        "whatHadADay": "有日期的事，以及后来怎么样",
+        "comingUp": "计划",
+        "whatIsComingAndWhat": "将要发生的事、未了的事和她打算做的事"
     },
     "modelError": {
         "pasteANewKey": "粘贴新密钥",
@@ -1028,7 +1044,8 @@
             "other": "{calls} 次调用"
         },
         "spoke": "说了话",
-        "reacted": "作出反应"
+        "reacted": "作出反应",
+        "goingOverTheDay": "回顾一天"
     },
     "voice": {
         "anyLanguage": "任意语言",
@@ -1265,7 +1282,7 @@
         "anotherCardIsTheSame": "如果另一张卡片是同一个人，可以合并到这张",
         "onThisPage": "本页内容",
         "whatSheKnowsAboutThem": "她对此人的了解",
-        "theCardSheReadsEvery": "此人每次说话时，她都会读这张卡片。她会保留最近的 {FACTS_KEPT} 条事实。",
+        "theCardSheReadsEvery": "此人说话时她会读的卡片：最新的事实，以及与当前话题有关的事实。",
         "noFactsYet": "还没有事实。",
         "somethingTrueAbout": "关于 {name} 的一件真事",
         "notesAboutThem": "关于此人的笔记",
@@ -1323,7 +1340,15 @@
         "merge": "合并 {count} 张",
         "findACard": "查找卡片",
         "noOtherCardMatches": "没有其他匹配的卡片。",
-        "noAccount": "没有账号"
+        "noAccount": "没有账号",
+        "notTrueAnyMore": "已不再属实",
+        "stillTrue": "仍然属实",
+        "onceTrue": {
+            "one": "{count} 条曾经属实的事",
+            "other": "{count} 条曾经属实的事"
+        },
+        "untilWhen": "直到{ended}",
+        "now": "现在：{text}"
     },
     "plan": {
         "toDo": "待办",
@@ -1472,6 +1497,33 @@
         "withWhom": "与谁",
         "withNobody": "不涉及任何人"
     },
+    "memoryEvents": {
+        "whatIsComingUp": "即将到来的事",
+        "sheWritesThemDown": "考试、旅行、生日：别人告诉她时她会记下来，之后会问怎么样。",
+        "nothingComing": "没有即将到来的事。",
+        "howDidItGo": "已过去，但她还不知道怎么样",
+        "ahead": "接下来",
+        "alreadyBeen": {
+            "one": "{count} 件已过去",
+            "other": "{count} 件已过去"
+        },
+        "noDayYet": "日期未定",
+        "everyYear": "每年",
+        "calledOff": "已取消",
+        "itHasBeen": "已发生",
+        "stillToCome": "还没发生",
+        "howItWent": "后来怎么样（如果知道）",
+        "deleteIt": "删除“{what}”？",
+        "sheWillNotKnow": "她将不再知道这件事。此操作无法撤销。",
+        "couldNotRead": "无法读取即将到来的事",
+        "couldNotSave": "无法保存",
+        "what": "什么事",
+        "day": "日期",
+        "time": "时间（可选）",
+        "until": "最后一天（可选）",
+        "who": "谁（用逗号分隔）",
+        "place": "地点"
+    },
     "memoryHerself": {
         "n1Hour": "1 小时",
         "n6Hours": "6 小时",
@@ -1550,7 +1602,9 @@
         "kindOfMemory": "记忆类型",
         "aboutWhomOptional": "关于谁（可选）",
         "whatSheShouldRememberIn": "用简单的话写下她应该记住的内容",
-        "saveToMemory": "存入记忆"
+        "saveToMemory": "存入记忆",
+        "thisOneMatters": "这条很重要",
+        "oneLikeTheOthers": "和其他的一样"
     },
     "memoryOpenMatters": {
         "couldNotReadWhatIs": "无法读取未了的事",
@@ -1767,6 +1821,28 @@
         "remove": "移除 {word}",
         "addAName": "添加名字",
         "means": "改为"
+    },
+    "settingsMemoryModel": {
+        "title": "她记得有多好",
+        "hint": "当某事让她想起时，负责找到对应记忆的模型。在这台电脑上运行。",
+        "balanced": "均衡",
+        "balancedNote": "轻巧快速，支持多种语言。她自带的选项。",
+        "best": "最佳记忆",
+        "bestNote": "EmbeddingGemma：即使换种说法也能找到对的记忆。占用空间大得多。",
+        "yours": "你自选的",
+        "found": "我们的测试中，100 次有 {value} 次找到对的记忆",
+        "willDownload": "只需下载一次，共 {size}。无需重启：准备期间她照常聊天。",
+        "alreadyHere": "已在这台电脑上。她会重新读一遍记忆并切换，无需重启。",
+        "downloadAndUse": "下载并使用",
+        "downloading": "正在下载",
+        "reading": "正在重读她的记忆",
+        "meanwhile": "准备好之前她照旧回忆。你可以离开此页面。",
+        "done": "她的记忆模型已更换",
+        "doneNote": "她已经在用了。",
+        "couldNotStart": "无法更换",
+        "failed": "没有成功，她的记忆照旧。",
+        "memoryIsOff": "开启她的记忆后才能更改。",
+        "gettingReady": "正在准备"
     },
     "settingsModelLibrary": {
         "mb": "{value} MB",
@@ -2785,7 +2861,7 @@
                     },
                     "sparks": {
                         "label": "从她知道的事说起",
-                        "help": "给她一件关于自己的事或她记的笔记作为开头。绝不会使用日记、秘密笔记或她对他人的了解。"
+                        "help": "给她一个开头：关于自己的事、她记的笔记、日记里的某一天、即将到来的事。绝不会用秘密笔记。"
                     }
                 }
             },

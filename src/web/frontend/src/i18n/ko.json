@@ -430,7 +430,7 @@
         "notedButNotCloseEnough": "적어 두었지만 카드를 만들 만큼 가깝지는 않아요",
         "howSheSeesThem": "이 사람을 보는 시선: <span>{attitude}</span>",
         "before": "(이전: {attitudeWas})",
-        "letGoOfToMake": "자리를 만들려고 놓아준 것: {value}",
+        "letGoOfToMake": "이제 아닌 것: {value}",
         "readingItNow": "지금 읽는 중",
         "leftHalfRead": "읽다가 멈춤",
         "untitled": "제목 없음",
@@ -443,7 +443,8 @@
         "sheWillNotTryAgain": "다시 시도하지 않아요.",
         "sheWillTryAgainIn": "다음 꿈에서 다시 시도해요.",
         "readHerDiaryPage": "일기 읽기",
-        "readTheWholeDay": "하루 전체 읽기"
+        "readTheWholeDay": "하루 전체 읽기",
+        "whatHasADay": "날짜가 있는 일"
     },
     "dreamWatcher": {
         "sheWokeUp": "깨어났어요"
@@ -766,7 +767,15 @@
         "noReasonGiven": "이유가 전달되지 않음",
         "settled": "해결됨",
         "placeWith": "{place}, {people}",
-        "yourChatWithHer": "그녀와 나의 채팅"
+        "yourChatWithHer": "그녀와 나의 채팅",
+        "comingUp": "다가오는 일",
+        "changedPlans": "바뀜",
+        "itHappened": "지나감",
+        "calledOff": "취소됨",
+        "thingsWithADay": {
+            "one": "날짜가 있는 일 {count}개",
+            "other": "날짜가 있는 일 {count}개"
+        }
     },
     "format": {
         "justNow": "방금",
@@ -808,7 +817,6 @@
         "searchHerMemoryTheWay": "스스로 하는 방식 그대로 기억을 검색해요",
         "herself": "자기 자신",
         "herSelfLoreHerProfile": "스스로 알게 된 것, 프로필, 지금 사실인 것",
-        "whatSheMeansToDo": "나중에 하려는 일",
         "herWorkingMemoryTheLive": "작업 기억: 지금의 컨텍스트",
         "thisConversationWentIntoLong": "오늘 페이지를 쓰고 있어요",
         "everythingSheHasWrittenDown": "적어 둔 모든 것이에요. 아무 줄이나 클릭하면 고칠 수 있어요.",
@@ -819,7 +827,15 @@
         "recap": "요약",
         "note": "메모",
         "ending": "결말",
-        "oneMemory": "기억"
+        "oneMemory": "기억",
+        "duringTheDay": "하루 중",
+        "moment": "하루의 한때",
+        "whatSheWentOver": "하루가 가는 동안 되짚어 본 것",
+        "howItWent": "어떻게 됐는지",
+        "eventEnding": "어떻게 됐는지",
+        "whatHadADay": "날짜가 있던 일과 그 결과",
+        "comingUp": "계획",
+        "whatIsComingAndWhat": "앞으로 일어날 일, 아직 남은 일, 하려는 일"
     },
     "modelError": {
         "pasteANewKey": "새 키 붙여 넣기",
@@ -1028,7 +1044,8 @@
             "other": "호출 {calls}회"
         },
         "spoke": "말함",
-        "reacted": "반응함"
+        "reacted": "반응함",
+        "goingOverTheDay": "하루 되짚기"
     },
     "voice": {
         "anyLanguage": "모든 언어",
@@ -1265,7 +1282,7 @@
         "anotherCardIsTheSame": "다른 카드가 같은 사람이면 이 카드에 합쳐요",
         "onThisPage": "이 페이지의 내용",
         "whatSheKnowsAboutThem": "이 사람에 대해 아는 것",
-        "theCardSheReadsEvery": "이 사람이 말할 때마다 읽는 카드예요. 최신 사실 {FACTS_KEPT}개를 간직해요.",
+        "theCardSheReadsEvery": "이 사람이 말할 때 읽는 카드예요. 최근 사실과 지금 이야기와 관련된 사실을 봐요.",
         "noFactsYet": "아직 사실이 없어요.",
         "somethingTrueAbout": "{name}에 대한 사실 하나",
         "notesAboutThem": "이 사람에 대한 메모",
@@ -1323,7 +1340,15 @@
         "merge": "{count}개 합치기",
         "findACard": "카드 찾기",
         "noOtherCardMatches": "일치하는 다른 카드가 없어요.",
-        "noAccount": "계정 없음"
+        "noAccount": "계정 없음",
+        "notTrueAnyMore": "이제 아니에요",
+        "stillTrue": "아직 맞아요",
+        "onceTrue": {
+            "one": "예전에는 맞았던 것 {count}개",
+            "other": "예전에는 맞았던 것 {count}개"
+        },
+        "untilWhen": "{ended}까지",
+        "now": "지금은: {text}"
     },
     "plan": {
         "toDo": "할 일",
@@ -1472,6 +1497,33 @@
         "withWhom": "누구와",
         "withNobody": "상대 없음"
     },
+    "memoryEvents": {
+        "whatIsComingUp": "다가오는 일",
+        "sheWritesThemDown": "시험, 여행, 생일: 들으면 적어 두고, 나중에 어땠는지 물어봐요.",
+        "nothingComing": "다가오는 일이 없어요.",
+        "howDidItGo": "지났지만 어땠는지 아직 몰라요",
+        "ahead": "앞으로",
+        "alreadyBeen": {
+            "one": "지난 일 {count}개",
+            "other": "지난 일 {count}개"
+        },
+        "noDayYet": "날짜 미정",
+        "everyYear": "매년",
+        "calledOff": "취소됨",
+        "itHasBeen": "지나갔어요",
+        "stillToCome": "아직 안 왔어요",
+        "howItWent": "어땠는지 (안다면)",
+        "deleteIt": "“{what}”을(를) 삭제할까요?",
+        "sheWillNotKnow": "더 이상 이 일을 모르게 돼요. 되돌릴 수 없어요.",
+        "couldNotRead": "다가오는 일을 읽지 못했어요",
+        "couldNotSave": "저장하지 못했어요",
+        "what": "무엇",
+        "day": "날짜",
+        "time": "시간 (선택)",
+        "until": "마지막 날 (선택)",
+        "who": "누구 (쉼표로 구분)",
+        "place": "어디"
+    },
     "memoryHerself": {
         "n1Hour": "1시간",
         "n6Hours": "6시간",
@@ -1550,7 +1602,9 @@
         "kindOfMemory": "기억 종류",
         "aboutWhomOptional": "누구에 대한 것인지(선택)",
         "whatSheShouldRememberIn": "기억할 내용을 쉬운 말로 쓰세요",
-        "saveToMemory": "기억에 저장"
+        "saveToMemory": "기억에 저장",
+        "thisOneMatters": "이건 중요해요",
+        "oneLikeTheOthers": "다른 것과 같게"
     },
     "memoryOpenMatters": {
         "couldNotReadWhatIs": "남아 있는 일을 읽지 못했어요",
@@ -1767,6 +1821,28 @@
         "remove": "{word} 지우기",
         "addAName": "이름 추가",
         "means": "→"
+    },
+    "settingsMemoryModel": {
+        "title": "얼마나 잘 기억하는지",
+        "hint": "무언가 떠오를 때 알맞은 기억을 찾아 주는 모델이에요. 이 컴퓨터에서 실행돼요.",
+        "balanced": "균형",
+        "balancedNote": "가볍고 빠르며 여러 언어를 지원해요. 처음부터 들어 있어요.",
+        "best": "최고의 기억력",
+        "bestNote": "EmbeddingGemma: 다르게 말해도 맞는 기억을 찾아요. 공간을 훨씬 많이 차지해요.",
+        "yours": "직접 고른 것",
+        "found": "테스트에서 100번 중 {value}번 맞는 기억을 찾음",
+        "willDownload": "{size}를 한 번만 내려받아요. 다시 시작할 필요 없이, 준비되는 동안에도 계속 대화해요.",
+        "alreadyHere": "이미 이 컴퓨터에 있어요. 기억을 다시 읽고 재시작 없이 바꿔요.",
+        "downloadAndUse": "내려받아 쓰기",
+        "downloading": "내려받는 중",
+        "reading": "기억을 다시 읽는 중",
+        "meanwhile": "준비될 때까지는 전처럼 기억해요. 이 페이지를 떠나도 괜찮아요.",
+        "done": "기억 모델이 바뀌었어요",
+        "doneNote": "이미 쓰고 있어요.",
+        "couldNotStart": "바꾸지 못했어요",
+        "failed": "실패했어요. 전처럼 기억해요.",
+        "memoryIsOff": "바꾸려면 기억을 켜 주세요.",
+        "gettingReady": "준비하는 중"
     },
     "settingsModelLibrary": {
         "mb": "{value} MB",
@@ -2785,7 +2861,7 @@
                     },
                     "sparks": {
                         "label": "아는 것에서 시작하기",
-                        "help": "자신에 대한 것이나 적어 둔 메모로 말을 시작하게 해요. 일기, 비밀 메모, 사람들에 대해 아는 것은 절대 쓰지 않아요."
+                        "help": "말을 꺼낼 거리를 줘요: 자신에 대한 것, 적어 둔 메모, 일기 속 하루, 다가오는 일. 비밀 메모는 절대 쓰지 않아요."
                     }
                 }
             },

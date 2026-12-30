@@ -280,6 +280,8 @@ export const api = {
         request(`/memory/people/${encodeURIComponent(id)}/facts/${factId}`, { method: 'PATCH', body: { text } }),
     deletePersonFact: (id, factId) =>
         request(`/memory/people/${encodeURIComponent(id)}/facts/${factId}`, { method: 'DELETE' }),
+    endPersonFact: (id, factId, ended) =>
+        request(`/memory/people/${encodeURIComponent(id)}/facts/${factId}/ended`, { method: 'PUT', body: { ended } }),
     unlinkAccount: (id, identity) =>
         request(`/memory/people/${encodeURIComponent(id)}/accounts?identity=${encodeURIComponent(identity)}`, { method: 'DELETE' }),
     setNoticed: (identity, noticed) => request('/memory/roster/noticed', { method: 'POST', body: { identity, noticed } }),
@@ -290,6 +292,7 @@ export const api = {
     },
     addEntry: (entry) => request('/memory/entries', { method: 'POST', body: entry }),
     editEntry: (id, text) => request(`/memory/entries/${id}`, { method: 'PATCH', body: { text } }),
+    starEntry: (id, starred) => request(`/memory/entries/${id}/star`, { method: 'PUT', body: { starred } }),
     deleteEntry: (id) => request(`/memory/entries/${id}`, { method: 'DELETE' }),
     addSelfFact: (text) => request('/memory/self/facts', { method: 'POST', body: { text } }),
     editSelfFact: (id, text) => request(`/memory/self/facts/${id}`, { method: 'PATCH', body: { text } }),
@@ -302,6 +305,12 @@ export const api = {
     addAgenda: (item) => request('/memory/agenda', { method: 'POST', body: item }),
     updateAgenda: (id, patch) => request(`/memory/agenda/${id}`, { method: 'PATCH', body: patch }),
     deleteAgenda: (id) => request(`/memory/agenda/${id}`, { method: 'DELETE' }),
+    memoryEvents: () => request('/memory/events'),
+    addEvent: (event) => request('/memory/events', { method: 'POST', body: event }),
+    updateEvent: (id, event) => request(`/memory/events/${id}`, { method: 'PUT', body: event }),
+    deleteEvent: (id) => request(`/memory/events/${id}`, { method: 'DELETE' }),
+    memoryModel: () => request('/memory/model'),
+    changeMemoryModel: (model) => request('/memory/model', { method: 'POST', body: { model } }),
     matters: () => request('/memory/matters'),
     closeMatter: (id) => request(`/memory/matters/${id}/close`, { method: 'POST' }),
     memoryWindow: () => request('/memory/window'),

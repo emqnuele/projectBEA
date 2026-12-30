@@ -94,7 +94,7 @@ the night. `dream.last_dream` is written by every successful pass, nightly or
 not; the dashboard shows the later of the two.
 
 For every un-dreamed [day](../architecture.md#her-days) the dreamer asks the background model to extract a
-title, self-facts, per-person facts and hot facts, then writes them into the
+title, self-facts, per-person facts, what has a day and hot facts, then writes them into the
 live stores. Processed days are marked (`sessions.dreamed`), so re-dreaming
 is a no-op.
 
@@ -118,6 +118,17 @@ shown to the pass above the transcript, so a passing "see you sunday" does not b
 a second and vaguer note. The day is dated by when it happened, not by when she dreams
 it: facts carry a date ("Sunday 4 January", never "Sunday"), and recaps are filed on
 the day they are about.
+
+**What stopped being true.** The pass sees the facts of the people in the day, and says
+which of them a new one replaces: "moved to Turin" ends "lives in Milan". The old one is
+[kept as the past](social.md#facts-now-and-before), not deleted.
+
+**What has a day** goes among the [events](social.md#what-is-coming-up): a new one, one
+that was moved or called off, and how one went.
+
+**How much it mattered** is said from 1 to 5 for the day and for each conversation, and
+the recaps and the diary page are kept with
+[that weight](memory.md#how-much-it-mattered).
 
 **People** are resolved against the stream, which records which account said
 each line. A name that exactly one account spoke under in that day resolves
@@ -193,8 +204,9 @@ Each step carries a `line` for people and `data` for the page:
 | `reading` | a day she starts on: how many lines, which rooms, who was there |
 | `title`, `recap`, `carry_over`, `hot_fact`, `profile` | what she concluded from it |
 | `self_fact` | something about herself; `new` is false when she already knew it |
-| `person` | what a card gained (`learned`), lost to make room (`forgot`) and how her attitude changed; `card` is null for someone who has not earned one |
+| `person` | what a card gained (`learned`), that is not true any more (`forgot`) and how her attitude changed; `card` is null for someone who has not earned one |
 | `matter` | something open with a person; `change` is `opened`, `moved`, `closed`, `refused` (with `why`), `lapsed` or `unusable` |
+| `event` | something with a day; `change` is `new`, `changed`, `done` or `called_off`, with its `outcome` |
 | `tidied` | a list that was merged: `was` and `now` |
 | `unusable` | the model's reply could not be used: why, and whether she gave up |
 | `diary`, `page` | the diary phase, and each page written |

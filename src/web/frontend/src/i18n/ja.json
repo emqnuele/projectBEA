@@ -430,7 +430,7 @@
         "notedButNotCloseEnough": "メモしましたが、カードを作るほどではありません",
         "howSheSeesThem": "どう思っているか：<span>{attitude}</span>",
         "before": "（以前：{attitudeWas}）",
-        "letGoOfToMake": "場所を空けるために手放したこと：{value}",
+        "letGoOfToMake": "もう違うこと：{value}",
         "readingItNow": "いま読んでいます",
         "leftHalfRead": "途中まで読みました",
         "untitled": "無題",
@@ -443,7 +443,8 @@
         "sheWillNotTryAgain": "再試行はしません。",
         "sheWillTryAgainIn": "次の夢でもう一度試します。",
         "readHerDiaryPage": "日記のページを読む",
-        "readTheWholeDay": "その日をすべて読む"
+        "readTheWholeDay": "その日をすべて読む",
+        "whatHasADay": "日にちのあること"
     },
     "dreamWatcher": {
         "sheWokeUp": "目を覚ましました"
@@ -766,7 +767,15 @@
         "noReasonGiven": "理由は不明です",
         "settled": "解決済み",
         "placeWith": "{place}（{people}）",
-        "yourChatWithHer": "あなたとのチャット"
+        "yourChatWithHer": "あなたとのチャット",
+        "comingUp": "これから",
+        "changedPlans": "変更",
+        "itHappened": "もう終わった",
+        "calledOff": "中止",
+        "thingsWithADay": {
+            "one": "日にちのあること{count}件",
+            "other": "日にちのあること{count}件"
+        }
     },
     "format": {
         "justNow": "たった今",
@@ -808,7 +817,6 @@
         "searchHerMemoryTheWay": "本人と同じ方法で記憶を検索",
         "herself": "自分自身",
         "herSelfLoreHerProfile": "自分について知っていること、プロフィール、いま本当のこと",
-        "whatSheMeansToDo": "あとでするつもりのこと",
         "herWorkingMemoryTheLive": "作業記憶：現在のコンテキスト",
         "thisConversationWentIntoLong": "今日のページを書いています",
         "everythingSheHasWrittenDown": "書き留めたすべてのこと。行をクリックすると修正できます。どの項目も編集できます。",
@@ -819,7 +827,15 @@
         "recap": "まとめ",
         "note": "メモ",
         "ending": "結末",
-        "oneMemory": "記憶"
+        "oneMemory": "記憶",
+        "duringTheDay": "その日のうちに",
+        "moment": "一日のひととき",
+        "whatSheWentOver": "その日の途中で振り返ったこと",
+        "howItWent": "どうだったか",
+        "eventEnding": "どうだったか",
+        "whatHadADay": "日にちのあった出来事と、その結果",
+        "comingUp": "予定",
+        "whatIsComingAndWhat": "これから起きること、未解決のこと、するつもりのこと"
     },
     "modelError": {
         "pasteANewKey": "新しいキーを貼り付ける",
@@ -1028,7 +1044,8 @@
             "other": "{calls}回"
         },
         "spoke": "話した",
-        "reacted": "反応した"
+        "reacted": "反応した",
+        "goingOverTheDay": "一日の振り返り"
     },
     "voice": {
         "anyLanguage": "すべての言語",
@@ -1265,7 +1282,7 @@
         "anotherCardIsTheSame": "別のカードが同じ人のものなら、ここにまとめます",
         "onThisPage": "このページの内容",
         "whatSheKnowsAboutThem": "この人について知っていること",
-        "theCardSheReadsEvery": "この人が話すたびに読むカードです。最新の{FACTS_KEPT}件の事実を残します。",
+        "theCardSheReadsEvery": "この人が話すときに読むカードです。新しい事実と、いまの話に関わる事実を見ます。",
         "noFactsYet": "まだ事実はありません。",
         "somethingTrueAbout": "{name}について本当のこと",
         "notesAboutThem": "この人についてのメモ",
@@ -1323,7 +1340,15 @@
         "merge": "{count}件を統合",
         "findACard": "カードを探す",
         "noOtherCardMatches": "ほかに一致するカードはありません。",
-        "noAccount": "アカウントなし"
+        "noAccount": "アカウントなし",
+        "notTrueAnyMore": "もう違う",
+        "stillTrue": "まだそう",
+        "onceTrue": {
+            "one": "以前はそうだったこと{count}件",
+            "other": "以前はそうだったこと{count}件"
+        },
+        "untilWhen": "{ended}まで",
+        "now": "今は：{text}"
     },
     "plan": {
         "toDo": "未着手",
@@ -1472,6 +1497,33 @@
         "withWhom": "相手",
         "withNobody": "相手なし"
     },
+    "memoryEvents": {
+        "whatIsComingUp": "これからのこと",
+        "sheWritesThemDown": "試験、旅行、誕生日。聞いたら書きとめて、あとでどうだったか尋ねます。",
+        "nothingComing": "これからの予定はありません。",
+        "howDidItGo": "終わったけれど、どうだったかまだ知らないこと",
+        "ahead": "これから",
+        "alreadyBeen": {
+            "one": "終わったこと{count}件",
+            "other": "終わったこと{count}件"
+        },
+        "noDayYet": "日にち未定",
+        "everyYear": "毎年",
+        "calledOff": "中止",
+        "itHasBeen": "終わった",
+        "stillToCome": "まだこれから",
+        "howItWent": "どうだったか（わかれば）",
+        "deleteIt": "「{what}」を削除しますか？",
+        "sheWillNotKnow": "このことを忘れます。元に戻せません。",
+        "couldNotRead": "これからのことを読み込めませんでした",
+        "couldNotSave": "保存できませんでした",
+        "what": "内容",
+        "day": "日",
+        "time": "時刻（任意）",
+        "until": "最終日（任意）",
+        "who": "誰（カンマ区切り）",
+        "place": "場所"
+    },
     "memoryHerself": {
         "n1Hour": "1時間",
         "n6Hours": "6時間",
@@ -1550,7 +1602,9 @@
         "kindOfMemory": "記憶の種類",
         "aboutWhomOptional": "誰について（任意）",
         "whatSheShouldRememberIn": "覚えてほしいことを、わかりやすい言葉で",
-        "saveToMemory": "記憶に保存"
+        "saveToMemory": "記憶に保存",
+        "thisOneMatters": "これは大切",
+        "oneLikeTheOthers": "ほかと同じ扱いにする"
     },
     "memoryOpenMatters": {
         "couldNotReadWhatIs": "未解決のことを読み込めませんでした",
@@ -1767,6 +1821,28 @@
         "remove": "{word}を削除",
         "addAName": "名前を追加",
         "means": "→"
+    },
+    "settingsMemoryModel": {
+        "title": "どれだけよく思い出せるか",
+        "hint": "何かをきっかけに、ふさわしい記憶を見つけるモデルです。このパソコンで動きます。",
+        "balanced": "バランス",
+        "balancedNote": "軽くて速く、どの言語でも使えます。最初から入っているものです。",
+        "best": "最高の記憶力",
+        "bestNote": "EmbeddingGemma。別の言い方をしても正しい記憶を見つけます。容量はかなり大きくなります。",
+        "yours": "自分で選んだもの",
+        "found": "テストでは100回中{value}回、正しい記憶を発見",
+        "willDownload": "{size}を一度だけダウンロードします。再起動は不要で、準備中も話し続けます。",
+        "alreadyHere": "このパソコンにあります。記憶を読み直して、再起動なしで切り替わります。",
+        "downloadAndUse": "ダウンロードして使う",
+        "downloading": "ダウンロード中",
+        "reading": "記憶を読み直しています",
+        "meanwhile": "準備ができるまでは今までどおり思い出します。このページを離れてもかまいません。",
+        "done": "記憶のモデルが切り替わりました",
+        "doneNote": "もう使っています。",
+        "couldNotStart": "切り替えられませんでした",
+        "failed": "うまくいきませんでした。今までどおり思い出します。",
+        "memoryIsOff": "変更するには記憶をオンにしてください。",
+        "gettingReady": "準備しています"
     },
     "settingsModelLibrary": {
         "mb": "{value} MB",
@@ -2785,7 +2861,7 @@
                     },
                     "sparks": {
                         "label": "知っていることから話し始める",
-                        "help": "自分についての事実や、書いたメモをきっかけにします。日記、秘密のメモ、人について知っていることは使いません。"
+                        "help": "話のきっかけを渡します。自分のこと、書いたメモ、日記のある一日、これからのことなど。秘密のメモは使いません。"
                     }
                 }
             },

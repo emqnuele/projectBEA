@@ -24,6 +24,7 @@ const PURPOSES = {
     get web() { return t('usage.readingTheWeb'); },
     get dream() { return t('usage.dreamingAndDiary'); },
     get people() { return t('usage.rememberingPeople'); },
+    get day() { return t('usage.goingOverTheDay'); },
     get handoff() { return t('usage.summingUpOldConversation'); },
     get upkeep() { return t('usage.startingUp'); },
     get other() { return t('usage.checksAndSetup'); },

@@ -517,8 +517,8 @@ MONOLOGUE = Section(
                 "Subjects she can start from, comma separated. She never gets the same one "
                 "twice in a short while.", []),
         Setting("sparks", "Starts from what she knows", "bool",
-                "Hands her something about herself, or a note she kept, to start from. Never "
-                "her diary, a secret note or what she knows about people.", True),
+                "Hands her something to start from: about herself, a note she kept, a day "
+                "from her diary, something that is coming up. Never a secret note.", True),
         INSTRUCTIONS,
     ],
 )
@@ -538,6 +538,10 @@ MEMORY = Section(
     blurb="What she keeps, and how easily she finds it again.",
     settings=[
         Setting("enabled", "On", "bool", "Turning this off makes her forget everything.", True),
+        Setting("embedding_model", "Embedding model", "string",
+                "Must be multilingual if her people do not write in English.",
+                "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", restart=True,
+                ui="memory_model"),
         Setting("min_similarity", "Recall threshold", "float",
                 "How close a memory must be to count. Higher recalls less, but truer.",
                 0.35, minimum=0.0, maximum=1.0),
@@ -555,9 +559,6 @@ MEMORY = Section(
                 "She goes over the day while it goes on, so what somebody told her in the "
                 "morning is still with her in the evening. Off, only the dream does it.", True),
         INSTRUCTIONS,
-        Setting("embedding_model", "Embedding model", "string",
-                "Must be multilingual if her people do not write in English.",
-                "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2", restart=True),
     ],
 )
 

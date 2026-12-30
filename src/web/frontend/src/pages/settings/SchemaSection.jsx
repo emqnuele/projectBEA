@@ -11,6 +11,7 @@ import { MASK, formPatch } from '../../lib/access';
 import { compact } from '../../lib/format';
 import { useToast } from '../../state/ToastProvider';
 import { Group } from './parts';
+import { MemoryModel } from './MemoryModel';
 import { ScenePicker } from './ScenePicker';
 import { SURFACE } from '../../lib/springs';
 import { t } from '../../i18n/index.js';
@@ -280,14 +281,14 @@ export function createSchemaSection(sectionKey) {
         // an error inside the folded section is invisible while it stays
         // folded, so a refused save would point at nothing: open it instead
         const advancedHasError = advanced.some((s) => errors[s.key]);
-        const needsRestart = fields.some((s) => s.restart && errors[s.key] === undefined);
+        const needsRestart = fields.some((s) => s.restart && s.ui !== 'memory_model' && errors[s.key] === undefined);
 
         // a control that carries its own label is not wrapped in a Field, or
         // the label is drawn twice
         const selfLabelled = (s) => s.type === 'bool' || s.type === 'float' || s.ui === 'slider';
 
         const renderField = (setting) => (
-            selfLabelled(setting) ? (
+            setting.ui === 'memory_model' ? <MemoryModel key={setting.key} /> : selfLabelled(setting) ? (
                 <div key={setting.key} className="space-y-1.5">
                     <Control
                         setting={setting}

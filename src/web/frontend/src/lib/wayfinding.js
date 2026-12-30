@@ -11,7 +11,7 @@ const HOME = NAV.find((n) => n.to === '/dashboard/companion');
 // the memory screen's sections, each its own address
 const MEMORY_SECTIONS = {
     get people() { return t('common.people'); }, get roster() { return t('wayfinding.everyoneMet'); }, get notebook() { return t('wayfinding.notebook'); }, get recall() { return t('common.recall'); },
-    get herself() { return t('wayfinding.herself'); }, get agenda() { return t('common.intentions'); }, get mind() { return t('common.rightNow'); },
+    get herself() { return t('wayfinding.herself'); }, get agenda() { return t('memory.comingUp'); }, get mind() { return t('common.rightNow'); },
 };
 
 /**

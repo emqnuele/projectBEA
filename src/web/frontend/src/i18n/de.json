@@ -430,7 +430,7 @@
         "notedButNotCloseEnough": "notiert, aber nicht vertraut genug für eine Karte",
         "howSheSeesThem": "Wie sie diese Person sieht: <span>{attitude}</span>",
         "before": "(vorher: {attitudeWas})",
-        "letGoOfToMake": "Losgelassen, um Platz zu schaffen: {value}",
+        "letGoOfToMake": "Stimmt nicht mehr: {value}",
         "readingItNow": "Liest es gerade",
         "leftHalfRead": "Nur halb gelesen",
         "untitled": "Ohne Titel",
@@ -443,7 +443,8 @@
         "sheWillNotTryAgain": "Sie versucht es nicht noch einmal.",
         "sheWillTryAgainIn": "Sie versucht es im nächsten Traum noch einmal.",
         "readHerDiaryPage": "Ihre Tagebuchseite lesen",
-        "readTheWholeDay": "Den ganzen Tag lesen"
+        "readTheWholeDay": "Den ganzen Tag lesen",
+        "whatHasADay": "Was einen Tag hat"
     },
     "dreamWatcher": {
         "sheWokeUp": "Sie ist aufgewacht"
@@ -766,7 +767,15 @@
         "noReasonGiven": "kein Grund angegeben",
         "settled": "geklärt",
         "placeWith": "{place} mit {people}",
-        "yourChatWithHer": "Dein Chat mit ihr"
+        "yourChatWithHer": "Dein Chat mit ihr",
+        "comingUp": "steht an",
+        "changedPlans": "geändert",
+        "itHappened": "war schon",
+        "calledOff": "abgesagt",
+        "thingsWithADay": {
+            "one": "{count} Sache mit Datum",
+            "other": "{count} Sachen mit Datum"
+        }
     },
     "format": {
         "justNow": "gerade eben",
@@ -808,7 +817,6 @@
         "searchHerMemoryTheWay": "Durchsuch ihr Gedächtnis so, wie sie es tut",
         "herself": "Sie selbst",
         "herSelfLoreHerProfile": "Was sie über sich weiß, ihr Profil und was gerade gilt",
-        "whatSheMeansToDo": "Was sie später vorhat",
         "herWorkingMemoryTheLive": "Ihr Arbeitsgedächtnis: der aktuelle Kontext",
         "thisConversationWentIntoLong": "Sie schreibt die heutige Seite",
         "everythingSheHasWrittenDown": "Alles, was sie aufgeschrieben hat. Klick auf eine Zeile, um sie zu korrigieren: Hier lässt sich alles bearbeiten.",
@@ -819,7 +827,15 @@
         "recap": "Zusammenfassung",
         "note": "Notiz",
         "ending": "Ausgang",
-        "oneMemory": "Erinnerung"
+        "oneMemory": "Erinnerung",
+        "duringTheDay": "Im Lauf des Tages",
+        "moment": "Teil eines Tages",
+        "whatSheWentOver": "Was sie im Lauf des Tages durchgegangen ist",
+        "howItWent": "Wie es lief",
+        "eventEnding": "wie es lief",
+        "whatHadADay": "Was einen Tag hatte und wie es lief",
+        "comingUp": "Pläne",
+        "whatIsComingAndWhat": "Was passieren wird, was noch offen ist und was sie vorhat"
     },
     "modelError": {
         "pasteANewKey": "Neuen Schlüssel einfügen",
@@ -1028,7 +1044,8 @@
             "other": "{calls} Aufrufe"
         },
         "spoke": "hat gesprochen",
-        "reacted": "hat reagiert"
+        "reacted": "hat reagiert",
+        "goingOverTheDay": "Den Tag durchgehen"
     },
     "voice": {
         "anyLanguage": "jede Sprache",
@@ -1265,7 +1282,7 @@
         "anotherCardIsTheSame": "Eine andere Karte ist dieselbe Person: in diese übernehmen",
         "onThisPage": "Auf dieser Seite",
         "whatSheKnowsAboutThem": "Was sie über die Person weiß",
-        "theCardSheReadsEvery": "Die Karte, die sie jedes Mal liest, wenn die Person spricht. Sie behält die {FACTS_KEPT} neuesten Fakten.",
+        "theCardSheReadsEvery": "Die Karte, die sie liest, wenn die Person spricht: die neuesten Fakten und die, die zum Gespräch passen.",
         "noFactsYet": "Noch keine Fakten.",
         "somethingTrueAbout": "Etwas Wahres über {name}",
         "notesAboutThem": "Notizen über die Person",
@@ -1323,7 +1340,15 @@
         "merge": "{count} zusammenführen",
         "findACard": "Karte suchen",
         "noOtherCardMatches": "Keine andere Karte passt.",
-        "noAccount": "kein Konto"
+        "noAccount": "kein Konto",
+        "notTrueAnyMore": "stimmt nicht mehr",
+        "stillTrue": "stimmt noch",
+        "onceTrue": {
+            "one": "{count} Sache, die einmal stimmte",
+            "other": "{count} Sachen, die einmal stimmten"
+        },
+        "untilWhen": "galt bis: {ended}",
+        "now": "jetzt: {text}"
     },
     "plan": {
         "toDo": "Zu tun",
@@ -1472,6 +1497,33 @@
         "withWhom": "Mit wem",
         "withNobody": "mit niemandem"
     },
+    "memoryEvents": {
+        "whatIsComingUp": "Was ansteht",
+        "sheWritesThemDown": "Prüfungen, Reisen, Geburtstage: Sie schreibt sie auf, wenn man ihr davon erzählt, und fragt danach, wie es lief.",
+        "nothingComing": "Nichts steht an.",
+        "howDidItGo": "Vorbei, und sie weiß nicht, wie es lief",
+        "ahead": "Kommt noch",
+        "alreadyBeen": {
+            "one": "{count} vergangenes",
+            "other": "{count} vergangene"
+        },
+        "noDayYet": "noch kein Tag",
+        "everyYear": "jedes Jahr",
+        "calledOff": "Abgesagt",
+        "itHasBeen": "Ist gewesen",
+        "stillToCome": "Kommt noch",
+        "howItWent": "Wie es lief, falls du es weißt",
+        "deleteIt": "„{what}“ löschen?",
+        "sheWillNotKnow": "Sie weiß dann nichts mehr davon. Das lässt sich nicht rückgängig machen.",
+        "couldNotRead": "Was ansteht, ließ sich nicht lesen",
+        "couldNotSave": "Konnte nicht gespeichert werden",
+        "what": "Was",
+        "day": "Tag",
+        "time": "Uhrzeit (optional)",
+        "until": "Letzter Tag (optional)",
+        "who": "Wer, durch Kommas getrennt",
+        "place": "Wo"
+    },
     "memoryHerself": {
         "n1Hour": "1 Stunde",
         "n6Hours": "6 Stunden",
@@ -1550,7 +1602,9 @@
         "kindOfMemory": "Art der Erinnerung",
         "aboutWhomOptional": "Über wen (optional)",
         "whatSheShouldRememberIn": "Was sie sich merken soll, in einfachen Worten",
-        "saveToMemory": "Ins Gedächtnis übernehmen"
+        "saveToMemory": "Ins Gedächtnis übernehmen",
+        "thisOneMatters": "Das ist wichtig",
+        "oneLikeTheOthers": "Eine wie die anderen"
     },
     "memoryOpenMatters": {
         "couldNotReadWhatIs": "Was noch offen ist, konnte nicht gelesen werden",
@@ -1767,6 +1821,28 @@
         "remove": "{word} entfernen",
         "addAName": "Namen hinzufügen",
         "means": "wird zu"
+    },
+    "settingsMemoryModel": {
+        "title": "Wie gut sie sich erinnert",
+        "hint": "Das Modell, das die richtige Erinnerung findet, wenn etwas sie daran erinnert. Es läuft auf diesem Computer.",
+        "balanced": "Ausgewogen",
+        "balancedNote": "Leicht und schnell, in jeder Sprache. Von Anfang an dabei.",
+        "best": "Bestes Gedächtnis",
+        "bestNote": "EmbeddingGemma: findet die richtige Erinnerung auch, wenn du es anders sagst. Braucht viel mehr Platz.",
+        "yours": "Dein eigenes",
+        "found": "Richtige Erinnerung in {value} von 100 Fällen, in unseren Tests",
+        "willDownload": "Lädt einmalig {size} herunter. Kein Neustart: Sie redet weiter, während es vorbereitet wird.",
+        "alreadyHere": "Schon auf diesem Computer. Sie liest ihre Erinnerungen neu und wechselt, ohne Neustart.",
+        "downloadAndUse": "Herunterladen und nutzen",
+        "downloading": "Wird heruntergeladen",
+        "reading": "Sie liest ihre Erinnerungen",
+        "meanwhile": "Bis es fertig ist, erinnert sie sich wie bisher. Du kannst diese Seite verlassen.",
+        "done": "Ihr Gedächtnis ist umgestellt",
+        "doneNote": "Sie nutzt es schon.",
+        "couldNotStart": "Konnte nicht umgestellt werden",
+        "failed": "Es hat nicht geklappt, sie erinnert sich wie bisher.",
+        "memoryIsOff": "Schalte ihr Gedächtnis ein, um das zu ändern.",
+        "gettingReady": "Wird vorbereitet"
     },
     "settingsModelLibrary": {
         "mb": "{value} MB",
@@ -2785,7 +2861,7 @@
                     },
                     "sparks": {
                         "label": "Geht von dem aus, was sie weiß",
-                        "help": "Gibt ihr zum Anfangen etwas über sich oder eine ihrer Notizen. Nie ihr Tagebuch, eine geheime Notiz oder was sie über andere weiß."
+                        "help": "Gibt ihr etwas zum Anfangen: etwas über sich, eine Notiz, einen Tag aus ihrem Tagebuch, etwas, das ansteht. Nie eine geheime Notiz."
                     }
                 }
             },
