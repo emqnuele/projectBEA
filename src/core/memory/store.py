@@ -23,6 +23,7 @@ from src.core.memory.dreams import DreamLog
 from src.core.memory.matters import Matters
 from src.core.memory.plan import StreamPlan
 from src.core.memory.usage import UsageStore
+from src.core.memory.words import fold, stem
 from src.core.mind.routing import DASHBOARD
 from src.core.social.agenda import Agenda
 from src.utils.logger import get_logger
@@ -638,7 +639,8 @@ def in_room(room: str) -> str:
 
 
 def _like(words: str) -> str:
-    """Words as a LIKE that means them, whatever is in them."""
+    """Words as a LIKE that means them, whatever is in them, against a `bea_fold`ed line."""
+    words = fold(words)
     for mark in ("\\", "%", "_"):
         words = words.replace(mark, "\\" + mark)
     return f"%{words}%"
@@ -834,16 +836,16 @@ class Conversations:
         herself and `room` to one place; with any of them the words may be missing. `skip` leaves out the
         first ones, for whoever has already read them.
         """
-        likes = [_like(w) for w in words[:8] if w.strip("%_ ")]
+        likes = [_like(stem(w)) for w in words[:8] if w.strip("%_ ")]
         exact = [p for p in phrases if p.strip()]
         narrow = since is not None or until is not None or by is not None or hers or bool(room)
         if not likes and not exact and not narrow:
             return []
-        score = " + ".join(["(content LIKE ? ESCAPE '\\')"] * len(likes)) or "1"
+        score = " + ".join(["(bea_fold(content) LIKE ? ESCAPE '\\')"] * len(likes)) or "1"
         only = ""
         args: List[Any] = []
         for phrase in exact:
-            only += "AND content LIKE ? ESCAPE '\\' "
+            only += "AND bea_fold(content) LIKE ? ESCAPE '\\' "
             args.append(_like(phrase))
         if since is not None:
             only += "AND ts >= ? "

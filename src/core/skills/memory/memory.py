@@ -11,6 +11,7 @@ from src.core.memory.matters import OUTCOME_SCOPE, PRIVATE_KEY, outcome_key
 from src.core.memory.rag import MIN_REMEMBER_LEN, SOURCE_BEA
 from src.core.memory.store import DASHBOARD_ROOM, DASHBOARD_SURFACE, GAME_ROOM
 from src.core.memory.transcript import MIN_SPOKEN_LINES, day_of, render_stream, spoken_count
+from src.core.memory.words import fold, stem, telling
 from src.core.mind.routing import platform_of
 from src.core.persona import owner_identities, persona_of
 from src.core.skills.base import Skill
@@ -425,6 +426,9 @@ class MemorySkill(Skill):
             return None
         if len(query.split()) < SHORT_QUERY_WORDS:
             query = " ".join([*self._just_before(), query])
+        # "ciao", "ahahah": nothing in it to remember anything by
+        if not telling(query):
+            return None
         return self.retrieve_context(query, limit=self.recall_limit, carded=self._carded(batch),
                                      about=query, readers=self._readers(batch),
                                      alone=self._alone(batch)) or None
@@ -463,7 +467,8 @@ class MemorySkill(Skill):
         # the scoped lookups after it are cheap
         qvec = self.rag.embed_query(query)
         if qvec is None:
-            return ""
+            # said once here rather than once per scope below, which go by words alone
+            qvec = []
         facts, hers, pages = [], [], []
         # one query per scope rather than one unscoped query: a scope is what
         # the vector index is partitioned by, and asking without one sends
@@ -484,9 +489,9 @@ class MemorySkill(Skill):
                 found = [r for r in found if r.scope_key not in carded and _named(r.who, about)]
             facts.extend(found)
             hers.extend(said)
-        facts.sort(key=lambda r: r.similarity, reverse=True)
-        hers.sort(key=lambda r: r.similarity, reverse=True)
-        pages.sort(key=lambda r: r.similarity, reverse=True)
+        facts.sort(key=lambda r: r.score, reverse=True)
+        hers.sort(key=lambda r: r.score, reverse=True)
+        pages.sort(key=lambda r: r.score, reverse=True)
 
         parts = []
         notes = self._notes(self.rag, query, qvec, readers)
@@ -521,7 +526,7 @@ class MemorySkill(Skill):
             logger.error(f"MemorySkill: recall of her notes failed: {e}")
             return []
         found = [r for r in facts + hers if _may_read(r.scope_key, readers)]
-        found.sort(key=lambda r: r.similarity, reverse=True)
+        found.sort(key=lambda r: r.score, reverse=True)
         return found[:self._number("notes_shown", NOTES_SHOWN)]
 
     def _ended(self, rag, query: str, qvec, about: str, here: Set[str], alone: str) -> list:
@@ -536,7 +541,7 @@ class MemorySkill(Skill):
             return []
         public = [r for r in found if not r.scope_key.startswith(PRIVATE_KEY)
                   and (r.scope_key in here or _named(r.who, about))]
-        both = sorted(mine + public, key=lambda r: r.similarity, reverse=True)
+        both = sorted(mine + public, key=lambda r: r.score, reverse=True)
         return both[:OUTCOMES_SHOWN]
 
     # --- writing the diary --------------------------------------------------
@@ -719,8 +724,8 @@ def _glimpse(text: str, words: List[str]) -> str:
     text = " ".join(text.split())
     if len(text) <= FOUND_CHARS:
         return text
-    low = text.casefold()
-    at = min((i for i in (low.find(w.casefold()) for w in words) if i >= 0), default=0)
+    low = fold(text)
+    at = min((i for i in (low.find(stem(fold(w))) for w in words) if i >= 0), default=0)
     start = max(0, min(at - FOUND_CHARS // 3, len(text) - FOUND_CHARS))
     end = start + FOUND_CHARS
     return (("…" if start else "") + text[start:end].strip()

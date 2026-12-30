@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional
 
 from src.core.affect.rules import warmth_phrase
 from src.core.memory.matters import forget_with
+from src.core.memory.words import fold
 from src.core.social.agenda import REPEATS
 from src.utils.logger import get_logger
 
@@ -315,9 +316,9 @@ def list_memories(memory, *, scope: Optional[str] = None, q: str = "", source: s
     if source in ("person", "bea"):
         where.append("source = ?")
         params.append(source)
-    needle = (q or "").strip().lower()
+    needle = fold(q).strip()
     if needle:
-        where.append("(LOWER(text) LIKE ? OR LOWER(who_name) LIKE ?)")
+        where.append("(bea_fold(text) LIKE ? OR bea_fold(who_name) LIKE ?)")
         params += [f"%{needle}%"] * 2
     clause = " AND ".join(where)
     total = int(memory.db.scalar(f"SELECT COUNT(*) FROM memories WHERE {clause}", tuple(params)))

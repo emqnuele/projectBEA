@@ -24,13 +24,21 @@ sessions it costs 1280 ms. As a plain column it is 4.3 ms at both, because the
 work depends on how much is stored and not on how it happens to be grouped.
 `docs/performance.md` has the numbers.
 
+Meaning is half of it. A vector is poor at the one word that settles which memory is
+meant (a name, a town), so every recall also looks the words up in a full text index
+(`words.py`), and the two add up to one number: `relevance`. A memory with no usable
+vector can still be found by its words.
+
 `recall_split` keeps what people said apart from what Bea said: she invents on
 purpose, and her own lines coming back as facts would compound into fiction.
 """
 
+import math
+import sqlite3
 import time
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
+from src.core.memory import words
 from src.core.memory.db import Database
 from src.core.memory.vectors import NUMBER_BYTES, cosine, cosine_batch, stack, to_blob
 from src.core.perf import perf_enabled
@@ -44,8 +52,8 @@ MIN_REMEMBER_LEN = 8
 # most candidates the index is asked for in one go.
 #
 # Not a top-k: everything above `min_similarity` is asked for, because the final
-# order also weighs recency and a slightly less similar memory from today can
-# beat the closest one from last year. A shortlist ordered by similarity alone
+# order also weighs the words and the date, and a slightly less similar memory from
+# today can beat the closest one from last year. A shortlist ordered by similarity alone
 # cannot know which of the ones it left out were recent, so asking for k of them
 # would quietly return a different answer than the full scan does — which is
 # precisely what "both paths agree" is supposed to rule out.
@@ -62,6 +70,14 @@ VEC_SCHEMA = "2"
 # how many ids to fetch back per round trip after the index has chosen them
 FETCH_CHUNK = 500
 
+# how much the same words count when the embedder does not say (see `Traits`)
+WORD_WEIGHT = 0.5
+
+# between two memories that answer equally well, the recent one: never enough to put a
+# fresh page about something else in front of the right old one
+RECENCY_WEIGHT = 0.05
+RECENCY_DAYS = 60.0
+
 SOURCE_PERSON = "person"
 SOURCE_BEA = "bea"
 
@@ -71,15 +87,21 @@ __all__ = ["MIN_REMEMBER_LEN", "SOURCE_BEA", "SOURCE_PERSON", "Rag", "Recollecti
            "cosine"]
 
 
+_COLUMNS = ("m.id, m.who_name, m.text, m.embedding, m.source, m.created_at, "
+            "m.scope, m.scope_key")
+
+
 class Recollection:
     """One retrieved memory, with everything the prompt renderer needs."""
 
     __slots__ = ("text", "who", "source", "similarity", "created_at", "scope", "scope_key",
-                 "id")
+                 "id", "score")
 
     def __init__(self, text: str, who: str, source: str, similarity: float,
                  created_at: float, scope: str = "", scope_key: str = "",
-                 id: Optional[int] = None):
+                 id: Optional[int] = None, score: Optional[float] = None):
+        # how well it answers, all told: what lists of these are put in order by
+        self.score = similarity if score is None else score
         # the row it came from, so the dashboard can take a wrong one back
         self.id = id
         self.text = text
@@ -101,14 +123,10 @@ class Recollection:
 
 
 class Rag:
-    def __init__(self, db: Database, embedder, *, min_similarity: float = 0.35,
-                 recency_weight: float = 0.3, decay_per_day: float = 0.1) -> None:
+    def __init__(self, db: Database, embedder, *, min_similarity: float = 0.35) -> None:
         self.db = db
         self.embedder = embedder
         self.min_similarity = min_similarity
-        # a recent memory beats a marginally more similar old one
-        self.recency_weight = recency_weight
-        self.decay_per_day = decay_per_day
         self._vec_ready = False
         # said once: a store mid-model-change would otherwise say it per recall
         self._warned_width = False
@@ -340,7 +358,7 @@ class Rag:
 
     def recall(self, query: str, *, scope: Optional[str] = None, scope_key: Optional[str] = None,
                 k: int = 5) -> List[Recollection]:
-        """Only what PEOPLE said. Backwards-compatible shape."""
+        """Only what PEOPLE said."""
         return self.recall_split(query, scope=scope, scope_key=scope_key, k=k)[0]
 
     def embed_query(self, query: str):
@@ -353,7 +371,8 @@ class Rag:
         if not query:
             return None
         try:
-            return self.embedder.embed([query])[0]
+            ask = getattr(self.embedder, "embed_query", None)
+            return ask(query) if ask else self.embedder.embed([query])[0]
         except Exception as e:
             logger.warning(f"Query embedding failed: {e}")
             return None
@@ -364,6 +383,8 @@ class Rag:
     ) -> Tuple[List[Recollection], List[Recollection]]:
         """Returns (facts, things_bea_said) as two separate lists.
 
+        `qvec` is the query already embedded; an empty one says that was tried and failed.
+
         Keeping them apart is the point: Bea's persona invents deliberately, and
         if her own output re-entered the prompt alongside real facts she would
         build on it as though it were true.
@@ -373,53 +394,83 @@ class Rag:
             return [], []
         if qvec is None:
             qvec = self.embed_query(query)
-            if qvec is None:
-                return [], []
+        if qvec is None or not len(qvec):
+            # the model cannot be used: the words are still there to go by
+            qvec = None
 
-        rows = self._candidates(scope, scope_key, qvec, k)
         facts, hers = [], []
-        for rec in rows:
+        for rec in self._candidates(scope, scope_key, qvec, self._words(query, scope, scope_key)):
             (hers if rec.source == SOURCE_BEA else facts).append(rec)
         return facts[:k], hers[:k]
 
-    def _candidates(self, scope, scope_key, qvec, k) -> List[Recollection]:
+    def _words(self, query: str, scope: Optional[str], scope_key: Optional[str]) -> Dict[int, float]:
+        """How much of what the query is about each memory has in it, from 0 to 1, by id.
+
+        A word nearly every memory holds says little and one that is in a single
+        memory says it all, so each counts for how rare it is here.
+        """
+        if not self.db.words_enabled:
+            return {}
+        asked = words.asked(query)
+        if not asked:
+            return {}
+        where, params = self._within(scope, scope_key)
+        found: Dict[int, float] = {}
+        whole = 0.0
+        try:
+            stored = self.count(scope, scope_key)
+            for word in asked:
+                hits = self.db.query(
+                    "SELECT m.id FROM memories_words w JOIN memories m ON m.id = w.rowid "
+                    f"WHERE memories_words MATCH ?{where}", (word, *params))
+                rarity = math.log(1 + stored / max(len(hits), 0.5))
+                whole += rarity
+                for row in hits:
+                    found[row["id"]] = found.get(row["id"], 0.0) + rarity
+        except sqlite3.Error as e:
+            logger.warning(f"Looking words up failed ({e}); recalling by meaning alone.")
+            return {}
+        return {mem_id: rarity / whole for mem_id, rarity in found.items()} if whole else {}
+
+    @staticmethod
+    def _within(scope: Optional[str], scope_key: Optional[str]) -> Tuple[str, tuple]:
+        """The part of the store a recall is about, as sql."""
+        sql, params = "", []
+        for column, value in (("scope", scope), ("scope_key", scope_key)):
+            if value is not None:
+                sql += f" AND m.{column} = ?"
+                params.append(value)
+        return sql, tuple(params)
+
+    def _candidates(self, scope, scope_key, qvec, shared: Dict[int, float]) -> List[Recollection]:
         """The index when it can answer, the full scan when it cannot.
 
         A scope is all the index needs — it is what the table is partitioned by.
         Requiring a scope_key as well is what used to send every real recall
         down the scan, since nothing in the engine passes one when reading.
         """
+        if qvec is None:
+            return self._rank(self._fetch(list(shared)), None, shared)
         if self._vec_ready and scope is not None:
             try:
-                return self._recall_vec(scope, scope_key, qvec, k)
+                return self._recall_vec(scope, scope_key, qvec, shared)
             except Exception as e:
                 logger.warning(f"Vector recall failed ({e}); falling back to python.")
-        return self._recall_python(scope, scope_key, qvec, k)
+        return self._recall_python(scope, scope_key, qvec, shared)
 
-    def _select(self, scope: Optional[str], scope_key: Optional[str]) -> Tuple[str, tuple]:
-        sql = ("SELECT id, who_name, text, embedding, source, created_at, scope, scope_key "
-               "FROM memories WHERE embedding IS NOT NULL")
-        params: List = []
-        if scope is not None:
-            sql += " AND scope = ?"
-            params.append(scope)
-        if scope_key is not None:
-            sql += " AND scope_key = ?"
-            params.append(scope_key)
-        return sql, tuple(params)
+    def _recall_python(self, scope, scope_key, qvec, shared) -> List[Recollection]:
+        where, params = self._within(scope, scope_key)
+        rows = self.db.query(f"SELECT {_COLUMNS} FROM memories m WHERE 1 = 1{where}", params)
+        return self._rank([dict(r) for r in rows], qvec, shared)
 
-    def _recall_python(self, scope, scope_key, qvec, k) -> List[Recollection]:
-        sql, params = self._select(scope, scope_key)
-        return self._rank([dict(r) for r in self.db.query(sql, params)], qvec, k)
-
-    def _recall_vec(self, scope: str, scope_key: Optional[str], qvec, k) -> List[Recollection]:
-        """Everything the index considers close enough, ranked the usual way.
+    def _recall_vec(self, scope: str, scope_key: Optional[str], qvec, shared) -> List[Recollection]:
+        """Everything the index considers close enough or that shares a word, ranked.
 
         The index is asked for cosine distance, so `distance` is `1 - similarity`
         and `min_similarity` means the same thing on both sides. Asking it for
         every candidate above that threshold — rather than for the nearest few —
-        is what makes this path and the scan return the same memories: the two
-        then score the same set, and only then does recency decide.
+        is what makes this path and the scan return the same memories: below it
+        only a shared word can lift a memory back up, and those are all here too.
 
         `min_similarity` is doing the work an overfetch margin used to pretend
         to do. Set it to zero and everything qualifies, so the index has nothing
@@ -440,8 +491,9 @@ class Rag:
             # it stopped counting, so there may be more that belong in the answer
             logger.debug("Too many memories are close enough to rank from the index; "
                          "scanning instead.")
-            return self._recall_python(scope, scope_key, qvec, k)
-        return self._rank(self._fetch([row["rowid"] for row in hits]), qvec, k)
+            return self._recall_python(scope, scope_key, qvec, shared)
+        return self._rank(self._fetch(list({row["rowid"] for row in hits} | set(shared))),
+                          qvec, shared)
 
     def _fetch(self, ids: List[int]) -> List[dict]:
         """The memories behind a list of ids, in as few round trips as possible.
@@ -457,58 +509,55 @@ class Rag:
             chunk = ids[start:start + FETCH_CHUNK]
             placeholders = ",".join("?" * len(chunk))
             rows.extend(dict(r) for r in self.db.query(
-                "SELECT id, who_name, text, embedding, source, created_at, scope, scope_key "
-                f"FROM memories WHERE id IN ({placeholders}) AND embedding IS NOT NULL",
-                tuple(chunk)))
+                f"SELECT {_COLUMNS} FROM memories m WHERE m.id IN ({placeholders})", tuple(chunk)))
         return rows
 
-    def _rank(self, rows: List[dict], qvec, k: int) -> List[Recollection]:
-        """Similarity and recency together, for every candidate at once.
+    def _rank(self, rows: List[dict], qvec, shared: Dict[int, float]) -> List[Recollection]:
+        """Every candidate worth having, the best answer first.
 
-        Scored as one matrix rather than a row at a time: the per-row version
+        Compared as one matrix rather than a row at a time: the per-row version
         was 34x slower on the sizes a real store reaches, and produces the same
         numbers.
         """
-        usable = self._comparable(rows, len(qvec))
-        if not usable:
-            return []
-
+        similarities = self._similarities(rows, qvec)
+        weight = float(getattr(self.embedder, "word_weight", WORD_WEIGHT))
         now = time.time()
-        similarities = cosine_batch(qvec, stack([r["embedding"] for r in usable]))
-        ages = [max(0.0, now - float(r["created_at"] or now)) / 86400.0 for r in usable]
-
-        scored: List[Tuple[float, Recollection]] = []
-        for row, similarity, age_days in zip(usable, similarities, ages, strict=True):
-            similarity = float(similarity)
-            if similarity < self.min_similarity:
+        ranked: List[Recollection] = []
+        for row in rows:
+            similarity = similarities.get(row["id"], 0.0)
+            # the words fill in what the meaning left open, so the two never pass 1
+            relevance = similarity + weight * shared.get(row["id"], 0.0) * (1.0 - similarity)
+            if relevance < self.min_similarity or relevance <= 0.0:
                 continue
-            recency = 1.0 / (1.0 + age_days * self.decay_per_day)
-            final = similarity * (1.0 - self.recency_weight) + recency * self.recency_weight
-            scored.append((final, Recollection(
+            created = float(row["created_at"] or 0)
+            age_days = max(0.0, now - (created or now)) / 86400.0
+            ranked.append(Recollection(
                 text=row["text"], who=row["who_name"] or "", source=row["source"],
-                similarity=similarity, created_at=float(row["created_at"] or 0),
-                scope=row["scope"] or "", scope_key=row["scope_key"] or "",
-                id=row.get("id"),
-            )))
-        scored.sort(key=lambda t: t[0], reverse=True)
-        return [rec for _, rec in scored[: k * 2]]
+                similarity=relevance, created_at=created,
+                scope=row["scope"] or "", scope_key=row["scope_key"] or "", id=row["id"],
+                score=relevance + RECENCY_WEIGHT / (1.0 + age_days / RECENCY_DAYS)))
+        ranked.sort(key=lambda r: r.score, reverse=True)
+        return ranked
 
-    def _comparable(self, rows: List[dict], dim: int) -> List[dict]:
-        """The rows whose vectors can be compared with a query of this width.
+    def _similarities(self, rows: List[dict], qvec) -> Dict[int, float]:
+        """How close in meaning each memory is, by id, for the ones that can be compared.
 
-        A store mid-model-change holds both widths at once. Skipping the ones
-        that do not fit returns the memories that can still be found instead of
-        failing the whole recall over the ones that cannot.
+        A store mid-model-change holds vectors of two widths at once. The ones that
+        do not fit are left to their words instead of failing the whole recall.
         """
-        width = dim * NUMBER_BYTES
-        usable = [r for r in rows if r["embedding"] is not None
-                  and len(r["embedding"]) == width]
-        dropped = len(rows) - len(usable)
-        if dropped and not self._warned_width:
+        if qvec is None:
+            return {}
+        width = len(qvec) * NUMBER_BYTES
+        usable = [r for r in rows if r["embedding"] is not None and len(r["embedding"]) == width]
+        other = sum(1 for r in rows if r["embedding"] is not None) - len(usable)
+        if other and not self._warned_width:
             self._warned_width = True
-            logger.warning(f"{dropped} memories are from another embedding model "
-                           f"and were skipped; they come back after a re-embed.")
-        return usable
+            logger.warning(f"{other} memories are from another embedding model and can only be "
+                           f"found by their words; the rest comes back after a re-embed.")
+        if not usable:
+            return {}
+        close = cosine_batch(qvec, stack([r["embedding"] for r in usable]))
+        return {r["id"]: max(0.0, float(s)) for r, s in zip(usable, close, strict=True)}
 
     # --- forgetting ---------------------------------------------------------
 

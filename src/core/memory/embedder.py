@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import threading
 import warnings
+from dataclasses import dataclass
 from importlib import metadata
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Iterable, List, Optional, Sequence
@@ -33,6 +34,28 @@ logger = get_logger("bea.memory.embedder")
 
 DEFAULT_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 DEFAULT_CACHE_DIR = "data/embeddings_cache"
+
+# the one worth its size to somebody who has the room: see `docs/skills/memory.md`
+BIG_MODEL = "google/embeddinggemma-300m"
+
+
+@dataclass(frozen=True)
+class Traits:
+    """What a model has to be told, and how far recall should trust it on its own."""
+
+    # what goes in front of a text: some models are trained to be told which of the two it is
+    query: str = ""
+    document: str = ""
+    # how much the same words count next to the same meaning. The better a model
+    # reads, the less there is to add: measured in `tools/recall_bench.py`
+    words: float = 0.5
+
+
+_TRAITS = {
+    BIG_MODEL: Traits(query="task: search result | query: ", document="title: none | text: ",
+                      words=0.3),
+    DEFAULT_MODEL: Traits(words=0.8),
+}
 
 # where fastembed keeps the default model, and how wide its vectors are
 _DEFAULT_FOLDER = "models--Qdrant--paraphrase-multilingual-MiniLM-L12-v2-onnx-Q"
@@ -146,6 +169,7 @@ class FastEmbedEmbedder:
                  cache_dir: Optional[str] = DEFAULT_CACHE_DIR) -> None:
         self.model_name = resolve_model(model_name)
         self.cache_dir = cache_dir
+        self.traits = _TRAITS.get(self.model_name, Traits())
         self._model: Optional[Any] = None
         self._dim: Optional[int] = None
         self._explained = False
@@ -239,9 +263,21 @@ class FastEmbedEmbedder:
         """
         return f"{self.model_name}@fastembed{_fastembed_series()}"
 
+    @property
+    def word_weight(self) -> float:
+        return self.traits.words
+
     def embed(self, texts: Sequence[str]) -> List[List[float]]:
+        """Things to be found: memories, and whatever else is compared with its like."""
+        return self._vectors([self.traits.document + text for text in texts])
+
+    def embed_query(self, text: str) -> List[float]:
+        """Something to find them with."""
+        return self._vectors([self.traits.query + text])[0]
+
+    def _vectors(self, texts: List[str]) -> List[List[float]]:
         model = self._ensure()
-        return [list(map(float, v)) for v in model.embed(list(texts))]
+        return [list(map(float, v)) for v in model.embed(texts)]
 
     @property
     def dim(self) -> int:

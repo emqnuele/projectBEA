@@ -157,14 +157,14 @@ def _reminded(rag, rows: List[Dict[str, Any]], session_id: str, start: float,
             theirs, hers = rag.recall_split(line, scope=scope, qvec=qvec, k=RECALLED_SHOWN)
             for r in theirs + hers:
                 if r.created_at < start and r.scope_key != session_id:
-                    if r.id not in found or found[r.id].similarity < r.similarity:
+                    if r.id not in found or found[r.id].score < r.score:
                         found[r.id] = r
     # already there by their own right
     shown = {r["id"] for r in rag.db.query(
         "SELECT id FROM memories WHERE scope = 'diary' AND scope_key != ? AND created_at < ? "
         "ORDER BY created_at DESC LIMIT ?", (session_id, start, PAGES_BEFORE))}
     best = sorted((r for r in found.values() if r.id not in shown),
-                  key=lambda r: r.similarity, reverse=True)[:RECALLED_SHOWN]
+                  key=lambda r: r.score, reverse=True)[:RECALLED_SHOWN]
     return "\n".join(f"- {day_name(r.created_at, timezone)}: {_clip(r.text)}" for r in best)
 
 

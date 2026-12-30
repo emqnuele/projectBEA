@@ -92,3 +92,21 @@ def test_the_library_runs_it_when_this_cannot(model, monkeypatch, tmp_path, why)
     monkeypatch.setattr(FastEmbedEmbedder, "_prepared", lambda *_: {})
     assert model.embed(["ciao"]) == [[1.0, 2.0]]
     assert isinstance(model._model, Library) and not Graph.shapes
+
+
+def test_a_model_that_wants_to_be_told_is_told(monkeypatch):
+    seen = []
+    big = FastEmbedEmbedder(embedder_module.BIG_MODEL)
+    big._model = types.SimpleNamespace(embed=lambda texts: seen.extend(texts) or [[1.0]] * len(texts))
+    big.embed(["una gita"])
+    big.embed_query("dove siamo andati")
+    assert seen == ["title: none | text: una gita", "task: search result | query: dove siamo andati"]
+
+
+def test_the_default_reads_both_the_same_way():
+    seen = []
+    plain = FastEmbedEmbedder(DEFAULT_MODEL)
+    plain._model = types.SimpleNamespace(embed=lambda texts: seen.extend(texts) or [[1.0]] * len(texts))
+    plain.embed(["ciao"])
+    plain.embed_query("ciao")
+    assert seen == ["ciao", "ciao"]

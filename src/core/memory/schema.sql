@@ -154,6 +154,9 @@ CREATE TABLE IF NOT EXISTS memory_meta (
     value TEXT NOT NULL
 );
 
+-- The words of every memory are in `memories_words`, a full text index made in
+-- `db.py` because not every sqlite can hold one.
+
 -- --- volatile / self --------------------------------------------------------
 
 -- "Right now" facts that decay on their own. No sweeper job: expired rows are

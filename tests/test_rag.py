@@ -141,17 +141,49 @@ def test_recall_can_span_every_scope(rag):
     assert len(rag.recall("minecraft", scope="diary")) == 2
 
 
-def test_a_broken_embedder_makes_recall_empty_not_fatal(rag):
+def test_a_broken_embedder_leaves_the_words(rag):
     remember(rag, "marco adora minecraft")
+    remember(rag, "luca parla solo di pizza")
     rag.embedder.fail = True
-    assert rag.recall("minecraft", scope="diary", scope_key="s1") == []
+    found = rag.recall("minecraft", scope="diary", scope_key="s1")
+    assert [r.text for r in found] == ["marco adora minecraft"]
+    assert rag.recall("musica", scope="diary") == []
 
 
-def test_memories_without_a_vector_are_skipped_on_recall(rag):
+def test_a_memory_without_a_vector_is_found_by_its_words(rag):
     rag.embedder.fail = True
     remember(rag, "marco adora minecraft")
     rag.embedder.fail = False
-    assert rag.recall("minecraft", scope="diary", scope_key="s1") == []
+    assert rag.recall("minecraft", scope="diary", scope_key="s1")
+    assert rag.recall("pizza", scope="diary", scope_key="s1") == []
+
+
+def test_a_name_settles_which_memory_is_meant(rag):
+    """The two say the same thing to the model: only the word tells them apart."""
+    remember(rag, "a Edimburgo pizza e musica", created_at=time.time() - 90 * 86400)
+    remember(rag, "a Lisbona pizza e musica")
+    found = rag.recall("la pizza di edimburgo", scope="diary")
+    assert found[0].text.startswith("a Edimburgo")
+
+
+def test_the_word_index_follows_the_memories(rag):
+    first = remember(rag, "Perché Edimburgo è bellissima")
+    rag.embedder.fail = True
+    assert rag.recall("PERCHE edimburgo", scope="diary")
+    rag.db.execute("UPDATE memories SET text = 'Lisbona è bellissima' WHERE id = ?", (first,))
+    assert not rag.recall("edimburgo", scope="diary") and rag.recall("lisbona", scope="diary")
+    rag.forget_ids([first])
+    assert not rag.recall("lisbona", scope="diary")
+
+
+def test_an_older_store_gets_its_word_index_on_open(tmp_path):
+    db = Database(str(tmp_path / "old.db")).init()
+    Rag(db, WordEmbedder()).remember(scope="note", text="una gita a Edimburgo")
+    db.execute("DELETE FROM memories_words")
+    db.close()
+    embedder = WordEmbedder()
+    embedder.fail = True
+    assert Rag(Database(str(tmp_path / "old.db")).init(), embedder).recall("edimburgo")
 
 
 def test_a_recent_memory_outranks_an_equally_similar_old_one(rag):

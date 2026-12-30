@@ -155,6 +155,12 @@ _COMMON_WORDS: Dict[str, FrozenSet[str]] = {code: frozenset(words.split()) for c
           "já tudo assim agora hoje muito estou está tem tenho me te lhe meu minha seu sua foi a",
 }.items()}
 
+
+def common_words() -> FrozenSet[str]:
+    """The words of every language here that say nothing about what a line is about."""
+    return frozenset().union(*_COMMON_WORDS.values())
+
+
 # letters that all but settle it by themselves
 _TELLING_LETTERS: Dict[str, str] = {
     "es": "ñ¿¡", "pt": "ãõ", "de": "äöüß", "fr": "çêëîïœûÿ", "it": "ìò",
