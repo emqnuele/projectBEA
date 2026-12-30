@@ -6,7 +6,7 @@ import threading
 import time
 from collections import OrderedDict, deque
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Callable, List, Optional, Tuple
 
 from src.core import talk
 from src.core.config import BrainConfig
@@ -136,6 +136,8 @@ class Expression:
         self._line: Optional[LiveLine] = None
         # lines heard outside the call, with when each was last in the air
         self._recent_lines: "deque[list]" = deque(maxlen=8)
+        # told, when a line is over, what it was, its route, and whether it made any sound
+        self.on_line_over: Optional[Callable[[str, str, bool], None]] = None
         # how a word she wrote inline becomes something she actually has. The
         # brain swaps these for ones that match by meaning; on their own they
         # only recognise what is already spelled correctly.
@@ -754,6 +756,10 @@ class Expression:
             self._ended_early(line)
         elif not (line.cancelled or line.abandoned):
             talk.publish_talk(self.event_manager, "voiced", line_id=line.line_id, voiced=line.voiced)
+            said = tags.strip(line.written)
+            # "..." or an emoji makes no sound, and that is no failure
+            if self.on_line_over is not None and any(c.isalnum() for c in said):
+                self.on_line_over(said, line.route, line.voiced)
         elif line.route != "call" and not line.voiced and not line.cut_reported:
             # stopped before a sound of it: on screen it must not read as something she said
             line.cut_reported = True

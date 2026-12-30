@@ -10,6 +10,7 @@ what was actually said.
 
 import asyncio
 import os
+import re
 import tempfile
 from typing import Any, List, Optional
 
@@ -301,6 +302,11 @@ class TelegramSkill(PlatformSkill):
             logger.error(f"Telegram send failed: {e}")
             return False
 
+    def not_a_channel(self, channel_id: str) -> str:
+        if re.fullmatch(r"-?[0-9]+", channel_id):
+            return ""
+        return f"{channel_id!r} is not a telegram chat: a chat id is a number"
+
     async def send_typing(self, channel_id: str) -> None:
         if self.app is None:
             return
@@ -352,4 +358,4 @@ class TelegramSkill(PlatformSkill):
 
     async def _tool_send_message(self, chat_id: str, text: str) -> str:
         sent = await self.deliver(str(chat_id), text)
-        return f"Sent ({len(sent)} message(s))." if sent else "FAILED: nothing was sent."
+        return sent.report("Sent")
