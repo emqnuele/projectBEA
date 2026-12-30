@@ -2596,10 +2596,9 @@ class Consciousness:
         skill = self._skill_for_platform(platform)
         # there is one chat on the dashboard, so any channel of it is that one; and a
         # "dashboard" on another platform is a destination that exists nowhere else
-        if DASHBOARD_PLATFORM in (platform, str(channel)):
-            skill = self._skill_for_platform(DASHBOARD_PLATFORM)
-            if skill is not None:
-                return await self._write_page(text, mood)
+        if (DASHBOARD_PLATFORM in (platform, str(channel))
+                and self._skill_for_platform(DASHBOARD_PLATFORM) is not None):
+            return await self._write_page(text, mood)
         if skill is None:
             return (f"FAILED: no active skill for platform '{platform}'. "
                     f"Answer with {self._doors()}.")
