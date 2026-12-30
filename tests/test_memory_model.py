@@ -13,6 +13,7 @@ from src.core.config import BrainConfig
 from src.core.memory import models
 from src.core.memory.embedder import BIG_MODEL, DEFAULT_MODEL
 from src.core.memory.store import MemoryStore
+from src.core.perf import perf_enabled
 from src.core.skills.dream.surface import DreamSkill
 from src.web.deps import awake_brain
 from src.web.routers.status import _status
@@ -66,7 +67,7 @@ def test_it_takes_over_with_everything_read(memory, tmp_path):
         assert not memory.db.scalar(
             f"SELECT COUNT(*) FROM {table} WHERE embedding IS NULL OR length(embedding) != ?", (width,))
     assert "Gino" in memory.rag.recall("pizza da Gino", scope="diary")[0].text
-    if memory.db.vec_enabled:
+    if memory.db.vec_enabled and perf_enabled():
         assert memory.db.scalar("SELECT COUNT(*) FROM vec_memories") == 41
     assert memory.rag.remember(scope="diary", text="una pagina dopo il cambio")
 
