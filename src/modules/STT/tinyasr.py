@@ -19,6 +19,7 @@ from typing import Any, Dict, Iterable, Optional, Tuple
 
 import numpy as np
 
+from src.core import perf
 from src.modules.STT.audio import SAMPLE_RATE
 from src.utils.logger import get_logger
 from src.utils.onnx_model import MODELS_DIR, ModelFiles
@@ -215,7 +216,9 @@ class TinyASR:
         # why the last language asked for ahead could not be had
         self.trouble = ""
         self._loading = threading.Lock()
-        self._hearing = threading.Lock()
+        # turns read at once. The models are only read while they work, and a step
+        # that finds the engine's threads busy runs on its own
+        self._hearing = threading.BoundedSemaphore(perf.physical_cores())
         self.prepare(language)
 
     @property
@@ -252,6 +255,10 @@ class TinyASR:
 
     def _pack(self, language: Optional[str]) -> Pack:
         name, _ = PACKS.get(language or "", PACKS["en"])
+        pack = self._packs.get(name)
+        # a turn in a language she has does not wait for another one to load
+        if pack is not None:
+            return pack
         with self._loading:
             if name not in self._packs:
                 files = files_for(language)
@@ -288,7 +295,7 @@ class TinyASR:
         audio = np.ascontiguousarray(audio, dtype=np.float32)
         if not audio.size:
             return "", ""
-        # the whole turn at a time: two at once would fight over the same cores
+        # several people at once are read side by side, up to one turn a core
         with self._hearing:
             if language in PACKS:
                 return self._write(louder(audio), language), ""

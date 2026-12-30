@@ -425,6 +425,17 @@ def test_a_transcriber_quicker_than_a_breath_is_asked_at_every_one():
     assert _transport("tinyasr") == _transport("parakeet") == _transport("sensevoice") == "60"
 
 
+@pytest.mark.parametrize("name, queued", [
+    ("tinyasr", False), ("parakeet", True), ("faster_whisper", True), ("openrouter", False)])
+def test_only_a_transcriber_that_reads_one_clip_at_a_time_is_queued_for(name, queued):
+    from src.core.config import BrainConfig
+    from src.core.skills.voice.transport import queues_clips
+
+    config = BrainConfig()
+    config.stt_provider = name
+    assert queues_clips(config) is queued
+
+
 def test_a_remote_transcriber_gets_its_pieces_sooner():
     assert _transport("openrouter") == "150"
 

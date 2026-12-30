@@ -197,6 +197,8 @@ There are packs for 75 languages. She uses the ones of the nine
   shorter the turn is; under that, the turn is in the language of the last ones, or
   in hers. At one second a guess alone is a coin toss: on a call in one language,
   pin it.
+- **Several people.** Turns that end together are read side by side, up to one a
+  core ([numbers](../performance.md#voice-turn)).
 - **Words alone.** The search over four paths sometimes answers a "Yeah." with
   nothing. The same turn is then read again along one path, which finds it.
 - **Names** are favoured in the European languages, less in German. In Japanese,
