@@ -60,6 +60,11 @@ UNSAID_NEWS = ("Not said: they wrote or spoke to you while you were still saying
                "still fits.")
 UNSAID_STOPPED = "Not said: you were stopped. Nobody heard this line."
 SPOKEN_GO_ON = f"Spoken — they heard it; do not say it again. {GO_ON}"
+# her voice failing is not said again at every line: she is told once, and until a
+# line is heard this is what `speak` answers
+VOICE_LOST = ("Your voice is not working: your last line made no sound, so this one may not "
+              "be heard either. The words are only on the dashboard. If somebody needs the "
+              f"answer, write it to them. {GO_ON}")
 # a written answer is read, not heard, and the other side writes back: what is
 # left of the turn is what she promised to do, never more to add to it
 SENT_GO_ON = ("They read it as it arrives: do not add to it, and do not write it "
@@ -356,6 +361,10 @@ class Consciousness:
         self._deliveries: set = set()
         # chats whose last messages never landed: how many in a row, and when the last did not
         self._lost_in: Dict[str, Tuple[int, float]] = {}
+        # her last line made no sound at all, and none has been heard since
+        self._voice_lost = False
+        if self.expression is not None:
+            self.expression.on_line_over = self._line_over
         self.turns = TurnLog(
             cc.get("turn_log_dir", "data/turns"), cc.get("turn_log_days", 14),
         ) if cc.get("turn_log", True) else None
@@ -2376,7 +2385,28 @@ class Consciousness:
         if self.affect:
             self.affect.spoke(mood, self._batch)
 
-        return SPOKEN_GO_ON
+        return VOICE_LOST if self._voice_lost else SPOKEN_GO_ON
+
+    def _line_over(self, said: str, route: str, voiced: bool) -> None:
+        """A line has ended: when nothing of it was heard, she has to know.
+
+        `speak` told her they heard it, because it does not wait to find out.
+        Told once and not at every line: told each time, she would speak again
+        to say so, and that would make no sound either.
+        """
+        was, self._voice_lost = self._voice_lost, not voiced
+        if voiced or was:
+            return
+        self.events.publish(
+            EventCategory.ERROR, "consciousness",
+            "Her voice made no sound: nobody heard the line.",
+            metadata={"text": said, "route": route})
+        self.bus.put(Perception(
+            PerceptionKind.ACTION, "voice",
+            f"[speak] result: FAILED: your voice made no sound. Nobody heard: \"{said}\". "
+            "It is only written on the dashboard.",
+            salience=0.7, meta={"undelivered": "call" if route == "call" else "dashboard"},
+        ))
 
     async def _write_dashboard(self, message: str) -> str:
         """Answers the owner in writing: the same line, without the voice."""

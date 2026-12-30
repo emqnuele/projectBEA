@@ -335,6 +335,9 @@ Details that matter:
   so a platform that is down does not have her retrying forever. Stopping the mind waits (up to ten seconds) for the lines still going out.
   Each channel has its own queue (`PlatformSkill.deliver`): a second answer for
   a channel starts typing when the first has finished.
+- **`speak` is not waited on either:** when a line ends without a sound (a voice
+  engine that failed), she is told once, and `speak` answers that her voice is
+  not working until a line is heard again.
 - **A reply says whom it is for:** every written line carries its message id in
   the `[via …]` tag, and `send_message(reply_to=…)` quotes it. When she leaves
   it out and exactly one person is waiting in a channel where several have been

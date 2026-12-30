@@ -347,3 +347,31 @@ async def test_the_dashboard_is_not_a_telegram_chat():
 def test_a_discord_channel_is_a_number():
     voice = VoiceSurface.__new__(VoiceSurface)
     assert voice.not_a_channel("dashboard") and not voice.not_a_channel("123456789")
+
+
+# --- the same for her voice --------------------------------------------------
+
+
+def unheard(m) -> list:
+    return [p for p in m.bus.drain_nowait() if p.surface == "voice"]
+
+
+async def test_a_line_that_made_no_sound_comes_back_to_her_once():
+    """Told at every line, she would speak to say so, and that is not heard either."""
+    m = mind(Slow())
+    m.expression.on_line_over("ciao a tutti", "local", False)
+    m.expression.on_line_over("mi sentite?", "local", False)
+
+    [news] = unheard(m)
+    assert "FAILED" in news.content and "ciao a tutti" in news.content
+    assert "not working" in await m._speak("happy", "ci siete?")
+
+
+async def test_a_voice_that_is_back_is_trusted_again():
+    m = mind(Slow())
+    m.expression.on_line_over("ciao", "local", False)
+    m.expression.on_line_over("eccomi", "local", True)
+    assert (await m._speak("happy", "bene")).startswith("Spoken")
+    unheard(m)
+    m.expression.on_line_over("di nuovo", "local", False)
+    assert len(unheard(m)) == 1

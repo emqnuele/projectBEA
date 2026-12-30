@@ -258,7 +258,8 @@ thing in chat.
   answer comes back to her (a Baritone prefix is still refused); the rest are
   typed one after the other with a pause as long as typing them takes, while
   she goes on playing. A second answer waits behind the first, and the tool
-  says how many of her lines are still ahead of it.
+  says how many of her lines are still ahead of it. A line the game refuses after
+  the tool has answered comes back to her, with the ones that never followed it.
 - **Somebody writing to her stops her.** A line meant for her (a whisper, her
   name or her account's `@name`, standing within 6 blocks, or a player she was
   talking with in the last 90 seconds going on talking) drops whatever she has

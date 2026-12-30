@@ -316,3 +316,35 @@ async def test_an_urgent_game_event_still_sets_the_pace():
     asyncio.create_task(later())
     batch = await bus.drain()
     assert "scusa" not in [p.content for p in batch]
+
+
+# --- a line lost after the tool has answered ----------------------------------
+
+
+async def test_a_later_line_the_game_refuses_comes_back_to_her():
+    s = surface(None)
+    chat = GameChat(Mod({"seconda": "FAILED: not connected"}).send,
+                    on_lost=s._chat_lost, sleep=beat)
+    assert (await chat.say("prima\nseconda\nterza")).startswith("SUCCESS")
+    await settled(chat)
+
+    [news] = s.bus.items
+    assert news.kind is PerceptionKind.ACTION
+    assert "FAILED: not connected" in news.content and '"seconda / terza"' in news.content
+
+
+async def test_an_answer_that_waited_its_turn_and_was_refused_comes_back_too():
+    s = surface(None)
+    chat = GameChat(Mod({"dopo": "FAILED: no"}).send, on_lost=s._chat_lost, sleep=beat)
+    await chat.say("prima\nseconda")
+    assert "behind 1 line(s)" in await chat.say("dopo")
+    await settled(chat)
+    assert '"dopo"' in s.bus.items[0].content
+
+
+async def test_a_first_line_refused_is_told_once_by_the_tool_itself():
+    s = surface(None)
+    chat = GameChat(Mod({"prima": "FAILED: no"}).send, on_lost=s._chat_lost, sleep=beat)
+    assert (await chat.say("prima\nseconda")).startswith("FAILED")
+    await settled(chat)
+    assert s.bus.items == []

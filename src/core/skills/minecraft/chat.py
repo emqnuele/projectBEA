@@ -77,9 +77,12 @@ class GameChat:
     """Her hands on the keyboard in the game: one lane, line by line, stoppable."""
 
     def __init__(self, send: Callable[[str], Awaitable[str]], *,
+                 on_lost: Optional[Callable[[List[str], str], None]] = None,
                  sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
                  chars_per_second: float = 18.0, max_typing_delay: float = 4.0) -> None:
         self._send = send
+        # told the lines that never got there, and why, once `say` has answered
+        self._on_lost = on_lost
         self._sleep = sleep
         self._timing = TextHumanizer(chars_per_second=chars_per_second,
                                      max_typing_delay=max_typing_delay, sleep=sleep,
@@ -187,9 +190,13 @@ class GameChat:
                         job.answer_first(answer)
                     if went_wrong(answer):
                         job.done -= 1
+                        # stopped meanwhile, the lines after it were already accounted for
+                        lost = job.left or [line]
                         job.stopped = True
-                        if index:
+                        if index or not job.immediate:
                             logger.warning(f"A line of hers did not reach the game chat: {answer}")
+                            if self._on_lost is not None:
+                                self._on_lost(lost, answer)
                         break
         except asyncio.CancelledError:
             job.answer_first("INTERRUPTED: you left the game before it was typed.")
