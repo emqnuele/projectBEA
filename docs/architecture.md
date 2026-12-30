@@ -133,10 +133,11 @@ holds her voice the sound card stays closed. A page that stops reporting for two
 seconds loses it, and the rest of that line passes silently rather than moving to
 the speakers.
 
-The companion screen is not a second chat path. What is typed or recorded there
-arrives on the `chat:ui` surface like any other perception, and what comes back is
-ordinary `Expression` output. The only addition is a set of live `talk` messages
-on the event stream (`src/core/talk.py`) so the page can show a line while it is
+The companion screen is not a second mind. What is typed or recorded there arrives
+on the `chat:ui` surface like any other perception, in a conversation of its own
+([the owner's chat](#the-owners-chat)), and an answer that is read out loud goes
+through `Expression` like every other line. The only addition is a set of live `talk`
+messages on the event stream (`src/core/talk.py`) so the page can show a line while it is
 being written and say what became of it.
 
 ---
@@ -193,10 +194,10 @@ once or lets it pass.
 What is the **stage**: her voice, a Discord call, the game, the console, the
 Twitch and YouTube chats. She is present, live, and answers out loud. What is a **written
 conversation**: asynchronous text — a Discord channel, a Telegram group, the owner's
-chat in the dashboard. It is
-read in the same frame and answered with `send_message(platform, channel,
-text)` — never out loud, but for the owner's chat, which can also be read aloud — because the destination rides in the tool arguments,
-not in a rule a model can ignore.
+chat on the dashboard. It is read in the same frame and answered with
+`send_message(platform, channel, text)`, because the destination rides in the tool
+arguments, not in a rule a model can ignore. None of it is said out loud, except that
+what she writes in the owner's chat can also be read aloud.
 
 Cross-awareness is **deterministic grounding**: a `[WHERE YOU ARE]` block
 (platform, conversation, who — injected from code) plus a per-line `[via …]`
@@ -431,8 +432,8 @@ appears when hers is more than 1.6 times theirs. It stays out:
 - when nobody wrote to her in that turn;
 - when they ask for a story or an explanation, where a long answer is right. That is
   a list of common ways of asking, widest in Italian and English;
-- in calls, in Minecraft and on the dashboard, which share the one `stage` key: a median
-  over a transcript, a game chat and a typed line is the pace of none of them;
+- in calls and in Minecraft, which share the one `stage` key: a median over a
+  transcript and a game chat is the pace of neither;
 - in the chat of a stream, which many strangers write and she mostly answers out loud.
 
 When one turn answers more than one conversation, each note names its own.
@@ -714,13 +715,13 @@ injection is explicitly capped so the prompt cannot bloat.
 **Three things worth knowing:**
 
 - **Three logs, one live.** The sliding window is the only context the loop
-  reads. SQLite `messages` and the JSON session files (`HistoryManager`) are
+  reads. SQLite `messages` and the JSON files, one a day (`HistoryManager`), are
   append-only: dream, recall and the dashboard read them, the loop never does.
 
 - **The stream is append-only; the cap is on the read.** Nothing deletes from
-  `messages` but the owner striking off a day: a year of daily four-hour sessions is ~74 MB and every read of
-  it is indexed. One consolidation reads at most `STREAM_LIMIT` (2000) rows of
-  a sitting, the most recent ones, and logs a warning for a session longer
+  `messages` but the owner striking off a day: a year of four hours a day is ~74 MB
+  and every read of it is indexed. One consolidation reads at most `STREAM_LIMIT`
+  (2000) rows of a day, the most recent ones, and logs a warning for a day longer
   than that — the start of it is outside the pass, and `stream_overflow` says
   by how many rows.
 

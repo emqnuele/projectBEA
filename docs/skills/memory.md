@@ -251,5 +251,5 @@ uv run --with chromadb python tools/migrate_to_sqlite.py
 ## Related
 
 - [Social memory](social.md) — who people are, on top of the same database
-- [Dream](dream.md) — the nightly pass that turns raw sessions into durable memory
+- [Dream](dream.md) — the nightly pass that turns raw days into durable memory
 - [Architecture → Memory](../architecture.md#memory)

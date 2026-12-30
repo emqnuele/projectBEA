@@ -167,7 +167,7 @@ src/web/frontend/
     │   ├── draft.js            settings edited and not saved yet, and the shortcut that saves them
     │   ├── update.js           which new version to offer, which was put off, the docker command
     │   ├── voice.js · takes.js voices, blends and ears as the pages show them; the studio's takes
-    │   ├── days.js · title.js  day headings, the tab's title
+    │   ├── days.js · title.js  what a day is called, the tab's title
     │   ├── memory.js           finding people by any name, sorting the roster, warmth, dates
     │   ├── director.js         the scenes to tick, what a payout puts at stake
     │   ├── dreams.js           reading a dream's record
@@ -209,7 +209,7 @@ src/web/frontend/
 | `/` | Waits for the brain, then enters on its own: the companion screen, or `/welcome` while she has no model to think with |
 | `/welcome` | The first run, in two steps: her language and your name, then what she thinks with. A key is tried by using it the moment it is pasted. Also the way back when a key stops working |
 | `/dashboard` | Overview (bento) |
-| `/dashboard/companion` | Her and your private line to her; `/dashboard/chat` redirects here |
+| `/dashboard/companion` | Her and your own chat with her; `/dashboard/chat` redirects here |
 | `/dashboard/days/:dayId` | One of her days, from dream to dream: the page she wrote about it, and every line said or thing that happened, all together or one conversation at a time. Read-only, to copy, with a link to the dream that went over it. The sidebar lists them |
 | `/dashboard/plan` | Today's orders and objectives |
 | `/dashboard/activity` | Attention gate and the event stream: filters with counts, a freeze that still filters, copy and save to a file |

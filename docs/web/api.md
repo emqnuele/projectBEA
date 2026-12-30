@@ -348,8 +348,8 @@ Each entry of `settings` also carries `options`, `ui`, `step`, `advanced` and
 ### Chat
 
 #### `POST /chat`
-Deposits a `CHAT` perception from the owner and waits for whatever she decides
-to say. She may decide to say nothing — the attention gate and her own
+Deposits a line of the owner in [their chat](../architecture.md#the-owners-chat) and
+waits for what she answers there. She may decide to say nothing — the attention gate and her own
 `stay_silent` are both real outcomes — in which case `content` comes back empty
 after at most `consciousness.correlation_timeout` seconds.
 
@@ -676,8 +676,8 @@ when the turn was answering something said on the dashboard.
 #### `GET /events/stream`
 The same events as server-sent events, `?backlog=50` first.
 
-It also carries named `talk` messages (`event: talk`): her conversation while it
-happens. They are sent to whoever is connected and kept nowhere, so they are
+It also carries named `talk` messages (`event: talk`): the owner's chat with her
+while it happens. They are sent to whoever is connected and kept nowhere, so they are
 absent from `/events`, never replayed, and may be dropped for a client that falls
 behind. Each has a `phase`:
 
@@ -687,7 +687,7 @@ behind. Each has a `phase`:
 | `writing` | `line_id, text, mood` | her line so far, without direction tags |
 | `said` | `line_id, id, text, mood, route, ts` | the line she settled on; `id` is its history row |
 | `voiced` | `line_id, voiced` | whether any sound came of it |
-| `cut` | `line_id, heard` | interrupted: the part that reached the room |
+| `cut` | `line_id, heard` | interrupted: the part that reached the room. `voiced`, `cut` and `dropped` also come for lines said elsewhere: one whose `line_id` was never `writing` or `said` is not in this chat |
 | `dropped` | `line_id` | a line she never said |
 
 ---
@@ -1099,7 +1099,7 @@ back. `limit` goes up to 100.
 } ] }
 ```
 
-`trigger` is `night`, `herself` (she used `go_to_sleep`, and `reason` may say
+In `counts`, `sittings` is how many days she went over. `trigger` is `night`, `herself` (she used `go_to_sleep`, and `reason` may say
 why), `asked` (the dashboard) or `late` (she made up for a night she was off). `status` is `running`, `done`, `failed`,
 `woken` (by the owner, before it was over) or `interrupted` (the engine stopped).
 

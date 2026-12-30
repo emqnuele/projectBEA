@@ -15,7 +15,7 @@ off, she never talks out loud and only writes.
 | `enabled` | `true` | whether she has a voice at all |
 | `aloud` | `true` | on this machine: the speakers, the dashboard, a stream |
 | `calls` | `true` | in Discord calls. Off, she never joins one |
-| `dashboard` | `"voice"` | how the dashboard chat is answered: `voice` or `written`. With no voice it is always written |
+| `dashboard` | `"voice"` | whether what she writes in the dashboard chat is also read out loud (`voice`) or not (`written`). With no voice, or while she is in a call, it is only written |
 | `prompt_path` | `data/prompts/speak.md` | how she talks: the `speak` tool, moods, direction |
 | `prompt` | `""` | the same text written in the dashboard; when set it wins over the file |
 

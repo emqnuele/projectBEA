@@ -11,7 +11,7 @@ herself:
 
 - **self-lore** — what she has learned about *herself*, always in her prompt
 - **hot facts** — a few "right now" things that decay on their own
-- **the dreamer** — the offline pass that turns raw sessions into durable memory
+- **the dreamer** — the offline pass that turns raw days into durable memory
 
 ```
 src/core/skills/dream/
@@ -82,7 +82,7 @@ same pass. `skills.dream.catch_up` turns this off.
 
 The button on the dashboard and `bea dream wake` wake her in every case.
 
-**A dream cut short** loses nothing. The sittings it had not read stay undreamt,
+**A dream cut short** loses nothing. The days it had not read stay undreamt,
 and the diary pages and open matters it owed are written down
 (`dream.pages_owed`, `dream.matters_owed`). `dream.cut_short` stays set until a
 dream gets to the end, and the rest is taken up after the next ten quiet minutes,
@@ -93,16 +93,16 @@ only written by the nightly job, so a nap after midnight does not stand in for
 the night. `dream.last_dream` is written by every successful pass, nightly or
 not; the dashboard shows the later of the two.
 
-For every un-dreamed session the dreamer asks the background model to extract a
+For every un-dreamed [day](../architecture.md#her-days) the dreamer asks the background model to extract a
 title, self-facts, per-person facts and hot facts, then writes them into the
-live stores. Processed sessions are marked (`sessions.dreamed`), so re-dreaming
+live stores. Processed days are marked (`sessions.dreamed`), so re-dreaming
 is a no-op.
 
 A reply that carries none of the expected keys — an error, an empty object, or
 some other JSON the parser found in the reply — is not a consolidation. The
-session stays un-dreamed and the next pass tries it again; after
+day stays un-dreamed and the next pass tries it again; after
 `MAX_DREAM_ATTEMPTS` (3) unusable replies (`sessions.dream_attempts`) it is
-marked done and logged as an error, so a session that always fails does not
+marked done and logged as an error, so a day that always fails does not
 cost a call every night.
 
 **Self-facts** are what is now true about her own life — something that
@@ -114,21 +114,21 @@ already has (the newest `MAX_KNOWN_SELF_FACTS`) above the transcript, so a night
 does not write the same thing again in new words.
 
 **People** are resolved against the stream, which records which account said
-each line. A name that exactly one account spoke under in that session resolves
+each line. A name that exactly one account spoke under in that day resolves
 to that account's card (`card_for_identity`): the card the live prompt reads.
 A name nobody spoke under — someone talked about — goes through the name path
 (`record_person`), which only mints a card at the usual thresholds.
 
 **Waking up** from a finished dream closes the day, starts the next one and empties
 the conversation window. A day goes from one dream to the next, however many times
-she is started in between ([her days](../architecture.md#her-days)). What she keeps of the evening is what the pass said to
-carry over, placed at the top of the new window. This is the only place the
-window is emptied.
+she is started in between. What she keeps of the evening is what the pass said to
+carry over, placed at the top of the new window. This is the only place the window
+is emptied.
 
-**The diary** is a phase of the pass. Every session the dreamer read with
+**The diary** is a phase of the pass. Every day the dreamer read with
 something said in it gets its page from the [memory](memory.md) skill, awaited
-before she wakes (`MemorySkill.write_pages`). Pages that already exist are
-skipped.
+before she wakes (`MemorySkill.write_pages`). A page that already
+covers the whole day is left as it is.
 
 **Tidying up** comes after the reading. A pass that only added would leave six
 versions of the same plan, so each list that has grown is read as a whole and
@@ -141,13 +141,13 @@ handed back shorter: self-facts from 10 notes, a person's from 5, hot facts from
 - the list before and after is kept in the dream's record
 
 **What is still open with people** is a step of its own, with its own prompt
-(`data/prompts/matters.md`): it reads the sittings of the night again after the
-consolidation, opens at most two [matters](social.md#what-is-still-open) a sitting,
+(`data/prompts/matters.md`): it reads the days of the night again after the
+consolidation, opens at most two [matters](social.md#what-is-still-open) a day,
 brings the known ones up to date and closes the settled ones. An error here leaves
 the rest of the dream as it is.
 
 - The model proposes and the code decides. Every change carries the exact line that
-  proves it, and the line is looked up in the sitting. An opening needs a line that
+  proves it, and the line is looked up in the day. An opening needs a line that
   exists in a room that person was in; a closing needs a line of that person or of
   hers, in a room they share, said after the matter was last touched; an update that
   only says nobody brought it up is refused.
@@ -155,9 +155,9 @@ the rest of the dream as it is.
 - Public rooms are read together. What was said in private is read apart, in one
   extra model call for each person who has something in a private room, so nobody's
   secret is in front of the model while it writes about a public one.
-- The sittings to go over are written in `dream.matters_owed` before the dream reads
+- The days to go over are written in `dream.matters_owed` before the dream reads
   anything, so one that is cut short is taken up by the next dream. After three
-  unusable answers a sitting is left alone.
+  unusable answers a day is left alone.
 
 It runs on the **`background`** pool, never the mind's: a dream pass is dozens
 of calls in a row and must not take the mind's model — or its rate limit —
@@ -174,7 +174,7 @@ hostage.
 ## The record of a dream
 
 Every dream leaves a row in `dreams` (when, what started it, how it ended) and
-one in `dream_steps` for each thing she did: a sitting reread, a fact about
+one in `dream_steps` for each thing she did: a day reread, a fact about
 someone, a recap, a page of the diary. Steps are written as they happen, so the
 Dreams page follows a dream live and a dream cut short still shows how far it
 got. A dream she was woken from is `woken`, and one the process died in is marked
@@ -184,7 +184,7 @@ Each step carries a `line` for people and `data` for the page:
 
 | `kind` | What it records |
 |---|---|
-| `reading` | a sitting she starts on: how many lines, which rooms, who was there |
+| `reading` | a day she starts on: how many lines, which rooms, who was there |
 | `title`, `recap`, `carry_over`, `hot_fact`, `profile` | what she concluded from it |
 | `self_fact` | something about herself; `new` is false when she already knew it |
 | `person` | what a card gained (`learned`), lost to make room (`forgot`) and how her attitude changed; `card` is null for someone who has not earned one |
@@ -192,7 +192,7 @@ Each step carries a `line` for people and `data` for the page:
 | `tidied` | a list that was merged: `was` and `now` |
 | `unusable` | the model's reply could not be used: why, and whether she gave up |
 | `diary`, `page` | the diary phase, and each page written |
-| `fresh`, `morning` | the new conversation, and the facts she wakes up with |
+| `fresh`, `morning` | the new day, and the facts she wakes up with |
 
 The same lines go out on the event stream with source `dream`. A record that
 cannot be written is logged and never stops the dream.
@@ -209,11 +209,11 @@ While asleep the consciousness loop still drains the bus and frees any waiting
 HTTP caller — it just does not think about any of it.
 
 Waking her (`wake_up`) ends the dream where it is and leaves her window alone,
-so a conversation picks up as it was. Every sitting already consolidated stays
+so a conversation picks up as it was. Every day already consolidated stays
 so, and the rest waits for the next dream. Two things are settled on the way out:
 
-- the sitting she is in, if already consolidated, is closed and a new one opened,
-  since a dreamed sitting is never read again
+- the day she is in, if already consolidated, is closed and a new one opened,
+  since a dreamed day is never read again
 - pages not written yet are kept in `dream.pages_owed`, and the next dream
   writes them
 

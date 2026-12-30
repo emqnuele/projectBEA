@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 
 from src.core.agent.tools import Tool, ToolRegistry
 from src.core.attention.rules import NEARBY_BLOCKS
-from src.core.mind.routing import is_stage
+from src.core.mind.routing import DASHBOARD, conversation_key, is_stage
 from src.core.perception.types import Author, Perception, PerceptionKind
 from src.core.persona import persona_of
 from src.core.skills.base import Picture, Skill
@@ -264,12 +264,13 @@ class MinecraftSurface(Skill):
     def picture(self, batch) -> Optional[Picture]:
         """Her newest look at the game, for a turn taken while she plays.
 
-        Anybody she is with may ask about it, so a word said out loud counts as
-        much as one typed in the game; a message on telegram does not.
+        Anybody she is with may ask about it, so a word said out loud, or one from
+        the owner's chat, counts as much as one typed in the game; a message on
+        telegram does not.
         """
         if not self.active or not self._sees or self._look is None:
             return None
-        if not any(is_stage(p) for p in batch):
+        if not any(is_stage(p) or conversation_key(p) == DASHBOARD for p in batch):
             return None
         at, image = self._look
         age = time.time() - at

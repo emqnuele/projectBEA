@@ -72,11 +72,19 @@ def test_a_private_matter_shows_in_a_private_chat_with_them_and_nowhere_else(mem
     assert ("the secret song" in shown) is (room is None)
 
 
-def test_the_dashboard_never_shows_a_private_matter_of_the_owner_and_their_chat_does(memory, social):
+@pytest.mark.parametrize("speak, shown", [
+    ({"enabled": False}, True),
+    ({"enabled": True, "aloud": True, "dashboard": "written"}, True),
+    # read out loud, a stream may be listening
+    ({"enabled": True, "aloud": True, "dashboard": "voice"}, False),
+])
+def test_a_private_matter_of_the_owner_shows_on_the_dashboard_only_while_it_is_written(
+        memory, social, monkeypatch, speak, shown):
     ada = person(memory, "Ada", "telegram:42")
     memory.matters.keep(ada, what="the birthday song", private=True)
-    dashboard = line("Ada", "ui:user", surface="chat:ui", key="stage")
-    assert "birthday" not in social.context_for([dashboard])
+    monkeypatch.setitem(CONFIG.skills, "speak", speak)
+    dashboard = line("Ada", "ui:user", surface="chat:ui", key="dashboard:owner", is_dm=True)
+    assert ("birthday" in social.context_for([dashboard])) is shown
     assert "birthday" in social.context_for([dm(name="Ada", identity="telegram:42",
                                                 key="telegram:42")])
 

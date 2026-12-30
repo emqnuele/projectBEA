@@ -77,7 +77,7 @@ each one, and `Consciousness.start()` calls `start()` on them.
 | Skill | `name` | toggle | What it does |
 |---|---|---|---|
 | `SpeakSkill` | `speak` | `speak` | [her voice](speak.md): whether she talks out loud, and where |
-| `ChatSurface` | `chat:ui` | — (core) | text from the dashboard; the author is the owner |
+| `ChatSurface` | `chat:ui` | — (core) | the [owner's chat](../architecture.md#the-owners-chat) on the dashboard, read and written |
 | `PresenceSkill` | `social:presence` | — (core) | writing to a person wherever they are, and deciding to do something later |
 | `ClockSkill` | `clock` | — (core) | the day, the time and how long she has been up |
 | `StreamPlanSkill` | `plan` | — (core) | [today's objectives](plan.md); while the plan is empty, only the tool to add to it |
@@ -137,7 +137,8 @@ arguments. `send_message` names, and accepts, only the platforms something can
 actually deliver to: minecraft is typed into with `mc_chat` and a donation has
 no channel to answer in, so neither is a destination. There is no `speak` on a
 written channel: answering out loud is impossible by construction, not by a
-rule in the prompt.
+rule in the prompt. The one exception is the owner's chat on the dashboard, whose
+answers can be [read out loud](speak.md) as well.
 
 ---
 
@@ -169,9 +170,9 @@ back.
 | It was made | It comes back |
 |---|---|
 | with `who` | in private to them, wherever she can reach them |
-| in one written conversation | in that conversation |
+| in one written conversation, the owner's chat on the dashboard included | in that conversation |
 | in a stream chat she can only read | to her, on stage, where that chat hears her |
-| anywhere else: a call, the dashboard, the game | to her, on stage |
+| anywhere else: a call, the game | to her, on stage |
 
 What is due is checked every 20 seconds, apart from the slower
 [initiative](../configuration.md#rhythm) tick, and not while she sleeps. When the
