@@ -241,6 +241,7 @@ def overview(brain: AIVtuberBrain = Depends(get_brain)):
         "engine": _engine_summary(brain),
         "call_speed": _call_speed(brain),
         "dream": {"last_night": last_night},
+        "lines_said": brain.memory.conversations.lines_of_hers(100),
         "payout": payout_waiting(brain),
         "context": (brain.consciousness.window_status()
                     if brain.consciousness is not None else {"enabled": False}),

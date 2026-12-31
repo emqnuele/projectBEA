@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from src.commands import browser, runtime
-from src.setup import launcher, node, toolchain
+from src.setup import banner, launcher, node, toolchain
 
 # a slow disk reads a few hundred megabytes of packages for the first time
 WAKING_S = 300
@@ -157,7 +157,8 @@ def main(argv: Optional[List[str]] = None) -> int:
              f"\n  What happened is in {(toolchain.ROOT / 'data/run/bea.log')}\n")
         return 1
     _say(f"\n  Bea is {'still ' if already else ''}open in your browser. If you do not see her, run:  {_command()} open"
-         "\n\n  You can close this window." + _HER_WINDOW + " Next time, click her icon.\n")
+         "\n\n  You can close this window." + _HER_WINDOW + " Next time, click her icon."
+         f"\n\n  {banner.STAR}\n")
     return 0
 
 

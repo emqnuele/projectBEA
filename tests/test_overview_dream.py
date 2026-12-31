@@ -24,6 +24,7 @@ def brain(last_night=""):
         rag=None,
         sessions=SimpleNamespace(day=lambda day_id: None),
         hot=SimpleNamespace(active=lambda: []),
+        conversations=SimpleNamespace(lines_of_hers=lambda most: 0),
         selflore=SimpleNamespace(facts=lambda: []),
     )
     return SimpleNamespace(

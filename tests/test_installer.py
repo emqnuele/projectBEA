@@ -208,3 +208,23 @@ def test_one_who_does_not_wake_up_is_said_with_where_to_look(machine, monkeypatc
     monkeypatch.setattr(arrive, "wait_for_her", lambda: None)
     assert arrive.main() == 1
     assert "bea.log" in capsys.readouterr().out
+
+
+def test_an_installation_that_worked_ends_asking_for_a_star(monkeypatch, capsys):
+    monkeypatch.delenv("BEA_SETUP", raising=False)
+    monkeypatch.delenv("BEA_START", raising=False)
+    # it silences the whole process, and the tests after this one read the log
+    monkeypatch.setattr(arrive.logging, "disable", lambda level: None)
+    monkeypatch.setattr(arrive.node, "named", lambda name: name)
+    monkeypatch.setattr(arrive.node, "install", lambda job: (True, ""))
+    monkeypatch.setattr(arrive.launcher, "install", lambda: [])
+    monkeypatch.setattr(arrive.browser, "there_is_one", lambda: True)
+    monkeypatch.setattr(arrive, "_awake", lambda: None)
+    monkeypatch.setattr(arrive, "start", lambda icon: True)
+    monkeypatch.setattr(arrive, "wait_for_her", lambda: "http://127.0.0.1:8000")
+    assert arrive.main() == 0
+    assert capsys.readouterr().out.rstrip().endswith(arrive.banner.STAR)
+
+    monkeypatch.setattr(arrive, "wait_for_her", lambda: None)
+    assert arrive.main() == 1
+    assert arrive.banner.REPO not in capsys.readouterr().out, "she did not wake up: not the time to ask"

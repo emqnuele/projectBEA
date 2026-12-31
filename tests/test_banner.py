@@ -140,5 +140,5 @@ def test_both_installers_carry_the_same_byline():
 def test_the_dashboard_points_at_the_same_places():
     """One moved docs site should not leave a dead link in the other half."""
     links = Path("src/web/frontend/src/lib/links.js").read_text(encoding="utf-8")
-    for url in (banner.SITE, banner.DOCS, banner.PORTFOLIO):
+    for url in (banner.SITE, banner.DOCS, banner.PORTFOLIO, banner.REPO):
         assert url in links, url

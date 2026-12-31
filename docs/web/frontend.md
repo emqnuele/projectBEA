@@ -178,7 +178,7 @@ src/web/frontend/
     │   ├── AuthProvider.jsx    the gate: signed in, signing in, first run
     │   ├── BrainProvider.jsx   the single SSE + status/overview + controls
     │   ├── AppearanceProvider  theme and the liquid-glass parameters
-    │   ├── ToastProvider.jsx   non-blocking feedback
+    │   ├── ToastProvider.jsx   non-blocking feedback; a `sticky` one stays until it is answered
     │   ├── DialogProvider.jsx  confirmations only
     │   ├── UpdateProvider.jsx  is there a new version, and the run installing it
     │   ├── ConsoleProvider.jsx the Minecraft console, openable from any screen
@@ -195,7 +195,7 @@ src/web/frontend/
     │   ├── dreams/             a dream's report, steps, banner and watcher
     │   ├── maintenance/        the updater and the diagnostics, plus the prompt diff
     │   ├── activity/           a turn as a card, a line of the raw log
-    │   └── AttentionFlux · Sidebar · TopBar · CommandPalette · StarNudge
+    │   └── AttentionFlux · Sidebar · TopBar · CommandPalette · StarAsk
     ├── companion/              the companion screen: pure logic beside its parts
     ├── pages/                  one component per route; memory/ and settings/ per section
     └── hooks/                  voice activity detection, the microphone session, dreams, media queries
