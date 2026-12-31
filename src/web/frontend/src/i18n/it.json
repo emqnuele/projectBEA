@@ -160,8 +160,8 @@
     },
     "attentionFlux": {
         "wokeHer": "Ha reagito",
-        "noted": "Notato",
-        "ignored": "Ignorato",
+        "noted": "Lasciato correre",
+        "ignored": "Perso",
         "nothingHasReachedHerYet": "non ha ancora ricevuto nulla",
         "wokeHer2": "ha reagito al {value}%"
     },
@@ -591,7 +591,7 @@
         "couldNotCopyTheLog": "Impossibile copiare il log",
         "saveItToAFile": "Prova a salvarlo in un file.",
         "attentionGate": "Filtro dell'attenzione",
-        "everyPerceptionAndTheVerdict": "Tutto quello che ha percepito, e come ha reagito",
+        "everyPerceptionAndTheVerdict": "Altezza: quanto l'ha attirata. Colore: che cosa ne ha fatto",
         "events": "Eventi",
         "session": "Sessione",
         "live": "in tempo reale",
@@ -617,7 +617,48 @@
             "one": "{count} campo",
             "other": "{count} campi"
         },
-        "providerSaid": "risposta del provider"
+        "providerSaid": "risposta del provider",
+        "turns": "Turni",
+        "log": "Log",
+        "all": "Tutti",
+        "problems": "Problemi",
+        "outcomeLive": "In corso",
+        "outcomeAnswered": "Ha risposto",
+        "outcomeActed": "Ha agito",
+        "outcomeSilent": "Ha lasciato correre",
+        "outcomeAsleep": "Dormiva",
+        "outcomeUnheard": "Nessuno l'ha sentita",
+        "outcomeFailed": "Interrotto da un errore",
+        "outcomeCut": "Troncato",
+        "typicalTime": "Risposta tipica",
+        "herOwnThoughts": "Pensieri suoi",
+        "saidOutLoud": "Detto a voce",
+        "heldBack": "Trattenuto, mai inviato",
+        "fromCache": "{value}% dalla cache",
+        "reasoningTokens": "{value} token di ragionamento",
+        "whyOwner": "sei tu",
+        "whyDonation": "donazione",
+        "whyDm": "messaggio privato",
+        "whyMention": "l'ha menzionata",
+        "whyName": "ha detto il suo nome",
+        "whyAction": "esito di una sua azione",
+        "whyFollowup": "le stava rispondendo",
+        "whyRoom": "stanza animata",
+        "whyFriend": "persona a lei vicina",
+        "whyKnown": "qualcuno che conosce",
+        "whyQuestion": "una domanda",
+        "whySilence": "silenzio da un po'",
+        "whyCooldown": "aveva appena parlato",
+        "whyQuietHours": "ore di quiete",
+        "whyForHer": "rivolto a lei",
+        "moreLines": {
+            "one": "un'altra riga",
+            "other": "altre {count} righe"
+        },
+        "modelCalls": {
+            "one": "{count} chiamata al modello",
+            "other": "{count} chiamate al modello"
+        }
     },
     "audioDevices": {
         "aboutMsFromHerVoice": "Circa {latency_ms} ms di ritardo tra la sua voce e le casse, come accade di solito con il Bluetooth. La bocca e il viso si sincronizzano; per una live sono più rapidi un'uscita via cavo o un cavo audio virtuale."
@@ -643,9 +684,9 @@
         "wake": "REAZIONE",
         "wokeHer": "Ha reagito",
         "note": "NOTA",
-        "noted": "Notato",
+        "noted": "Lasciato correre",
         "drop": "IGNORATO",
-        "ignored": "Ignorato"
+        "ignored": "Perso"
     },
     "days": {
         "yesterday": "Ieri",

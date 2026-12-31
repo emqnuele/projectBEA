@@ -194,6 +194,7 @@ src/web/frontend/
     │   ├── director/           the payout waiting for a yes, shown on every page
     │   ├── dreams/             a dream's report, steps, banner and watcher
     │   ├── maintenance/        the updater and the diagnostics, plus the prompt diff
+    │   ├── activity/           a turn as a card, a line of the raw log
     │   └── AttentionFlux · Sidebar · TopBar · CommandPalette · StarNudge
     ├── companion/              the companion screen: pure logic beside its parts
     ├── pages/                  one component per route; memory/ and settings/ per section
@@ -212,7 +213,7 @@ src/web/frontend/
 | `/dashboard/companion` | Her and your own chat with her; `/dashboard/chat` redirects here |
 | `/dashboard/days/:dayId` | One of her days, from dream to dream: the page she wrote about it, and every line said or thing that happened, all together or one conversation at a time. Read-only, to copy, with a link to the dream that went over it. The sidebar lists them |
 | `/dashboard/plan` | Today's orders and objectives |
-| `/dashboard/activity` | Attention gate and the event stream: filters with counts, a freeze that still filters, copy and save to a file |
+| `/dashboard/activity` | The attention chart (a bar for everything that reached her: its height is the pull, its colour what she did about it; click one to open its turn), then her turns: what she read, thought, did and said, with the reasons, the times and the cost. The raw event log is the other tab. Both can be filtered, searched, frozen, copied and saved to a file |
 | `/dashboard/usage` | Tokens over 24 hours, 7 or 30 days, what they cost on OpenRouter, what they went on, what filled the prompts, and the dearest turns one by one |
 | `/dashboard/memory` | Everything she remembers, editable. Seven sections, each its own address (`/dashboard/memory/:section`): `people` (her cards), `roster` (everyone met, sortable and filterable, noticed or forgotten in one click), `notebook` (every diary page, recap and note, searchable, rewritten or deleted line by line), `recall` (semantic search, with the same corrections), `herself` (self-lore, profile, live facts), `agenda` (what is coming up, what is still open with people, and her intentions: add, move, close) and `mind` (the live context window) |
 | `/dashboard/memory/people/:personId` | One person, all of it: the card's facts, how she feels about them, every name and account, every note and diary line that names them, what they said to her, what she means to do with them. Merge another card in, add or remove a name, take a wrong account off |

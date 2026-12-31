@@ -21,10 +21,12 @@ export function fluxOf(event) {
     if (event.source === 'cost') return { label: t('cn.cost'), color: 'var(--flux-cost)', name: t('common.cost') };
     if (event.source === 'dream') return { label: t('cn.dream'), color: 'var(--flux-think)', name: t('cn.dream2') };
     if (event.source === 'attention') {
-        const reaction = event.metadata?.reaction;
-        if (reaction === 'react') return { label: t('cn.wake'), color: 'var(--flux-out)', name: t('cn.wokeHer') };
-        if (reaction === 'note') return { label: t('cn.note'), color: 'var(--flux-in)', name: t('cn.noted') };
-        return { label: t('cn.drop'), color: 'var(--flux-mute)', name: t('cn.ignored') };
+        // one event is a whole turn: it wears the strongest thing she did in it
+        const verdicts = event.metadata?.verdicts || [];
+        const some = (reaction) => verdicts.some((verdict) => verdict.reaction === reaction);
+        if (some('react')) return { label: t('cn.wake'), color: 'var(--flux-out)', name: t('cn.wokeHer') };
+        if (some('note')) return { label: t('cn.note'), color: 'var(--flux-in)', name: t('cn.noted') };
+        if (some('drop')) return { label: t('cn.drop'), color: 'var(--flux-mute)', name: t('cn.ignored') };
     }
     return FLUX[event.category] || FLUX.system;
 }

@@ -159,11 +159,11 @@
         "used": "{value} 사용함"
     },
     "attentionFlux": {
-        "wokeHer": "관심을 보임",
-        "noted": "알아챔",
-        "ignored": "무시함",
+        "wokeHer": "반응함",
+        "noted": "그냥 넘김",
+        "ignored": "놓침",
         "nothingHasReachedHerYet": "아직 아무것도 전달되지 않았어요",
-        "wokeHer2": "{value}%에 관심을 보임"
+        "wokeHer2": "{value}%에 반응"
     },
     "commandPalette": {
         "goTo": "이동",
@@ -591,7 +591,7 @@
         "couldNotCopyTheLog": "로그를 복사하지 못했어요",
         "saveItToAFile": "대신 파일로 저장하세요.",
         "attentionGate": "주의 필터",
-        "everyPerceptionAndTheVerdict": "모든 지각과 그에 대한 판단",
+        "everyPerceptionAndTheVerdict": "높이는 관심을 끈 정도, 색은 그에 대한 반응",
         "events": "이벤트",
         "session": "세션",
         "live": "실시간",
@@ -617,7 +617,48 @@
             "one": "필드 {count}개",
             "other": "필드 {count}개"
         },
-        "providerSaid": "제공업체 응답"
+        "providerSaid": "제공업체 응답",
+        "turns": "턴",
+        "log": "로그",
+        "all": "전체",
+        "problems": "문제",
+        "outcomeLive": "진행 중",
+        "outcomeAnswered": "대답함",
+        "outcomeActed": "행동함",
+        "outcomeSilent": "그냥 넘김",
+        "outcomeAsleep": "자는 중",
+        "outcomeUnheard": "아무도 듣지 못함",
+        "outcomeFailed": "오류로 중단됨",
+        "outcomeCut": "중간에 끊김",
+        "typicalTime": "일반적인 응답 시간",
+        "herOwnThoughts": "혼자만의 생각",
+        "saidOutLoud": "소리 내어 말함",
+        "heldBack": "보류됨, 전송 안 함",
+        "fromCache": "캐시에서 {value}%",
+        "reasoningTokens": "추론 토큰 {value}개",
+        "whyOwner": "바로 당신",
+        "whyDonation": "후원",
+        "whyDm": "개인 메시지",
+        "whyMention": "그녀를 멘션함",
+        "whyName": "이름을 부름",
+        "whyAction": "자기 행동의 결과",
+        "whyFollowup": "그녀에게 답하는 중",
+        "whyRoom": "활발한 대화방",
+        "whyFriend": "가까운 사람",
+        "whyKnown": "아는 사람",
+        "whyQuestion": "질문",
+        "whySilence": "한동안 조용했음",
+        "whyCooldown": "방금 말한 직후",
+        "whyQuietHours": "조용한 시간대",
+        "whyForHer": "그녀에게 한 말",
+        "moreLines": {
+            "one": "{count}줄 더",
+            "other": "{count}줄 더"
+        },
+        "modelCalls": {
+            "one": "모델 호출 {count}회",
+            "other": "모델 호출 {count}회"
+        }
     },
     "audioDevices": {
         "aboutMsFromHerVoice": "목소리가 스피커에 닿기까지 약 {latency_ms} ms 걸려요. 블루투스에서는 보통이에요. 입과 표정은 여기에 맞춰져요. 방송에는 유선 출력이나 가상 케이블이 더 빨라요."
@@ -641,11 +682,11 @@
         "dream": "꿈",
         "dream2": "꿈",
         "wake": "반응",
-        "wokeHer": "관심을 보임",
+        "wokeHer": "반응함",
         "note": "알아챔",
-        "noted": "알아챔",
+        "noted": "그냥 넘김",
         "drop": "무시",
-        "ignored": "무시함"
+        "ignored": "놓침"
     },
     "days": {
         "yesterday": "어제",

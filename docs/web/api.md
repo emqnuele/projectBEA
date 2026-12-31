@@ -670,7 +670,8 @@ Returns the last N events from the `EventManager` buffer.
     "category": "output",
     "source": "llm",
     "message": "Oh you finally showed up.",
-    "metadata": { "mood": "bored" }
+    "metadata": { "mood": "bored" },
+    "turn": "4aec7b10c2d3"
   }
 ]
 ```
@@ -679,6 +680,27 @@ Event categories: `system`, `input`, `output`, `thought`, `skill`, `tool`, `erro
 
 Tool events, and the error for a turn nobody heard, carry `metadata.page`: `true`
 when the turn was answering something said on the dashboard.
+
+`turn` is the turn the event is part of, `""` outside of any. What a turn started
+keeps its id after the turn is over. The last 400 events are kept.
+
+Every turn is told at both ends by an event with `source: "attention"`:
+
+| `metadata.phase` | With it |
+|---|---|
+| `reading` | `purpose` and `read`: what she is being shown, the strongest pull first. Sent again when something joins the turn halfway |
+| `over` | `outcome` (`answered`, `acted`, `silent`, `unheard`, `failed`, `restarted`), `verdicts`, `ms`, `steps`, `tokens`, and `reason`, hers for saying nothing |
+
+Each entry of `read` and `verdicts` has `perception` (the id the `input` event carries in
+`metadata.perception`), `kind`, `surface`, `who`, `text` (cut at 200 characters), `ts`,
+`priority` and `why`, the names of what gave it that priority. A verdict adds `reaction`
+and `how`:
+
+| `reaction` | `how` |
+|---|---|
+| `react` | `answered` where it was said, or `acted` on it |
+| `note` | `overheard`: the answer there was for somebody who spoke to her. `passed`: read, and left |
+| `drop` | `failed` with its turn, or `asleep`: an `over` with `outcome: "asleep"` and no `turn` |
 
 #### `GET /events/stream`
 The same events as server-sent events, `?backlog=50` first.

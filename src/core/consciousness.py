@@ -10,7 +10,7 @@ from src.core.agent.messages import assistant_to_message, tool_result_message
 from src.core.agent.streaming import SpokenCall, spoken_call
 from src.core.agent.tools import Tool
 from src.core.agent.types import AssistantMessage, ToolCall, Usage
-from src.core.events import EventCategory
+from src.core.events import EventCategory, during_turn
 from src.core.expression import outlets, tags
 from src.core.expression.chunking import spoken_prefix
 from src.core.expression.live import LiveLine
@@ -37,6 +37,7 @@ from src.core.mind.single_context import SingleContext
 from src.core.mind.token_budget import budget_from_config
 from src.core.mind.tools import MindTools
 from src.core.mind.turnlog import TurnLog, turn_record
+from src.core.mind.verdicts import DROP, NOTE, REACT, Did, judge, shown
 from src.core.perception.types import Perception, PerceptionKind
 from src.core.persona import anchor, role_section
 from src.core.skills.platform import Sent
@@ -331,6 +332,10 @@ class Consciousness:
         # what this turn has done so far, for the record written at the end of it
         self._thought: List[str] = []
         self._acted: List[Dict[str, Any]] = []
+        # the turn she is on, or was last on, and what it took
+        self._turn_id = ""
+        self._tally: Dict[str, Any] = {}
+        self._otherwise_answered: Set[str] = set()
         self._said: Optional[Dict[str, Any]] = None
         # every line she said this turn, in order: a turn is a loop now, and
         # she may talk, act and talk again within it
@@ -549,6 +554,7 @@ class Consciousness:
     async def run(self):
         while self.alive:
             started_over = False
+            turn = ""
             try:
                 idle = self.surfaces.get("idle")
                 patience = idle.patience(self.idle_after) if idle and idle.active else None
@@ -577,6 +583,8 @@ class Consciousness:
                 # of it, because she is not there to experience any of it.
                 if self.sleeping and self._spoken_to(batch):
                     self._end_light_sleep()
+                if self.sleeping:
+                    self._show_slept_through(batch)
                 if self.sleeping or not batch:
                     continue
 
@@ -596,6 +604,7 @@ class Consciousness:
                     if idle:
                         idle.filling()
 
+                turn = self._turn_id = uuid.uuid4().hex[:12]
                 started_over = await self._run_turn(batch)
             except asyncio.CancelledError:
                 break
@@ -605,9 +614,10 @@ class Consciousness:
                 # a timeout's message is empty: the type is then all there is
                 logger.error(f"Consciousness loop error: {type(e).__name__}: {e}",
                              exc_info=True)
-                self.events.publish(EventCategory.ERROR, "consciousness",
-                                    f"A turn failed: {type(e).__name__}: {e}",
-                                    metadata={"page": self._answering_page()})
+                with during_turn(turn):
+                    self.events.publish(EventCategory.ERROR, "consciousness",
+                                        f"A turn failed: {type(e).__name__}: {e}",
+                                        metadata={"page": self._answering_page()})
                 await asyncio.sleep(1)
             finally:
                 # a turn that raised must not leave its caller hanging for the
@@ -637,7 +647,11 @@ class Consciousness:
             warm_up = getattr(self.expression, "warm_up", None)
             if warm_up is not None:
                 warm_up()
-        task = asyncio.create_task(self._turn(batch))
+        self._tally = {}
+        began = time.perf_counter()
+        # whatever is published from inside the turn says which one it belongs to
+        with during_turn(self._turn_id):
+            task = asyncio.create_task(self._turn(batch))
         self._turn_task = task
         try:
             await asyncio.wait({task})
@@ -652,6 +666,7 @@ class Consciousness:
         if task.cancelled():
             if not self._start_over:
                 raise asyncio.CancelledError()
+            self._show_over(began, "restarted")
             # what they said so far goes back on the bus, where it waits for the
             # rest of the sentence and comes back as one turn
             back = [p for p in self._batch or batch if not p.is_withdrawn]
@@ -661,7 +676,9 @@ class Consciousness:
             return bool(back)
         error = task.exception()
         if error is not None:
+            self._show_over(began, "failed")
             raise error
+        self._show_over(began)
         return False
 
     # --- thinking before it is certain ----------------------------------------
@@ -915,6 +932,7 @@ class Consciousness:
 
         try:
             annotated = self._annotate(batch)
+            self._show_reading(annotated)
             # the perception that pulled hardest is what the turn is spent on
             self._job = self._job_of([p for p, _ in annotated])
             t_ctx = time.perf_counter()
@@ -964,6 +982,7 @@ class Consciousness:
                         if not part:
                             continue
                         steered = self._annotate(part)
+                        self._show_reading(steered)
                         steer_frame = self._frame(steered, steering=True, after_reply=after)
                         # a photo sent mid-turn is seen too; the game is not looked at again
                         context.append(with_pictures(steer_frame, self.surfaces.attachments(part)))
@@ -1052,6 +1071,7 @@ class Consciousness:
                 logger.warning("Still unanswered after the reminder: "
                                f"{', '.join(sorted(self._waiting))}.")
 
+        self._tally = {"steps": steps, "tokens": spent.total}
         if not is_idle:
             elapsed_ms = (time.perf_counter() - t_turn) * 1000
             logger.info(f"turn done: {steps} llm call(s), {spent.total} tokens, "
@@ -1093,6 +1113,8 @@ class Consciousness:
         # the chats one message too many was already held back from once, this turn
         self._chatty: Set[str] = set()
         self._heard_at: Dict[Tuple[str, str], Tuple[int, int]] = {}
+        # the rooms answered with a skill's own tool or with an emoji, this turn
+        self._otherwise_answered: Set[str] = set()
         self._plan_id += 1
 
     def _note(self, what: str, detail: Any) -> None:
@@ -2129,15 +2151,20 @@ class Consciousness:
 
     def _answered_by_skill(self, tool: Any, arguments: Dict[str, Any]) -> None:
         """A skill's own way of answering: the game chat, a channel it names."""
+        rooms = {self._room(p) for p in self._batch}
         if getattr(tool, "room", ""):
+            self._otherwise_answered.add(tool.room)
             self._answered_in(tool.room)
             return
         chat = self.surfaces.get(tool.surface) if getattr(tool, "surface", "") else None
         if chat is not None and getattr(chat, "audience", False):
+            self._otherwise_answered |= {k for k in rooms if platform_of(k) == chat.platform}
             for key in [k for k in self._waiting if platform_of(k) == chat.platform]:
                 self._answered_in(key)
             return
         channel = str((arguments or {}).get("channel") or (arguments or {}).get("channel_id") or "")
+        self._otherwise_answered |= {k for k in rooms
+                                     if (k.endswith(f":{channel}") if channel else k == STAGE)}
         for key in list(self._waiting):
             # a message to a channel is no answer to somebody on the stage
             if key.endswith(f":{channel}") if channel else key == STAGE:
@@ -2732,6 +2759,7 @@ class Consciousness:
         except Exception as e:
             return f"FAILED: {e}"
         if ok:
+            self._otherwise_answered.add(f"{platform}:{channel}")
             self._answered_in(f"{platform}:{channel}")
         if ok and self.attention:
             self.attention.mark_spoke(f"{platform}:{channel}")
@@ -2853,7 +2881,8 @@ class Consciousness:
         for p in batch:
             author = p.author
             meta = p.meta or {}
-            metadata: Dict[str, Any] = {"kind": p.kind.value, "surface": p.surface}
+            metadata: Dict[str, Any] = {"kind": p.kind.value, "surface": p.surface,
+                                        "perception": p.id}
             if author is not None:
                 metadata["author"] = author.display_name
                 metadata["identity"] = author.identity
@@ -2863,6 +2892,78 @@ class Consciousness:
                 self.events.publish(EventCategory.INPUT, p.surface, p.kept, metadata=metadata)
             except Exception as e:
                 logger.debug(f"Could not show a perception on the feed: {e}")
+
+    # --- what she made of it, for the dashboard -----------------------------
+
+    def _show_reading(self, annotated: List[Tuple[Perception, float]]) -> None:
+        """What she is reading right now, how hard each line pulls, and what makes it."""
+        why = getattr(self.attention, "why", None)
+        read = [shown(p, priority, why(p) if why else ())
+                for p, priority in annotated if p.is_memorable and not p.is_guess]
+        self._show_attention(f"reading {len(read)} perception(s)", {
+            "phase": "reading", "purpose": self._purpose_of(annotated), "read": read})
+
+    @staticmethod
+    def _purpose_of(annotated: List[Tuple[Perception, float]]) -> str:
+        return purpose_of(annotated[0][0]) if annotated else ""
+
+    def _show_over(self, began: float, outcome: str = "") -> None:
+        """How the turn ended, and what became of everything in it."""
+        read = [pair for what, _, detail in self._journal if what == "shown"
+                for pair in detail if pair[0].is_memorable and not pair[0].is_withdrawn]
+        if outcome == "restarted":
+            read = []   # it all comes back in the next one
+        elif outcome == "failed":
+            # broken before it was noted as shown, the batch was lost all the same
+            known = {p.id for p, _ in read}
+            read += [(p, 0.0) for p in self._batch
+                     if p.id not in known and p.is_memorable and not p.is_withdrawn]
+        rooms = self._answered() | self._otherwise_answered
+        did = Did(
+            rooms=rooms | {self._room(p) for p, _ in read if self._is_answered(p, rooms)},
+            acted=any(c["tool"] not in self._MIND_TOOLS and not _tool_failed(c)
+                      for c in self._acted),
+            failed=outcome == "failed",
+        )
+        quiet = next((c for c in reversed(self._acted)
+                      if c["tool"] in ("stay_silent", "say_nothing")), None)
+        if not outcome:
+            if rooms:
+                outcome = "answered"
+            elif did.acted:
+                outcome = "acted"
+            else:
+                outcome = "silent" if quiet or not self._needs_answer(self._batch) else "unheard"
+        why = getattr(self.attention, "why", None)
+        verdicts = [
+            {**shown(p, priority, why(p) if why else ()), "reaction": reaction, "how": how}
+            for (p, priority), (reaction, how) in zip(
+                read, judge(read, did, self._room), strict=True)]
+        with during_turn(self._turn_id):
+            self._show_attention(self._verdict_line(outcome, verdicts), {
+                "phase": "over", "outcome": outcome,
+                "ms": round((time.perf_counter() - began) * 1000), **self._tally,
+                "reason": str((quiet or {}).get("arguments", {}).get("reason") or ""),
+                "verdicts": verdicts})
+
+    def _show_slept_through(self, batch: List[Perception]) -> None:
+        """What arrived while she slept: kept for the dream, and never read by her."""
+        missed = [{**shown(p, 0.0), "reaction": DROP, "how": "asleep"}
+                  for p in batch if p.is_memorable and not p.is_guess]
+        if missed:
+            self._show_attention(self._verdict_line("asleep", missed), {
+                "phase": "over", "outcome": "asleep", "verdicts": missed})
+
+    @staticmethod
+    def _verdict_line(outcome: str, verdicts: List[Dict[str, Any]]) -> str:
+        tally = [sum(v["reaction"] == kind for v in verdicts) for kind in (REACT, NOTE, DROP)]
+        return "turn {}: {} reacted to, {} let pass, {} missed".format(outcome, *tally)
+
+    def _show_attention(self, message: str, metadata: Dict[str, Any]) -> None:
+        try:
+            self.events.publish(EventCategory.SYSTEM, "attention", message, metadata=metadata)
+        except Exception as e:  # what the dashboard draws must never cost a turn
+            logger.debug(f"Could not show what she made of a turn: {e}")
 
     def _keep_in_session(self, batch: List[Perception]) -> None:
         """The owner's side of the session file, which is what titles and counts a conversation."""

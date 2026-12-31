@@ -160,10 +160,10 @@
     },
     "attentionFlux": {
         "wokeHer": "有反应",
-        "noted": "已留意",
-        "ignored": "已忽略",
+        "noted": "没有理会",
+        "ignored": "错过了",
         "nothingHasReachedHerYet": "她还没有收到任何内容",
-        "wokeHer2": "{value}% 引起了她的反应"
+        "wokeHer2": "对 {value}% 有反应"
     },
     "commandPalette": {
         "goTo": "前往",
@@ -591,7 +591,7 @@
         "couldNotCopyTheLog": "无法复制日志",
         "saveItToAFile": "请改为保存到文件。",
         "attentionGate": "注意力过滤",
-        "everyPerceptionAndTheVerdict": "每一次感知，以及她的判断",
+        "everyPerceptionAndTheVerdict": "高度：对她的吸引力。颜色：她如何处理",
         "events": "事件",
         "session": "会话",
         "live": "实时",
@@ -617,7 +617,48 @@
             "one": "{count} 个字段",
             "other": "{count} 个字段"
         },
-        "providerSaid": "服务商返回"
+        "providerSaid": "服务商返回",
+        "turns": "回合",
+        "log": "日志",
+        "all": "全部",
+        "problems": "问题",
+        "outcomeLive": "进行中",
+        "outcomeAnswered": "已回复",
+        "outcomeActed": "做了些事",
+        "outcomeSilent": "没有理会",
+        "outcomeAsleep": "睡着了",
+        "outcomeUnheard": "没有人听到",
+        "outcomeFailed": "因错误中断",
+        "outcomeCut": "被截断",
+        "typicalTime": "通常回复用时",
+        "herOwnThoughts": "她自己的思绪",
+        "saidOutLoud": "说出声来",
+        "heldBack": "已拦下，未发送",
+        "fromCache": "{value}% 来自缓存",
+        "reasoningTokens": "推理用了 {value} 个 token",
+        "whyOwner": "是你",
+        "whyDonation": "打赏",
+        "whyDm": "私信",
+        "whyMention": "提到了她",
+        "whyName": "叫了她的名字",
+        "whyAction": "她自己行动的结果",
+        "whyFollowup": "在回复她",
+        "whyRoom": "房间很热闹",
+        "whyFriend": "亲近的人",
+        "whyKnown": "认识的人",
+        "whyQuestion": "一个问题",
+        "whySilence": "安静了一阵子",
+        "whyCooldown": "她刚说过话",
+        "whyQuietHours": "安静时段",
+        "whyForHer": "对她说的",
+        "moreLines": {
+            "one": "还有 {count} 行",
+            "other": "还有 {count} 行"
+        },
+        "modelCalls": {
+            "one": "调用模型 {count} 次",
+            "other": "调用模型 {count} 次"
+        }
     },
     "audioDevices": {
         "aboutMsFromHerVoice": "从她发声到扬声器约有 {latency_ms} ms 延迟，蓝牙通常如此。她的嘴型和表情会与之同步；直播时使用有线输出或虚拟声卡更快。"
@@ -643,9 +684,9 @@
         "wake": "反应",
         "wokeHer": "有反应",
         "note": "留意",
-        "noted": "已留意",
+        "noted": "没有理会",
         "drop": "忽略",
-        "ignored": "已忽略"
+        "ignored": "错过了"
     },
     "days": {
         "yesterday": "昨天",

@@ -159,11 +159,11 @@
         "used": "Used {value}"
     },
     "attentionFlux": {
-        "wokeHer": "Woke her",
-        "noted": "Noted",
-        "ignored": "Ignored",
+        "wokeHer": "Reacted",
+        "noted": "Let it pass",
+        "ignored": "Missed",
         "nothingHasReachedHerYet": "nothing has reached her yet",
-        "wokeHer2": "{value}% woke her"
+        "wokeHer2": "reacted to {value}%"
     },
     "commandPalette": {
         "goTo": "Go to",
@@ -591,7 +591,7 @@
         "couldNotCopyTheLog": "Could not copy the log",
         "saveItToAFile": "Save it to a file instead.",
         "attentionGate": "Attention gate",
-        "everyPerceptionAndTheVerdict": "Every perception, and the verdict she gave it",
+        "everyPerceptionAndTheVerdict": "How tall: how hard it pulled at her. What colour: what she did about it",
         "events": "Events",
         "session": "Session",
         "live": "live",
@@ -617,7 +617,48 @@
             "one": "{count} field",
             "other": "{count} fields"
         },
-        "providerSaid": "provider said"
+        "providerSaid": "provider said",
+        "turns": "Turns",
+        "log": "Log",
+        "all": "All",
+        "problems": "Problems",
+        "outcomeLive": "Right now",
+        "outcomeAnswered": "Answered",
+        "outcomeActed": "Did something",
+        "outcomeSilent": "Let it pass",
+        "outcomeAsleep": "Asleep",
+        "outcomeUnheard": "Nobody heard",
+        "outcomeFailed": "Broke",
+        "outcomeCut": "Cut off",
+        "typicalTime": "Typical answer",
+        "herOwnThoughts": "Her own thoughts",
+        "saidOutLoud": "Said out loud",
+        "heldBack": "Held back, never sent",
+        "fromCache": "{value}% from cache",
+        "reasoningTokens": "{value} tokens of reasoning",
+        "whyOwner": "it is you",
+        "whyDonation": "donation",
+        "whyDm": "private message",
+        "whyMention": "mentioned her",
+        "whyName": "said her name",
+        "whyAction": "result of her own action",
+        "whyFollowup": "answering her",
+        "whyRoom": "lively room",
+        "whyFriend": "close friend",
+        "whyKnown": "someone she knows",
+        "whyQuestion": "a question",
+        "whySilence": "quiet for a while",
+        "whyCooldown": "she had just spoken",
+        "whyQuietHours": "quiet hours",
+        "whyForHer": "meant for her",
+        "moreLines": {
+            "one": "{count} more line",
+            "other": "{count} more lines"
+        },
+        "modelCalls": {
+            "one": "{count} model call",
+            "other": "{count} model calls"
+        }
     },
     "audioDevices": {
         "aboutMsFromHerVoice": "About {latency_ms} ms from her voice to the speaker, as bluetooth usually is. Her mouth and face wait for it; for a stream, a wired output or a virtual cable is quicker."
@@ -641,11 +682,11 @@
         "dream": "DREAM",
         "dream2": "Dream",
         "wake": "REACT",
-        "wokeHer": "Woke her",
+        "wokeHer": "Reacted",
         "note": "NOTE",
-        "noted": "Noted",
+        "noted": "Let it pass",
         "drop": "DROP",
-        "ignored": "Ignored"
+        "ignored": "Missed"
     },
     "days": {
         "yesterday": "Yesterday",

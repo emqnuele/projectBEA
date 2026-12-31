@@ -159,9 +159,9 @@
         "used": "{value}を使用"
     },
     "attentionFlux": {
-        "wokeHer": "反応",
-        "noted": "気づいた",
-        "ignored": "無視",
+        "wokeHer": "反応した",
+        "noted": "聞き流した",
+        "ignored": "見逃した",
         "nothingHasReachedHerYet": "まだ何も届いていません",
         "wokeHer2": "{value}%に反応"
     },
@@ -591,7 +591,7 @@
         "couldNotCopyTheLog": "ログをコピーできませんでした",
         "saveItToAFile": "代わりにファイルに保存してください。",
         "attentionGate": "注意フィルター",
-        "everyPerceptionAndTheVerdict": "届いたすべての知覚と、その判断",
+        "everyPerceptionAndTheVerdict": "高さはどれだけ気を引いたか、色はどう対応したか",
         "events": "イベント",
         "session": "セッション",
         "live": "リアルタイム",
@@ -617,7 +617,48 @@
             "one": "{count}個の項目",
             "other": "{count}個の項目"
         },
-        "providerSaid": "プロバイダーの応答"
+        "providerSaid": "プロバイダーの応答",
+        "turns": "ターン",
+        "log": "ログ",
+        "all": "すべて",
+        "problems": "問題",
+        "outcomeLive": "進行中",
+        "outcomeAnswered": "返事をした",
+        "outcomeActed": "行動した",
+        "outcomeSilent": "聞き流した",
+        "outcomeAsleep": "睡眠中",
+        "outcomeUnheard": "誰にも届かなかった",
+        "outcomeFailed": "エラーで中断",
+        "outcomeCut": "途中で終了",
+        "typicalTime": "標準的な返答時間",
+        "herOwnThoughts": "自分の考えごと",
+        "saidOutLoud": "声に出した",
+        "heldBack": "保留(未送信)",
+        "fromCache": "{value}%はキャッシュから",
+        "reasoningTokens": "推論 {value} トークン",
+        "whyOwner": "あなた本人",
+        "whyDonation": "寄付",
+        "whyDm": "個人メッセージ",
+        "whyMention": "メンションされた",
+        "whyName": "名前を呼ばれた",
+        "whyAction": "自分の行動の結果",
+        "whyFollowup": "彼女への返事",
+        "whyRoom": "にぎやかな場",
+        "whyFriend": "親しい人",
+        "whyKnown": "知っている人",
+        "whyQuestion": "質問",
+        "whySilence": "しばらく静かだった",
+        "whyCooldown": "話した直後だった",
+        "whyQuietHours": "静かにする時間帯",
+        "whyForHer": "彼女に向けたもの",
+        "moreLines": {
+            "one": "ほか{count}行",
+            "other": "ほか{count}行"
+        },
+        "modelCalls": {
+            "one": "モデル呼び出し{count}回",
+            "other": "モデル呼び出し{count}回"
+        }
     },
     "audioDevices": {
         "aboutMsFromHerVoice": "声がスピーカーに届くまで約{latency_ms} msかかります（Bluetoothではよくあることです）。口や表情はそれに合わせます。配信には、有線の出力か仮想ケーブルのほうが速くて向いています。"
@@ -641,11 +682,11 @@
         "dream": "夢",
         "dream2": "夢",
         "wake": "反応",
-        "wokeHer": "反応",
+        "wokeHer": "反応した",
         "note": "メモ",
-        "noted": "気づいた",
+        "noted": "聞き流した",
         "drop": "無視",
-        "ignored": "無視"
+        "ignored": "見逃した"
     },
     "days": {
         "yesterday": "昨日",
