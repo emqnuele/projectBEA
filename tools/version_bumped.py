@@ -1,4 +1,8 @@
-"""Fails a pull request that changes what she ships without raising her version.
+"""Fails a pull request that changes what she ships without raising her version, or that raises too much of it.
+
+The third number goes up, always, new features included. The second is for a major
+change and the first for many of them, and only the maintainer says when: this refuses
+both, and the maintainer merges over it.
 
 Only paths that reach an install count: code, data, dependencies and the example
 config. Tests, CI and docs change nothing anybody runs, so they need no bump.
@@ -41,13 +45,19 @@ def verdict(changed: Iterable[str], base: str, head: str) -> Optional[str]:
         return None
     before, after = parse(base), parse(head)
     if after > before:
-        return None
+        if after[:2] == before[:2]:
+            return None
+        return (
+            f"{'.'.join(map(str, before))} became {'.'.join(map(str, after))}. Only the third number "
+            f"goes up ({before[0]}.{before[1]}.{before[2] + 1}), new features included: the second is for "
+            "a major change, the first for many of them, and the maintainer decides both."
+        )
     shown = ", ".join(touched[:5]) + (" …" if len(touched) > 5 else "")
     was = ".".join(map(str, before))
     return (
         f"this changes what ships ({shown}) but the version is still {was}. "
-        f"Raise it in pyproject.toml (a fix: {before[0]}.{before[1]}.{before[2] + 1}, "
-        f"something new: {before[0]}.{before[1] + 1}.0) and run `uv lock`."
+        f"Raise it in pyproject.toml to {before[0]}.{before[1]}.{before[2] + 1} "
+        "and run `uv lock`."
     )
 
 
@@ -65,7 +75,7 @@ def main(argv: List[str]) -> int:
     problem = verdict(changed, _git("show", f"{base_ref}:pyproject.toml"),
                       (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     if problem:
-        print(f"version not raised: {problem}", file=sys.stderr)
+        print(f"version refused: {problem}", file=sys.stderr)
         return 1
     print(f"version ok: {'.'.join(map(str, parse((ROOT / 'pyproject.toml').read_text(encoding='utf-8'))))}")
     return 0
