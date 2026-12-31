@@ -213,6 +213,8 @@ def test_one_who_does_not_wake_up_is_said_with_where_to_look(machine, monkeypatc
 def test_an_installation_that_worked_ends_asking_for_a_star(monkeypatch, capsys):
     monkeypatch.delenv("BEA_SETUP", raising=False)
     monkeypatch.delenv("BEA_START", raising=False)
+    # it silences the whole process, and the tests after this one read the log
+    monkeypatch.setattr(arrive.logging, "disable", lambda level: None)
     monkeypatch.setattr(arrive.node, "named", lambda name: name)
     monkeypatch.setattr(arrive.node, "install", lambda job: (True, ""))
     monkeypatch.setattr(arrive.launcher, "install", lambda: [])

@@ -218,14 +218,9 @@ def test_a_source_obs_does_not_have_keeps_the_socket_and_warns_once(caplog):
         obs.connect()
         assert wait_until(lambda: obs.connected)
         asyncio.run(obs.type_text("Ciao a tutti, come va?", "caption", typing_delay=0.002))
-        def warned():
-            return sum("OBS refused" in r.message for r in caplog.records)
-
-        # the worker says it from its own thread, whenever a busy machine lets it
-        assert wait_until(warned)
         time.sleep(0.05)
         assert len(opened) == 1
-        assert warned() == 1
+        assert sum("OBS refused" in r.message for r in caplog.records) == 1
     finally:
         obs.disconnect()
 
