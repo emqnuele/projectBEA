@@ -22,6 +22,7 @@ import { languageOf, textsFor } from './texts.js';
 const HERE = import.meta.dirname;
 const PAGE = path.join(HERE, 'ui', 'index.html');
 const PAGE_URL = pathToFileURL(PAGE).href;
+const REPO = 'https://github.com/emqnuele/projectBEA';
 const HELP = 'https://projectbea.emqnuele.dev/docs/start';
 const INSTALL = ['download', 'packages'];
 const WAKE = ['config', 'ears', 'mind', 'voice', 'body', 'server'];
@@ -268,7 +269,7 @@ async function elsewhere() {
 
 async function install() {
     if (engine.running) return;
-    draw({ title: t.installing, text: t.slowInstall, steps: stepsOf([...INSTALL, ...WAKE], 'download'), began: Date.now() });
+    draw({ title: t.installing, text: t.slowInstall, steps: stepsOf([...INSTALL, ...WAKE], 'download'), star: t.star, began: Date.now() });
     waitedFor = true;
     const how = await engine.install(home.folder);
     if (how.stopped) return;
@@ -339,7 +340,10 @@ async function restart() {
     await wake();
 }
 
-const ASKED = { install, update, again: begin, choose, have, elsewhere, log: showLog, help: () => shell.openExternal(HELP) };
+const ASKED = {
+    install, update, again: begin, choose, have, elsewhere, log: showLog,
+    help: () => shell.openExternal(HELP), star: () => shell.openExternal(REPO),
+};
 
 ipcMain.handle('app', (event, what) => {
     // her dashboard runs in this window too, and has no business here

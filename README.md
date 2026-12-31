@@ -22,6 +22,7 @@
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue" alt="Python" /></a>
   <a href="pyproject.toml"><img src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Femqnuele%2FprojectBEA%2Fmain%2Fpyproject.toml&query=%24.project.version&label=version&color=blue" alt="Version" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/emqnuele/projectBEA" alt="License" /></a>
+  <a href="https://github.com/emqnuele/projectBEA/stargazers"><img src="https://img.shields.io/github/stars/emqnuele/projectBEA?logo=github&color=yellow" alt="Stars" /></a>
 </p>
 
 <p align="center">
@@ -33,6 +34,10 @@
 <p align="center">
   Download, open, press <b>Install her</b>. No terminal, nothing to install first.<br />
   On a Mac there is <a href="#on-a-mac">one line to paste</a> first. Another Linux? <a href="https://github.com/emqnuele/projectBEA/releases/latest/download/Bea-linux.AppImage">AppImage</a>.
+</p>
+
+<p align="center">
+  ⭐ <b>Like her?</b> <a href="https://github.com/emqnuele/projectBEA">Leave a star</a>: it is free, and it is how other people find her.
 </p>
 
 https://github.com/user-attachments/assets/2d13aac6-2891-433e-afb5-91ed848e5f8d

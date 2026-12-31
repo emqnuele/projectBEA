@@ -53,6 +53,8 @@ function draw(state) {
     detail = state.detail || '';
     at('detail').textContent = '';
     clock();
+    at('star').hidden = !state.star;
+    at('star').textContent = state.star || '';
     // a button being pressed must not be replaced under the finger
     const wanted = JSON.stringify(state.actions || []);
     if (at('actions').dataset.wanted !== wanted) {
@@ -62,6 +64,7 @@ function draw(state) {
 }
 
 at('change').addEventListener('click', () => window.app.ask('choose'));
+at('star').addEventListener('click', () => window.app.ask('star'));
 setInterval(clock, 1000);
 window.app.onState(draw);
 window.app.ask('state').then(draw);

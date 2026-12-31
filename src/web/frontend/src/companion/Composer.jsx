@@ -25,7 +25,7 @@ export default function Composer({
             : t('composer.message', { name });
 
     return (
-        <div className="shrink-0 border-t border-line p-2.5">
+        <div data-composer className="shrink-0 border-t border-line p-2.5">
             {mic.handsFree && <Meter volume={mic.volume} hearing={mic.hearing} speaking={speaking} />}
 
             <div className="flex items-end gap-1.5">

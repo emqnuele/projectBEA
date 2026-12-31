@@ -10,6 +10,7 @@ import { TopBar } from '../components/TopBar';
 import { PayoutBanner } from '../components/director/PayoutBanner';
 import { MemoryBanner } from '../components/maintenance/MemoryBanner';
 import { DreamWatcher } from '../components/dreams/DreamWatcher';
+import { StarAsk } from '../components/StarAsk';
 import { CommandPalette } from '../components/CommandPalette';
 import { useBrain } from '../state/BrainProvider';
 import { ConsoleProvider } from '../state/ConsoleProvider';
@@ -106,6 +107,7 @@ export default function AppShell() {
             </div>
 
             <DreamWatcher />
+            <StarAsk />
             <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
         </div>
         </ConsoleProvider>

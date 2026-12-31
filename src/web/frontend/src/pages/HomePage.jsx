@@ -16,7 +16,6 @@ import { HowToStart } from '../components/HowToStart';
 import { AttentionFlux } from '../components/AttentionFlux';
 import { DreamBanner } from '../components/dreams/DreamBanner';
 import { DreamSteps } from '../components/dreams/DreamSteps';
-import { StarNudge } from '../components/StarNudge';
 import { Glass, MotionGlass } from '../components/glass/Glass';
 import { Button } from '../components/ui/controls';
 import { Badge, EmptyState, Skeleton } from '../components/ui/feedback';
@@ -334,7 +333,6 @@ export default function HomePage() {
                     </div>
                 </Tile>
             </motion.div>
-            <StarNudge />
         </div>
     );
 }

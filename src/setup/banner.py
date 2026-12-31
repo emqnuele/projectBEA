@@ -28,6 +28,10 @@ AUTHOR = "emqnuele"
 SITE = "https://projectbea.emqnuele.dev"
 DOCS = f"{SITE}/docs"
 PORTFOLIO = "https://emanuelefaraci.com"
+REPO = "https://github.com/emqnuele/projectBEA"
+
+# said once, at the end of an installation that worked
+STAR = f"Like her? A star on GitHub helps other people find her: {REPO}"
 
 
 def credit() -> str:

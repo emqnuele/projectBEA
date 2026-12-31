@@ -682,7 +682,8 @@ def _summary(console: Console, answers: Dict[str, Any]) -> None:
         "[dim]Re-run this wizard any time with [/dim][bold]uv run bea --setup[/bold][dim] — "
         "everything you chose\nis editable in Settings. With make installed, "
         "`make web`, `make run` and\n`make doctor` are the same three commands.[/dim]\n\n"
-        f"[dim]Everything she can do, written down: [/dim]{banner.DOCS}",
+        f"[dim]Everything she can do, written down: [/dim]{banner.DOCS}\n"
+        f"[dim]{banner.STAR}[/dim]",
         title="[bold]Next[/bold]",
         border_style="cyan",
         padding=(1, 2),

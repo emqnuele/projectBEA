@@ -65,6 +65,8 @@ button {
 button:hover { background: rgb(255 255 255 / 6%); }
 button.main { background: var(--text); color: var(--bg); border-color: transparent; }
 button.main:hover { background: #fff; }
+#star { margin-top: 0.75rem; padding: 0.5rem 1rem; font-size: 13px; }
+#star::before { content: "★"; margin-right: 0.5rem; color: var(--accent); }
 button.link { border: 0; padding: 0 0.3rem; font-weight: 400; text-decoration: underline; background: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @keyframes turn { to { transform: rotate(1turn); } }
