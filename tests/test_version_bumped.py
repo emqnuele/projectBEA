@@ -18,7 +18,8 @@ def pyproject(version: str) -> str:
 def test_code_changed_without_a_bump_is_refused():
     problem = verdict(["src/core/brain.py"], pyproject("2.6.0"), pyproject("2.6.0"))
     assert problem is not None
-    assert "2.6.1" in problem and "2.7.0" in problem
+    assert "2.6.1" in problem
+    assert "2.7.0" not in problem
 
 
 def test_code_changed_with_a_bump_passes():
@@ -29,8 +30,10 @@ def test_a_version_going_down_is_refused():
     assert verdict(["src/core/brain.py"], pyproject("2.6.0"), pyproject("2.5.9")) is not None
 
 
-def test_minor_beats_a_larger_patch():
-    assert verdict(["data/prompts/soul.md"], pyproject("2.6.9"), pyproject("2.7.0")) is None
+@pytest.mark.parametrize("version", ["2.7.0", "3.0.0"])
+def test_only_the_third_number_goes_up_without_the_maintainer(version):
+    problem = verdict(["src/core/brain.py"], pyproject("2.6.9"), pyproject(version))
+    assert problem is not None and "2.6.10" in problem
 
 
 @pytest.mark.parametrize("path", ["tests/test_brain.py", ".github/workflows/ci.yml",

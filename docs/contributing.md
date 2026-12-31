@@ -167,9 +167,12 @@ assertion than a call-count matcher.
 - Say what breaks if the change is wrong. That is the most useful sentence in a
   description.
 - If it changes what ships (`src/`, `data/`, dependencies, `config.example.json`),
-  raise the version in `pyproject.toml` and run `uv lock`: a fix is `2.6.1`,
-  something new `2.7.0`. CI refuses the pull request otherwise
-  (`tools/version_bumped.py`); tests, CI and docs alone need no bump.
+  raise the version in `pyproject.toml` and run `uv lock`. Only the third
+  number goes up (`2.6.0` to `2.6.1`), for a fix and for a new feature alike. The
+  second goes up only after a major change and the first only after many of them,
+  and only the maintainer decides when ([the rule](../AGENTS.md#versions)). CI refuses
+  the pull request otherwise (`tools/version_bumped.py`); tests, CI and docs alone
+  need no bump.
 - Write "What this changes" for the people who will read the release: once a
   pull request that raised the version is merged, `tools/release_draft.py`
   drafts the release `bea-vX.Y.Z` from it, with the [app](desktop.md) for every
