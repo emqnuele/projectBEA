@@ -865,6 +865,11 @@ class Conversations:
             "(SELECT session_id FROM sessions WHERE dreamed = 1)", default=None)
         return None if ts is None else float(ts)
 
+    def lines_of_hers(self, most: int) -> int:
+        """How many things she has ever said, anywhere, counting no further than `most`."""
+        return int(self.db.scalar(
+            "SELECT COUNT(*) FROM (SELECT 1 FROM messages WHERE role = 'bea' LIMIT ?)", (most,)))
+
     def last_at(self) -> Optional[float]:
         """When the last line of all was written down, hers included."""
         ts = self.db.scalar("SELECT ts FROM messages ORDER BY id DESC LIMIT 1", default=None)

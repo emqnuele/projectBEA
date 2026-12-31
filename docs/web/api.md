@@ -1023,6 +1023,7 @@ out to six endpoints on load.
   "memory": { "people": 3, "roster": 41, "memories": 512,
               "hot_facts": 2, "self_facts": 9, "rag_ready": true },
   "dream": { "last_night": "2026-09-20" },
+  "lines_said": 100,
   "payout": null,
   "engine": { "llm_provider": "openrouter", "model": "…", "tts_provider": "kokoro",
               "stt_provider": "groq", "stt": { "provider": "groq", "loaded": true },
@@ -1044,6 +1045,9 @@ out to six endpoints on load.
 
 `dream.last_night` is the date of the last consolidation pass, `""` before
 the first one.
+
+`lines_said` is how many things she has ever said, on any platform, counted up to
+100. The dashboard waits for ten before it asks for a GitHub star.
 
 `call_speed` reads the stopwatch of the last 20 Discord call turns
 (`src/core/skills/voice/speed.py`): the p50 of each stage and of her first

@@ -11,6 +11,7 @@ from typing import Optional
 from src.core.update import runner
 from src.core.update.reconcile import CONFLICT, KEPT, MERGED, REMOVED, UNTOUCHED
 from src.core.update.runner import DONE, FAILED, SKIPPED, Report
+from src.setup.banner import STAR
 
 MARKS = {
     runner.RUNNING: "[dim]·[/dim]",
@@ -115,5 +116,7 @@ def _verdict(console, report: Report) -> int:
 
     console.print("  [green]Updated.[/green] Restart her to load it:")
     console.print("      [cyan]uv run bea --web[/cyan]")
+    console.print()
+    console.print(f"  [dim]{STAR}[/dim]", soft_wrap=True)
     console.print()
     return 0
