@@ -905,7 +905,7 @@ class AIVtuberBrain:
                               message_id: Optional[str] = None, user_id: Optional[str] = None,
                               is_dm: bool = False, whitelisted: bool = True,
                               mentions_self: bool = False, reply_to_self: bool = False,
-                              quoted: str = "",
+                              quoted: str = "", to_someone_else: bool = False,
                               pictures: Optional[List[Dict[str, str]]] = None) -> None:
         """Discord text: deposit a CHAT perception on the bus and return immediately.
         Bea decides on her own whether/how to answer, using the discord tools
@@ -918,12 +918,23 @@ class AIVtuberBrain:
                 channel_id=channel_id, message_id=message_id, is_dm=is_dm,
                 mentions_self=mentions_self, reply_to_self=reply_to_self,
                 meta={"whitelisted": whitelisted, "quoted": quoted,
+                      "to_someone_else": to_someone_else,
                       **({"pictures": pictures} if pictures else {})},
             )
 
     def discord_calls(self, text: str) -> bool:
         """Whether a line on discord says her name."""
         return contains_any_word_fuzzy(text, persona_of(self.config).trigger_words)
+
+    def discord_follows(self, user_id: str, channel_id: str) -> bool:
+        """Whether this person, writing there without naming her, is answering her."""
+        return bool(self.attention and self.attention.follows(
+            f"discord:{user_id}", f"discord:{channel_id}"))
+
+    def discord_overheard(self, channel_id: str) -> None:
+        """Server chat that is not for her, counted and dropped."""
+        if self.attention:
+            self.attention.overheard(f"discord:{channel_id}")
 
     def discord_sees(self) -> bool:
         """Whether a picture sent on discord is worth fetching for the model."""

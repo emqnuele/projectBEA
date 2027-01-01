@@ -76,6 +76,17 @@ def describe_message(message: Any) -> str:
     return f"{label} {text}" if text else label
 
 
+def said_to_another(message: Any) -> bool:
+    """A reply to, or an @ of, somebody else. Only asked once it is not for her."""
+    reply = getattr(message, "reply_to_message", None)
+    # in a forum every line of a topic "replies" to the message that opened it
+    if reply is not None and not getattr(reply, "forum_topic_created", None):
+        return True
+    entities = [*(getattr(message, "entities", None) or ()),
+                *(getattr(message, "caption_entities", None) or ())]
+    return any(getattr(e, "type", "") in ("mention", "text_mention") for e in entities)
+
+
 def is_private(message: Any) -> bool:
     chat = getattr(message, "chat", None)
     return getattr(chat, "type", "") == "private"

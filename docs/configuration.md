@@ -491,7 +491,7 @@ donation, or by a reply to something she just asked that person) is priority
 | `trigger_words` | `[]` | Extra words that count as calling her. Her name (and first name) always count. One typo is tolerated |
 | `hot_names` | `[]` | Words that raise a line's score without counting as a call |
 | `self_ids` | `[]` | Her own platform ids, to recognise a reply to her |
-| `followup_enabled` | `true` | Treat an answer to her as addressed to her |
+| `followup_enabled` | `true` | Treat an answer to her as addressed to her, even with no name or mention. A reply to or mention of somebody else is not one |
 | `followup_window_seconds` | `180` | How long after she spoke an answer still counts |
 | `followup_max_turns` | `3` | Turns in a row she grants one person before they must call her again |
 | `followup_max_interposed` | `3` | Other lines allowed between her line and the reply |
