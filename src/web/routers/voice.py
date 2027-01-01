@@ -183,6 +183,12 @@ async def upload_audio(
 
 @router.post("/discord/chat")
 async def discord_chat(request: DiscordChatRequest, brain: AIVtuberBrain = Depends(get_brain)):
+    # the bot hands over every line it may read; in a server only the ones meant
+    # for her go on: a mention, a reply to her, or her name
+    called = request.mentioned or brain.discord_calls(request.message)
+    if not (request.isDm or request.replyToBot or called):
+        return {"status": "ignored"}
+
     logger.info(f"Discord Chat from {request.username}: {request.message}")
 
     # fetched here, before the perception exists: the links are signed and
@@ -198,7 +204,7 @@ async def discord_chat(request: DiscordChatRequest, brain: AIVtuberBrain = Depen
     brain.perceive_discord_text(
         request.message, request.username, request.channelId,
         message_id=request.messageId, user_id=request.userId, is_dm=request.isDm,
-        whitelisted=request.whitelisted, mentions_self=request.mentioned,
+        whitelisted=request.whitelisted, mentions_self=called,
         reply_to_self=request.replyToBot,
         quoted=quote_note(request.quotedAuthor, request.quotedText, hers=request.replyToBot),
         pictures=seen,

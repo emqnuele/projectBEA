@@ -137,6 +137,12 @@ class TelegramSkill(PlatformSkill):
             await self._shutdown()
             return
 
+        if getattr(self._me, "can_read_all_group_messages", None) is False:
+            logger.warning(
+                "Telegram privacy mode is on: in groups she only receives mentions and "
+                "replies, not her name. Turn it off in @BotFather (/setprivacy), then "
+                "remove her from the group and add her back.")
+
         self.active = True
         logger.info(f"TelegramSkill started as @{getattr(self._me, 'username', '?')}.")
 

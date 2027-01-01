@@ -133,7 +133,9 @@ are the same names everywhere.
 1. Create a bot with [@BotFather](https://t.me/botfather) and copy the token.
 2. Put `TELEGRAM_TOKEN` in `.env`, or enter it in the dashboard.
 3. For groups, disable BotFather's privacy mode if you want her to read
-   everything rather than only messages that mention her.
+   everything rather than only messages that mention her. With privacy mode on,
+   saying her name in a group does not reach her; the log warns about it at
+   start. Remove her from the group and add her back after changing it.
 4. Toggle the skill on in the dashboard.
 5. If she does not answer, run `uv run bea --doctor`: it says whether the token is
    there and whether Telegram takes it.
