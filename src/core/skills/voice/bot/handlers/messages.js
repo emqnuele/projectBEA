@@ -90,6 +90,11 @@ async function handleChat(client, message) {
 
     // everything else goes too: whether a line says her name is decided by the
     // engine, which knows what she is called even after a rename
+    // said to someone else: then it is no answer to something she said
+    const toSomeoneElse = !isMentioned && !isReplyToBot && (
+        Boolean(message.reference?.messageId)
+        || message.mentions.users.some((user) => user.id !== userId));
+
     // a picture is something said too: she gets it to look at, and a line
     // that says it is there for a model that cannot see
     const images = pictures(message);
@@ -115,6 +120,7 @@ async function handleChat(client, message) {
             whitelisted,
             mentioned: isMentioned,
             replyToBot: isReplyToBot,
+            toSomeoneElse,
             quotedAuthor,
             quotedText,
             images,

@@ -25,6 +25,7 @@ from src.core.skills.telegram.handlers import (
     is_private,
     media_kind,
     message_text,
+    said_to_another,
 )
 from src.utils.logger import get_logger
 
@@ -222,7 +223,8 @@ class TelegramSkill(PlatformSkill):
                 reply_to_self=to_her,
                 # a DM pulls like a DM; a group line pulls what the owner chose
                 salience=0.9 if private else self._group_salience,
-                meta={"chat_title": getattr(message.chat, "title", "") or "",
+                meta={"to_someone_else": not (called or to_her) and said_to_another(message),
+                      "chat_title": getattr(message.chat, "title", "") or "",
                       "media": kind,
                       **({"pictures": seen} if seen else {})},
             )

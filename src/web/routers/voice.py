@@ -64,6 +64,8 @@ class DiscordChatRequest(BaseModel):
     whitelisted: bool = True
     mentioned: bool = False
     replyToBot: bool = False
+    # a reply to, or a mention of, somebody who is not her
+    toSomeoneElse: bool = False
     # what this message is a reply to, when it is one
     quotedAuthor: str = Field(default="", max_length=100)
     quotedText: str = Field(default="", max_length=4000)
@@ -184,9 +186,12 @@ async def upload_audio(
 @router.post("/discord/chat")
 async def discord_chat(request: DiscordChatRequest, brain: AIVtuberBrain = Depends(get_brain)):
     # the bot hands over every line it may read; in a server only the ones meant
-    # for her go on: a mention, a reply to her, or her name
+    # for her go on: a mention, a reply to her, her name, or an answer to her
     called = request.mentioned or brain.discord_calls(request.message)
-    if not (request.isDm or request.replyToBot or called):
+    if not (request.isDm or request.replyToBot or called or (
+            not request.toSomeoneElse
+            and brain.discord_follows(request.userId or request.username, request.channelId))):
+        brain.discord_overheard(request.channelId)
         return {"status": "ignored"}
 
     logger.info(f"Discord Chat from {request.username}: {request.message}")
@@ -205,7 +210,7 @@ async def discord_chat(request: DiscordChatRequest, brain: AIVtuberBrain = Depen
         request.message, request.username, request.channelId,
         message_id=request.messageId, user_id=request.userId, is_dm=request.isDm,
         whitelisted=request.whitelisted, mentions_self=called,
-        reply_to_self=request.replyToBot,
+        reply_to_self=request.replyToBot, to_someone_else=request.toSomeoneElse,
         quoted=quote_note(request.quotedAuthor, request.quotedText, hers=request.replyToBot),
         pictures=seen,
     )

@@ -47,10 +47,12 @@ def is_followup(
     max_interposed: int = 3,
     active_bonus: int = 5,
     trigger_words: Sequence[str] = (),
+    unheard: int = 0,
 ) -> bool:
     """True if the incoming message continues an exchange she opened.
 
     `history` is the conversation in reading order, WITHOUT the new message.
+    `unheard` counts lines said since hers that are not in it.
     """
     if not history or seconds_since_bea is None:
         return False
@@ -63,7 +65,7 @@ def is_followup(
     if history[last_bea].addressee != identity:
         return False
 
-    interposed = len(history) - 1 - last_bea
+    interposed = len(history) - 1 - last_bea + unheard
     if interposed > interposed_allowance(recent_activity, max_interposed, active_bonus):
         return False
 

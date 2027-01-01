@@ -603,9 +603,10 @@ ATTENTION = Section(
         Setting("quiet_hours", "Stays quiet between", "list",
                 "Two hours, start and end. She still answers when spoken to.",
                 [3, 9]),
-        Setting("followup_enabled", "Always answer a reply", "bool",
-                "When someone replies to her, she replies back without needing her "
-                "name. Off, the reply is scored like everything else.", True),
+        Setting("followup_enabled", "Hears answers without her name", "bool",
+                "When someone she just wrote to answers, she gets it even with no name, "
+                "tag or reply. Not when they tag or reply to somebody else. Off, they "
+                "have to call her.", True),
         Setting("followup_window_seconds", "A reply still counts for", "int",
                 "How long after she spoke an answer is still an answer.",
                 180, minimum=10, maximum=3600),

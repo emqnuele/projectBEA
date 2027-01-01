@@ -100,8 +100,11 @@ the one frame of the single loop and answered in writing via
 written channel has no `speak` tool.
 
 In a server she receives a message that mentions her, replies to her or says one
-of her names (`attention.trigger_words`); a DM always. The rest of the chat is
-dropped before it reaches her mind.
+of her names (`attention.trigger_words`); a DM always. She also receives an
+answer to something she said, with no name in it: from the person she wrote to,
+within `attention.followup_window_seconds`, unless it replies to or mentions
+somebody else (`followup_*` in [configuration](../configuration.md)). The rest
+of the chat is dropped before it reaches her mind, and only counted.
 
 Images sent with a message travel with it and are shown to the model; the line
 she reads marks them as `[image]` or `[N images]`.

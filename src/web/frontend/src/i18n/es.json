@@ -2949,8 +2949,8 @@
                         "help": "Dos horas, inicio y fin. Si le hablan, responde igualmente."
                     },
                     "followup_enabled": {
-                        "label": "Responder siempre a una respuesta",
-                        "help": "Si alguien le contesta, ella responde sin que digan su nombre. Desactivado, la respuesta se valora como todo lo demás."
+                        "label": "Entiende respuestas sin su nombre",
+                        "help": "Cuando la persona a quien acaba de escribir contesta, le llega aunque no haya nombre, mención ni respuesta directa. No vale si menciona o responde a otra persona. Desactivado, tienen que llamarla."
                     },
                     "followup_window_seconds": {
                         "label": "Cuenta como respuesta durante",

@@ -2949,8 +2949,8 @@
                         "help": "Ora di inizio e di fine. Se qualcuno si rivolge a lei, risponde comunque."
                     },
                     "followup_enabled": {
-                        "label": "Continua la conversazione",
-                        "help": "Se qualcuno risponde a un suo messaggio, replica senza bisogno di essere chiamata per nome. Se disattivato, la risposta viene valutata come qualsiasi altro messaggio."
+                        "label": "Capisce quando le rispondono",
+                        "help": "Se chi ha appena ricevuto un suo messaggio risponde, le arriva anche senza nome, tag o rispondi. Non vale se tagga o risponde a qualcun altro. Se disattivato, devono chiamarla."
                     },
                     "followup_window_seconds": {
                         "label": "Tempo per risponderle",

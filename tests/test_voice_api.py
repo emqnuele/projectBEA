@@ -30,6 +30,7 @@ def client(tmp_path, monkeypatch):
             transport = SimpleNamespace(api_token=BOT_TOKEN)
             self.skill_registry = {"voice:discord": SimpleNamespace(transport=transport)}
             self.perceived = []
+            self.overheard = []
 
         async def process_discord_interaction(self, path, username, **kw):
             raise RuntimeError(f"/Users/someone/secret/path/{username}.wav is unreadable")
@@ -40,6 +41,12 @@ def client(tmp_path, monkeypatch):
 
         def discord_calls(self, text):
             return "bea" in text.lower().split()
+
+        def discord_follows(self, user_id, channel_id):
+            return user_id == "7"
+
+        def discord_overheard(self, channel_id):
+            self.overheard.append(channel_id)
 
         def discord_sees(self):
             return True
@@ -186,3 +193,14 @@ def test_server_chat_that_is_not_for_her_goes_no_further(client):
 
     assert answer.json()["status"] == "ignored"
     assert stub.perceived == []
+    assert stub.overheard == ["unknown"]
+
+
+@pytest.mark.parametrize("someone_else, status", [(False, "perceived"), (True, "ignored")])
+def test_an_unnamed_answer_to_her_reaches_her_unless_it_points_elsewhere(client, someone_else, status):
+    api, _ = client
+
+    answer = api.post("/discord/chat", json={
+        "username": "ema", "userId": "7", "message": "e perche", "toSomeoneElse": someone_else})
+
+    assert answer.json()["status"] == status

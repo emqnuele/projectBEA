@@ -1952,7 +1952,10 @@ class Consciousness:
             stopped = unsent_note(p)
             if stopped:
                 lines.append(stopped)
-            lines.append(f"({p.kind.value.upper()}) [{self._provenance(p)}] {p.render(now=now)}")
+            answering = (" (no name or mention, but it reads as their answer to you)"
+                         if self.attention and self.attention.why(p) == ["followup"] else "")
+            lines.append(f"({p.kind.value.upper()}) [{self._provenance(p)}] "
+                         f"{p.render(now=now)}{answering}")
         body = "\n".join(lines)
         if orientation:
             body = f"{orientation}\n{body}"
@@ -2657,7 +2660,7 @@ class Consciousness:
         self._note("sent", self._sent[-1])
         self._answered_in(key)
         if self.attention:
-            self.attention.mark_spoke(key)
+            self.attention.mark_spoke(key, to=self._addressee_for(key, quoted))
         self._log_outgoing(key, platform, str(channel), text, quoted)
         backlog = getattr(skill, "backlog", None)
         ahead = backlog(str(channel)) if callable(backlog) else 0

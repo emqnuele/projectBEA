@@ -2949,8 +2949,8 @@
                         "help": "Zwei Uhrzeiten, Anfang und Ende. Wird sie angesprochen, antwortet sie trotzdem."
                     },
                     "followup_enabled": {
-                        "label": "Auf Antworten immer eingehen",
-                        "help": "Wenn ihr jemand antwortet, reagiert sie auch ohne ihren Namen. Aus wird die Antwort bewertet wie alles andere."
+                        "label": "Versteht Antworten ohne ihren Namen",
+                        "help": "Antwortet die Person, der sie gerade geschrieben hat, erreicht sie das auch ohne Namen, Erwähnung oder Antwortfunktion. Nicht, wenn jemand anderes erwähnt oder beantwortet wird. Aus muss man sie ansprechen."
                     },
                     "followup_window_seconds": {
                         "label": "Zählt als Antwort für",

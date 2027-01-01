@@ -58,6 +58,11 @@ class Attention:
         self._last_spoke: Dict[str, float] = {}
         # by perception: what gave it the priority it got, the strongest first
         self._reasons: Dict[str, List[str]] = {}
+        # who she last wrote to in each conversation, known the moment she sends:
+        # the window only learns of it when the turn is over
+        self._answered: Dict[str, Tuple[float, str]] = {}
+        # lines a surface saw and did not hand her, by conversation
+        self._unheard: Dict[str, Deque[float]] = {}
 
     # --- config -------------------------------------------------------------
 
@@ -159,15 +164,41 @@ class Attention:
         if len(self._reasons) > REASONS_KEPT:
             self._reasons.pop(next(iter(self._reasons)))
 
+    def follows(self, identity: str, conversation: str) -> bool:
+        """Whether a line from this person, there, would be them answering her.
+
+        For a surface that hands over only what is meant for her and so has to
+        ask before there is a perception at all.
+        """
+        return self._continues(identity, conversation)
+
+    def overheard(self, conversation: str) -> None:
+        """A line went by in this conversation that she was not handed.
+
+        It still counts as somebody speaking between her and the answer: without
+        it a busy room would look empty and any later line like a reply.
+        """
+        stamps = self._unheard.pop(conversation, None)
+        if stamps is None:
+            stamps = deque(maxlen=50)
+        stamps.append(self._clock())
+        self._unheard[conversation] = stamps
+        if len(self._unheard) > 1000:
+            self._unheard.pop(next(iter(self._unheard)))
+
     def _is_followup(self, p: Perception, key: str) -> bool:
         """Is this person answering something she said to them?
 
         Deterministic and cooldown-free on purpose: see `followup.py`. Reads
         the tagged entries of the one window — never SQLite.
         """
-        if not self.followup_enabled or self.window is None or p.author is None:
+        if p.author is None or (p.meta or {}).get("to_someone_else"):
             return False
-        conversation = conversation_key(p)
+        return self._continues(p.author.identity, conversation_key(p))
+
+    def _continues(self, identity: str, conversation: str) -> bool:
+        if not self.followup_enabled or self.window is None:
+            return False
         try:
             raw = self.window.turns_for(
                 conversation, limit=int(self._cfg.get("followup_lookback", 30)))
@@ -175,15 +206,26 @@ class Attention:
                             addressee=t["addressee"], content=t["content"]) for t in raw]
             since = self.window.seconds_since_bea(conversation, now=self._clock())
             activity = self.window.activity_count(conversation, now=self._clock())
+            answered = self._answered.get(conversation)
+            if answered is not None:
+                age = self._clock() - answered[0]
+                # newer than the last line of hers the window has: still unwritten
+                if since is None or age < since - 1.0:
+                    history.append(Turn(role="bea", addressee=answered[1]))
+                    since = age
         except Exception as e:
             logger.debug(f"follow-up lookup failed for '{conversation}': {e}")
             return False
 
+        unheard = self._unheard.get(conversation, ())
+        now = self._clock()
         return is_followup(
             history,
-            identity=p.author.identity,
+            identity=identity,
+            unheard=sum(1 for at in unheard if since is not None and now - at < since),
             seconds_since_bea=since,
-            recent_activity=activity,
+            recent_activity=activity + sum(
+                1 for at in unheard if now - at <= ACTIVITY_WINDOW_SECONDS),
             window_seconds=float(self._cfg.get("followup_window_seconds", 180)),
             max_turns=int(self._cfg.get("followup_max_turns", 3)),
             max_interposed=int(self._cfg.get("followup_max_interposed", 3)),
@@ -193,7 +235,7 @@ class Attention:
 
     # --- state --------------------------------------------------------------
 
-    def mark_spoke(self, key: str = ANYWHERE) -> None:
+    def mark_spoke(self, key: str = ANYWHERE, *, to: str = "") -> None:
         """She just said something. `key` scopes it to one conversation.
 
         A written reply records only under its key: typing in one channel is not
@@ -203,6 +245,11 @@ class Attention:
         if key in self._last_spoke:
             del self._last_spoke[key]
         self._last_spoke[key] = self._clock()
+        if to:
+            self._answered.pop(key, None)
+            self._answered[key] = (self._clock(), to)
+            if len(self._answered) > 1000:
+                self._answered.pop(next(iter(self._answered)))
         if len(self._last_spoke) > 1000:
             self._last_spoke.pop(next(iter(self._last_spoke)))
 
