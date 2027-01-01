@@ -459,3 +459,11 @@ async def test_a_rotated_stage_key_closes_the_stage_stream(exposed, brain, monke
     exposed.stage_key.rotate()
 
     await asyncio.wait_for(task, 2)
+
+
+@pytest.mark.parametrize("status, shown", [(200, False), (401, True), (503, True)])
+def test_only_a_failed_discord_message_shows_in_the_access_log(status, shown):
+    record = logging.LogRecord("uvicorn.access", logging.INFO, "", 0, "%s",
+                               ("127.0.0.1", "POST", "/discord/chat", "1.1", status), None)
+
+    assert bool(RedactSecrets().filter(record)) is shown

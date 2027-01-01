@@ -88,9 +88,8 @@ async function handleChat(client, message) {
         }
     }
 
-    // only react when addressed: a mention, a reply to Bea, or a DM
-    if (!(isMentioned || isReplyToBot || isDM)) return;
-
+    // everything else goes too: whether a line says her name is decided by the
+    // engine, which knows what she is called even after a rename
     // a picture is something said too: she gets it to look at, and a line
     // that says it is there for a model that cannot see
     const images = pictures(message);

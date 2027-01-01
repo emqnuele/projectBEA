@@ -119,8 +119,6 @@ def contains_any_word_fuzzy(text: str, words: Iterable[str]) -> bool:
         return True
 
     fuzzy_targets = [w for w in targets if len(w) >= _MIN_FUZZY_LEN]
-    if not fuzzy_targets:
-        return False
 
     for token in _TOKEN_RE.findall(text.lower()):
         if len(token) < _MIN_FUZZY_LEN or token in _FUZZY_BLOCKLIST:
@@ -128,6 +126,9 @@ def contains_any_word_fuzzy(text: str, words: Iterable[str]) -> bool:
         squeezed = _squeeze(token)
         if squeezed in _FUZZY_BLOCKLIST:
             continue
+        # a stretched name, "beaaa": safe even for names too short for a typo
+        if any(len(token) > len(t) and squeezed == _squeeze(t) for t in targets):
+            return True
         for target in fuzzy_targets:
             if _within_one_edit(token, target) or _within_one_edit(squeezed, _squeeze(target)):
                 return True

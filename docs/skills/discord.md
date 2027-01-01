@@ -99,6 +99,10 @@ the one frame of the single loop and answered in writing via
 `send_message(platform="discord", …)` or `react` — never out loud, because a
 written channel has no `speak` tool.
 
+In a server she receives a message that mentions her, replies to her or says one
+of her names (`attention.trigger_words`); a DM always. The rest of the chat is
+dropped before it reaches her mind.
+
 Images sent with a message travel with it and are shown to the model; the line
 she reads marks them as `[image]` or `[N images]`.
 
@@ -156,7 +160,7 @@ src/core/skills/voice/bot/
 ├── classes/VoiceManager.js voice connection, opus decode, playback, barge-in
 ├── classes/BrainLink.js   the push channel: her voice in, reports out
 ├── classes/PcmGain.js     volume ramps, and how much was really played
-├── handlers/messages.js   mentions, replies, DMs -> POST /discord/chat
+├── handlers/messages.js   every readable message -> POST /discord/chat
 ├── commands/              !hello, !join, !leave, !wl
 ├── whitelist.js           who may talk to her
 └── utils/                 the call back into the brain, pictures, quotes, embeds

@@ -50,6 +50,11 @@ def test_fuzzy_does_not_fire_on_real_words(text):
     assert contains_any_word_fuzzy(text, TRIGGERS) is False
 
 
+@pytest.mark.parametrize("text", ["beaa", "ciao beaaaa", "bbea"])
+def test_a_stretched_short_name_still_counts(text):
+    assert contains_any_word_fuzzy(text, ["bea"]) is True
+
+
 def test_short_targets_are_exact_only():
     # "bea" is 3 chars: one edit away is a different word entirely
     assert contains_any_word_fuzzy("bee", ["bea"]) is False

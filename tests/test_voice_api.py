@@ -38,6 +38,9 @@ def client(tmp_path, monkeypatch):
             self.perceived.append((username, message))
             self.pictures = kw.get("pictures")
 
+        def discord_calls(self, text):
+            return "bea" in text.lower().split()
+
         def discord_sees(self):
             return True
 
@@ -101,7 +104,7 @@ def test_a_username_is_never_part_of_the_temp_path(client, tmp_path):
 def test_a_chat_message_becomes_a_perception(client):
     api, stub = client
 
-    answer = api.post("/discord/chat", json={"username": "ema", "message": "ciao"})
+    answer = api.post("/discord/chat", json={"username": "ema", "message": "ciao", "isDm": True})
 
     assert answer.status_code == 200
     assert answer.json() == {"status": "perceived"}
@@ -152,7 +155,7 @@ def test_a_picture_on_discord_is_fetched_and_handed_to_her(client, monkeypatch):
 
     monkeypatch.setattr(pictures, "fetch", fetch)
     answer = api.post("/discord/chat", json={
-        "username": "ema", "message": "[image] guarda",
+        "username": "ema", "message": "[image] guarda", "isDm": True,
         "images": [{"url": "https://media.discordapp.net/attachments/1/2/a.png", "name": "a.png"}]})
 
     assert answer.status_code == 200
@@ -163,5 +166,23 @@ def test_a_picture_on_discord_is_fetched_and_handed_to_her(client, monkeypatch):
 
 def test_a_message_without_pictures_carries_none(client):
     api, stub = client
-    api.post("/discord/chat", json={"username": "ema", "message": "ciao"})
+    api.post("/discord/chat", json={"username": "ema", "message": "ciao", "isDm": True})
     assert not stub.pictures
+
+
+def test_a_line_saying_her_name_reaches_her_without_a_mention(client):
+    api, stub = client
+
+    answer = api.post("/discord/chat", json={"username": "ema", "message": "il ritorno di bea"})
+
+    assert answer.json()["status"] == "perceived"
+    assert stub.perceived == [("ema", "il ritorno di bea")]
+
+
+def test_server_chat_that_is_not_for_her_goes_no_further(client):
+    api, stub = client
+
+    answer = api.post("/discord/chat", json={"username": "ema", "message": "ciao a tutti"})
+
+    assert answer.json()["status"] == "ignored"
+    assert stub.perceived == []

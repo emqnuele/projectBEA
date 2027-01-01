@@ -62,6 +62,7 @@ from src.utils.history_manager import HistoryManager
 from src.utils.logger import get_logger
 from src.utils.memory import give_back
 from src.utils.prompts import compose, load_text
+from src.utils.text_match import contains_any_word_fuzzy
 
 logger = get_logger("bea.brain")
 
@@ -919,6 +920,10 @@ class AIVtuberBrain:
                 meta={"whitelisted": whitelisted, "quoted": quoted,
                       **({"pictures": pictures} if pictures else {})},
             )
+
+    def discord_calls(self, text: str) -> bool:
+        """Whether a line on discord says her name."""
+        return contains_any_word_fuzzy(text, persona_of(self.config).trigger_words)
 
     def discord_sees(self) -> bool:
         """Whether a picture sent on discord is worth fetching for the model."""
