@@ -2949,8 +2949,8 @@
                         "help": "Dois horários, início e fim. Ela ainda responde quando falam com ela."
                     },
                     "followup_enabled": {
-                        "label": "Sempre responder a uma resposta",
-                        "help": "Quando alguém responde a ela, ela responde de volta sem precisar ouvir o nome. Desligado, a resposta é avaliada como todo o resto."
+                        "label": "Entende respostas sem o nome dela",
+                        "help": "Quando a pessoa a quem ela acabou de escrever responde, a mensagem chega mesmo sem nome, menção ou responder. Não vale se marcar ou responder a outra pessoa. Desligado, precisam chamá-la."
                     },
                     "followup_window_seconds": {
                         "label": "Conta como resposta por",

@@ -2949,8 +2949,8 @@
                         "help": "Deux heures, début et fin. Elle répond quand même si on lui parle."
                     },
                     "followup_enabled": {
-                        "label": "Toujours répondre à une réponse",
-                        "help": "Quand quelqu'un lui répond, elle répond à son tour sans qu'on dise son nom. Désactivé, la réponse est évaluée comme le reste."
+                        "label": "Entend les réponses sans son nom",
+                        "help": "Quand la personne à qui elle vient d'écrire répond, le message lui parvient même sans nom, mention ni réponse Discord ou Telegram. Pas si elle mentionne quelqu'un d'autre ou lui répond. Désactivé, il faut l'appeler."
                     },
                     "followup_window_seconds": {
                         "label": "Une réponse compte pendant",
